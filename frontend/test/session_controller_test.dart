@@ -137,6 +137,21 @@ void main() {
     expect(notified, 1);
   });
 
+  test('syncBranches cập nhật danh sách và giữ chi nhánh đang chọn', () async {
+    await session.reloadProfile();
+    session.selectBranch(session.branches.last);
+
+    session.syncBranches(const [
+      Branch(id: 'c1', businessId: 'b1', code: 'CN01', name: 'Quận 1'),
+      Branch(id: 'c2', businessId: 'b1', code: 'CN02', name: 'Quận 3 mới'),
+      Branch(id: 'c3', businessId: 'b1', code: 'CN03', name: 'Thủ Đức'),
+    ]);
+
+    expect(session.branches, hasLength(3));
+    expect(session.selectedBranch?.id, 'c2');
+    expect(session.selectedBranch?.name, 'Quận 3 mới');
+  });
+
   test('đăng xuất xoá toàn bộ hồ sơ', () async {
     await session.reloadProfile();
 

@@ -44,4 +44,23 @@ public final class AccountDtos {
 	public record OnboardingResponse(BusinessResponse business, BranchResponse branch) {
 	}
 
+	public record SaveBranchRequest(
+			@NotBlank(message = "Vui lòng nhập mã chi nhánh.")
+			@Size(max = 32, message = "Mã chi nhánh tối đa 32 ký tự.")
+			@Pattern(regexp = "^(\\s*|\\s*[A-Za-z0-9_-]{2,32}\\s*)$",
+					message = "Mã chi nhánh gồm 2–32 ký tự chữ không dấu, số, dấu - hoặc _.")
+			String code,
+			@NotBlank(message = "Vui lòng nhập tên chi nhánh.")
+			@Size(max = 120, message = "Tên chi nhánh tối đa 120 ký tự.")
+			String name,
+			@Size(max = 300, message = "Địa chỉ tối đa 300 ký tự.")
+			String address,
+			@Pattern(regexp = "^(\\s*|\\s*(\\+84|0)[0-9]{9,10}\\s*)$",
+					message = "Số hotline không hợp lệ (ví dụ 0901234567 hoặc 02838221122).")
+			String hotline,
+			@Pattern(regexp = "^(\\s*|\\s*(ACTIVE|INACTIVE|CLOSED)\\s*)$",
+					message = "Trạng thái chi nhánh không hợp lệ (ACTIVE, INACTIVE hoặc CLOSED).")
+			String status) {
+	}
+
 }
