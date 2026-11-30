@@ -30,6 +30,10 @@ void main() {
     '/api/v1/businesses/biz/billing-profile': <String, Object>{},
     '/api/v1/branches/c1/google-place': {'branchId': 'c1', 'connectionStatus': 'PENDING'},
     '/api/v1/branches/c1/alert-channels': {'branchId': 'c1', 'branchName': 'Quận 1', 'channels': <Object>[]},
+    '/api/v1/businesses/biz/branches': [
+      {'id': 'c1', 'businessId': 'biz', 'code': 'CN01', 'name': 'Quận 1', 'status': 'ACTIVE'},
+      {'id': 'c2', 'businessId': 'biz', 'code': 'CN02', 'name': 'Quận 3', 'status': 'INACTIVE'},
+    ],
     '/api/v1/businesses/biz/dashboard': {
       'scanCount': 10,
       'ratedCount': 8,
@@ -71,6 +75,7 @@ void main() {
   for (final (name, size) in [('máy tính', const Size(1440, 1200)), ('điện thoại', const Size(390, 844))]) {
     for (final (path, title) in const [
       ('/dashboard', 'Tổng quan phễu đánh giá'),
+      ('/branches', 'Quản lý chi nhánh'),
       ('/alerts/channels', 'Kênh cảnh báo chi nhánh'),
       ('/billing/plans', 'Gói dịch vụ Review Funnel'),
       ('/billing/plans/checkout?planId=p1&cycle=MONTHLY', 'Thanh toán gói Cơ bản'),
