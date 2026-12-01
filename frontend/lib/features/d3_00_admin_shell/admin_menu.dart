@@ -20,6 +20,7 @@ const adminMenu = [
   AdminMenuItem(label: 'Kênh đánh giá', path: '/funnel/review-platforms', icon: Icons.share_outlined, screenCode: 'D3-08'),
   AdminMenuItem(label: 'Thương hiệu khảo sát', path: '/brand-settings', icon: Icons.palette_outlined, screenCode: 'D3-06'),
   AdminMenuItem(label: 'Kênh cảnh báo', path: '/alerts/channels', icon: Icons.notifications_active_outlined, screenCode: 'D4-01'),
+  AdminMenuItem(label: 'Khách hàng phân nhóm', path: '/customers/segments', icon: Icons.group_work_outlined, screenCode: 'D4-09'),
   AdminMenuItem(label: 'Ấn phẩm QR / NFC', path: '/print-materials', icon: Icons.qr_code_2_outlined, screenCode: 'D3-09'),
   AdminMenuItem(label: 'Quản lý mã QR', path: '/qr-management', icon: Icons.qr_code_scanner_outlined, screenCode: 'D3-10'),
   AdminMenuItem(label: 'Khuyến mãi & quà', path: '/promotions', icon: Icons.card_giftcard_outlined),
