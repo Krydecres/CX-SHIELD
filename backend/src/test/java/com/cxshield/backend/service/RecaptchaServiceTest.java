@@ -70,7 +70,7 @@ class RecaptchaServiceTest {
                 .andRespond(withSuccess("{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}", MediaType.APPLICATION_JSON));
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -91,7 +91,7 @@ class RecaptchaServiceTest {
                 ));
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -112,7 +112,7 @@ class RecaptchaServiceTest {
                 ));
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -151,7 +151,7 @@ class RecaptchaServiceTest {
                 .andRespond(withServerError());
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -171,7 +171,7 @@ class RecaptchaServiceTest {
                 });
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -187,7 +187,7 @@ class RecaptchaServiceTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
         RecaptchaService service = new RecaptchaService(
-                properties(true, "test-secret", 0.5, List.of()),
+                properties(true, "test-secret", 0.5, List.of("localhost")),
                 builder
         );
 
@@ -209,5 +209,31 @@ class RecaptchaServiceTest {
 
         assertThrows(IllegalStateException.class,
                 () -> service.verify("any-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK));
+    }
+
+    @Test
+    @DisplayName("E19.3: Bật reCAPTCHA nhưng thiếu allowedHostnames (null/rỗng/whitespace) -> fail closed")
+    void verify_enabledWithoutAllowedHostnames_throws() {
+        RestClient.Builder builder = RestClient.builder();
+
+        RecaptchaService nullHosts = new RecaptchaService(
+                properties(true, "test-secret", 0.5, null),
+                builder
+        );
+        RecaptchaService emptyHosts = new RecaptchaService(
+                properties(true, "test-secret", 0.5, List.of()),
+                builder
+        );
+        RecaptchaService blankHosts = new RecaptchaService(
+                properties(true, "test-secret", 0.5, List.of("   ", "\t")),
+                builder
+        );
+
+        assertThrows(IllegalStateException.class,
+                () -> nullHosts.verify("any-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK));
+        assertThrows(IllegalStateException.class,
+                () -> emptyHosts.verify("any-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK));
+        assertThrows(IllegalStateException.class,
+                () -> blankHosts.verify("any-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK));
     }
 }
