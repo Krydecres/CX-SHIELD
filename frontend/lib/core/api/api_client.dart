@@ -39,6 +39,33 @@ class ApiClient {
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
+  Future<List<int>> getBytes(String path) async {
+    final token = _accessToken();
+    final request = http.Request('GET', Uri.parse('$_baseUrl/api/v1$path'));
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _http.send(request));
+    } catch (_) {
+      throw ApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Không kết nối được máy chủ, vui lòng thử lại.',
+      );
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    throw ApiException(
+      statusCode: response.statusCode,
+      code: decoded['code'] as String? ?? 'API_ERROR',
+      message: decoded['message'] as String? ?? 'Đã có lỗi xảy ra.',
+    );
+  }
+
   Future<dynamic> _send(String method, String path, [Map<String, dynamic>? body]) async {
     final token = _accessToken();
     final request = http.Request(method, Uri.parse('$_baseUrl/api/v1$path'))

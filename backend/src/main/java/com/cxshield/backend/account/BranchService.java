@@ -12,6 +12,7 @@ import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.dto.AccountDtos.BranchResponse;
 import com.cxshield.backend.account.dto.AccountDtos.SaveBranchRequest;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.supabase.SupabaseException;
 
@@ -26,9 +27,11 @@ public class BranchService {
 	private static final Set<String> CAN_EDIT_ROLES = Set.of(OWNER, "BRANCH_MANAGER");
 
 	private final AccountRepository accountRepository;
+	private final AuditLogService auditLogService;
 
-	public BranchService(AccountRepository accountRepository) {
+	public BranchService(AccountRepository accountRepository, AuditLogService auditLogService) {
 		this.accountRepository = accountRepository;
+		this.auditLogService = auditLogService;
 	}
 
 	/**
@@ -60,6 +63,8 @@ public class BranchService {
 
 		BranchRow created = accountRepository.findBranch(token, branchId)
 			.orElseThrow(() -> new IllegalStateException("Không đọc lại được chi nhánh vừa tạo."));
+		auditLogService.record(businessId, userId, membership.roleName(), "CREATE", "BRANCH",
+				created.id().toString(), created.id(), null, branchSnapshot(created), null);
 		return AccountService.toBranch(created);
 	}
 
@@ -97,6 +102,8 @@ public class BranchService {
 			BranchRow updated = accountRepository.updateBranch(token, branchId, changes)
 				.orElseThrow(() -> ApiException.forbidden(
 						"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được chỉnh sửa thông tin chi nhánh."));
+			auditLogService.record(businessId, userId, membership.roleName(), "UPDATE", "BRANCH",
+					updated.id().toString(), updated.id(), branchSnapshot(existing), branchSnapshot(updated), null);
 			return AccountService.toBranch(updated);
 		}
 		catch (SupabaseException ex) {
@@ -126,6 +133,16 @@ public class BranchService {
 
 	private static String blankToNull(String value) {
 		return isBlank(value) ? null : value.trim();
+	}
+
+	private static Map<String, Object> branchSnapshot(BranchRow row) {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("code", row.code());
+		data.put("name", row.name());
+		data.put("address", row.address());
+		data.put("hotline", row.hotline());
+		data.put("status", row.status());
+		return data;
 	}
 
 }

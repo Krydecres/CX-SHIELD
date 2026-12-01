@@ -26,6 +26,7 @@ import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.account.dto.AccountDtos.BranchResponse;
 import com.cxshield.backend.account.dto.AccountDtos.SaveBranchRequest;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.supabase.SupabaseException;
 
@@ -37,12 +38,14 @@ class BranchServiceTest {
 	private static final UUID BRANCH_ID = UUID.randomUUID();
 
 	private AccountRepository repository;
+	private AuditLogService auditLogService;
 	private BranchService service;
 
 	@BeforeEach
 	void setUp() {
 		repository = mock(AccountRepository.class);
-		service = new BranchService(repository);
+		auditLogService = mock(AuditLogService.class);
+		service = new BranchService(repository, auditLogService);
 	}
 
 	@Test
