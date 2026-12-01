@@ -63,6 +63,17 @@ public class RecaptchaService {
             throw new IllegalStateException("Hệ thống xác minh reCAPTCHA chưa được cấu hình đúng");
         }
 
+        List<String> nonBlankHosts = config.allowedHostnames() == null
+                ? List.of()
+                : config.allowedHostnames().stream()
+                        .filter(h -> h != null && !h.isBlank())
+                        .map(String::trim)
+                        .toList();
+        if (nonBlankHosts.isEmpty()) {
+            log.error("reCAPTCHA đang bật nhưng thiếu RECAPTCHA_ALLOWED_HOSTNAMES");
+            throw new IllegalStateException("Hệ thống xác minh reCAPTCHA chưa cấu hình hostname hợp lệ");
+        }
+
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Thiếu mã xác minh reCAPTCHA");
         }
@@ -94,21 +105,12 @@ public class RecaptchaService {
             throw new IllegalArgumentException("Xác minh reCAPTCHA không khớp hành động");
         }
 
-        List<String> allowedHostnames = config.allowedHostnames();
-        if (allowedHostnames != null) {
-            List<String> nonBlankHosts = allowedHostnames.stream()
-                    .filter(h -> h != null && !h.isBlank())
-                    .map(String::trim)
-                    .toList();
-            if (!nonBlankHosts.isEmpty()) {
-                String actualHost = response.hostname();
-                boolean matched = actualHost != null && nonBlankHosts.stream()
-                        .anyMatch(allowed -> allowed.equalsIgnoreCase(actualHost));
-                if (!matched) {
-                    log.warn("Xác minh reCAPTCHA sai hostname: actual={}", actualHost);
-                    throw new IllegalArgumentException("Xác minh reCAPTCHA không hợp lệ cho tên miền này");
-                }
-            }
+        String actualHost = response.hostname();
+        boolean matched = actualHost != null && nonBlankHosts.stream()
+                .anyMatch(allowed -> allowed.equalsIgnoreCase(actualHost));
+        if (!matched) {
+            log.warn("Xác minh reCAPTCHA sai hostname: actual={}", actualHost);
+            throw new IllegalArgumentException("Xác minh reCAPTCHA không hợp lệ cho tên miền này");
         }
 
         BigDecimal score = response.score();
