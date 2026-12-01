@@ -70,10 +70,12 @@ class M106ThankYouScreen extends StatelessWidget {
                   const SizedBox(height: 6),
 
                   // Tiêu đề cảm ơn
-                  const Text(
-                    'Cảm ơn bạn đã góp ý!',
+                  Text(
+                    (surveyData.thankYouMessage != null && surveyData.thankYouMessage!.trim().isNotEmpty)
+                        ? surveyData.thankYouMessage!.trim()
+                        : 'Cảm ơn bạn đã góp ý!',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF111827),
