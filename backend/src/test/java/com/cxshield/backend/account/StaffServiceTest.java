@@ -35,6 +35,7 @@ import com.cxshield.backend.account.dto.AccountDtos.AddStaffRequest;
 import com.cxshield.backend.account.dto.AccountDtos.RoleResponse;
 import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
 import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.supabase.SupabaseException;
 
@@ -56,13 +57,15 @@ class StaffServiceTest {
 
 	private AccountRepository accountRepository;
 	private StaffRepository staffRepository;
+	private AuditLogService auditLogService;
 	private StaffService staffService;
 
 	@BeforeEach
 	void setUp() {
 		accountRepository = mock(AccountRepository.class);
 		staffRepository = mock(StaffRepository.class);
-		staffService = new StaffService(accountRepository, staffRepository);
+		auditLogService = mock(AuditLogService.class);
+		staffService = new StaffService(accountRepository, staffRepository, auditLogService);
 	}
 
 	@ParameterizedTest

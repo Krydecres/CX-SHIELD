@@ -2,9 +2,11 @@ package com.cxshield.backend.account;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,6 +22,7 @@ import com.cxshield.backend.account.dto.AccountDtos.AddStaffRequest;
 import com.cxshield.backend.account.dto.AccountDtos.RoleResponse;
 import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
 import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.supabase.SupabaseException;
 
@@ -37,10 +40,13 @@ public class StaffService {
 
 	private final AccountRepository accountRepository;
 	private final StaffRepository staffRepository;
+	private final AuditLogService auditLogService;
 
-	public StaffService(AccountRepository accountRepository, StaffRepository staffRepository) {
+	public StaffService(AccountRepository accountRepository, StaffRepository staffRepository,
+			AuditLogService auditLogService) {
 		this.accountRepository = accountRepository;
 		this.staffRepository = staffRepository;
+		this.auditLogService = auditLogService;
 	}
 
 	/**
@@ -71,7 +77,7 @@ public class StaffService {
 	 * Thêm nhân sự bằng email của tài khoản đã đăng ký. Chỉ Chủ cơ sở (OWNER) được phép thực hiện.
 	 */
 	public StaffMemberResponse addStaff(String token, UUID userId, UUID businessId, AddStaffRequest request) {
-		requireOwner(token, userId, businessId);
+		MembershipRow actorMembership = requireOwner(token, userId, businessId);
 
 		String roleName = normalizeRole(request.role());
 		RoleRow role = requireBusinessRole(token, businessId, roleName);
@@ -95,9 +101,12 @@ public class StaffService {
 		UUID savedMembershipId = saveMembershipSafely(token, businessId, targetMembershipId, targetUser.id(), role.id(),
 				ACTIVE, staffCode, resolvedBranchIds, true);
 
-		return staffRepository.findMembershipById(token, businessId, savedMembershipId)
+		StaffMemberResponse saved = staffRepository.findMembershipById(token, businessId, savedMembershipId)
 			.map(StaffService::toStaffResponse)
 			.orElseThrow(() -> new IllegalStateException("Không đọc lại được thông tin nhân sự vừa thêm."));
+		auditLogService.record(businessId, userId, actorMembership.roleName(), "CREATE", "MEMBERSHIP",
+				saved.membershipId().toString(), null, null, staffSnapshot(saved), null);
+		return saved;
 	}
 
 	/**
@@ -106,7 +115,7 @@ public class StaffService {
 	 */
 	public StaffMemberResponse updateStaff(String token, UUID userId, UUID businessId, UUID membershipId,
 			UpdateStaffRequest request) {
-		requireOwner(token, userId, businessId);
+		MembershipRow actorMembership = requireOwner(token, userId, businessId);
 
 		StaffMembershipRow target = staffRepository.findMembershipById(token, businessId, membershipId)
 			.orElseThrow(() -> ApiException.notFound("STAFF_NOT_FOUND", "Không tìm thấy nhân sự trong cơ sở."));
@@ -139,9 +148,13 @@ public class StaffService {
 		saveMembershipSafely(token, businessId, membershipId, target.userId(), role.id(), newStatus, effectiveStaffCode,
 				resolvedBranchIds != null ? resolvedBranchIds : List.of(), resolvedBranchIds != null);
 
-		return staffRepository.findMembershipById(token, businessId, membershipId)
+		StaffMemberResponse updated = staffRepository.findMembershipById(token, businessId, membershipId)
 			.map(StaffService::toStaffResponse)
 			.orElseThrow(() -> new IllegalStateException("Không đọc lại được thông tin nhân sự vừa cập nhật."));
+		auditLogService.record(businessId, userId, actorMembership.roleName(), "UPDATE", "MEMBERSHIP",
+				updated.membershipId().toString(), null, staffSnapshot(toStaffResponse(target)),
+				staffSnapshot(updated), null);
+		return updated;
 	}
 
 	private UUID saveMembershipSafely(String token, UUID businessId, UUID membershipId, UUID userId, UUID roleId,
@@ -275,6 +288,16 @@ public class StaffService {
 
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+	private static Map<String, Object> staffSnapshot(StaffMemberResponse staff) {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("email", staff.email());
+		data.put("staffCode", staff.staffCode());
+		data.put("role", staff.role());
+		data.put("status", staff.status());
+		data.put("branchIds", staff.branchIds());
+		return data;
 	}
 
 }
