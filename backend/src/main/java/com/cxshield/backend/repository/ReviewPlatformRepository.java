@@ -102,6 +102,18 @@ public class ReviewPlatformRepository {
                 .findFirst();
     }
 
+    public List<ReviewPlatform> findAllActiveByBranchId(UUID branchId) {
+        if (branchId == null) {
+            return List.of();
+        }
+        if (shouldUseStore()) {
+            return store.values().stream()
+                    .filter(p -> branchId.equals(p.getBranchId()) && p.isActive())
+                    .toList();
+        }
+        return supabase.select("review_platforms", Map.of("branch_id", "eq." + branchId, "is_active", "eq.true"), PLATFORM_ROWS);
+    }
+
     public ReviewPlatform save(ReviewPlatform platform) {
         if (platform.getId() == null) {
             platform.setId(UUID.randomUUID());
