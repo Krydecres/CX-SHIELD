@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../models/feedback_response_model.dart';
 import '../models/rate_result_model.dart';
+import '../models/referral_model.dart';
 import '../models/survey_init_model.dart';
 
 class SurveyApiService {
@@ -237,5 +238,25 @@ class SurveyApiService {
     }
 
     return defaultGoogleReviewUrl;
+  }
+
+  /// E25.1: Tạo hoặc lấy link giới thiệu bạn bè sau khi hoàn thành khảo sát (M2-03)
+  Future<ReferralModel> getOrCreateReferral({required String sessionId}) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}/api/v1/surveys/$sessionId/referral');
+    final response = await _client.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ).timeout(ApiConstants.timeout);
+
+    final decoded = json.decode(utf8.decode(response.bodyBytes));
+    if (response.statusCode == 200 && decoded['success'] == true && decoded['data'] != null) {
+      return ReferralModel.fromJson(decoded['data'] as Map<String, dynamic>);
+    }
+
+    final message = decoded['message']?.toString() ?? 'Không thể tạo link giới thiệu';
+    throw Exception(message);
   }
 }
