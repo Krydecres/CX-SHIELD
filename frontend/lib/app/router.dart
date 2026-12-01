@@ -13,6 +13,7 @@ import '../features/d3_05_google_place/google_place_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
+import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
@@ -132,6 +133,12 @@ GoRouter createRouter(SessionController session) {
                 return D311PrintNfcPage(session: session);
               }
               return D309QrStudioPage(session: session);
+            },
+          ),
+          GoRoute(
+            path: '/qr-management',
+            builder: (context, state) {
+              return D310QrManagementPage(session: session);
             },
           ),
           GoRoute(path: '/print-nfc', builder: (context, state) => D311PrintNfcPage(session: session)),
