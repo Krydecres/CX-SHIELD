@@ -109,16 +109,18 @@ class AccountServiceTest {
 
 	@Test
 	void branchesAreReturnedForMember() {
+		BranchRow second = new BranchRow(UUID.randomUUID(), BUSINESS_ID, "CN02", "Maison Q3", "10 Võ Văn Tần",
+				"02838221122", "ACTIVE", null);
 		when(repository.findActiveMemberships(TOKEN, USER_ID)).thenReturn(List.of(OWNER));
-		when(repository.findBranches(TOKEN, BUSINESS_ID)).thenReturn(List.of(BRANCH));
+		when(repository.findBranches(TOKEN, BUSINESS_ID)).thenReturn(List.of(BRANCH, second));
 
 		List<BranchResponse> branches = service.getBranches(TOKEN, USER_ID, BUSINESS_ID);
 
-		assertThat(branches).singleElement().satisfies(branch -> {
-			assertThat(branch.id()).isEqualTo(BRANCH.id());
-			assertThat(branch.code()).isEqualTo("CN01");
-			assertThat(branch.hotline()).isEqualTo("0901234567");
-		});
+		assertThat(branches).hasSize(2);
+		assertThat(branches.getFirst().code()).isEqualTo("CN01");
+		assertThat(branches.getFirst().hotline()).isEqualTo("0901234567");
+		assertThat(branches.get(1).code()).isEqualTo("CN02");
+		assertThat(branches.get(1).address()).isEqualTo("10 Võ Văn Tần");
 	}
 
 	@Test

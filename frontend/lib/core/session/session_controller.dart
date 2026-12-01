@@ -87,6 +87,13 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đồng bộ lại danh sách chi nhánh sau khi thêm hoặc chỉnh sửa chi nhánh ở D3-03.
+  void syncBranches(List<Branch> updated) {
+    branches = List.of(updated);
+    selectedBranch = updated.where((b) => b.id == selectedBranch?.id).firstOrNull ?? updated.firstOrNull;
+    notifyListeners();
+  }
+
   @visibleForTesting
   void applyProfileForTesting(Me loaded, {List<Branch> loadedBranches = const []}) {
     me = loaded;
