@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -192,7 +193,7 @@ public class SurveyServiceImpl implements SurveyService {
         result.setSuggestedKeywords(keywords);
         result.setPublicReviewEnabled(routingRule.isPublicReviewEnabled());
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
                 .orElseGet(() -> {
                     ReviewPlatform fallback = new ReviewPlatform();
                     fallback.setBranchId(session.getBranchId());
@@ -243,8 +244,8 @@ public class SurveyServiceImpl implements SurveyService {
         response.setRedirectClickedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
 
-        // Gắn platform Google Maps
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(branchId).orElse(null);
+        // Gắn platform đánh giá (theo tỷ lệ phân bổ)
+        ReviewPlatform platform = selectReviewPlatform(branchId).orElse(null);
         if (platform != null) {
             response.setReviewPlatformId(platform.getId());
         }
@@ -283,7 +284,7 @@ public class SurveyServiceImpl implements SurveyService {
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
                 .orElseGet(() -> {
                     ReviewPlatform fallback = new ReviewPlatform();
                     fallback.setBranchId(session.getBranchId());
@@ -316,5 +317,38 @@ public class SurveyServiceImpl implements SurveyService {
     public SurveySession getSession(UUID sessionId) {
         return surveySessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát"));
+    }
+
+    Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {
+        List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
+        if (activePlatforms == null || activePlatforms.isEmpty()) {
+            return reviewPlatformRepository.findByBranchId(branchId);
+        }
+        return selectWeightedPlatform(activePlatforms, java.util.concurrent.ThreadLocalRandom.current().nextDouble());
+    }
+
+    static Optional<ReviewPlatform> selectWeightedPlatform(List<ReviewPlatform> platforms, double randomUnit) {
+        if (platforms == null || platforms.isEmpty()) {
+            return Optional.empty();
+        }
+        double totalWeight = 0.0;
+        for (ReviewPlatform p : platforms) {
+            if (p.getRoutingWeightPercent() != null && p.getRoutingWeightPercent().doubleValue() > 0) {
+                totalWeight += p.getRoutingWeightPercent().doubleValue();
+            }
+        }
+        if (totalWeight <= 0.0) {
+            return Optional.of(platforms.get(0));
+        }
+        double threshold = randomUnit * totalWeight;
+        double cumulative = 0.0;
+        for (ReviewPlatform p : platforms) {
+            double weight = p.getRoutingWeightPercent() != null ? Math.max(0.0, p.getRoutingWeightPercent().doubleValue()) : 0.0;
+            cumulative += weight;
+            if (threshold < cumulative) {
+                return Optional.of(p);
+            }
+        }
+        return Optional.of(platforms.get(platforms.size() - 1));
     }
 }
