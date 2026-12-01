@@ -7,6 +7,8 @@ import '../features/d3_00_admin_shell/admin_shell.dart';
 import '../features/d3_00_admin_shell/coming_soon_page.dart';
 import '../features/d3_01_auth/auth_page.dart';
 import '../features/d3_02_onboarding/onboarding_page.dart';
+import '../features/d3_03_branches/branches_page.dart';
+import '../features/d3_04_staff/staff_page.dart';
 import '../features/d3_05_google_place/google_place_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
@@ -18,6 +20,7 @@ import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
 import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
+import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import 'splash_page.dart';
 
@@ -25,17 +28,20 @@ const _splash = '/';
 const _login = '/login';
 const _onboarding = '/onboarding';
 const _dashboard = '/dashboard';
+const _branches = '/branches';
+const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
 const _printMaterials = '/print-materials';
 const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
+const _auditLogs = '/audit-logs';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
-const _builtPages = {_dashboard, _googlePlace, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription};
+const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription, _auditLogs};
 
 /// Điều hướng theo trạng thái phiên:
 /// chưa đăng nhập → D3-01; đăng nhập nhưng chưa có cơ sở → D3-02; đã có cơ sở → khung admin (mặc định D5-01).
@@ -98,6 +104,8 @@ GoRouter createRouter(SessionController session) {
         builder: (context, state, child) => AdminShell(session: session, location: state.uri.path, child: child),
         routes: [
           GoRoute(path: _dashboard, builder: (context, state) => DashboardPage(session: session)),
+          GoRoute(path: _branches, builder: (context, state) => BranchesPage(session: session)),
+          GoRoute(path: _staff, builder: (context, state) => StaffPage(session: session)),
           GoRoute(
             path: _googlePlace,
             builder: (context, state) => GooglePlacePage(
@@ -122,6 +130,7 @@ GoRouter createRouter(SessionController session) {
           GoRoute(path: _alertChannels, builder: (context, state) => AlertChannelsPage(session: session)),
           GoRoute(path: _billingPlans, builder: (context, state) => PricingPage(session: session)),
           GoRoute(path: _billingSubscription, builder: (context, state) => SubscriptionPage(session: session)),
+          GoRoute(path: _auditLogs, builder: (context, state) => AuditLogsPage(session: session)),
           GoRoute(
             path: _billingCheckout,
             builder: (context, state) => CheckoutPage(
