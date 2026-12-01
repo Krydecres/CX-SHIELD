@@ -179,15 +179,31 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     }
 
     // Gửi dữ liệu lưu vào bảng feedbacks, feedback_topic_links và kích hoạt sự kiện E2.2
-    await _apiService.submitFeedback(
-      responseId: widget.rateResult.responseId,
-      commentText: comment,
-      customerPhone: phone.isNotEmpty ? phone : null,
-      consentToContact: _consentToContact,
-      isUrgentCallback: widget.rateResult.allowUrgentCall,
-      topicIds: selectedIds.isNotEmpty ? selectedIds : null,
-      recaptchaToken: recaptchaToken,
-    );
+    try {
+      await _apiService.submitFeedback(
+        responseId: widget.rateResult.responseId,
+        commentText: comment,
+        customerPhone: phone.isNotEmpty ? phone : null,
+        consentToContact: _consentToContact,
+        isUrgentCallback: widget.rateResult.allowUrgentCall,
+        topicIds: selectedIds.isNotEmpty ? selectedIds : null,
+        recaptchaToken: recaptchaToken,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final raw = e.toString().replaceFirst('Exception: ', '').trim();
+      final message = raw.isNotEmpty
+          ? raw
+          : 'Không thể gửi góp ý lúc này. Vui lòng thử lại.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     if (!mounted) return;
 
