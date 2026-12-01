@@ -9,11 +9,13 @@ import 'm1_05_urgent_call_screen.dart';
 /// User story 1: [E1.1] Màn hình Khảo sát Cảm xúc Siêu tốc (<1s)
 class M101RatingScreen extends StatefulWidget {
   final String qrCode;
+  final String? refCode;
   final SurveyApiService? apiService;
 
   const M101RatingScreen({
     super.key,
     this.qrCode = 'MC-B04',
+    this.refCode,
     this.apiService,
   });
 
