@@ -3,6 +3,7 @@ package com.cxshield.backend.account.dto;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -61,6 +62,37 @@ public final class AccountDtos {
 			@Pattern(regexp = "^(\\s*|\\s*(ACTIVE|INACTIVE|CLOSED)\\s*)$",
 					message = "Trạng thái chi nhánh không hợp lệ (ACTIVE, INACTIVE hoặc CLOSED).")
 			String status) {
+	}
+
+	public record RoleResponse(UUID id, String name, List<String> permissions) {
+	}
+
+	public record StaffMemberResponse(UUID membershipId, UUID userId, String email, String fullName, String staffCode,
+			String role, String status, List<UUID> branchIds, List<String> branchNames) {
+	}
+
+	public record AddStaffRequest(
+			@NotBlank(message = "Vui lòng nhập email nhân sự.")
+			@Email(message = "Email không hợp lệ.")
+			@Size(max = 255, message = "Email tối đa 255 ký tự.")
+			String email,
+			@NotBlank(message = "Vui lòng chọn vai trò.")
+			String role,
+			List<UUID> branchIds,
+			@Size(max = 50, message = "Mã nhân sự tối đa 50 ký tự.")
+			String staffCode) {
+	}
+
+	public record UpdateStaffRequest(
+			@NotBlank(message = "Vui lòng chọn vai trò.")
+			String role,
+			@NotBlank(message = "Vui lòng chọn trạng thái.")
+			@Pattern(regexp = "^\\s*(ACTIVE|INACTIVE)\\s*$",
+					message = "Trạng thái nhân sự chỉ chấp nhận ACTIVE hoặc INACTIVE.")
+			String status,
+			List<UUID> branchIds,
+			@Size(max = 50, message = "Mã nhân sự tối đa 50 ký tự.")
+			String staffCode) {
 	}
 
 }
