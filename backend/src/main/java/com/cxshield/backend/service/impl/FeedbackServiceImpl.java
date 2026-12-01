@@ -14,6 +14,7 @@ import com.cxshield.backend.repository.FeedbackTopicRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
 import com.cxshield.backend.service.FeedbackService;
+import com.cxshield.backend.service.RecaptchaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -39,23 +41,32 @@ public class FeedbackServiceImpl implements FeedbackService {
     private final SurveyResponseRepository surveyResponseRepository;
     private final SurveySessionRepository surveySessionRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final RecaptchaService recaptchaService;
 
     public FeedbackServiceImpl(FeedbackRepository feedbackRepository,
                                FeedbackTopicRepository feedbackTopicRepository,
                                FeedbackTopicLinkRepository feedbackTopicLinkRepository,
                                SurveyResponseRepository surveyResponseRepository,
                                SurveySessionRepository surveySessionRepository,
-                               ApplicationEventPublisher eventPublisher) {
+                               ApplicationEventPublisher eventPublisher,
+                               RecaptchaService recaptchaService) {
         this.feedbackRepository = feedbackRepository;
         this.feedbackTopicRepository = feedbackTopicRepository;
         this.feedbackTopicLinkRepository = feedbackTopicLinkRepository;
         this.surveyResponseRepository = surveyResponseRepository;
         this.surveySessionRepository = surveySessionRepository;
         this.eventPublisher = eventPublisher;
+        this.recaptchaService = recaptchaService;
     }
 
     @Override
     public FeedbackResponseDto submitFeedback(FeedbackRequestDto dto) {
+        // 0. Xác minh reCAPTCHA v3 trước khi xử lý góp ý
+        Optional<BigDecimal> recaptchaScore = recaptchaService.verify(
+                dto.getRecaptchaToken(),
+                RecaptchaService.ACTION_SUBMIT_FEEDBACK
+        );
+
         // 1. Kiểm tra responseId
         if (dto.getResponseId() == null) {
             throw new IllegalArgumentException("Mã kết quả đánh giá (responseId) không được để trống");
@@ -90,6 +101,11 @@ public class FeedbackServiceImpl implements FeedbackService {
 
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
+
+        if (recaptchaScore.isPresent()) {
+            session.setRecaptchaScore(recaptchaScore.get());
+            surveySessionRepository.save(session);
+        }
 
         UUID businessId = session.getBusinessId();
         UUID branchId = session.getBranchId();
