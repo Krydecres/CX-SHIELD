@@ -142,22 +142,33 @@ class SurveyApiService {
 
       if (response.statusCode == 200) {
         final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
+        if (decoded is Map<String, dynamic> &&
+            decoded['success'] == true &&
+            decoded['data'] != null) {
           return FeedbackResponseModel.fromJson(decoded['data'] as Map<String, dynamic>);
         }
+        final msg = decoded is Map<String, dynamic> ? decoded['message']?.toString() : null;
+        throw Exception(msg != null && msg.isNotEmpty ? msg : 'Gửi góp ý thất bại. Vui lòng thử lại.');
       }
-    } catch (_) {
-      // Fallback
-    }
 
-    return FeedbackResponseModel(
-      feedbackId: 'fb-${DateTime.now().millisecondsSinceEpoch}',
-      responseId: responseId,
-      status: 'NEW',
-      targetScreen: 'M1-06',
-      message: 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
-      submittedAt: DateTime.now().toIso8601String(),
-    );
+      String? serverMessage;
+      try {
+        final decoded = json.decode(utf8.decode(response.bodyBytes));
+        if (decoded is Map<String, dynamic>) {
+          serverMessage = decoded['message']?.toString();
+        }
+      } catch (_) {}
+
+      throw Exception(
+        serverMessage != null && serverMessage.isNotEmpty
+            ? serverMessage
+            : 'Gửi góp ý thất bại (mã ${response.statusCode}). Vui lòng thử lại.',
+      );
+    } on Exception {
+      rethrow;
+    } catch (e) {
+      throw Exception('Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.');
+    }
   }
 
   /// E1.2: Ghi nhận chuyển hướng khách 4-5 sao sang Google Maps (redirect_clicked_at)
