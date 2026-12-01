@@ -21,6 +21,7 @@ import '../features/d5_10_billing/payment_result_page.dart';
 import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../screens/m1_01_rating_screen.dart';
+import '../screens/m2_01_reward_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -46,8 +47,8 @@ const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _funnelKeyword
 String? sessionRedirect(SessionStatus status, bool onboarded, Uri uri, {bool hasProfile = false}) {
   final path = uri.path;
 
-  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập)
-  if (path == '/survey' || path.startsWith('/s/')) {
+  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1)
+  if (path == '/survey' || path.startsWith('/s/') || path == '/reward') {
     return null;
   }
 
@@ -93,6 +94,13 @@ GoRouter createRouter(SessionController session) {
         builder: (context, state) {
           final qr = state.pathParameters['code'] ?? 'MC-B04';
           return M101RatingScreen(qrCode: qr);
+        },
+      ),
+      GoRoute(
+        path: '/reward',
+        builder: (context, state) {
+          final businessId = state.uri.queryParameters['businessId'] ?? '';
+          return M201RewardScreen(businessId: businessId);
         },
       ),
       GoRoute(path: _splash, builder: (context, state) => SplashPage(session: session)),
