@@ -11,12 +11,14 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.supabase.SupabaseDataClient;
@@ -84,6 +86,38 @@ class AccountRepositoryTest {
 		assertThat(values.get("id")).isEqualTo(ID);
 		assertThat(values.get("business_id")).isEqualTo(businessId);
 		assertThat(values.get("code")).isEqualTo("CN01");
+	}
+
+	@Test
+	void createsBranchWithAddressAndStatus() {
+		UUID businessId = UUID.randomUUID();
+
+		repository.createBranch(TOKEN, ID, businessId, "CN02", "Maison Q3", "10 Võ Văn Tần, Q3", "0901234567", "ACTIVE");
+
+		ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+		verify(supabase).insertWithoutReturn(eq(TOKEN), eq("branches"), body.capture());
+		Map<?, ?> values = (Map<?, ?>) body.getValue();
+		assertThat(values.get("id")).isEqualTo(ID);
+		assertThat(values.get("business_id")).isEqualTo(businessId);
+		assertThat(values.get("code")).isEqualTo("CN02");
+		assertThat(values.get("name")).isEqualTo("Maison Q3");
+		assertThat(values.get("address")).isEqualTo("10 Võ Văn Tần, Q3");
+		assertThat(values.get("hotline")).isEqualTo("0901234567");
+		assertThat(values.get("status")).isEqualTo("ACTIVE");
+	}
+
+	@Test
+	void updatesBranchFilteringNonDeletedRow() {
+		BranchRow updated = new BranchRow(ID, UUID.randomUUID(), "CN02", "Maison Q3", "10 Võ Văn Tần", "0901234567",
+				"INACTIVE", null);
+		when(supabase.update(eq(TOKEN), eq("branches"), anyMap(), any(), any())).thenReturn(List.of(updated));
+
+		Optional<BranchRow> result = repository.updateBranch(TOKEN, ID, Map.of("name", "Maison Q3"));
+
+		assertThat(result).contains(updated);
+		ArgumentCaptor<Map<String, String>> filter = ArgumentCaptor.forClass(Map.class);
+		verify(supabase).update(eq(TOKEN), eq("branches"), filter.capture(), any(), any());
+		assertThat(filter.getValue()).containsEntry("id", "eq." + ID).containsEntry("deleted_at", "is.null");
 	}
 
 	@Test

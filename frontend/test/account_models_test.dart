@@ -56,16 +56,29 @@ void main() {
     expect(membership('SERVER').canManageFunnel, isFalse);
   });
 
-  test('đọc chi nhánh', () {
+  test('quyền quản trị chi nhánh theo vai trò', () {
+    expect(membership('OWNER').isOwner, isTrue);
+    expect(membership('OWNER').canEditBranch, isTrue);
+    expect(membership('BRANCH_MANAGER').isOwner, isFalse);
+    expect(membership('BRANCH_MANAGER').canEditBranch, isTrue);
+    expect(membership('CS_STAFF').canEditBranch, isFalse);
+    expect(membership('CASHIER').canEditBranch, isFalse);
+  });
+
+  test('đọc chi nhánh gồm địa chỉ và hotline', () {
     final branch = Branch.fromJson({
       'id': 'c1',
       'businessId': 'b1',
       'code': 'CN01',
       'name': 'Maison Q1',
+      'address': '123 Đồng Khởi, Q1',
+      'hotline': '02838221122',
       'status': 'ACTIVE',
     });
 
     expect(branch.code, 'CN01');
+    expect(branch.address, '123 Đồng Khởi, Q1');
+    expect(branch.hotline, '02838221122');
     expect(branch.status, 'ACTIVE');
   });
 
