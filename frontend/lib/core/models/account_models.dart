@@ -42,6 +42,8 @@ class Membership {
   final Business business;
 
   bool get canManageFunnel => role == 'OWNER' || role == 'BRANCH_MANAGER';
+  bool get isOwner => role == 'OWNER';
+  bool get canEditBranch => role == 'OWNER' || role == 'BRANCH_MANAGER';
 }
 
 class Me {
@@ -76,13 +78,23 @@ class Me {
 }
 
 class Branch {
-  const Branch({required this.id, required this.businessId, required this.code, required this.name, this.status});
+  const Branch({
+    required this.id,
+    required this.businessId,
+    required this.code,
+    required this.name,
+    this.address,
+    this.hotline,
+    this.status,
+  });
 
   factory Branch.fromJson(Map<String, dynamic> json) => Branch(
         id: json['id'] as String,
         businessId: json['businessId'] as String,
         code: json['code'] as String,
         name: json['name'] as String,
+        address: json['address'] as String?,
+        hotline: json['hotline'] as String?,
         status: json['status'] as String?,
       );
 
@@ -90,6 +102,8 @@ class Branch {
   final String businessId;
   final String code;
   final String name;
+  final String? address;
+  final String? hotline;
   final String? status;
 }
 

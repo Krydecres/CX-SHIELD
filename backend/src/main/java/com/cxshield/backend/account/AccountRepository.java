@@ -94,6 +94,26 @@ public class AccountRepository {
 		supabase.insertWithoutReturn(token, "branches", body);
 	}
 
+	public void createBranch(String token, UUID branchId, UUID businessId, String code, String name, String address,
+			String hotline, String status) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("id", branchId);
+		body.put("business_id", businessId);
+		body.put("code", code);
+		body.put("name", name);
+		body.put("address", address);
+		body.put("hotline", hotline);
+		body.put("status", status);
+		supabase.insertWithoutReturn(token, "branches", body);
+	}
+
+	public Optional<BranchRow> updateBranch(String token, UUID branchId, Map<String, Object> changes) {
+		return supabase
+			.update(token, "branches", Map.of("id", "eq." + branchId, "deleted_at", "is.null"), changes, BRANCH_ROWS)
+			.stream()
+			.findFirst();
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record UserRow(UUID id, String email, @JsonProperty("full_name") String fullName,
 			@JsonProperty("auth_provider") String authProvider) {
