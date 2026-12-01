@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
+import '../core/services/recaptcha_service.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/services/voice_recognition_service.dart';
 import 'm1_01_rating_screen.dart';
@@ -162,15 +163,47 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       }
     }
 
+    String? recaptchaToken;
+    try {
+      recaptchaToken = await RecaptchaService.execute(RecaptchaService.actionSubmitFeedback);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không thể xác minh bảo mật reCAPTCHA, vui lòng thử lại.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     // Gửi dữ liệu lưu vào bảng feedbacks, feedback_topic_links và kích hoạt sự kiện E2.2
-    await _apiService.submitFeedback(
-      responseId: widget.rateResult.responseId,
-      commentText: comment,
-      customerPhone: phone.isNotEmpty ? phone : null,
-      consentToContact: _consentToContact,
-      isUrgentCallback: widget.rateResult.allowUrgentCall,
-      topicIds: selectedIds.isNotEmpty ? selectedIds : null,
-    );
+    try {
+      await _apiService.submitFeedback(
+        responseId: widget.rateResult.responseId,
+        commentText: comment,
+        customerPhone: phone.isNotEmpty ? phone : null,
+        consentToContact: _consentToContact,
+        isUrgentCallback: widget.rateResult.allowUrgentCall,
+        topicIds: selectedIds.isNotEmpty ? selectedIds : null,
+        recaptchaToken: recaptchaToken,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final raw = e.toString().replaceFirst('Exception: ', '').trim();
+      final message = raw.isNotEmpty
+          ? raw
+          : 'Không thể gửi góp ý lúc này. Vui lòng thử lại.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     if (!mounted) return;
 

@@ -97,6 +97,44 @@
         window.dispatchEvent(new CustomEvent('cx_speech_end'));
       }
     };
+
+    // E19.3: Google reCAPTCHA v3 helper cho Flutter Web
+    window.cxShieldRecaptcha = {
+      _loadPromise: null,
+      init: function(siteKey) {
+        if (!siteKey) return Promise.reject(new Error('RECAPTCHA_SITE_KEY chưa được cấu hình'));
+        if (window.grecaptcha && window.grecaptcha.execute) return Promise.resolve();
+        if (this._loadPromise) return this._loadPromise;
+        this._loadPromise = new Promise(function(resolve, reject) {
+          var script = document.createElement('script');
+          script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+          script.async = true;
+          script.defer = true;
+          script.onload = function() { resolve(); };
+          script.onerror = function() {
+            window.cxShieldRecaptcha._loadPromise = null;
+            reject(new Error('Không thể tải script reCAPTCHA v3'));
+          };
+          document.head.appendChild(script);
+        });
+        return this._loadPromise;
+      },
+      execute: function(siteKey, action) {
+        return this.init(siteKey).then(function() {
+          return new Promise(function(resolve, reject) {
+            if (!window.grecaptcha || !window.grecaptcha.ready) {
+              reject(new Error('reCAPTCHA chưa sẵn sàng'));
+              return;
+            }
+            window.grecaptcha.ready(function() {
+              window.grecaptcha.execute(siteKey, { action: action })
+                .then(resolve)
+                .catch(reject);
+            });
+          });
+        });
+      }
+    };
   </script>
 </head>
 <body>

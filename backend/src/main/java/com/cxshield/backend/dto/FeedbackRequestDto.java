@@ -10,6 +10,7 @@ public class FeedbackRequestDto {
     private boolean consentToContact;
     private boolean isUrgentCallback;
     private List<UUID> topicIds;
+    private String recaptchaToken;
 
     public FeedbackRequestDto() {}
 
@@ -32,5 +33,7 @@ public class FeedbackRequestDto {
     public void setUrgentCallback(boolean urgentCallback) { isUrgentCallback = urgentCallback; }
     public List<UUID> getTopicIds() { return topicIds; }
     public void setTopicIds(List<UUID> topicIds) { this.topicIds = topicIds; }
+    public String getRecaptchaToken() { return recaptchaToken; }
+    public void setRecaptchaToken(String recaptchaToken) { this.recaptchaToken = recaptchaToken; }
 }
 

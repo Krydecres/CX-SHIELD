@@ -8,6 +8,7 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080',
   );
+  static const recaptchaSiteKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
   static const logoBucket = 'business-logos';
 
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
