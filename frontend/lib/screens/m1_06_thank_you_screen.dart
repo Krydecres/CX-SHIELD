@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/models/survey_init_model.dart';
 import 'm1_01_rating_screen.dart';
+import 'm2_03_referral_screen.dart';
 
 /// Màn hình M1-06: Màn cảm ơn (Kết thúc khảo sát)
 /// User story 3: [E1.3] Phân luồng Khách Chưa Hài lòng tới Form Góp ý Nội bộ
@@ -174,7 +175,39 @@ class M106ThankYouScreen extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 16),
+
+                  // Nút giới thiệu bạn bè (M2-03 - E25.1)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1E3A8A),
+                        side: const BorderSide(color: Color(0xFF1E3A8A)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => M203ReferralScreen(
+                              sessionId: surveyData.sessionId,
+                              businessName: surveyData.businessName,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.share_rounded, size: 18),
+                      label: const Text(
+                        'Giới thiệu bạn bè (M2-03)',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
 
                   // Nút hoàn tất / quay về
                   TextButton.icon(

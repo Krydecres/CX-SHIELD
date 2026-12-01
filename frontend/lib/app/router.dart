@@ -53,8 +53,8 @@ const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _reviewPlatfor
 String? sessionRedirect(SessionStatus status, bool onboarded, Uri uri, {bool hasProfile = false}) {
   final path = uri.path;
 
-  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1)
-  if (path == '/survey' || path.startsWith('/s/') || path == '/reward') {
+  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
+  if (path == '/survey' || path.startsWith('/s/') || path == '/reward' || path == '/referral') {
     return null;
   }
 
@@ -92,14 +92,16 @@ GoRouter createRouter(SessionController session) {
         path: '/survey',
         builder: (context, state) {
           final qr = state.uri.queryParameters['qr'] ?? 'MC-B04';
-          return M101RatingScreen(qrCode: qr);
+          final ref = state.uri.queryParameters['ref'];
+          return M101RatingScreen(qrCode: qr, refCode: ref);
         },
       ),
       GoRoute(
         path: '/s/:code',
         builder: (context, state) {
           final qr = state.pathParameters['code'] ?? 'MC-B04';
-          return M101RatingScreen(qrCode: qr);
+          final ref = state.uri.queryParameters['ref'];
+          return M101RatingScreen(qrCode: qr, refCode: ref);
         },
       ),
       GoRoute(
