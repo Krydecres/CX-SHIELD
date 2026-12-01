@@ -117,6 +117,7 @@ class SurveyApiService {
     required bool consentToContact,
     bool isUrgentCallback = false,
     List<String>? topicIds,
+    String? recaptchaToken,
   }) async {
     final url = Uri.parse(ApiConstants.feedbackEndpoint);
     final body = json.encode({
@@ -126,6 +127,7 @@ class SurveyApiService {
       'consentToContact': consentToContact,
       'isUrgentCallback': isUrgentCallback,
       if (topicIds != null && topicIds.isNotEmpty) 'topicIds': topicIds,
+      if (recaptchaToken != null && recaptchaToken.isNotEmpty) 'recaptchaToken': recaptchaToken,
     });
 
     try {
