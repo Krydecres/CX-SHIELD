@@ -1,11 +1,14 @@
 package com.cxshield.backend.service.impl;
 
+import com.cxshield.backend.brand.BrandSettingsRepository;
+import com.cxshield.backend.brand.BrandSettingsRepository.BrandSettingsRow;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.*;
 import com.cxshield.backend.repository.*;
 import com.cxshield.backend.service.SurveyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +30,7 @@ public class SurveyServiceImpl implements SurveyService {
     private final ReviewPlatformRepository reviewPlatformRepository;
     private final RoutingRuleRepository routingRuleRepository;
     private final ReviewKeywordRepository reviewKeywordRepository;
+    private final BrandSettingsRepository brandSettingsRepository;
 
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
@@ -37,6 +41,22 @@ public class SurveyServiceImpl implements SurveyService {
             @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
             RoutingRuleRepository routingRuleRepository,
             ReviewKeywordRepository reviewKeywordRepository) {
+        this(qrCodeRepository, branchRepository, businessRepository, surveySessionRepository,
+                surveyResponseRepository, reviewPlatformRepository, routingRuleRepository,
+                reviewKeywordRepository, null);
+    }
+
+    @Autowired
+    public SurveyServiceImpl(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            BusinessRepository businessRepository,
+            SurveySessionRepository surveySessionRepository,
+            SurveyResponseRepository surveyResponseRepository,
+            @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
+            RoutingRuleRepository routingRuleRepository,
+            ReviewKeywordRepository reviewKeywordRepository,
+            BrandSettingsRepository brandSettingsRepository) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.businessRepository = businessRepository;
@@ -45,6 +65,7 @@ public class SurveyServiceImpl implements SurveyService {
         this.reviewPlatformRepository = reviewPlatformRepository;
         this.routingRuleRepository = routingRuleRepository;
         this.reviewKeywordRepository = reviewKeywordRepository;
+        this.brandSettingsRepository = brandSettingsRepository;
     }
 
     @Override
@@ -83,8 +104,16 @@ public class SurveyServiceImpl implements SurveyService {
         dto.setBranchName(branch.getName());
         dto.setBranchAddress(branch.getAddress());
         dto.setTableOrAreaCode(qrCode.getName());
-        dto.setLogoUrl(business.getLogoUrl());
-        dto.setPrimaryColor(business.getPrimaryColor());
+        BrandSettingsRow brandSettings = brandSettingsRepository != null
+                ? brandSettingsRepository.findByBusinessId(business.getId()).orElse(null)
+                : null;
+        dto.setLogoUrl(brandSettings != null && brandSettings.logoUrl() != null
+                ? brandSettings.logoUrl()
+                : business.getLogoUrl());
+        dto.setPrimaryColor(brandSettings != null && brandSettings.primaryColor() != null
+                ? brandSettings.primaryColor()
+                : business.getPrimaryColor());
+        dto.setThankYouMessage(brandSettings != null ? brandSettings.thankYouMessage() : null);
         dto.setHotline(branch.getHotline());
 
         return dto;
