@@ -1,0 +1,280 @@
+package com.cxshield.backend.account;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.account.StaffRepository.BranchAccessRef;
+import com.cxshield.backend.account.StaffRepository.RegisteredUserRow;
+import com.cxshield.backend.account.StaffRepository.RoleRow;
+import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
+import com.cxshield.backend.account.dto.AccountDtos.AddStaffRequest;
+import com.cxshield.backend.account.dto.AccountDtos.RoleResponse;
+import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
+import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
+import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.supabase.SupabaseException;
+
+/**
+ * Quản lý vai trò và nhân sự thuộc cơ sở kinh doanh (E7.3 · D3-04).
+ */
+@Service
+public class StaffService {
+
+	static final String OWNER = "OWNER";
+	static final String ACTIVE = "ACTIVE";
+	static final String INACTIVE = "INACTIVE";
+	static final List<String> ROLE_ORDER = List.of(OWNER, "BRANCH_MANAGER", "SHIFT_MANAGER", "CS_STAFF", "CASHIER",
+			"SERVER");
+
+	private final AccountRepository accountRepository;
+	private final StaffRepository staffRepository;
+
+	public StaffService(AccountRepository accountRepository, StaffRepository staffRepository) {
+		this.accountRepository = accountRepository;
+		this.staffRepository = staffRepository;
+	}
+
+	/**
+	 * Lấy danh sách 6 vai trò và ma trận quyền tương ứng (chỉ đọc).
+	 */
+	public List<RoleResponse> listRoles(String token, UUID userId, UUID businessId) {
+		requireMembership(token, userId, businessId);
+		return staffRepository.findRoles(token, businessId)
+			.stream()
+			.sorted(Comparator.comparingInt(role -> roleOrderIndex(role.name())))
+			.map(role -> new RoleResponse(role.id(), role.name(),
+					role.permissions() == null ? List.of() : List.copyOf(role.permissions())))
+			.toList();
+	}
+
+	/**
+	 * Lấy danh sách nhân sự thuộc cơ sở. Mọi thành viên đang hoạt động của cơ sở đều được xem.
+	 */
+	public List<StaffMemberResponse> listStaff(String token, UUID userId, UUID businessId) {
+		requireMembership(token, userId, businessId);
+		return staffRepository.findStaffMemberships(token, businessId)
+			.stream()
+			.map(StaffService::toStaffResponse)
+			.toList();
+	}
+
+	/**
+	 * Thêm nhân sự bằng email của tài khoản đã đăng ký. Chỉ Chủ cơ sở (OWNER) được phép thực hiện.
+	 */
+	public StaffMemberResponse addStaff(String token, UUID userId, UUID businessId, AddStaffRequest request) {
+		requireOwner(token, userId, businessId);
+
+		String roleName = normalizeRole(request.role());
+		RoleRow role = requireBusinessRole(token, businessId, roleName);
+		List<UUID> resolvedBranchIds = validateBranchAssignments(token, businessId, roleName, ACTIVE,
+				request.branchIds());
+		String staffCode = blankToNull(request.staffCode());
+		String email = request.email().trim().toLowerCase(Locale.ROOT);
+
+		RegisteredUserRow targetUser = staffRepository.findRegisteredUserByEmail(email)
+			.orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND",
+					"Không tìm thấy tài khoản đã đăng ký với email này."));
+
+		StaffMembershipRow existing = staffRepository.findMembershipByUser(token, businessId, targetUser.id())
+			.orElse(null);
+
+		if (existing != null && existing.deletedAt() == null && ACTIVE.equals(existing.status())) {
+			throw ApiException.conflict("STAFF_ALREADY_EXISTS", "Nhân sự này đã tồn tại trong cơ sở.");
+		}
+
+		UUID targetMembershipId = existing != null ? existing.id() : null;
+		UUID savedMembershipId = saveMembershipSafely(token, businessId, targetMembershipId, targetUser.id(), role.id(),
+				ACTIVE, staffCode, resolvedBranchIds, true);
+
+		return staffRepository.findMembershipById(token, businessId, savedMembershipId)
+			.map(StaffService::toStaffResponse)
+			.orElseThrow(() -> new IllegalStateException("Không đọc lại được thông tin nhân sự vừa thêm."));
+	}
+
+	/**
+	 * Cập nhật vai trò, chi nhánh phụ trách hoặc trạng thái ACTIVE/INACTIVE của nhân sự.
+	 * Bảo vệ không vô hiệu hóa hoặc hạ quyền Chủ cơ sở cuối cùng và giữ nguyên lịch sử khi INACTIVE.
+	 */
+	public StaffMemberResponse updateStaff(String token, UUID userId, UUID businessId, UUID membershipId,
+			UpdateStaffRequest request) {
+		requireOwner(token, userId, businessId);
+
+		StaffMembershipRow target = staffRepository.findMembershipById(token, businessId, membershipId)
+			.orElseThrow(() -> ApiException.notFound("STAFF_NOT_FOUND", "Không tìm thấy nhân sự trong cơ sở."));
+
+		String newRole = normalizeRole(request.role());
+		String newStatus = request.status().trim().toUpperCase(Locale.ROOT);
+		RoleRow role = requireBusinessRole(token, businessId, newRole);
+
+		boolean targetIsActiveOwner = ACTIVE.equals(target.status()) && OWNER.equals(target.roleName());
+		boolean losesActiveOwner = !ACTIVE.equals(newStatus) || !OWNER.equals(newRole);
+		if (targetIsActiveOwner && losesActiveOwner) {
+			long activeOwnerCount = staffRepository.findStaffMemberships(token, businessId)
+				.stream()
+				.filter(m -> ACTIVE.equals(m.status()) && OWNER.equals(m.roleName()))
+				.count();
+			if (activeOwnerCount <= 1) {
+				throw ApiException.conflict("LAST_OWNER_REQUIRED",
+						"Không thể vô hiệu hóa hoặc hạ quyền Chủ cơ sở cuối cùng.");
+			}
+		}
+
+		List<UUID> resolvedBranchIds = null;
+		if (ACTIVE.equals(newStatus)) {
+			resolvedBranchIds = validateBranchAssignments(token, businessId, newRole, newStatus, request.branchIds());
+		}
+
+		String effectiveStaffCode = request.staffCode() != null ? blankToNull(request.staffCode()) : target.staffCode();
+
+		// Khi ngưng kích hoạt (INACTIVE), replaceBranches = false để giữ nguyên lịch sử branch_access.
+		saveMembershipSafely(token, businessId, membershipId, target.userId(), role.id(), newStatus, effectiveStaffCode,
+				resolvedBranchIds != null ? resolvedBranchIds : List.of(), resolvedBranchIds != null);
+
+		return staffRepository.findMembershipById(token, businessId, membershipId)
+			.map(StaffService::toStaffResponse)
+			.orElseThrow(() -> new IllegalStateException("Không đọc lại được thông tin nhân sự vừa cập nhật."));
+	}
+
+	private UUID saveMembershipSafely(String token, UUID businessId, UUID membershipId, UUID userId, UUID roleId,
+			String status, String staffCode, List<UUID> branchIds, boolean replaceBranches) {
+		try {
+			UUID savedId = staffRepository.upsertStaffMembership(token, businessId, membershipId, userId, roleId,
+					status, staffCode, branchIds, replaceBranches);
+			if (savedId == null) {
+				throw new IllegalStateException("Không nhận được mã nhân sự sau khi lưu.");
+			}
+			return savedId;
+		}
+		catch (SupabaseException ex) {
+			String msg = ex.getMessage() == null ? "" : ex.getMessage();
+			if (ex.isUniqueViolation()) {
+				throw ApiException.conflict("STAFF_ALREADY_EXISTS", "Nhân sự này đã tồn tại trong cơ sở.");
+			}
+			if (msg.contains("LAST_OWNER_REQUIRED")) {
+				throw ApiException.conflict("LAST_OWNER_REQUIRED",
+						"Không thể vô hiệu hóa hoặc hạ quyền Chủ cơ sở cuối cùng.");
+			}
+			if (msg.contains("STAFF_NOT_FOUND")) {
+				throw ApiException.notFound("STAFF_NOT_FOUND", "Không tìm thấy nhân sự trong cơ sở.");
+			}
+			if (msg.contains("BRANCH_REQUIRED")) {
+				throw ApiException.badRequest("BRANCH_REQUIRED",
+						"Vui lòng chọn ít nhất một chi nhánh cho vai trò này.");
+			}
+			if (msg.contains("INVALID_BRANCH")) {
+				throw ApiException.badRequest("INVALID_BRANCH",
+						"Chi nhánh được gán không tồn tại hoặc không thuộc cơ sở.");
+			}
+			if (msg.contains("INVALID_ROLE")) {
+				throw ApiException.badRequest("INVALID_ROLE", "Vai trò không hợp lệ trong cơ sở.");
+			}
+			if (ex.isPermissionDenied()) {
+				throw ApiException.forbidden("Chỉ Chủ cơ sở được phép phân quyền và quản lý nhân sự.");
+			}
+			throw ex;
+		}
+	}
+
+	private MembershipRow requireMembership(String token, UUID userId, UUID businessId) {
+		return accountRepository.findActiveMemberships(token, userId)
+			.stream()
+			.filter(membership -> businessId.equals(membership.businessId()))
+			.findFirst()
+			.orElseThrow(() -> ApiException.notFound("BUSINESS_NOT_FOUND", "Không tìm thấy cơ sở."));
+	}
+
+	private MembershipRow requireOwner(String token, UUID userId, UUID businessId) {
+		MembershipRow membership = requireMembership(token, userId, businessId);
+		if (!OWNER.equals(membership.roleName())) {
+			throw ApiException.forbidden("Chỉ Chủ cơ sở được phép quản lý nhân sự và phân quyền.");
+		}
+		return membership;
+	}
+
+	private RoleRow requireBusinessRole(String token, UUID businessId, String roleName) {
+		return staffRepository.findRoles(token, businessId)
+			.stream()
+			.filter(r -> roleName.equals(r.name()))
+			.findFirst()
+			.orElseThrow(() -> ApiException.badRequest("INVALID_ROLE", "Vai trò không hợp lệ trong cơ sở."));
+	}
+
+	private List<UUID> validateBranchAssignments(String token, UUID businessId, String roleName, String status,
+			List<UUID> requestedBranchIds) {
+		if (OWNER.equals(roleName)) {
+			return List.of();
+		}
+		if (!ACTIVE.equals(status)) {
+			return List.of();
+		}
+		if (requestedBranchIds == null || requestedBranchIds.isEmpty()) {
+			throw ApiException.badRequest("BRANCH_REQUIRED",
+					"Vui lòng chọn ít nhất một chi nhánh cho vai trò này.");
+		}
+
+		Set<UUID> validBranchIds = new LinkedHashSet<>();
+		for (BranchRow branch : accountRepository.findBranches(token, businessId)) {
+			validBranchIds.add(branch.id());
+		}
+
+		Set<UUID> deduplicated = new LinkedHashSet<>();
+		for (UUID branchId : requestedBranchIds) {
+			if (branchId == null || !validBranchIds.contains(branchId)) {
+				throw ApiException.badRequest("INVALID_BRANCH",
+						"Chi nhánh được gán không tồn tại hoặc không thuộc cơ sở.");
+			}
+			deduplicated.add(branchId);
+		}
+		return List.copyOf(deduplicated);
+	}
+
+	private static String normalizeRole(String rawRole) {
+		String normalized = rawRole == null ? "" : rawRole.trim().toUpperCase(Locale.ROOT);
+		if (!ROLE_ORDER.contains(normalized)) {
+			throw ApiException.badRequest("INVALID_ROLE", "Vai trò không hợp lệ.");
+		}
+		return normalized;
+	}
+
+	private static int roleOrderIndex(String roleName) {
+		int idx = ROLE_ORDER.indexOf(roleName);
+		return idx >= 0 ? idx : ROLE_ORDER.size();
+	}
+
+	private static StaffMemberResponse toStaffResponse(StaffMembershipRow row) {
+		List<UUID> branchIds = new ArrayList<>();
+		List<String> branchNames = new ArrayList<>();
+		if (row.branchAccess() != null) {
+			for (BranchAccessRef ref : row.branchAccess()) {
+				if (ref == null || ref.branchId() == null) {
+					continue;
+				}
+				if (ref.branches() != null && ref.branches().deletedAt() != null) {
+					continue;
+				}
+				branchIds.add(ref.branchId());
+				if (ref.branches() != null && ref.branches().name() != null) {
+					branchNames.add(ref.branches().name());
+				}
+			}
+		}
+		String email = row.users() != null ? row.users().email() : null;
+		String fullName = row.users() != null ? row.users().fullName() : null;
+		return new StaffMemberResponse(row.id(), row.userId(), email, fullName, row.staffCode(), row.roleName(),
+				row.status(), List.copyOf(branchIds), List.copyOf(branchNames));
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+}
