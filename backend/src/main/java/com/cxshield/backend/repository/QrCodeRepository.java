@@ -85,7 +85,11 @@ public class QrCodeRepository {
         if (shouldUseStore()) {
             UUID id = codeIndex.get(code.trim().toUpperCase());
             if (id == null) return Optional.empty();
-            return Optional.ofNullable(store.get(id));
+            QrCode qr = store.get(id);
+            if (qr == null || !"ACTIVE".equalsIgnoreCase(qr.getStatus())) {
+                return Optional.empty();
+            }
+            return Optional.of(qr);
         }
         return supabase.select("qr_codes", Map.of("code", "eq." + code.trim(), "status", "eq.ACTIVE"), QR_CODE_ROWS)
                 .stream()
@@ -121,6 +125,61 @@ public class QrCodeRepository {
             return List.copyOf(store.values());
         }
         return supabase.select("qr_codes", Map.of(), QR_CODE_ROWS);
+    }
+
+    public List<QrCode> findByBranchIdAndType(UUID branchId, String type) {
+        return findByBranchId(branchId).stream()
+                .filter(q -> type == null || type.isBlank() || type.equalsIgnoreCase(q.getType()))
+                .toList();
+    }
+
+    public List<QrCode> findByMembershipId(UUID membershipId) {
+        if (membershipId == null) return List.of();
+        if (shouldUseStore()) {
+            return store.values().stream()
+                    .filter(q -> membershipId.equals(q.getMembershipId()))
+                    .toList();
+        }
+        return supabase.select("qr_codes", Map.of("membership_id", "eq." + membershipId), QR_CODE_ROWS);
+    }
+
+    public List<QrCode> findByShiftId(UUID shiftId) {
+        if (shiftId == null) return List.of();
+        if (shouldUseStore()) {
+            return store.values().stream()
+                    .filter(q -> shiftId.equals(q.getShiftId()))
+                    .toList();
+        }
+        return supabase.select("qr_codes", Map.of("shift_id", "eq." + shiftId), QR_CODE_ROWS);
+    }
+
+    public boolean existsByBranchAndCode(UUID branchId, String code, UUID excludeId) {
+        if (branchId == null || code == null) return false;
+        String normalizedCode = code.trim().toUpperCase();
+        return findByBranchId(branchId).stream()
+                .filter(q -> excludeId == null || !excludeId.equals(q.getId()))
+                .anyMatch(q -> q.getCode() != null && normalizedCode.equals(q.getCode().trim().toUpperCase()));
+    }
+
+    public boolean existsActiveTarget(UUID branchId, String type, String normalizedName,
+                                      UUID membershipId, UUID shiftId, UUID excludeId) {
+        if (branchId == null || type == null) return false;
+        return findByBranchId(branchId).stream()
+                .filter(q -> "ACTIVE".equalsIgnoreCase(q.getStatus()))
+                .filter(q -> excludeId == null || !excludeId.equals(q.getId()))
+                .anyMatch(q -> {
+                    if (!type.equalsIgnoreCase(q.getType())) return false;
+                    return switch (type.toUpperCase()) {
+                        case "STAFF" -> membershipId != null && membershipId.equals(q.getMembershipId());
+                        case "SHIFT" -> shiftId != null && shiftId.equals(q.getShiftId());
+                        default -> normalizedName != null && q.getName() != null
+                                && normalizedName.equals(normalizeName(q.getName()));
+                    };
+                });
+    }
+
+    public static String normalizeName(String name) {
+        return name == null ? "" : name.trim().replaceAll("\\s+", " ").toLowerCase();
     }
 
     public QrCode save(QrCode qrCode) {

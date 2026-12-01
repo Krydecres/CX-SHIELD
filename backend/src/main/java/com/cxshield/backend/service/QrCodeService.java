@@ -1,0 +1,445 @@
+package com.cxshield.backend.service;
+
+import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.dto.QrCodeRequestDto;
+import com.cxshield.backend.dto.QrCodeResponseDto;
+import com.cxshield.backend.entity.Branch;
+import com.cxshield.backend.entity.QrCode;
+import com.cxshield.backend.repository.BranchRepository;
+import com.cxshield.backend.repository.QrCodeRepository;
+import com.cxshield.backend.supabase.SupabaseAdminClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class QrCodeService {
+
+    private static final Set<String> ALLOWED_TYPES = Set.of("TABLE", "AREA", "STAFF", "SHIFT", "DEPARTMENT", "COUNTER");
+    private static final Set<String> MANAGER_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
+    private static final ParameterizedTypeReference<List<Map<String, Object>>> MAP_LIST = new ParameterizedTypeReference<>() {};
+
+    private final QrCodeRepository qrCodeRepository;
+    private final BranchRepository branchRepository;
+    private final AccountRepository accountRepository;
+    private final SupabaseAdminClient supabase;
+    private final boolean strictValidation;
+
+    public QrCodeService(QrCodeRepository qrCodeRepository) {
+        this(qrCodeRepository, null, null, null, true);
+    }
+
+    public QrCodeService(QrCodeRepository qrCodeRepository, boolean strictValidation) {
+        this(qrCodeRepository, null, null, null, strictValidation);
+    }
+
+    @Autowired
+    public QrCodeService(
+            QrCodeRepository qrCodeRepository,
+            @Autowired(required = false) BranchRepository branchRepository,
+            @Autowired(required = false) AccountRepository accountRepository,
+            @Autowired(required = false) SupabaseAdminClient supabase) {
+        this(qrCodeRepository, branchRepository, accountRepository, supabase, true);
+    }
+
+    public QrCodeService(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            AccountRepository accountRepository,
+            SupabaseAdminClient supabase,
+            boolean strictValidation) {
+        this.qrCodeRepository = qrCodeRepository;
+        this.branchRepository = branchRepository;
+        this.accountRepository = accountRepository;
+        this.supabase = supabase;
+        this.strictValidation = strictValidation;
+    }
+
+    public List<QrCodeResponseDto> getQrCodes(Jwt jwt, UUID branchId, String type, String status, String keyword) {
+        if (branchId != null) {
+            authorizeBranchAccess(jwt, branchId);
+        } else if (jwt != null && accountRepository != null) {
+            // Require at least manager role if querying without branchId
+            requireAnyManagerMembership(jwt);
+        }
+
+        List<QrCode> list = qrCodeRepository.findByBranchIdAndType(branchId, type);
+        return list.stream()
+                .filter(q -> status == null || status.isBlank() || status.equalsIgnoreCase(q.getStatus()))
+                .filter(q -> {
+                    if (keyword == null || keyword.isBlank()) return true;
+                    String kw = keyword.trim().toLowerCase();
+                    return (q.getName() != null && q.getName().toLowerCase().contains(kw))
+                            || (q.getCode() != null && q.getCode().toLowerCase().contains(kw));
+                })
+                .map(this::toDto)
+                .toList();
+    }
+
+    public QrCodeResponseDto getQrCodeById(Jwt jwt, UUID id) {
+        QrCode qr = findOrThrow(id);
+        authorizeBranchAccess(jwt, qr.getBranchId());
+        return toDto(qr);
+    }
+
+    public QrCodeResponseDto createQrCode(Jwt jwt, QrCodeRequestDto request) {
+        if (request.branchId() == null) {
+            throw new IllegalArgumentException("Chi nhánh không được để trống");
+        }
+        authorizeBranchAccess(jwt, request.branchId());
+
+        String type = normalizeType(request.type());
+        if (strictValidation) {
+            validateTargetFields(request.branchId(), type, request.name(), request.membershipId(), request.shiftId());
+        }
+
+        String name = resolveName(type, request.name());
+        String code = (request.code() == null || request.code().isBlank())
+                ? generateUniqueCode(request.branchId(), type)
+                : request.code().trim().toUpperCase();
+
+        if (strictValidation && qrCodeRepository.existsByBranchAndCode(request.branchId(), code, null)) {
+            throw new ApiException(HttpStatus.CONFLICT, "QR_CODE_DUPLICATE", "Mã QR '" + code + "' đã tồn tại trong chi nhánh");
+        }
+
+        String status = (request.status() != null && !request.status().isBlank())
+                ? request.status().trim().toUpperCase()
+                : "ACTIVE";
+
+        if (strictValidation && "ACTIVE".equals(status) && qrCodeRepository.existsActiveTarget(
+                request.branchId(), type, QrCodeRepository.normalizeName(name),
+                request.membershipId(), request.shiftId(), null)) {
+            throw new ApiException(HttpStatus.CONFLICT, "QR_TARGET_ALREADY_ACTIVE",
+                    "Đối tượng này đã có một mã QR đang hoạt động trong chi nhánh");
+        }
+
+        QrCode qrCode = new QrCode(
+                UUID.randomUUID(),
+                request.branchId(),
+                code,
+                type,
+                name,
+                status
+        );
+        qrCode.setMembershipId(request.membershipId());
+        qrCode.setShiftId(request.shiftId());
+
+        QrCode saved = qrCodeRepository.save(qrCode);
+        return toDto(saved);
+    }
+
+    public QrCodeResponseDto updateQrCode(Jwt jwt, UUID id, QrCodeRequestDto request) {
+        QrCode existing = findOrThrow(id);
+        authorizeBranchAccess(jwt, existing.getBranchId());
+
+        if (request.branchId() != null && !request.branchId().equals(existing.getBranchId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BRANCH_CHANGE_NOT_ALLOWED",
+                    "Không được phép thay đổi chi nhánh của mã QR");
+        }
+
+        String type = existing.getType();
+        if (request.type() != null && !request.type().isBlank() && !request.type().trim().equalsIgnoreCase(type)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TYPE_CHANGE_NOT_ALLOWED",
+                    "Không được phép thay đổi loại đối tượng của mã QR");
+        }
+
+        String name = (request.name() != null && !request.name().isBlank())
+                ? request.name().trim()
+                : existing.getName();
+
+        UUID membershipId = request.membershipId() != null ? request.membershipId() : existing.getMembershipId();
+        UUID shiftId = request.shiftId() != null ? request.shiftId() : existing.getShiftId();
+        validateTargetFields(existing.getBranchId(), type, name, membershipId, shiftId);
+
+        if ("ACTIVE".equalsIgnoreCase(existing.getStatus()) && qrCodeRepository.existsActiveTarget(
+                existing.getBranchId(), type, QrCodeRepository.normalizeName(name),
+                membershipId, shiftId, existing.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "QR_TARGET_ALREADY_ACTIVE",
+                    "Đối tượng này đã có một mã QR đang hoạt động trong chi nhánh");
+        }
+
+        existing.setName(name);
+        existing.setMembershipId(membershipId);
+        existing.setShiftId(shiftId);
+        existing.setUpdatedAt(Instant.now());
+
+        return toDto(qrCodeRepository.save(existing));
+    }
+
+    public QrCodeResponseDto updateStatus(Jwt jwt, UUID id, String status) {
+        QrCode existing = findOrThrow(id);
+        authorizeBranchAccess(jwt, existing.getBranchId());
+
+        if (status == null || (!"ACTIVE".equalsIgnoreCase(status.trim()) && !"INACTIVE".equalsIgnoreCase(status.trim()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "Trạng thái phải là ACTIVE hoặc INACTIVE");
+        }
+
+        String normalizedStatus = status.trim().toUpperCase();
+        if ("ACTIVE".equals(normalizedStatus) && qrCodeRepository.existsActiveTarget(
+                existing.getBranchId(), existing.getType(), QrCodeRepository.normalizeName(existing.getName()),
+                existing.getMembershipId(), existing.getShiftId(), existing.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "QR_TARGET_ALREADY_ACTIVE",
+                    "Đối tượng này đã có một mã QR đang hoạt động trong chi nhánh");
+        }
+
+        existing.setStatus(normalizedStatus);
+        existing.setUpdatedAt(Instant.now());
+        return toDto(qrCodeRepository.save(existing));
+    }
+
+    public QrCodeResponseDto regenerateQrCode(Jwt jwt, UUID id) {
+        QrCode oldQr = findOrThrow(id);
+        authorizeBranchAccess(jwt, oldQr.getBranchId());
+
+        if (!"ACTIVE".equalsIgnoreCase(oldQr.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "QR_ALREADY_INACTIVE",
+                    "Chỉ có thể tái tạo mã QR đang hoạt động");
+        }
+
+        String newCode = generateUniqueCode(oldQr.getBranchId(), oldQr.getType());
+        String previousStatus = oldQr.getStatus();
+
+        // 1. Deactivate old QR first so there are never two ACTIVE QRs for the same target
+        oldQr.setStatus("INACTIVE");
+        oldQr.setUpdatedAt(Instant.now());
+        qrCodeRepository.save(oldQr);
+
+        try {
+            QrCode newQr = new QrCode(
+                    UUID.randomUUID(),
+                    oldQr.getBranchId(),
+                    newCode,
+                    oldQr.getType(),
+                    oldQr.getName(),
+                    "ACTIVE"
+            );
+            newQr.setMembershipId(oldQr.getMembershipId());
+            newQr.setShiftId(oldQr.getShiftId());
+            return toDto(qrCodeRepository.save(newQr));
+        } catch (RuntimeException ex) {
+            // Compensating rollback only if no other ACTIVE QR exists for this target
+            if (!qrCodeRepository.existsActiveTarget(
+                    oldQr.getBranchId(), oldQr.getType(), QrCodeRepository.normalizeName(oldQr.getName()),
+                    oldQr.getMembershipId(), oldQr.getShiftId(), oldQr.getId())) {
+                oldQr.setStatus(previousStatus);
+                oldQr.setUpdatedAt(Instant.now());
+                qrCodeRepository.save(oldQr);
+            }
+            throw ex;
+        }
+    }
+
+    public QrCodeResponseDto deleteQrCode(Jwt jwt, UUID id) {
+        return updateStatus(jwt, id, "INACTIVE");
+    }
+
+    public QrCodeResponseDto ensureDefaultQrCode(Jwt jwt, UUID branchId) {
+        authorizeBranchAccess(jwt, branchId);
+        List<QrCode> existing = qrCodeRepository.findByBranchId(branchId);
+        if (!existing.isEmpty()) {
+            return toDto(existing.getFirst());
+        }
+
+        QrCode defaultQr = new QrCode(
+                UUID.randomUUID(),
+                branchId,
+                defaultCodeForBranch(branchId),
+                "TABLE",
+                "Bàn 04 (Mặc định)",
+                "ACTIVE"
+        );
+        return toDto(qrCodeRepository.save(defaultQr));
+    }
+
+    public static String defaultCodeForBranch(UUID branchId) {
+        return "MC-" + branchId.toString().replace("-", "").substring(0, 8).toUpperCase();
+    }
+
+    private QrCode findOrThrow(UUID id) {
+        return qrCodeRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Không tìm thấy mã QR"));
+    }
+
+    private String normalizeType(String rawType) {
+        String type = (rawType != null && !rawType.isBlank()) ? rawType.trim().toUpperCase() : "COUNTER";
+        if (!ALLOWED_TYPES.contains(type)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_QR_TYPE", "Loại QR không hợp lệ: " + type);
+        }
+        return type;
+    }
+
+    private String resolveName(String type, String rawName) {
+        if (rawName != null && !rawName.isBlank()) {
+            return rawName.trim();
+        }
+        return switch (type) {
+            case "TABLE" -> "Bàn mới";
+            case "AREA" -> "Khu vực mới";
+            case "DEPARTMENT" -> "Bộ phận mới";
+            case "STAFF" -> "Nhân viên";
+            case "SHIFT" -> "Ca trực";
+            default -> "Quầy thu ngân";
+        };
+    }
+
+    private void validateTargetFields(UUID branchId, String type, String name, UUID membershipId, UUID shiftId) {
+        switch (type) {
+            case "STAFF" -> {
+                if (membershipId == null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "MISSING_MEMBERSHIP", "QR nhân viên phải chọn nhân viên");
+                }
+                if (shiftId != null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_COMBINATION", "QR nhân viên không được gắn ca trực");
+                }
+                validateMembershipInBranch(branchId, membershipId);
+            }
+            case "SHIFT" -> {
+                if (shiftId == null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "MISSING_SHIFT", "QR ca trực phải chọn ca trực");
+                }
+                if (membershipId != null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_COMBINATION", "QR ca trực không được gắn nhân viên");
+                }
+                validateShiftInBranch(branchId, shiftId);
+            }
+            default -> {
+                if (membershipId != null || shiftId != null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TARGET_COMBINATION",
+                            "Loại QR " + type + " không được gắn nhân viên hoặc ca trực");
+                }
+                if (name == null || name.isBlank()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "MISSING_NAME", "Tên đối tượng QR không được để trống");
+                }
+            }
+        }
+    }
+
+    private void validateMembershipInBranch(UUID branchId, UUID membershipId) {
+        if (supabase == null) return;
+        List<Map<String, Object>> rows = supabase.select("memberships", Map.of("id", "eq." + membershipId), MAP_LIST);
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEMBERSHIP_NOT_FOUND", "Nhân viên không tồn tại");
+        }
+        Map<String, Object> m = rows.getFirst();
+        if (!"ACTIVE".equalsIgnoreCase(String.valueOf(m.get("status"))) || m.get("deleted_at") != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEMBERSHIP_INACTIVE", "Nhân viên đã ngừng hoạt động");
+        }
+        if (branchRepository != null) {
+            Branch branch = branchRepository.findById(branchId).orElse(null);
+            if (branch != null && m.get("business_id") != null
+                    && !branch.getBusinessId().toString().equals(String.valueOf(m.get("business_id")))) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "MEMBERSHIP_WRONG_BUSINESS",
+                        "Nhân viên không thuộc doanh nghiệp của chi nhánh này");
+            }
+        }
+    }
+
+    private void validateShiftInBranch(UUID branchId, UUID shiftId) {
+        if (supabase == null) return;
+        List<Map<String, Object>> rows = supabase.select("shifts", Map.of("id", "eq." + shiftId), MAP_LIST);
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SHIFT_NOT_FOUND", "Ca trực không tồn tại");
+        }
+        Map<String, Object> s = rows.getFirst();
+        if (s.get("branch_id") != null && !branchId.toString().equals(String.valueOf(s.get("branch_id")))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SHIFT_WRONG_BRANCH",
+                    "Ca trực không thuộc chi nhánh này");
+        }
+    }
+
+    private void authorizeBranchAccess(Jwt jwt, UUID branchId) {
+        if (accountRepository == null) {
+            return; // Unit test mode without security/account repository
+        }
+        if (jwt == null || jwt.getSubject() == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Yêu cầu đăng nhập");
+        }
+        UUID userId = UUID.fromString(jwt.getSubject());
+        List<MembershipRow> memberships = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId);
+
+        UUID businessId = null;
+        if (branchRepository != null) {
+            Branch branch = branchRepository.findById(branchId)
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh"));
+            businessId = branch.getBusinessId();
+        }
+
+        UUID finalBusinessId = businessId;
+        MembershipRow matched = memberships.stream()
+                .filter(m -> finalBusinessId == null || finalBusinessId.equals(m.businessId()))
+                .filter(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                        "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới có quyền quản lý mã QR"));
+
+        if (matched == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không có quyền truy cập");
+        }
+        if ("BRANCH_MANAGER".equalsIgnoreCase(matched.roleName()) && supabase != null) {
+            List<Map<String, Object>> access = supabase.select(
+                    "branch_access",
+                    Map.of("membership_id", "eq." + matched.id(), "branch_id", "eq." + branchId),
+                    MAP_LIST);
+            if (access.isEmpty()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                        "Quản lý chi nhánh chỉ được thao tác trên chi nhánh được phân công");
+            }
+        }
+    }
+
+    private void requireAnyManagerMembership(Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        boolean allowed = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId).stream()
+                .anyMatch(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()));
+        if (!allowed) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                    "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới có quyền quản lý mã QR");
+        }
+    }
+
+    private String generateUniqueCode(UUID branchId, String type) {
+        String prefix = switch (type.toUpperCase()) {
+            case "TABLE" -> "MC-BAN";
+            case "AREA" -> "MC-KHU";
+            case "STAFF" -> "MC-NV";
+            case "SHIFT" -> "MC-CA";
+            case "DEPARTMENT" -> "MC-BP";
+            default -> "MC-QUAY";
+        };
+        for (int i = 0; i < 20; i++) {
+            int suffix = 100 + (int) (Math.random() * 900);
+            String candidate = prefix + suffix;
+            if (!qrCodeRepository.existsByBranchAndCode(branchId, candidate, null)) {
+                return candidate;
+            }
+        }
+        return prefix + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+    }
+
+    private QrCodeResponseDto toDto(QrCode qr) {
+        String targetUrl = "https://cxshield.vn/survey?qr=" + qr.getCode();
+        return new QrCodeResponseDto(
+                qr.getId(),
+                qr.getBranchId(),
+                qr.getCode(),
+                qr.getType(),
+                qr.getName(),
+                qr.getShiftId(),
+                qr.getMembershipId(),
+                qr.getStatus() != null ? qr.getStatus() : "ACTIVE",
+                targetUrl,
+                qr.getCreatedAt() != null ? qr.getCreatedAt() : Instant.now(),
+                qr.getUpdatedAt() != null ? qr.getUpdatedAt() : Instant.now()
+        );
+    }
+}
