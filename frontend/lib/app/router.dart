@@ -12,6 +12,7 @@ import '../features/d3_04_staff/staff_page.dart';
 import '../features/d3_05_google_place/google_place_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
+import '../features/d3_08_review_platforms/review_platforms_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
@@ -33,6 +34,7 @@ const _dashboard = '/dashboard';
 const _branches = '/branches';
 const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
+const _reviewPlatforms = '/funnel/review-platforms';
 const _brandSettings = '/brand-settings';
 const _printMaterials = '/print-materials';
 const _funnelKeywords = '/funnel/keywords';
@@ -43,7 +45,7 @@ const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
-const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _brandSettings, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription};
+const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _reviewPlatforms, _brandSettings, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription};
 
 /// Điều hướng theo trạng thái phiên:
 /// chưa đăng nhập → D3-01; đăng nhập nhưng chưa có cơ sở → D3-02; đã có cơ sở → khung admin (mặc định D5-01).
@@ -125,6 +127,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _funnelKeywords,
             builder: (context, state) => FunnelSettingsPage(session: session),
+          ),
+          GoRoute(
+            path: _reviewPlatforms,
+            builder: (context, state) => ReviewPlatformsPage(session: session),
           ),
           GoRoute(
             path: _printMaterials,
