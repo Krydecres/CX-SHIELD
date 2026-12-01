@@ -103,6 +103,14 @@ public class SupabaseDataClient {
 		return rows == null ? List.of() : rows;
 	}
 
+	public void delete(String accessToken, String table, Map<String, String> filter) {
+		restClient.delete()
+			.uri(builder -> withQuery(builder.path("/" + table), filter))
+			.headers(headers -> headers.setBearerAuth(accessToken))
+			.retrieve()
+			.toBodilessEntity();
+	}
+
 	public <T> T rpc(String accessToken, String function, Object args, Class<T> type) {
 		return restClient.post()
 			.uri("/rpc/" + function)
