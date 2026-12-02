@@ -24,6 +24,7 @@ import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
 import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
+import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import 'splash_page.dart';
@@ -42,11 +43,12 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
+const _apiKeys = '/api-keys';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
-const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _reviewPlatforms, _brandSettings, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription};
+const _builtPages = {_dashboard, _branches, _staff, _googlePlace, _reviewPlatforms, _brandSettings, _funnelKeywords, _printMaterials, _alertChannels, _billingPlans, _billingSubscription, _apiKeys};
 
 /// Điều hướng theo trạng thái phiên:
 /// chưa đăng nhập → D3-01; đăng nhập nhưng chưa có cơ sở → D3-02; đã có cơ sở → khung admin (mặc định D5-01).
@@ -156,6 +158,7 @@ GoRouter createRouter(SessionController session) {
           GoRoute(path: _brandSettings, builder: (context, state) => BrandSettingsPage(session: session)),
           GoRoute(path: _billingPlans, builder: (context, state) => PricingPage(session: session)),
           GoRoute(path: _billingSubscription, builder: (context, state) => SubscriptionPage(session: session)),
+          GoRoute(path: _apiKeys, builder: (context, state) => ApiKeysPage(session: session)),
           GoRoute(
             path: _billingCheckout,
             builder: (context, state) => CheckoutPage(
