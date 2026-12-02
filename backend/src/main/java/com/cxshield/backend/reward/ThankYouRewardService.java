@@ -24,6 +24,9 @@ public class ThankYouRewardService {
 	private final ThankYouRewardRepository repository;
 	private final ThankYouSender sender;
 
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
 	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender) {
 		this.repository = repository;
 		this.sender = sender;
@@ -91,6 +94,31 @@ public class ThankYouRewardService {
 
 		return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), msg.id(), channel, msg.status(),
 				outcome.simulated(), scheduledAt, sentAt, content, notice);
+	}
+
+	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {
+		if (code == null || code.isBlank()) {
+			throw ApiException.unprocessable("INVALID_VOUCHER_CODE", "Mã voucher không được để trống.");
+		}
+		VoucherRow existing = repository.findVoucherByCode(code.trim())
+			.orElseThrow(() -> ApiException.notFound("VOUCHER_NOT_FOUND", "Không tìm thấy voucher."));
+		if (!"ACTIVE".equalsIgnoreCase(existing.status())) {
+			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
+		}
+		VoucherRow updated = repository.markVoucherUsed(existing.id());
+		if (updated == null) {
+			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
+		}
+		if (eventPublisher != null) {
+			eventPublisher.publishEvent(new com.cxshield.backend.event.VoucherUsedEvent(
+					updated.id(),
+					updated.code(),
+					businessId,
+					branchId,
+					updated.customerId(),
+					java.time.Instant.now()));
+		}
+		return updated;
 	}
 
 	private static int resolveDelayMinutes(Integer overrideDelay, Integer businessDelay) {

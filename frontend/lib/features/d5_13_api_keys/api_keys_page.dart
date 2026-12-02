@@ -5,12 +5,15 @@ import '../../core/session/session_controller.dart';
 import '../d3_00_admin_shell/admin_shell.dart';
 import 'api_keys_api.dart';
 import 'api_keys_models.dart';
+import 'webhooks_api.dart';
+import 'webhooks_tab.dart';
 
 class ApiKeysPage extends StatefulWidget {
-  const ApiKeysPage({super.key, required this.session, this.api});
+  const ApiKeysPage({super.key, required this.session, this.api, this.webhooksApi});
 
   final SessionController session;
   final ApiKeysApi? api;
+  final WebhooksApi? webhooksApi;
 
   @override
   State<ApiKeysPage> createState() => _ApiKeysPageState();
@@ -18,6 +21,8 @@ class ApiKeysPage extends StatefulWidget {
 
 class _ApiKeysPageState extends State<ApiKeysPage> {
   late final ApiKeysApi _api = widget.api ?? ApiKeysApi(widget.session.api);
+  late final WebhooksApi _webhooksApi =
+      widget.webhooksApi ?? WebhooksApi(widget.session.api);
 
   String? _selectedBranchId;
   bool _loading = false;
@@ -242,8 +247,21 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
     return AdminShell(
       session: widget.session,
       location: '/api-keys',
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+      child: DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            const TabBar(
+              tabs: [
+                Tab(text: 'API Keys'),
+                Tab(text: 'Webhooks'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -369,6 +387,17 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
                   ),
                 ),
             ],
+          ],
+        ),
+      ),
+                  WebhooksTab(
+                    api: _webhooksApi,
+                    businessId: widget.session.business?.id,
+                    branchId: _selectedBranchId,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

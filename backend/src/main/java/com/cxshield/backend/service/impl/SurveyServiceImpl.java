@@ -33,6 +33,9 @@ public class SurveyServiceImpl implements SurveyService {
     private final ReviewKeywordRepository reviewKeywordRepository;
     private final BrandSettingsRepository brandSettingsRepository;
 
+    @Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
             BranchRepository branchRepository,
@@ -158,6 +161,15 @@ public class SurveyServiceImpl implements SurveyService {
         response.setRatedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
         surveyResponseRepository.save(response);
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new com.cxshield.backend.event.ReviewSubmittedEvent(
+                    response.getId(),
+                    session.getBranchId(),
+                    session.getBusinessId(),
+                    stars,
+                    response.getRatedAt()));
+        }
 
         // Lấy hotline chi nhánh nếu có khiếu nại khẩn
         String hotline = null;
