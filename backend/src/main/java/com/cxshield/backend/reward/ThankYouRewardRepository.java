@@ -98,6 +98,31 @@ public class ThankYouRewardRepository {
 		return supabaseAdmin.insert("vouchers", body, VOUCHER_ROWS).getFirst();
 	}
 
+	public Optional<VoucherRow> findVoucherByCode(String code) {
+		return supabaseAdmin
+			.select("vouchers",
+					Map.of("select", "id,code,reward_id,customer_id,status", "code", "eq." + code, "limit", "1"),
+					VOUCHER_ROWS)
+			.stream()
+			.findFirst();
+	}
+
+	public VoucherRow markVoucherUsed(UUID voucherId) {
+		String usedAt = OffsetDateTime.now().toString();
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("status", "USED");
+		body.put("used_at", usedAt);
+		supabaseAdmin.update("vouchers", Map.of("id", "eq." + voucherId, "status", "eq.ACTIVE"), body);
+		return supabaseAdmin
+			.select("vouchers",
+					Map.of("select", "id,code,reward_id,customer_id,status", "id", "eq." + voucherId, "used_at",
+							"eq." + usedAt, "limit", "1"),
+					VOUCHER_ROWS)
+			.stream()
+			.findFirst()
+			.orElse(null);
+	}
+
 	public Optional<OutboundMessageRow> findExistingMessage(UUID customerId, String channel, String content) {
 		return supabaseAdmin
 			.select("outbound_messages",
