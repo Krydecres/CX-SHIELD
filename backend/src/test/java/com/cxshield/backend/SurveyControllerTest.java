@@ -17,6 +17,8 @@ import com.cxshield.backend.repository.ReviewKeywordRepository;
 import com.cxshield.backend.repository.RoutingRuleRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
+import com.cxshield.backend.reward.SurveyRewardIssuer;
+import com.cxshield.backend.reward.dto.RewardAwardDto;
 import com.cxshield.backend.service.SurveyService;
 import com.cxshield.backend.service.impl.SurveyServiceImpl;
 import com.cxshield.backend.supabase.SupabaseAdminClient;
@@ -47,6 +49,7 @@ class SurveyControllerTest {
     private SurveyController surveyController;
     private SurveyResponseRepository surveyResponseRepository;
     private SurveySessionRepository surveySessionRepository;
+    private SurveyRewardIssuer surveyRewardIssuer;
 
     private final Map<UUID, SurveySession> sessionStore = new ConcurrentHashMap<>();
     private final Map<UUID, SurveyResponse> responseStore = new ConcurrentHashMap<>();
@@ -127,6 +130,8 @@ class SurveyControllerTest {
         ReviewPlatformRepository reviewPlatformRepository = new ReviewPlatformRepository(supabase);
         RoutingRuleRepository routingRuleRepository = new RoutingRuleRepository();
         ReviewKeywordRepository reviewKeywordRepository = new ReviewKeywordRepository();
+        surveyRewardIssuer = mock(SurveyRewardIssuer.class);
+        when(surveyRewardIssuer.award(any(SurveySession.class))).thenReturn(java.util.Optional.empty());
 
         surveyService = new SurveyServiceImpl(
                 qrCodeRepository,
@@ -136,7 +141,8 @@ class SurveyControllerTest {
                 surveyResponseRepository,
                 reviewPlatformRepository,
                 routingRuleRepository,
-                reviewKeywordRepository
+                reviewKeywordRepository,
+                surveyRewardIssuer
         );
         surveyController = new SurveyController(surveyService);
     }
@@ -177,6 +183,9 @@ class SurveyControllerTest {
     void testSubmitRatingPositive() {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
         UUID sessionId = init.getSessionId();
+        RewardAwardDto expectedAward = new RewardAwardDto(
+                UUID.randomUUID(), "Voucher", "VOUCHER_PERCENT", 20, null, null, "ABCD234567");
+        when(surveyRewardIssuer.award(any(SurveySession.class))).thenReturn(java.util.Optional.of(expectedAward));
 
         RateRequestDto request = new RateRequestDto(sessionId, 5);
         ApiResponse<RateResultDto> response = surveyController.submitRating(request);
@@ -188,6 +197,8 @@ class SurveyControllerTest {
         assertEquals("SATISFIED", result.getSentimentGroup());
         assertEquals("M1-02", result.getTargetScreen());
         assertFalse(result.isAllowUrgentCall());
+        assertEquals(expectedAward, result.getRewardAward());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
 
         // Phiên đổi sang COMPLETED
         SurveySession updatedSession = sessionStore.get(sessionId);
@@ -213,6 +224,7 @@ class SurveyControllerTest {
         assertTrue(response.isSuccess());
         assertEquals("SATISFIED", response.getData().getSentimentGroup());
         assertEquals("M1-02", response.getData().getTargetScreen());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
     }
 
     @Test
@@ -228,6 +240,7 @@ class SurveyControllerTest {
         assertEquals("UNSATISFIED", result.getSentimentGroup());
         assertEquals("M1-04", result.getTargetScreen());
         assertFalse(result.isAllowUrgentCall());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
     }
 
     @Test

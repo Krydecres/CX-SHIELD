@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
+import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
 
 /// Màn hình M1-02: Phân luồng khách hài lòng (4-5 sao) sang Google Maps + Câu gợi ý tự copy
@@ -325,6 +326,11 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+
+                    if (widget.rateResult.rewardAward != null) ...[
+                      RewardOfferCard(offer: widget.rateResult.rewardAward!),
+                      const SizedBox(height: 16),
+                    ],
 
                     // Nút quay lại khảo sát (đã fix BUG-SCRUM-189-01 an toàn)
                     TextButton(

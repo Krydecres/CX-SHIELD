@@ -3,6 +3,8 @@ package com.cxshield.backend.service.impl;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.*;
 import com.cxshield.backend.repository.*;
+import com.cxshield.backend.reward.SurveyRewardIssuer;
+import com.cxshield.backend.reward.dto.RewardAwardDto;
 import com.cxshield.backend.service.SurveyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,7 @@ public class SurveyServiceImpl implements SurveyService {
     private final ReviewPlatformRepository reviewPlatformRepository;
     private final RoutingRuleRepository routingRuleRepository;
     private final ReviewKeywordRepository reviewKeywordRepository;
+    private final SurveyRewardIssuer surveyRewardIssuer;
 
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
@@ -36,7 +39,8 @@ public class SurveyServiceImpl implements SurveyService {
             SurveyResponseRepository surveyResponseRepository,
             @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
             RoutingRuleRepository routingRuleRepository,
-            ReviewKeywordRepository reviewKeywordRepository) {
+            ReviewKeywordRepository reviewKeywordRepository,
+            SurveyRewardIssuer surveyRewardIssuer) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.businessRepository = businessRepository;
@@ -45,6 +49,7 @@ public class SurveyServiceImpl implements SurveyService {
         this.reviewPlatformRepository = reviewPlatformRepository;
         this.routingRuleRepository = routingRuleRepository;
         this.reviewKeywordRepository = reviewKeywordRepository;
+        this.surveyRewardIssuer = surveyRewardIssuer;
     }
 
     @Override
@@ -175,6 +180,7 @@ public class SurveyServiceImpl implements SurveyService {
                 });
         result.setReviewDirectUrl(platform.getReviewDirectUrl());
         result.setPlaceName(platform.getPlaceName());
+        surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
 
         if (isPositive) {
             result.setTargetScreen("M1-02");
