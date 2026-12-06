@@ -16,6 +16,7 @@ import com.cxshield.backend.repository.FeedbackTopicRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
 import com.cxshield.backend.service.FeedbackService;
+import com.cxshield.backend.service.RecaptchaService;
 import com.cxshield.backend.service.impl.FeedbackServiceImpl;
 import com.cxshield.backend.supabase.SupabaseAdminClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +48,7 @@ class FeedbackControllerTest {
     private SurveySessionRepository surveySessionRepository;
     private FeedbackService feedbackService;
     private FeedbackController feedbackController;
+    private RecaptchaService recaptchaService;
     private ApplicationEventPublisher eventPublisher;
 
     private UUID testSessionId;
@@ -103,13 +106,17 @@ class FeedbackControllerTest {
         surveyResponseRepository = new SurveyResponseRepository(supabase);
         surveySessionRepository = new SurveySessionRepository(supabase);
 
+        recaptchaService = mock(RecaptchaService.class);
+        when(recaptchaService.verify(any(), any())).thenReturn(Optional.empty());
+
         feedbackService = new FeedbackServiceImpl(
                 feedbackRepository,
                 feedbackTopicRepository,
                 feedbackTopicLinkRepository,
                 surveyResponseRepository,
                 surveySessionRepository,
-                eventPublisher
+                eventPublisher,
+                recaptchaService
         );
         feedbackController = new FeedbackController(feedbackService);
     }
@@ -269,5 +276,45 @@ class FeedbackControllerTest {
             feedbackController.submitFeedback(dto);
         });
         assertTrue(ex.getMessage().contains("tối thiểu 3 ký tự"));
+    }
+
+    @Test
+    @DisplayName("E19.3: CAPTCHA thất bại -> không lưu Feedback và không phát event")
+    void testRecaptchaFailureDoesNotSaveFeedbackOrPublishEvent() {
+        when(recaptchaService.verify(any(), any()))
+                .thenThrow(new IllegalArgumentException("Xác minh reCAPTCHA không hợp lệ"));
+
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Dịch vụ chưa tốt lắm",
+                "0901234567",
+                true
+        );
+        dto.setRecaptchaToken("invalid-token");
+
+        assertThrows(IllegalArgumentException.class, () -> feedbackController.submitFeedback(dto));
+        assertTrue(feedbackStore.isEmpty());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("E19.3: CAPTCHA thành công -> cập nhật recaptcha_score vào survey_sessions")
+    void testRecaptchaSuccessUpdatesSessionScore() {
+        when(recaptchaService.verify("valid-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK))
+                .thenReturn(Optional.of(new BigDecimal("0.85")));
+
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Cần cải thiện tốc độ phục vụ",
+                "0901234567",
+                true
+        );
+        dto.setRecaptchaToken("valid-token");
+
+        feedbackController.submitFeedback(dto);
+
+        verify(supabase).upsert(eq("survey_sessions"), eq("id"), argThat(obj ->
+                obj instanceof SurveySession s && new BigDecimal("0.85").equals(s.getRecaptchaScore())
+        ));
     }
 }

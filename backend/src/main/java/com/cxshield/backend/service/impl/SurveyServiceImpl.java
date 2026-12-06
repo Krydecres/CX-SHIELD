@@ -1,5 +1,7 @@
 package com.cxshield.backend.service.impl;
 
+import com.cxshield.backend.brand.BrandSettingsRepository;
+import com.cxshield.backend.brand.BrandSettingsRepository.BrandSettingsRow;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.*;
 import com.cxshield.backend.repository.*;
@@ -8,11 +10,13 @@ import com.cxshield.backend.reward.dto.RewardAwardDto;
 import com.cxshield.backend.service.SurveyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -30,6 +34,21 @@ public class SurveyServiceImpl implements SurveyService {
     private final RoutingRuleRepository routingRuleRepository;
     private final ReviewKeywordRepository reviewKeywordRepository;
     private final SurveyRewardIssuer surveyRewardIssuer;
+    private final BrandSettingsRepository brandSettingsRepository;
+
+    public SurveyServiceImpl(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            BusinessRepository businessRepository,
+            SurveySessionRepository surveySessionRepository,
+            SurveyResponseRepository surveyResponseRepository,
+            @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
+            RoutingRuleRepository routingRuleRepository,
+            ReviewKeywordRepository reviewKeywordRepository) {
+        this(qrCodeRepository, branchRepository, businessRepository, surveySessionRepository,
+                surveyResponseRepository, reviewPlatformRepository, routingRuleRepository,
+                reviewKeywordRepository, null, null);
+    }
 
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
@@ -41,6 +60,23 @@ public class SurveyServiceImpl implements SurveyService {
             RoutingRuleRepository routingRuleRepository,
             ReviewKeywordRepository reviewKeywordRepository,
             SurveyRewardIssuer surveyRewardIssuer) {
+        this(qrCodeRepository, branchRepository, businessRepository, surveySessionRepository,
+                surveyResponseRepository, reviewPlatformRepository, routingRuleRepository,
+                reviewKeywordRepository, null, surveyRewardIssuer);
+    }
+
+    @Autowired
+    public SurveyServiceImpl(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            BusinessRepository businessRepository,
+            SurveySessionRepository surveySessionRepository,
+            SurveyResponseRepository surveyResponseRepository,
+            @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
+            RoutingRuleRepository routingRuleRepository,
+            ReviewKeywordRepository reviewKeywordRepository,
+            BrandSettingsRepository brandSettingsRepository,
+            SurveyRewardIssuer surveyRewardIssuer) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.businessRepository = businessRepository;
@@ -50,6 +86,7 @@ public class SurveyServiceImpl implements SurveyService {
         this.routingRuleRepository = routingRuleRepository;
         this.reviewKeywordRepository = reviewKeywordRepository;
         this.surveyRewardIssuer = surveyRewardIssuer;
+        this.brandSettingsRepository = brandSettingsRepository;
     }
 
     @Override
@@ -88,8 +125,16 @@ public class SurveyServiceImpl implements SurveyService {
         dto.setBranchName(branch.getName());
         dto.setBranchAddress(branch.getAddress());
         dto.setTableOrAreaCode(qrCode.getName());
-        dto.setLogoUrl(business.getLogoUrl());
-        dto.setPrimaryColor(business.getPrimaryColor());
+        BrandSettingsRow brandSettings = brandSettingsRepository != null
+                ? brandSettingsRepository.findByBusinessId(business.getId()).orElse(null)
+                : null;
+        dto.setLogoUrl(brandSettings != null && brandSettings.logoUrl() != null
+                ? brandSettings.logoUrl()
+                : business.getLogoUrl());
+        dto.setPrimaryColor(brandSettings != null && brandSettings.primaryColor() != null
+                ? brandSettings.primaryColor()
+                : business.getPrimaryColor());
+        dto.setThankYouMessage(brandSettings != null ? brandSettings.thankYouMessage() : null);
         dto.setHotline(branch.getHotline());
 
         return dto;
@@ -168,7 +213,7 @@ public class SurveyServiceImpl implements SurveyService {
         result.setSuggestedKeywords(keywords);
         result.setPublicReviewEnabled(routingRule.isPublicReviewEnabled());
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
                 .orElseGet(() -> {
                     ReviewPlatform fallback = new ReviewPlatform();
                     fallback.setBranchId(session.getBranchId());
@@ -220,8 +265,8 @@ public class SurveyServiceImpl implements SurveyService {
         response.setRedirectClickedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
 
-        // Gắn platform Google Maps
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(branchId).orElse(null);
+        // Gắn platform đánh giá (theo tỷ lệ phân bổ)
+        ReviewPlatform platform = selectReviewPlatform(branchId).orElse(null);
         if (platform != null) {
             response.setReviewPlatformId(platform.getId());
         }
@@ -260,7 +305,7 @@ public class SurveyServiceImpl implements SurveyService {
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
                 .orElseGet(() -> {
                     ReviewPlatform fallback = new ReviewPlatform();
                     fallback.setBranchId(session.getBranchId());
@@ -293,5 +338,38 @@ public class SurveyServiceImpl implements SurveyService {
     public SurveySession getSession(UUID sessionId) {
         return surveySessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát"));
+    }
+
+    Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {
+        List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
+        if (activePlatforms == null || activePlatforms.isEmpty()) {
+            return reviewPlatformRepository.findByBranchId(branchId);
+        }
+        return selectWeightedPlatform(activePlatforms, java.util.concurrent.ThreadLocalRandom.current().nextDouble());
+    }
+
+    static Optional<ReviewPlatform> selectWeightedPlatform(List<ReviewPlatform> platforms, double randomUnit) {
+        if (platforms == null || platforms.isEmpty()) {
+            return Optional.empty();
+        }
+        double totalWeight = 0.0;
+        for (ReviewPlatform p : platforms) {
+            if (p.getRoutingWeightPercent() != null && p.getRoutingWeightPercent().doubleValue() > 0) {
+                totalWeight += p.getRoutingWeightPercent().doubleValue();
+            }
+        }
+        if (totalWeight <= 0.0) {
+            return Optional.of(platforms.get(0));
+        }
+        double threshold = randomUnit * totalWeight;
+        double cumulative = 0.0;
+        for (ReviewPlatform p : platforms) {
+            double weight = p.getRoutingWeightPercent() != null ? Math.max(0.0, p.getRoutingWeightPercent().doubleValue()) : 0.0;
+            cumulative += weight;
+            if (threshold < cumulative) {
+                return Optional.of(p);
+            }
+        }
+        return Optional.of(platforms.get(platforms.size() - 1));
     }
 }

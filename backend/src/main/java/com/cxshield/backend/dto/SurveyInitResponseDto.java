@@ -11,6 +11,7 @@ public class SurveyInitResponseDto {
     private String tableOrAreaCode;
     private String logoUrl;
     private String primaryColor;
+    private String thankYouMessage;
     private String hotline;
 
     public SurveyInitResponseDto() {}
@@ -31,6 +32,8 @@ public class SurveyInitResponseDto {
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
     public String getPrimaryColor() { return primaryColor; }
     public void setPrimaryColor(String primaryColor) { this.primaryColor = primaryColor; }
+    public String getThankYouMessage() { return thankYouMessage; }
+    public void setThankYouMessage(String thankYouMessage) { this.thankYouMessage = thankYouMessage; }
     public String getHotline() { return hotline; }
     public void setHotline(String hotline) { this.hotline = hotline; }
 }
