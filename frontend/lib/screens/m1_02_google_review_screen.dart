@@ -7,6 +7,7 @@ import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
+import 'm2_03_referral_screen.dart';
 
 /// Màn hình M1-02: Phân luồng khách hài lòng (4-5 sao) sang Google Maps + Câu gợi ý tự copy
 /// User story 2 [E1.2] & [E4.3]: Áp dụng từ khóa SEO động, tự copy gợi ý, mở Google Maps, ghi nhận redirect_clicked_at
@@ -325,7 +326,37 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+
+                    // Nút giới thiệu bạn bè (M2-03 - E25.1)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF1E3A8A),
+                          side: const BorderSide(color: Color(0xFF1E3A8A)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => M203ReferralScreen(
+                                sessionId: widget.surveyData.sessionId,
+                                businessName: widget.surveyData.businessName,
+                                apiService: _apiService,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text(
+                          'Giới thiệu bạn bè (M2-03)',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
                     if (widget.rateResult.rewardAward != null) ...[
                       RewardOfferCard(offer: widget.rateResult.rewardAward!),

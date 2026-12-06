@@ -3,8 +3,13 @@ import 'package:cx_shield/core/models/reward_offer_model.dart';
 import 'package:cx_shield/core/models/survey_init_model.dart';
 import 'package:cx_shield/screens/m1_04_feedback_screen.dart';
 import 'package:cx_shield/screens/m1_06_thank_you_screen.dart';
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:cx_shield/core/services/survey_api_service.dart';
 
 void main() {
   const surveyData = SurveyInitModel(
@@ -34,11 +39,35 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': true,
+            'data': {
+              'feedbackId': 'fb-1',
+              'responseId': 'resp-002',
+              'status': 'NEW',
+              'targetScreen': 'M1-06',
+              'message': 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
+              'submittedAt': '2026-12-01T00:00:00Z',
+            },
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
           rateResult: rateResult2Stars,
+          apiService: mockApi,
         ),
       ),
     );
@@ -57,11 +86,35 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': true,
+            'data': {
+              'feedbackId': 'fb-1',
+              'responseId': 'resp-002',
+              'status': 'NEW',
+              'targetScreen': 'M1-06',
+              'message': 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
+              'submittedAt': '2026-12-01T00:00:00Z',
+            },
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
           rateResult: rateResult2Stars,
+          apiService: mockApi,
         ),
       ),
     );
@@ -86,11 +139,35 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': true,
+            'data': {
+              'feedbackId': 'fb-1',
+              'responseId': 'resp-002',
+              'status': 'NEW',
+              'targetScreen': 'M1-06',
+              'message': 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
+              'submittedAt': '2026-12-01T00:00:00Z',
+            },
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
           rateResult: rateResult2Stars,
+          apiService: mockApi,
         ),
       ),
     );
@@ -109,11 +186,35 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': true,
+            'data': {
+              'feedbackId': 'fb-1',
+              'responseId': 'resp-002',
+              'status': 'NEW',
+              'targetScreen': 'M1-06',
+              'message': 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
+              'submittedAt': '2026-12-01T00:00:00Z',
+            },
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
           rateResult: rateResult2Stars,
+          apiService: mockApi,
         ),
       ),
     );
@@ -156,11 +257,35 @@ void main() {
       ),
     );
 
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': true,
+            'data': {
+              'feedbackId': 'fb-1',
+              'responseId': 'resp-002',
+              'status': 'NEW',
+              'targetScreen': 'M1-06',
+              'message': 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
+              'submittedAt': '2026-12-01T00:00:00Z',
+            },
+          })),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
           rateResult: awardedRateResult,
+          apiService: mockApi,
         ),
       ),
     );
@@ -179,5 +304,87 @@ void main() {
     expect(find.text('Cảm ơn bạn đã góp ý!'), findsOneWidget);
     expect(find.text('Quà tri ân đã được cấp'), findsOneWidget);
     expect(find.text('Mã quà: TEST20CODE'), findsOneWidget);
+  });
+
+  testWidgets('E19.3: Backend từ chối CAPTCHA (400) -> không chuyển M1-06, giữ nội dung và cho phép gửi lại', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'success': false,
+            'message': 'Xác minh reCAPTCHA không hợp lệ',
+          })),
+          400,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: M104FeedbackScreen(
+          surveyData: surveyData,
+          rateResult: rateResult2Stars,
+          apiService: mockApi,
+        ),
+      ),
+    );
+
+    final textFields = find.byType(TextFormField);
+    const comment = 'Đồ ăn ra hơi chậm so với bình thường.';
+    await tester.enterText(textFields.at(0), comment);
+
+    final submitButton = find.text('Gửi Góp Ý Riêng Tới Quản Lý');
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(M106ThankYouScreen), findsNothing);
+    expect(find.text('Xác minh reCAPTCHA không hợp lệ'), findsOneWidget);
+    expect(find.text(comment), findsOneWidget);
+    expect(submitButton, findsOneWidget);
+  });
+
+  testWidgets('E19.3: API timeout / mất kết nối -> không giả lập thành công, hiển thị lỗi', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final mockApi = SurveyApiService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        }
+        throw TimeoutException('Request timeout');
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: M104FeedbackScreen(
+          surveyData: surveyData,
+          rateResult: rateResult2Stars,
+          apiService: mockApi,
+        ),
+      ),
+    );
+
+    final textFields = find.byType(TextFormField);
+    await tester.enterText(textFields.at(0), 'Cần cải thiện vệ sinh khu vực bàn.');
+
+    final submitButton = find.text('Gửi Góp Ý Riêng Tới Quản Lý');
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(M106ThankYouScreen), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 }

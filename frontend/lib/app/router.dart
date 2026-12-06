@@ -10,10 +10,14 @@ import '../features/d3_02_onboarding/onboarding_page.dart';
 import '../features/d3_03_branches/branches_page.dart';
 import '../features/d3_04_staff/staff_page.dart';
 import '../features/d3_05_google_place/google_place_page.dart';
+import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
+import '../features/d3_08_review_platforms/review_platforms_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
+import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
+import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
@@ -22,7 +26,9 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
+import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
+import '../screens/m2_01_reward_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -32,6 +38,8 @@ const _dashboard = '/dashboard';
 const _branches = '/branches';
 const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
+const _reviewPlatforms = '/funnel/review-platforms';
+const _brandSettings = '/brand-settings';
 const _printMaterials = '/print-materials';
 const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
@@ -39,6 +47,7 @@ const _rewards = '/promotions';
 const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
+const _apiKeys = '/api-keys';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
@@ -48,6 +57,8 @@ const _builtPages = {
   _branches,
   _staff,
   _googlePlace,
+  _reviewPlatforms,
+  _brandSettings,
   _funnelKeywords,
   _printMaterials,
   _alertChannels,
@@ -55,6 +66,8 @@ const _builtPages = {
   _billingPlans,
   _billingSubscription,
   _auditLogs,
+  _apiKeys,
+  '/customers/segments',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -62,8 +75,8 @@ const _builtPages = {
 String? sessionRedirect(SessionStatus status, bool onboarded, Uri uri, {bool hasProfile = false}) {
   final path = uri.path;
 
-  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập)
-  if (path == '/survey' || path.startsWith('/s/')) {
+  // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
+  if (path == '/survey' || path.startsWith('/s/') || path == '/reward' || path == '/referral') {
     return null;
   }
 
@@ -101,14 +114,23 @@ GoRouter createRouter(SessionController session) {
         path: '/survey',
         builder: (context, state) {
           final qr = state.uri.queryParameters['qr'] ?? 'MC-B04';
-          return M101RatingScreen(qrCode: qr);
+          final ref = state.uri.queryParameters['ref'];
+          return M101RatingScreen(qrCode: qr, refCode: ref);
         },
       ),
       GoRoute(
         path: '/s/:code',
         builder: (context, state) {
           final qr = state.pathParameters['code'] ?? 'MC-B04';
-          return M101RatingScreen(qrCode: qr);
+          final ref = state.uri.queryParameters['ref'];
+          return M101RatingScreen(qrCode: qr, refCode: ref);
+        },
+      ),
+      GoRoute(
+        path: '/reward',
+        builder: (context, state) {
+          final businessId = state.uri.queryParameters['businessId'] ?? '';
+          return M201RewardScreen(businessId: businessId);
         },
       ),
       GoRoute(path: _splash, builder: (context, state) => SplashPage(session: session)),
@@ -132,6 +154,10 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => FunnelSettingsPage(session: session),
           ),
           GoRoute(
+            path: _reviewPlatforms,
+            builder: (context, state) => ReviewPlatformsPage(session: session),
+          ),
+          GoRoute(
             path: _printMaterials,
             builder: (context, state) {
               if (state.uri.queryParameters['view'] == 'export' || state.uri.queryParameters['tab'] == 'export') {
@@ -140,9 +166,18 @@ GoRouter createRouter(SessionController session) {
               return D309QrStudioPage(session: session);
             },
           ),
+          GoRoute(
+            path: '/qr-management',
+            builder: (context, state) {
+              return D310QrManagementPage(session: session);
+            },
+          ),
           GoRoute(path: '/print-nfc', builder: (context, state) => D311PrintNfcPage(session: session)),
           GoRoute(path: _alertChannels, builder: (context, state) => AlertChannelsPage(session: session)),
           GoRoute(path: _rewards, builder: (context, state) => RewardsPage(session: session)),
+          GoRoute(path: '/customers/segments', builder: (context, state) => CustomerSegmentsPage(session: session)),
+          GoRoute(path: _brandSettings, builder: (context, state) => BrandSettingsPage(session: session)),
+          GoRoute(path: _apiKeys, builder: (context, state) => ApiKeysPage(session: session)),
           GoRoute(path: _billingPlans, builder: (context, state) => PricingPage(session: session)),
           GoRoute(path: _billingSubscription, builder: (context, state) => SubscriptionPage(session: session)),
           GoRoute(path: _auditLogs, builder: (context, state) => AuditLogsPage(session: session)),

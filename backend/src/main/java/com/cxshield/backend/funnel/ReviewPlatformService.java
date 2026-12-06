@@ -1,0 +1,191 @@
+package com.cxshield.backend.funnel;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.funnel.ReviewPlatformRepository.ReviewPlatformRow;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformItemDto;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformsResponse;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.SaveReviewPlatformsRequest;
+
+/**
+ * E21.1 (SCRUM-278): Quản lý cấu hình đa kênh đánh giá và tỷ lệ điều hướng theo chi nhánh.
+ */
+@Service
+public class ReviewPlatformService {
+
+	public static final Set<String> SUPPORTED_PLATFORMS = Set.of(
+			"Google Maps",
+			"GOOGLE",
+			"TripAdvisor",
+			"Fanpage",
+			"Bing Maps",
+			"Apple Maps");
+
+	private static final BigDecimal HUNDRED = new BigDecimal("100.00");
+
+	private final AccountRepository accountRepository;
+	private final ReviewPlatformRepository platforms;
+
+	public ReviewPlatformService(AccountRepository accountRepository, ReviewPlatformRepository platforms) {
+		this.accountRepository = accountRepository;
+		this.platforms = platforms;
+	}
+
+	public ReviewPlatformsResponse getPlatforms(String token, UUID branchId) {
+		accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
+		List<ReviewPlatformItemDto> items = platforms.findAllByBranchId(token, branchId).stream()
+				.map(this::toDto)
+				.toList();
+		return new ReviewPlatformsResponse(branchId, items);
+	}
+
+	public ReviewPlatformsResponse savePlatforms(String token, UUID branchId, SaveReviewPlatformsRequest request) {
+		var branch = accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
+
+		validatePlatforms(request.platforms());
+
+		List<ReviewPlatformRow> existing = platforms.findAllByBranchId(token, branchId);
+		Map<String, ReviewPlatformRow> byName = new HashMap<>();
+		for (ReviewPlatformRow row : existing) {
+			if (row.platformName() != null) {
+				byName.put(row.platformName().toLowerCase(), row);
+			}
+		}
+
+		List<ReviewPlatformItemDto> saved = new ArrayList<>();
+		for (ReviewPlatformItemDto item : request.platforms()) {
+			String normalizedName = normalizePlatformName(item.platformName());
+			String directUrl = item.reviewDirectUrl() != null ? item.reviewDirectUrl().trim() : null;
+			if ((directUrl == null || directUrl.isBlank()) && isGoogle(normalizedName)
+					&& item.googlePlaceId() != null && !item.googlePlaceId().isBlank()) {
+				directUrl = "https://search.google.com/local/writereview?placeid=" + item.googlePlaceId().trim();
+			}
+
+			Map<String, Object> values = new HashMap<>();
+			values.put("platform_name", normalizedName);
+			values.put("google_place_id", item.googlePlaceId());
+			values.put("review_direct_url", directUrl);
+			values.put("place_name", item.placeName() != null ? item.placeName() : branch.name());
+			values.put("place_address", item.placeAddress());
+			values.put("connection_status", item.isActive() ? "CONNECTED" : "DISCONNECTED");
+			values.put("routing_weight_percent", item.routingWeightPercent());
+			values.put("is_active", item.isActive());
+
+			ReviewPlatformRow existingRow = item.id() != null
+					? existing.stream().filter(r -> r.id().equals(item.id())).findFirst().orElse(null)
+					: byName.get(normalizedName.toLowerCase());
+
+			ReviewPlatformRow resultRow;
+			if (existingRow != null) {
+				resultRow = platforms.update(token, existingRow.id(), values)
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+								"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được lưu cấu hình kênh đánh giá."));
+			} else {
+				values.put("business_id", branch.businessId());
+				values.put("branch_id", branchId);
+				resultRow = platforms.insert(token, values)
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+								"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được lưu cấu hình kênh đánh giá."));
+			}
+			saved.add(toDto(resultRow));
+		}
+
+		return new ReviewPlatformsResponse(branchId, saved);
+	}
+
+	void validatePlatforms(List<ReviewPlatformItemDto> items) {
+		if (items == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách kênh đánh giá không được để trống.");
+		}
+		Set<String> seenNames = new HashSet<>();
+		BigDecimal activeWeightSum = BigDecimal.ZERO;
+		int activeCount = 0;
+
+		for (ReviewPlatformItemDto item : items) {
+			if (item.platformName() == null || item.platformName().isBlank()) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên nền tảng không được để trống.");
+			}
+			String normalized = normalizePlatformName(item.platformName());
+			if (!isSupportedPlatform(normalized)) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Nền tảng không được hỗ trợ: " + item.platformName());
+			}
+			if (!seenNames.add(normalized.toLowerCase())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Trùng lặp kênh đánh giá: " + normalized);
+			}
+			BigDecimal weight = item.routingWeightPercent();
+			if (weight == null || weight.compareTo(BigDecimal.ZERO) < 0 || weight.compareTo(HUNDRED) > 0) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Tỷ lệ điều hướng phải nằm trong khoảng 0 - 100%.");
+			}
+			if (item.isActive()) {
+				activeCount++;
+				activeWeightSum = activeWeightSum.add(weight);
+				boolean hasUrl = item.reviewDirectUrl() != null && isValidHttpUrl(item.reviewDirectUrl().trim());
+				boolean hasGooglePlace = isGoogle(normalized) && item.googlePlaceId() != null
+						&& !item.googlePlaceId().isBlank();
+				if (!hasUrl && !hasGooglePlace) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Kênh đang bật (" + normalized + ") phải có đường dẫn đánh giá hợp lệ (http/https).");
+				}
+			}
+		}
+
+		if (activeCount > 0 && activeWeightSum.compareTo(HUNDRED) != 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Tổng tỷ lệ điều hướng của các kênh đang bật phải bằng 100% (hiện tại: "
+							+ activeWeightSum.stripTrailingZeros().toPlainString() + "%).");
+		}
+	}
+
+	private boolean isSupportedPlatform(String name) {
+		return SUPPORTED_PLATFORMS.stream().anyMatch(p -> p.equalsIgnoreCase(name));
+	}
+
+	private String normalizePlatformName(String name) {
+		String trimmed = name.trim();
+		for (String supported : SUPPORTED_PLATFORMS) {
+			if (supported.equalsIgnoreCase(trimmed)) {
+				return supported;
+			}
+		}
+		return trimmed;
+	}
+
+	private boolean isGoogle(String name) {
+		return "GOOGLE".equalsIgnoreCase(name) || "Google Maps".equalsIgnoreCase(name);
+	}
+
+	private boolean isValidHttpUrl(String url) {
+		return url.startsWith("https://") || url.startsWith("http://");
+	}
+
+	private ReviewPlatformItemDto toDto(ReviewPlatformRow row) {
+		return new ReviewPlatformItemDto(
+				row.id(),
+				row.platformName(),
+				row.googlePlaceId(),
+				row.reviewDirectUrl(),
+				row.placeName(),
+				row.placeAddress(),
+				row.connectionStatus(),
+				row.routingWeightPercent() != null ? row.routingWeightPercent() : HUNDRED,
+				Boolean.TRUE.equals(row.isActive()));
+	}
+
+}

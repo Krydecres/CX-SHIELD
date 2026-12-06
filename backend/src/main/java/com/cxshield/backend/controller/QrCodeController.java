@@ -1,140 +1,118 @@
 package com.cxshield.backend.controller;
 
-import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
-import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.QrCodeRepository;
+import com.cxshield.backend.service.QrCodeService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/qr-codes")
 public class QrCodeController {
 
-    private final QrCodeRepository qrCodeRepository;
+    private final QrCodeService qrCodeService;
+
+    @Autowired
+    public QrCodeController(QrCodeService qrCodeService) {
+        this.qrCodeService = qrCodeService;
+    }
 
     public QrCodeController(QrCodeRepository qrCodeRepository) {
-        this.qrCodeRepository = qrCodeRepository;
+        this.qrCodeService = new QrCodeService(qrCodeRepository, false);
     }
 
-    /**
-     * E5.1: Lấy danh sách mã QR theo chi nhánh
-     */
     @GetMapping
     public ApiResponse<List<QrCodeResponseDto>> getQrCodes(
-            @RequestParam(required = false) UUID branchId) {
-        List<QrCode> list = qrCodeRepository.findByBranchId(branchId);
-        List<QrCodeResponseDto> dtos = list.stream().map(this::toDto).toList();
-        return ApiResponse.success("Lấy danh sách mã QR thành công", dtos);
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) UUID branchId,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword) {
+        return ApiResponse.success("Lấy danh sách mã QR thành công",
+                qrCodeService.getQrCodes(jwt, branchId, type, status, keyword));
     }
 
-    /**
-     * E5.1: Lấy chi tiết một mã QR
-     */
+    public ApiResponse<List<QrCodeResponseDto>> getQrCodes(UUID branchId) {
+        return getQrCodes(null, branchId, null, null, null);
+    }
+
     @GetMapping("/{id}")
-    public ApiResponse<QrCodeResponseDto> getQrCodeById(@PathVariable UUID id) {
-        QrCode qr = qrCodeRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Không tìm thấy mã QR"));
-        return ApiResponse.success(toDto(qr));
+    public ApiResponse<QrCodeResponseDto> getQrCodeById(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id) {
+        return ApiResponse.success(qrCodeService.getQrCodeById(jwt, id));
     }
 
-    /**
-     * E5.1: Tạo mới mã QR cho chi nhánh
-     */
+    public ApiResponse<QrCodeResponseDto> getQrCodeById(UUID id) {
+        return getQrCodeById(null, id);
+    }
+
     @PostMapping
     public ApiResponse<QrCodeResponseDto> createQrCode(
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody QrCodeRequestDto request) {
-        if (request.branchId() == null) {
-            throw new IllegalArgumentException("Chi nhánh không được để trống");
-        }
-
-        String type = (request.type() != null && !request.type().isBlank())
-                ? request.type().trim().toUpperCase()
-                : "COUNTER";
-
-        String name = (request.name() != null && !request.name().isBlank())
-                ? request.name().trim()
-                : ("TABLE".equalsIgnoreCase(type) ? "Bàn mới" : "Quầy thu ngân");
-
-        String code = request.code();
-        if (code == null || code.isBlank()) {
-            code = generateCodeForType(type);
-        } else {
-            code = code.trim().toUpperCase();
-        }
-
-        QrCode qrCode = new QrCode(
-                UUID.randomUUID(),
-                request.branchId(),
-                code,
-                type,
-                name,
-                "ACTIVE"
-        );
-
-        QrCode saved = qrCodeRepository.save(qrCode);
-        return ApiResponse.success("Tạo mã QR thành công", toDto(saved));
+        return ApiResponse.success("Tạo mã QR thành công", qrCodeService.createQrCode(jwt, request));
     }
 
-    /**
-     * E5.1: Đảm bảo chi nhánh có ít nhất 1 mã QR mặc định (Tạo mã QR cho chi nhánh nếu chưa có)
-     */
+    public ApiResponse<QrCodeResponseDto> createQrCode(QrCodeRequestDto request) {
+        return createQrCode(null, request);
+    }
+
+    @PutMapping("/{id}")
+    public ApiResponse<QrCodeResponseDto> updateQrCode(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestBody QrCodeRequestDto request) {
+        return ApiResponse.success("Cập nhật mã QR thành công", qrCodeService.updateQrCode(jwt, id, request));
+    }
+
+    @RequestMapping(value = "/{id}/status", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    public ApiResponse<QrCodeResponseDto> updateQrCodeStatus(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestBody Map<String, String> body) {
+        String status = body != null ? body.get("status") : null;
+        return ApiResponse.success("Cập nhật trạng thái mã QR thành công", qrCodeService.updateStatus(jwt, id, status));
+    }
+
+    @PostMapping("/{id}/regenerate")
+    public ApiResponse<QrCodeResponseDto> regenerateQrCode(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id) {
+        return ApiResponse.success("Tái tạo mã QR thành công", qrCodeService.regenerateQrCode(jwt, id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<QrCodeResponseDto> deleteQrCode(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id) {
+        return ApiResponse.success("Đã vô hiệu hóa mã QR", qrCodeService.deleteQrCode(jwt, id));
+    }
+
     @PostMapping("/ensure-default")
     public ApiResponse<QrCodeResponseDto> ensureDefaultQrCode(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam UUID branchId) {
-        List<QrCode> existing = qrCodeRepository.findByBranchId(branchId);
-        if (!existing.isEmpty()) {
-            return ApiResponse.success("Chi nhánh đã có mã QR", toDto(existing.getFirst()));
-        }
-
-        // Cột qr_codes.code là UNIQUE nên mỗi chi nhánh cần mã riêng, lấy theo branchId.
-        QrCode defaultQr = new QrCode(
-                UUID.randomUUID(),
-                branchId,
-                defaultCodeForBranch(branchId),
-                "TABLE",
-                "Bàn 04 (Mặc định)",
-                "ACTIVE"
-        );
-
-        QrCode saved = qrCodeRepository.save(defaultQr);
-        return ApiResponse.success("Đã khởi tạo mã QR mặc định cho chi nhánh", toDto(saved));
+        boolean hadExisting = !qrCodeService.getQrCodes(jwt, branchId, null, null, null).isEmpty();
+        QrCodeResponseDto dto = qrCodeService.ensureDefaultQrCode(jwt, branchId);
+        String msg = hadExisting ? "Chi nhánh đã có mã QR" : "Đã khởi tạo mã QR mặc định cho chi nhánh";
+        return ApiResponse.success(msg, dto);
     }
 
-    static String defaultCodeForBranch(UUID branchId) {
-        return "MC-" + branchId.toString().replace("-", "").substring(0, 8).toUpperCase();
+    public ApiResponse<QrCodeResponseDto> ensureDefaultQrCode(UUID branchId) {
+        return ensureDefaultQrCode(null, branchId);
     }
 
-    private String generateCodeForType(String type) {
-        String prefix = switch (type.toUpperCase()) {
-            case "TABLE" -> "MC-BAN";
-            case "AREA" -> "MC-KHU";
-            case "STAFF" -> "MC-NV";
-            default -> "MC-QUAY";
-        };
-        int suffix = 10 + (int) (Math.random() * 89);
-        return prefix + suffix;
-    }
-
-    private QrCodeResponseDto toDto(QrCode qr) {
-        String targetUrl = "https://cxshield.vn/survey?qr=" + qr.getCode();
-        return new QrCodeResponseDto(
-                qr.getId(),
-                qr.getBranchId(),
-                qr.getCode(),
-                qr.getType(),
-                qr.getName(),
-                qr.getStatus() != null ? qr.getStatus() : "ACTIVE",
-                targetUrl,
-                qr.getCreatedAt() != null ? qr.getCreatedAt() : Instant.now()
-        );
+    public static String defaultCodeForBranch(UUID branchId) {
+        return QrCodeService.defaultCodeForBranch(branchId);
     }
 }
-

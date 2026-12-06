@@ -9,11 +9,13 @@ import 'm1_05_urgent_call_screen.dart';
 /// User story 1: [E1.1] Màn hình Khảo sát Cảm xúc Siêu tốc (<1s)
 class M101RatingScreen extends StatefulWidget {
   final String qrCode;
+  final String? refCode;
   final SurveyApiService? apiService;
 
   const M101RatingScreen({
     super.key,
     this.qrCode = 'MC-B04',
+    this.refCode,
     this.apiService,
   });
 
@@ -141,13 +143,29 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
                         width: 2,
                       ),
                     ),
-                    child: Center(
-                      child: Icon(
-                        Icons.coffee_rounded,
-                        size: 38,
-                        color: primaryColor,
-                      ),
-                    ),
+                    child: (_surveyData.logoUrl != null && _surveyData.logoUrl!.isNotEmpty)
+                        ? ClipOval(
+                            child: Image.network(
+                              _surveyData.logoUrl!,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Icon(
+                                  Icons.coffee_rounded,
+                                  size: 38,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Icon(
+                              Icons.coffee_rounded,
+                              size: 38,
+                              color: primaryColor,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 14),
 

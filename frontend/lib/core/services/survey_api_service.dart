@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../models/feedback_response_model.dart';
 import '../models/rate_result_model.dart';
+import '../models/referral_model.dart';
 import '../models/survey_init_model.dart';
 
 class SurveyApiService {
@@ -117,6 +118,7 @@ class SurveyApiService {
     required bool consentToContact,
     bool isUrgentCallback = false,
     List<String>? topicIds,
+    String? recaptchaToken,
   }) async {
     final url = Uri.parse(ApiConstants.feedbackEndpoint);
     final body = json.encode({
@@ -126,6 +128,7 @@ class SurveyApiService {
       'consentToContact': consentToContact,
       'isUrgentCallback': isUrgentCallback,
       if (topicIds != null && topicIds.isNotEmpty) 'topicIds': topicIds,
+      if (recaptchaToken != null && recaptchaToken.isNotEmpty) 'recaptchaToken': recaptchaToken,
     });
 
     try {
@@ -140,22 +143,33 @@ class SurveyApiService {
 
       if (response.statusCode == 200) {
         final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
+        if (decoded is Map<String, dynamic> &&
+            decoded['success'] == true &&
+            decoded['data'] != null) {
           return FeedbackResponseModel.fromJson(decoded['data'] as Map<String, dynamic>);
         }
+        final msg = decoded is Map<String, dynamic> ? decoded['message']?.toString() : null;
+        throw Exception(msg != null && msg.isNotEmpty ? msg : 'Gửi góp ý thất bại. Vui lòng thử lại.');
       }
-    } catch (_) {
-      // Fallback
-    }
 
-    return FeedbackResponseModel(
-      feedbackId: 'fb-${DateTime.now().millisecondsSinceEpoch}',
-      responseId: responseId,
-      status: 'NEW',
-      targetScreen: 'M1-06',
-      message: 'Góp ý của bạn đã được gửi trực tiếp tới Ban Quản lý.',
-      submittedAt: DateTime.now().toIso8601String(),
-    );
+      String? serverMessage;
+      try {
+        final decoded = json.decode(utf8.decode(response.bodyBytes));
+        if (decoded is Map<String, dynamic>) {
+          serverMessage = decoded['message']?.toString();
+        }
+      } catch (_) {}
+
+      throw Exception(
+        serverMessage != null && serverMessage.isNotEmpty
+            ? serverMessage
+            : 'Gửi góp ý thất bại (mã ${response.statusCode}). Vui lòng thử lại.',
+      );
+    } on Exception {
+      rethrow;
+    } catch (e) {
+      throw Exception('Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.');
+    }
   }
 
   /// E1.2: Ghi nhận chuyển hướng khách 4-5 sao sang Google Maps (redirect_clicked_at)
@@ -224,5 +238,25 @@ class SurveyApiService {
     }
 
     return defaultGoogleReviewUrl;
+  }
+
+  /// E25.1: Tạo hoặc lấy link giới thiệu bạn bè sau khi hoàn thành khảo sát (M2-03)
+  Future<ReferralModel> getOrCreateReferral({required String sessionId}) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}/api/v1/surveys/$sessionId/referral');
+    final response = await _client.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ).timeout(ApiConstants.timeout);
+
+    final decoded = json.decode(utf8.decode(response.bodyBytes));
+    if (response.statusCode == 200 && decoded['success'] == true && decoded['data'] != null) {
+      return ReferralModel.fromJson(decoded['data'] as Map<String, dynamic>);
+    }
+
+    final message = decoded['message']?.toString() ?? 'Không thể tạo link giới thiệu';
+    throw Exception(message);
   }
 }

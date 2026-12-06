@@ -7,6 +7,7 @@ class SurveyInitModel {
   final String tableOrAreaCode;
   final String? logoUrl;
   final String primaryColor;
+  final String? thankYouMessage;
   final String? hotline;
 
   const SurveyInitModel({
@@ -18,6 +19,7 @@ class SurveyInitModel {
     required this.tableOrAreaCode,
     this.logoUrl,
     required this.primaryColor,
+    this.thankYouMessage,
     this.hotline,
   });
 
@@ -31,6 +33,7 @@ class SurveyInitModel {
       tableOrAreaCode: json['tableOrAreaCode'] as String? ?? 'Bàn 04',
       logoUrl: json['logoUrl'] as String?,
       primaryColor: json['primaryColor'] as String? ?? '#2C1810',
+      thankYouMessage: json['thankYouMessage'] as String?,
       hotline: json['hotline'] as String? ?? '02838221122',
     );
   }
