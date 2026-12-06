@@ -3,6 +3,7 @@ package com.cxshield.backend.controller;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.FeedbackRequestDto;
 import com.cxshield.backend.dto.FeedbackResponseDto;
+import com.cxshield.backend.dto.UrgentCallbackRequestDto;
 import com.cxshield.backend.entity.FeedbackTopic;
 import com.cxshield.backend.service.FeedbackService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +32,12 @@ public class FeedbackController {
     public ApiResponse<FeedbackResponseDto> submitFeedback(@RequestBody FeedbackRequestDto requestDto) {
         FeedbackResponseDto response = feedbackService.submitFeedback(requestDto);
         return ApiResponse.success("Gửi góp ý thành công", response);
+    }
+
+    @PostMapping("/urgent-callback")
+    public ApiResponse<FeedbackResponseDto> requestUrgentCallback(@RequestBody UrgentCallbackRequestDto request) {
+        FeedbackResponseDto response = feedbackService.requestUrgentCallback(request.responseId(), request.customerPhone());
+        return ApiResponse.success("Đã gửi yêu cầu gọi lại", response);
     }
 
     /**

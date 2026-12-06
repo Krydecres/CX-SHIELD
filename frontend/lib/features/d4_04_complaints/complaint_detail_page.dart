@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/session/session_controller.dart';
+import '../../core/widgets/admin_page.dart';
+import '../../core/widgets/notice_banner.dart';
+import 'complaint_api.dart';
+import 'complaint_models.dart';
+
+/// D4-05 · Chi tiết, phân công và cập nhật tiến độ xử lý phản ánh.
+class ComplaintDetailPage extends StatefulWidget {
+  const ComplaintDetailPage({
+    super.key,
+    required this.session,
+    required this.feedbackId,
+    this.api,
+  });
+
+  final SessionController session;
+  final String feedbackId;
+  final ComplaintApi? api;
+
+  @override
+  State<ComplaintDetailPage> createState() => _ComplaintDetailPageState();
+}
+
+class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
+  late final _api = widget.api ?? ComplaintApi(widget.session.api);
+  final _formKey = GlobalKey<FormState>();
+  final _noteController = TextEditingController();
+  final _voucherController = TextEditingController();
+  String? _branchId;
+  ComplaintItem? _item;
+  List<ComplaintStaff> _staff = const [];
+  String _status = 'NEW';
+  String _priority = 'NORMAL';
+  String? _assignedToUserId;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+  String? _notice;
+
+  bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_onSessionChanged);
+    _branchId = widget.session.selectedBranch?.id;
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSessionChanged);
+    _noteController.dispose();
+    _voucherController.dispose();
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    final branchId = widget.session.selectedBranch?.id;
+    if (branchId != _branchId) {
+      _branchId = branchId;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final branchId = _branchId;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    if (branchId == null) {
+      setState(() {
+        _loading = false;
+        _error = 'Chi nhánh chưa được chọn.';
+      });
+      return;
+    }
+    try {
+      final item = await _api.get(branchId, widget.feedbackId);
+      final businessId = widget.session.business?.id;
+      final staff = businessId == null
+          ? <ComplaintStaff>[]
+          : await _api.listStaff(businessId);
+      if (!mounted || branchId != _branchId) return;
+      final ticket = item.ticket;
+      final eligibleStaff = staff
+          .where(
+            (member) =>
+                member.active &&
+                (member.role == 'OWNER' || member.branchIds.contains(branchId)),
+          )
+          .toList();
+      setState(() {
+        _item = item;
+        _staff = eligibleStaff;
+        _status = ticket?.status ?? item.status;
+        _priority = ticket?.priority ?? 'NORMAL';
+        _assignedToUserId =
+            eligibleStaff.any(
+              (member) => member.userId == ticket?.assignedToUserId,
+            )
+            ? ticket?.assignedToUserId
+            : null;
+        _noteController.text = ticket?.resolutionNote ?? '';
+        _voucherController.text = ticket?.compensationVoucherId ?? '';
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Không thể tải chi tiết phản ánh: $e';
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate() || _branchId == null) return;
+    setState(() {
+      _saving = true;
+      _notice = null;
+    });
+    try {
+      final updated = await _api.updateTicket(
+        _branchId!,
+        widget.feedbackId,
+        status: _status,
+        priority: _priority,
+        assignedToUserId: _assignedToUserId,
+        resolutionNote: _noteController.text.trim().isEmpty
+            ? null
+            : _noteController.text.trim(),
+        compensationVoucherId: _voucherController.text.trim().isEmpty
+            ? null
+            : _voucherController.text.trim(),
+      );
+      if (mounted) {
+        setState(() {
+          _item = updated;
+          _notice = 'Đã cập nhật tiến độ xử lý.';
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _notice = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'Không thể cập nhật phản ánh: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AdminPage(
+    title: 'Chi tiết khiếu nại',
+    subtitle: 'D4-05 · Phân công, ghi chú xử lý và gắn voucher đền bù.',
+    actions: TextButton.icon(
+      onPressed: () => Navigator.of(context).maybePop(),
+      icon: const Icon(Icons.arrow_back),
+      label: const Text('Quay lại danh sách'),
+    ),
+    children: [
+      if (!_canEdit)
+        const NoticeBanner(
+          message: 'Bạn chỉ có quyền xem. Chủ cơ sở hoặc Quản lý chi nhánh mới được cập nhật xử lý.',
+          type: NoticeType.warning,
+        ),
+      if (_loading)
+        const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (_error != null)
+        NoticeBanner(
+          message: _error!,
+          type: NoticeType.error,
+          action: TextButton(onPressed: _load, child: const Text('Tải lại')),
+        )
+      else if (_item != null) ...[
+        _ComplaintSummary(item: _item!),
+        const SizedBox(height: 16),
+        Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              DropdownButtonFormField<String>(
+                key: ValueKey('status-$_branchId'),
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Trạng thái xử lý',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'NEW', child: Text('Mới')),
+                  DropdownMenuItem(
+                    value: 'IN_PROGRESS',
+                    child: Text('Đang xử lý'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'RESOLVED',
+                    child: Text('Đã giải quyết'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'CLOSED_WITH_NOTE',
+                    child: Text('Đóng kèm ghi chú'),
+                  ),
+                ],
+                onChanged: _canEdit
+                    ? (value) => setState(() => _status = value ?? 'NEW')
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey('priority-$_branchId'),
+                initialValue: _priority,
+                decoration: const InputDecoration(labelText: 'Mức độ ưu tiên'),
+                items: const [
+                  DropdownMenuItem(value: 'LOW', child: Text('Thấp')),
+                  DropdownMenuItem(value: 'NORMAL', child: Text('Bình thường')),
+                  DropdownMenuItem(value: 'HIGH', child: Text('Cao')),
+                  DropdownMenuItem(value: 'URGENT', child: Text('Khẩn cấp')),
+                ],
+                onChanged: _canEdit
+                    ? (value) => setState(() => _priority = value ?? 'NORMAL')
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey('assignee-$_branchId'),
+                initialValue: _assignedToUserId ?? '',
+                decoration: const InputDecoration(labelText: 'Người phụ trách'),
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('Chưa phân công'),
+                  ),
+                  for (final member in _staff)
+                    DropdownMenuItem(
+                      value: member.userId,
+                      child: Text(member.name),
+                    ),
+                ],
+                onChanged: _canEdit
+                    ? (value) => setState(
+                        () => _assignedToUserId = value == null || value.isEmpty
+                            ? null
+                            : value,
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _noteController,
+                enabled: _canEdit,
+                maxLines: 4,
+                maxLength: 2000,
+                decoration: const InputDecoration(
+                  labelText: 'Ghi chú / hướng xử lý',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _voucherController,
+                enabled: _canEdit,
+                decoration: const InputDecoration(
+                  labelText: 'ID voucher đền bù (nếu có)',
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return null;
+                  return _isUuid(text)
+                      ? null
+                      : 'ID voucher phải là UUID hợp lệ.';
+                },
+              ),
+              if (_notice != null) ...[
+                const SizedBox(height: 12),
+                NoticeBanner(
+                  message: _notice!,
+                  type: _notice!.startsWith('Đã cập nhật')
+                      ? NoticeType.success
+                      : NoticeType.error,
+                ),
+              ],
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: !_canEdit || _saving ? null : _save,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: const Text('Lưu xử lý'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _ComplaintSummary extends StatelessWidget {
+  const _ComplaintSummary({required this.item});
+
+  final ComplaintItem item;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${item.starRating} sao${item.urgentCallback ? ' · Gọi lại khẩn cấp' : ''}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Thời gian: ${item.submittedAt == null ? 'Không rõ' : item.submittedAt!.toString()}',
+          ),
+          Text('Vị trí: ${item.tableCode ?? 'Chưa ghi nhận'}'),
+          Text('Số điện thoại: ${item.customerPhone ?? 'Chưa cung cấp'}'),
+          const SizedBox(height: 12),
+          Text('Nội dung', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            item.commentText?.isNotEmpty == true
+                ? item.commentText!
+                : 'Khách chưa nhập nội dung.',
+          ),
+          if (item.transcriptText?.isNotEmpty == true) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Bản chuyển giọng nói thành chữ',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(item.transcriptText!),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+bool _isUuid(String value) => RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+).hasMatch(value);

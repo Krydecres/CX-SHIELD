@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../core/models/survey_init_model.dart';
+import '../core/services/survey_api_service.dart';
 
 /// Màn hình M1-05: Màn 1 sao: hotline khẩn & nút yêu cầu quản lý gọi lại (Epic 26.1)
 class M105UrgentCallScreen extends StatefulWidget {
   final SurveyInitModel surveyData;
+  final String? responseId;
+  final SurveyApiService? apiService;
+  final Future<bool> Function(Uri uri)? launchPhoneCall;
 
   const M105UrgentCallScreen({
     super.key,
     required this.surveyData,
+    this.responseId,
+    this.apiService,
+    this.launchPhoneCall,
   });
 
   @override
@@ -16,7 +25,13 @@ class M105UrgentCallScreen extends StatefulWidget {
 
 class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
   final _phoneController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  late final SurveyApiService _apiService = widget.apiService ?? SurveyApiService();
   bool _isRequested = false;
+  bool _isRequesting = false;
+  String? _requestError;
+
+  static final _vnPhoneRegex = RegExp(r'^(0|\+84)(3|5|7|8|9)[0-9]{8}$');
 
   @override
   void dispose() {
@@ -24,13 +39,48 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
     super.dispose();
   }
 
-  void _requestCallback() {
-    setState(() => _isRequested = true);
+  Future<void> _callHotline(String hotline) async {
+    final uri = Uri(scheme: 'tel', path: hotline.replaceAll(RegExp(r'[\s().-]'), ''));
+    try {
+      final launched = await (widget.launchPhoneCall ?? launchUrl)(uri);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không thể mở ứng dụng gọi điện trên thiết bị này.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Không thể bắt đầu cuộc gọi: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _requestCallback() async {
+    if (!_formKey.currentState!.validate()) return;
+    final responseId = widget.responseId;
+    if (responseId == null || responseId.isEmpty) return;
+    setState(() {
+      _isRequesting = true;
+      _requestError = null;
+    });
+    try {
+      await _apiService.requestUrgentCallback(
+        responseId: responseId,
+        customerPhone: _phoneController.text.trim(),
+      );
+      if (mounted) setState(() => _isRequested = true);
+    } catch (error) {
+      if (mounted) setState(() => _requestError = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isRequesting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final hotline = widget.surveyData.hotline ?? '02838221122';
+    final hotline = widget.surveyData.hotline?.trim() ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
@@ -60,7 +110,7 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Quản lý ca trực tại ${widget.surveyData.branchName} đang di chuyển tới ${widget.surveyData.tableOrAreaCode} hoặc gọi ngay cho bạn trong ít phút.',
+                          'Yêu cầu đã được chuyển tới quản lý ${widget.surveyData.branchName}. Quản lý sẽ gọi lại trong vòng 5 phút.',
                           style: const TextStyle(fontSize: 14, color: Color(0xFF4B5563)),
                           textAlign: TextAlign.center,
                         ),
@@ -113,7 +163,7 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                               const Text('Hotline khẩn cấp của Quản lý chi nhánh', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
                               const SizedBox(height: 6),
                               Text(
-                                hotline,
+                                hotline.isEmpty ? 'Chưa có hotline được cấu hình' : hotline,
                                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
                               ),
                               const SizedBox(height: 12),
@@ -123,11 +173,7 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Đang kết nối cuộc gọi tới Hotline: $hotline')),
-                                  );
-                                },
+                                onPressed: hotline.isEmpty ? null : () => _callHotline(hotline),
                                 icon: const Icon(Icons.call_rounded, size: 18),
                                 label: const Text('Bấm Gọi Trực Tiếp Ngay'),
                               ),
@@ -148,12 +194,14 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: const Color(0xFFE5E7EB)),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                               const Text('Yêu cầu quản lý ra bàn hoặc gọi lại trong 5 phút:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 10),
-                              TextField(
+                              TextFormField(
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
                                 decoration: InputDecoration(
@@ -163,8 +211,23 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                                   fillColor: const Color(0xFFF9FAFB),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
+                                validator: (value) {
+                                  final phone = (value ?? '').trim().replaceAll(RegExp(r'[\s.-]'), '');
+                                  if (phone.isEmpty) return 'Vui lòng nhập số điện thoại.';
+                                  return _vnPhoneRegex.hasMatch(phone) ? null : 'Số điện thoại Việt Nam không hợp lệ.';
+                                },
                               ),
                               const SizedBox(height: 14),
+                              if (widget.responseId == null || widget.responseId!.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 12),
+                                  child: Text('Vui lòng hoàn tất đánh giá trước khi gửi yêu cầu gọi lại.'),
+                                ),
+                              if (_requestError != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(_requestError!, style: const TextStyle(color: Color(0xFFDC2626))),
+                                ),
                               SizedBox(
                                 width: double.infinity,
                                 height: 46,
@@ -174,11 +237,16 @@ class _M105UrgentCallScreenState extends State<M105UrgentCallScreen> {
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
-                                  onPressed: _requestCallback,
-                                  child: const Text('Yêu Cầu Quản Lý Gặp / Gọi Lại Ngay'),
+                                  onPressed: _isRequesting || widget.responseId == null || widget.responseId!.isEmpty
+                                      ? null
+                                      : _requestCallback,
+                                  child: _isRequesting
+                                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : const Text('Yêu cầu quản lý gọi lại trong 5 phút'),
                                 ),
                               ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],

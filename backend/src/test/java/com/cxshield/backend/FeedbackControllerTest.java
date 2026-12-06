@@ -98,6 +98,11 @@ class FeedbackControllerTest {
                 Feedback f = feedbackStore.get(id);
                 return f != null ? List.of(f) : List.of();
             }
+            String responseId = query.get("response_id");
+            if (responseId != null && responseId.startsWith("eq.")) {
+                UUID id = UUID.fromString(responseId.substring(3));
+                return feedbackStore.values().stream().filter(f -> id.equals(f.getResponseId())).toList();
+            }
             return List.of();
         });
 
@@ -256,10 +261,48 @@ class FeedbackControllerTest {
         assertTrue(data.getTopicNames().contains("Món ăn / Đồ uống"));
         assertTrue(data.getTopicNames().contains("Thái độ phục vụ"));
 
+        Feedback saved = feedbackRepository.findById(data.getFeedbackId()).orElseThrow();
+        assertEquals("NONE", saved.getSttStatus());
+
         // Kiểm tra lưu vào repository liên kết chủ đề
         List<FeedbackTopicLink> links = feedbackTopicLinkRepository.findByFeedbackId(data.getFeedbackId());
         assertEquals(2, links.size());
         assertEquals("CUSTOMER_SELECT", links.get(0).getSource());
+    }
+
+    @Test
+    @DisplayName("E20.2: Lưu bản chuyển giọng nói thành chữ cùng feedback")
+    void testSubmitFeedbackWithTranscript() {
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Món ăn phục vụ hơi chậm.",
+                null,
+                false
+        );
+        dto.setTranscriptText("Món ăn phục vụ hơi chậm.");
+
+        ApiResponse<FeedbackResponseDto> response = feedbackController.submitFeedback(dto);
+
+        Feedback saved = feedbackRepository.findById(response.getData().getFeedbackId()).orElseThrow();
+        assertEquals("Món ăn phục vụ hơi chậm.", saved.getTranscriptText());
+        assertEquals("COMPLETED", saved.getSttStatus());
+    }
+
+    @Test
+    @DisplayName("E26.1: Yêu cầu gọi lại lưu số điện thoại và phát cảnh báo khẩn cấp")
+    void testRequestUrgentCallback() {
+        ApiResponse<FeedbackResponseDto> response = feedbackController.requestUrgentCallback(
+                new com.cxshield.backend.dto.UrgentCallbackRequestDto(testResponseId, "0901234567"));
+
+        Feedback saved = feedbackRepository.findById(response.getData().getFeedbackId()).orElseThrow();
+        assertTrue(saved.isUrgentCallback());
+        assertEquals("0901234567", saved.getCustomerPhone());
+        assertEquals(3, saved.getUrgencyLevel());
+        assertNotNull(saved.getConsentAt());
+        ArgumentCaptor<FeedbackCreatedEvent> captor = ArgumentCaptor.forClass(FeedbackCreatedEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertTrue(captor.getValue().isUrgentCallback());
+        assertTrue(captor.getValue().isHasPhone());
     }
 
     @Test

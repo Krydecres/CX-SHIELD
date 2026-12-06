@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/models/rate_result_model.dart';
@@ -43,6 +46,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   bool _consentToContact = true;
   bool _isRecording = false;
+  bool _hasVoiceTranscript = false;
   bool _isSubmitting = false;
 
   // Regex kiểm tra số điện thoại Việt Nam chuẩn (10 chữ số, đầu 03, 05, 07, 08, 09 hoặc +84)
@@ -92,15 +96,16 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   @override
   void dispose() {
-    _voiceService.stopListening();
+    unawaited(_voiceService.stopListening());
     _commentController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
-  void _toggleRecording() {
+  Future<void> _toggleRecording() async {
     if (_isRecording) {
-      _voiceService.stopListening();
+      await _voiceService.stopListening();
+      if (!mounted) return;
       setState(() => _isRecording = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -110,43 +115,48 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         ),
       );
     } else {
-      final started = _voiceService.startListening(
-        onResult: (text) {
-          if (mounted) {
-            setState(() {
-              _commentController.text = text;
-            });
-          }
-        },
-        onError: (error) {
-          if (mounted) {
-            setState(() => _isRecording = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(error),
-                backgroundColor: const Color(0xFFDC2626),
-                duration: const Duration(seconds: 4),
-              ),
-            );
-          }
-        },
-        onEnd: () {
-          if (mounted) {
-            setState(() => _isRecording = false);
-          }
-        },
-      );
-
-      if (started) {
-        setState(() => _isRecording = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              '🎙️ Đang nghe giọng nói của bạn... Hãy nói vào Micro!',
+      setState(() => _isRecording = true);
+      try {
+        final started = await _voiceService.startListening(
+          onResult: (text) {
+            if (mounted) {
+              setState(() {
+                _commentController.text = text;
+                _hasVoiceTranscript = true;
+              });
+            }
+          },
+          onError: (error) {
+            if (mounted) {
+              setState(() => _isRecording = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(error),
+                  backgroundColor: const Color(0xFFDC2626),
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
+          },
+          onEnd: () {
+            if (mounted) setState(() => _isRecording = false);
+          },
+        );
+        if (!started && mounted) setState(() => _isRecording = false);
+        if (started && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Đang nhận dạng giọng nói. Hãy nói vào micro.'),
+              backgroundColor: Color(0xFFDC2626),
+              duration: Duration(seconds: 3),
             ),
-            backgroundColor: Color(0xFFDC2626),
-            duration: Duration(seconds: 3),
-          ),
+          );
+        }
+      } on PlatformException catch (error) {
+        if (!mounted) return;
+        setState(() => _isRecording = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message ?? 'Không thể truy cập micro.'), backgroundColor: const Color(0xFFDC2626)),
         );
       }
     }
@@ -158,6 +168,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     }
 
     setState(() => _isSubmitting = true);
+    if (_isRecording) {
+      await _voiceService.stopListening();
+      if (!mounted) return;
+      setState(() => _isRecording = false);
+    }
 
     final comment = _commentController.text.trim();
     final phone = _phoneController.text.trim();
@@ -198,6 +213,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         customerPhone: phone.isNotEmpty ? phone : null,
         consentToContact: _consentToContact,
         isUrgentCallback: widget.rateResult.allowUrgentCall,
+        transcriptText: _hasVoiceTranscript ? comment : null,
         topicIds: selectedIds.isNotEmpty ? selectedIds : null,
         recaptchaToken: recaptchaToken,
       );
@@ -362,6 +378,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                               MaterialPageRoute(
                                 builder: (_) => M105UrgentCallScreen(
                                   surveyData: widget.surveyData,
+                                  responseId: widget.rateResult.responseId,
                                 ),
                               ),
                             );
@@ -580,7 +597,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                   : const Color(0xFF2563EB),
                             ),
                             label: Text(
-                              _isRecording ? '🔴 Đang thu âm... Bấm để dừng' : 'Nói vào Micro (Chuyển giọng nói thành chữ)',
+                              _isRecording ? '🔴 Đang nhận dạng... Bấm để dừng' : 'Nói vào Micro (Chuyển giọng nói thành chữ)',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: _isRecording

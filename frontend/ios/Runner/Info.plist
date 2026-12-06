@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CX-SHIELD uses the microphone to transcribe customer feedback.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>CX-SHIELD converts spoken customer feedback into text.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
