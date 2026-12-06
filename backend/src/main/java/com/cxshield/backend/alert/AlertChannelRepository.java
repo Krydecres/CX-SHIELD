@@ -1,6 +1,7 @@
 package com.cxshield.backend.alert;
 
 import java.time.OffsetDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,10 +61,19 @@ public class AlertChannelRepository {
 
 	public Optional<AlertRuleRow> findLowRatingRule(String token, UUID branchId) {
 		return supabase
-			.select(token, "alert_rules", Map.of("select", "id,threshold_star,is_enabled", "branch_id", "eq." + branchId,
-					"rule_type", "eq.LOW_RATING"), RULE_ROWS)
+			.select(token, "alert_rules", Map.of("select",
+					"id,business_id,branch_id,threshold_star,threshold_count,time_window_minutes,satisfaction_threshold,is_enabled",
+					"branch_id", "eq." + branchId, "rule_type", "eq.LOW_RATING"), RULE_ROWS)
 			.stream()
 			.findFirst();
+	}
+
+	public Optional<AlertRuleRow> insertAlertRule(String token, Map<String, Object> values) {
+		return supabase.insert(token, "alert_rules", values, RULE_ROWS).stream().findFirst();
+	}
+
+	public Optional<AlertRuleRow> updateAlertRule(String token, UUID id, Map<String, Object> values) {
+		return supabase.update(token, "alert_rules", Map.of("id", "eq." + id), values, RULE_ROWS).stream().findFirst();
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
@@ -83,8 +93,24 @@ public class AlertChannelRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record AlertRuleRow(UUID id, @JsonProperty("threshold_star") int thresholdStar,
-			@JsonProperty("is_enabled") boolean enabled) {
+	public record AlertRuleRow(
+			UUID id,
+			@JsonProperty("threshold_star") Integer thresholdStar,
+			@JsonProperty("is_enabled") boolean enabled,
+			@JsonProperty("business_id") UUID businessId,
+			@JsonProperty("branch_id") UUID branchId,
+			@JsonProperty("threshold_count") Integer thresholdCount,
+			@JsonProperty("time_window_minutes") Integer timeWindowMinutes,
+			@JsonProperty("satisfaction_threshold") BigDecimal satisfactionThreshold) {
+
+		public AlertRuleRow(UUID id, Integer thresholdStar, boolean enabled) {
+			this(id, thresholdStar, enabled, null, null, null, null, null);
+		}
+
+		public AlertRuleRow(UUID id, Integer thresholdStar, boolean enabled, Integer thresholdCount,
+				Integer timeWindowMinutes, BigDecimal satisfactionThreshold) {
+			this(id, thresholdStar, enabled, null, null, thresholdCount, timeWindowMinutes, satisfactionThreshold);
+		}
 	}
 
 }

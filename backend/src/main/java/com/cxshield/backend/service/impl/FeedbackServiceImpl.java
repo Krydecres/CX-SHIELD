@@ -118,7 +118,13 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedback.setCommentText(comment);
         feedback.setCustomerPhone(phone);
         feedback.setContactPurpose("CUSTOMER_CARE");
-        if (dto.isConsentToContact()) {
+        String transcript = trimmed(dto.getTranscriptText());
+        if (transcript != null && transcript.length() > 1000) {
+            throw new IllegalArgumentException("Bản ghi chuyển giọng nói thành chữ không được vượt quá 1000 ký tự");
+        }
+        feedback.setTranscriptText(transcript);
+        feedback.setSttStatus(transcript == null ? "NONE" : "COMPLETED");
+        if (dto.isConsentToContact() || dto.isUrgentCallback()) {
             feedback.setConsentAt(Instant.now());
         }
 
@@ -180,5 +186,65 @@ public class FeedbackServiceImpl implements FeedbackService {
     @Override
     public List<FeedbackTopic> getActiveTopics() {
         return feedbackTopicRepository.findAllActive();
+    }
+
+    @Override
+    public FeedbackResponseDto requestUrgentCallback(UUID responseId, String customerPhone) {
+        if (responseId == null) {
+            throw new IllegalArgumentException("Mã kết quả đánh giá (responseId) không được để trống");
+        }
+        String phone = normalizePhone(customerPhone);
+        SurveyResponse response = surveyResponseRepository.findById(responseId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy kết quả đánh giá cho responseId: " + responseId));
+        SurveySession session = surveySessionRepository.findById(response.getSessionId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
+
+        Feedback feedback = feedbackRepository.findByResponseId(responseId).orElseGet(Feedback::new);
+        boolean alreadyRequested = feedback.isUrgentCallback()
+                && phone.equals(feedback.getCustomerPhone());
+        feedback.setBusinessId(session.getBusinessId());
+        feedback.setBranchId(session.getBranchId());
+        feedback.setResponseId(responseId);
+        feedback.setCustomerPhone(phone);
+        feedback.setContactPurpose("CUSTOMER_CARE");
+        feedback.setConsentAt(Instant.now());
+        feedback.setUrgentCallback(true);
+        feedback.setUrgencyLevel(3);
+        if (feedback.getStatus() == null || "NEW".equals(feedback.getStatus())) {
+            feedback.setStatus("NEW");
+        }
+        feedbackRepository.save(feedback);
+
+        if (!alreadyRequested) {
+            eventPublisher.publishEvent(new FeedbackCreatedEvent(
+                    feedback.getId(),
+                    responseId,
+                    session.getBranchId(),
+                    response.getStarRating(),
+                    true,
+                    true
+            ));
+        }
+        log.info("Đã ghi nhận yêu cầu gọi lại khẩn cấp cho góp ý ID: {}", feedback.getId());
+        return new FeedbackResponseDto(
+                feedback.getId(),
+                responseId,
+                feedback.getStatus(),
+                "M1-05",
+                "Yêu cầu đã được gửi tới quản lý chi nhánh.",
+                feedback.getSubmittedAt()
+        );
+    }
+
+    private static String normalizePhone(String customerPhone) {
+        String phone = customerPhone == null ? "" : customerPhone.trim().replaceAll("[\\s.-]", "");
+        if (!VN_PHONE_PATTERN.matcher(phone).matches()) {
+            throw new IllegalArgumentException("Số điện thoại không đúng định dạng Việt Nam (ví dụ: 0901234567 hoặc +84901234567)");
+        }
+        return phone;
+    }
+
+    private static String trimmed(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

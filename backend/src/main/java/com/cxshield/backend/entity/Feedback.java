@@ -47,7 +47,7 @@ public class Feedback {
     private String transcriptText;
 
     @JsonProperty("stt_status")
-    private String sttStatus; // PENDING, PROCESSING, COMPLETED, FAILED
+    private String sttStatus;
 
     @JsonProperty("is_urgent_callback")
     private boolean isUrgentCallback;
@@ -70,7 +70,7 @@ public class Feedback {
     public Feedback() {
         this.id = UUID.randomUUID();
         this.status = "NEW";
-        this.sttStatus = "PENDING";
+        this.sttStatus = "NONE";
         this.urgencyLevel = 1;
         this.submittedAt = Instant.now();
         this.createdAt = Instant.now();

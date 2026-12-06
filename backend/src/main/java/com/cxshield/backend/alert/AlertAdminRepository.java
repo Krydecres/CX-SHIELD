@@ -1,5 +1,6 @@
 package com.cxshield.backend.alert;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +26,8 @@ public class AlertAdminRepository {
 	};
 	private static final ParameterizedTypeReference<List<BranchInfo>> BRANCH_ROWS = new ParameterizedTypeReference<>() {
 	};
+	private static final ParameterizedTypeReference<List<SurveyRatingRow>> RATING_ROWS = new ParameterizedTypeReference<>() {
+	};
 
 	private final SupabaseAdminClient supabase;
 
@@ -47,10 +50,18 @@ public class AlertAdminRepository {
 
 	public Optional<AlertRuleRow> findLowRatingRule(UUID branchId) {
 		return supabase
-			.select("alert_rules", Map.of("select", "id,threshold_star,is_enabled", "branch_id", "eq." + branchId, "rule_type",
-					"eq.LOW_RATING"), RULE_ROWS)
+			.select("alert_rules", Map.of("select",
+					"id,business_id,branch_id,threshold_star,threshold_count,time_window_minutes,satisfaction_threshold,is_enabled",
+					"branch_id", "eq." + branchId, "rule_type", "eq.LOW_RATING"), RULE_ROWS)
 			.stream()
 			.findFirst();
+	}
+
+	public List<SurveyRatingRow> findRecentRatings(UUID branchId, Instant since) {
+		return supabase.select("survey_responses", Map.of(
+				"select", "star_rating,survey_sessions!inner(branch_id)",
+				"survey_sessions.branch_id", "eq." + branchId,
+				"rated_at", "gte." + since), RATING_ROWS);
 	}
 
 	public void insertNotification(Map<String, Object> values) {
@@ -59,6 +70,10 @@ public class AlertAdminRepository {
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record BranchInfo(UUID id, String name) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record SurveyRatingRow(@com.fasterxml.jackson.annotation.JsonProperty("star_rating") Integer starRating) {
 	}
 
 }

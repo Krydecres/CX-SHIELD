@@ -13,6 +13,8 @@ public interface FeedbackService {
      */
     FeedbackResponseDto submitFeedback(FeedbackRequestDto dto);
 
+    FeedbackResponseDto requestUrgentCallback(java.util.UUID responseId, String customerPhone);
+
     /**
      * Lấy danh sách các chủ đề góp ý đang hoạt động
      */

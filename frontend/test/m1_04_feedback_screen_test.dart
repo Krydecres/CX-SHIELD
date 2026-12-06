@@ -302,7 +302,7 @@ void main() {
       rewardAward: RewardOffer(
         rewardId: 'test-reward-123',
         name: 'Voucher cảm ơn',
-        type: 'VOUCHER_PERCENT',
+        type: 'DISCOUNT_PERCENT',
         value: 20,
         voucherCode: 'TEST20CODE',
       ),

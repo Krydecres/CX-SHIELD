@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,6 +72,7 @@ class AlertDispatcherTest {
 		when(alertRepository.findBranch(BRANCH_ID)).thenReturn(Optional.of(new BranchInfo(BRANCH_ID, "Maison Q1")));
 		when(alertRepository.findLowRatingRule(BRANCH_ID)).thenReturn(Optional.empty());
 		when(alertRepository.findEnabledChannels(BRANCH_ID)).thenReturn(List.of(channel(AlertChannelType.TELEGRAM)));
+		when(alertRepository.findRecentRatings(any(), any())).thenReturn(List.of());
 
 		feedback = new Feedback();
 		feedback.setCommentText("Món ra chậm");
@@ -125,6 +127,33 @@ class AlertDispatcherTest {
 		ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
 		verify(telegram).send(any(), contains("[KHẨN]"), text.capture());
 		assertThat(text.getValue()).startsWith("[KHẨN]");
+		assertThat(storedNotification()).containsEntry("severity", 3);
+	}
+
+	@Test
+	void urgentCallbackAlertsEvenWhenRatingIsAboveTheConfiguredThreshold() {
+		when(alertRepository.findLowRatingRule(BRANCH_ID))
+			.thenReturn(Optional.of(new AlertRuleRow(UUID.randomUUID(), 3, true)));
+
+		dispatcher.dispatch(event(4, true));
+
+		verify(telegram).send(any(), contains("[KHẨN]"), anyString());
+		assertThat(storedNotification()).containsEntry("severity", 3);
+	}
+
+	@Test
+	void crisisRuleTriggersWhenSatisfactionFallsBelowConfiguredThreshold() {
+		when(alertRepository.findLowRatingRule(BRANCH_ID)).thenReturn(Optional.of(
+				new AlertRuleRow(UUID.randomUUID(), 4, true, 3, 30, new BigDecimal("70"))));
+		when(alertRepository.findRecentRatings(eq(BRANCH_ID), any())).thenReturn(List.of(
+				new AlertAdminRepository.SurveyRatingRow(2),
+				new AlertAdminRepository.SurveyRatingRow(2),
+				new AlertAdminRepository.SurveyRatingRow(4)));
+
+		dispatcher.dispatch(event(4, false));
+
+		ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+		verify(telegram).send(any(), contains("CẢNH BÁO KHỦNG HOẢNG"), text.capture());
 		assertThat(storedNotification()).containsEntry("severity", 3);
 	}
 

@@ -1,6 +1,7 @@
 package com.cxshield.backend.alert;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -95,7 +97,8 @@ public class AlertDispatcher {
 			return;
 		}
 		int threshold = rule.map(AlertRuleRow::thresholdStar).orElse(AlertChannelService.DEFAULT_THRESHOLD_STAR);
-		if (event.getStarRating() >= threshold) {
+		boolean crisis = rule.isPresent() && isCrisis(event.getBranchId(), rule.get());
+		if (!event.isUrgentCallback() && !crisis && event.getStarRating() >= threshold) {
 			return;
 		}
 		List<AlertChannelRow> channels = alertRepository.findEnabledChannels(event.getBranchId());
@@ -115,12 +118,40 @@ public class AlertDispatcher {
 		String subject = AlertMessages.subject(event.isUrgentCallback(), branchName);
 		String text = AlertMessages.feedbackMessage(event.isUrgentCallback(), branchName, tableCode, event.getStarRating(), comment,
 				time, phone);
+		if (crisis) {
+			subject = "[CẢNH BÁO KHỦNG HOẢNG] " + subject;
+			text = "Đã chạm ngưỡng cảnh báo khủng hoảng của chi nhánh.\n" + text;
+		}
 		UUID ruleId = rule.map(AlertRuleRow::id).orElse(null);
-		int severity = event.isUrgentCallback() ? 3 : 1;
+		int severity = event.isUrgentCallback() || crisis ? 3 : 1;
+		String notificationSubject = subject;
+		String notificationText = text;
 
 		for (AlertChannelRow channel : channels) {
-			executor.execute(() -> sendToChannel(event, channel, ruleId, subject, text, tableCode, severity));
+			executor.execute(() -> sendToChannel(event, channel, ruleId, notificationSubject, notificationText, tableCode, severity));
 		}
+	}
+
+	private boolean isCrisis(UUID branchId, AlertRuleRow rule) {
+		Integer countThreshold = rule.thresholdCount();
+		Integer windowMinutes = rule.timeWindowMinutes();
+		if ((countThreshold == null && rule.satisfactionThreshold() == null) || windowMinutes == null || windowMinutes < 1) {
+			return false;
+		}
+		List<AlertAdminRepository.SurveyRatingRow> ratings = alertRepository.findRecentRatings(
+				branchId, clock.instant().minus(Duration.ofMinutes(windowMinutes)));
+		boolean repeatedOneStar = countThreshold != null
+				&& ratings.stream().filter(rating -> Integer.valueOf(1).equals(rating.starRating())).count() >= countThreshold;
+		if (repeatedOneStar) {
+			return true;
+		}
+		if (rule.satisfactionThreshold() == null || ratings.isEmpty()
+				|| (countThreshold != null && ratings.size() < countThreshold)) {
+			return false;
+		}
+		long satisfied = ratings.stream().filter(rating -> rating.starRating() != null && rating.starRating() >= 4).count();
+		double satisfactionPercent = 100.0 * satisfied / ratings.size();
+		return BigDecimal.valueOf(satisfactionPercent).compareTo(rule.satisfactionThreshold()) < 0;
 	}
 
 	private void sendToChannel(FeedbackCreatedEvent event, AlertChannelRow channel, UUID ruleId, String subject, String text,

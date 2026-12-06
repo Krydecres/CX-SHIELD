@@ -11,6 +11,7 @@ public class FeedbackRequestDto {
     private boolean isUrgentCallback;
     private List<UUID> topicIds;
     private String recaptchaToken;
+    private String transcriptText;
 
     public FeedbackRequestDto() {}
 
@@ -35,5 +36,7 @@ public class FeedbackRequestDto {
     public void setTopicIds(List<UUID> topicIds) { this.topicIds = topicIds; }
     public String getRecaptchaToken() { return recaptchaToken; }
     public void setRecaptchaToken(String recaptchaToken) { this.recaptchaToken = recaptchaToken; }
+    public String getTranscriptText() { return transcriptText; }
+    public void setTranscriptText(String transcriptText) { this.transcriptText = transcriptText; }
 }
 
