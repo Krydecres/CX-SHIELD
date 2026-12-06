@@ -1,4 +1,5 @@
 import 'package:cx_shield/core/models/rate_result_model.dart';
+import 'package:cx_shield/core/models/reward_offer_model.dart';
 import 'package:cx_shield/core/models/survey_init_model.dart';
 import 'package:cx_shield/screens/m1_04_feedback_screen.dart';
 import 'package:cx_shield/screens/m1_06_thank_you_screen.dart';
@@ -137,11 +138,29 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
+    const awardedRateResult = RateResultModel(
+      responseId: 'test-response-123',
+      sessionId: 'test-session-123',
+      starRating: 2,
+      sentimentGroup: 'NEGATIVE',
+      targetScreen: 'M1-04',
+      allowUrgentCall: false,
+      message: 'Rất tiếc vì bạn chưa hài lòng',
+      hotline: '02838221122',
+      rewardAward: RewardOffer(
+        rewardId: 'test-reward-123',
+        name: 'Voucher cảm ơn',
+        type: 'VOUCHER_PERCENT',
+        value: 20,
+        voucherCode: 'TEST20CODE',
+      ),
+    );
+
     await tester.pumpWidget(
       const MaterialApp(
         home: M104FeedbackScreen(
           surveyData: surveyData,
-          rateResult: rateResult2Stars,
+          rateResult: awardedRateResult,
         ),
       ),
     );
@@ -158,6 +177,7 @@ void main() {
     // Xác nhận đã chuyển sang màn hình cảm ơn M1-06
     expect(find.byType(M106ThankYouScreen), findsOneWidget);
     expect(find.text('Cảm ơn bạn đã góp ý!'), findsOneWidget);
-    expect(find.text('Nhận Ưu Đãi Tri Ân (M2-01)'), findsOneWidget);
+    expect(find.text('Quà tri ân đã được cấp'), findsOneWidget);
+    expect(find.text('Mã quà: TEST20CODE'), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 package com.cxshield.backend.dto;
 
+import com.cxshield.backend.reward.dto.RewardAwardDto;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +19,7 @@ public class RateResultDto {
     private boolean publicReviewEnabled = true;
     private String reviewDirectUrl;
     private String placeName;
+    private RewardAwardDto rewardAward;
 
     public RateResultDto() {}
 
@@ -47,4 +49,6 @@ public class RateResultDto {
     public void setReviewDirectUrl(String reviewDirectUrl) { this.reviewDirectUrl = reviewDirectUrl; }
     public String getPlaceName() { return placeName; }
     public void setPlaceName(String placeName) { this.placeName = placeName; }
+    public RewardAwardDto getRewardAward() { return rewardAward; }
+    public void setRewardAward(RewardAwardDto rewardAward) { this.rewardAward = rewardAward; }
 }

@@ -1,3 +1,5 @@
+import 'reward_offer_model.dart';
+
 class RateResultModel {
   final String responseId;
   final String sessionId;
@@ -12,6 +14,7 @@ class RateResultModel {
   final bool publicReviewEnabled;
   final String? reviewDirectUrl;
   final String? placeName;
+  final RewardOffer? rewardAward;
 
   const RateResultModel({
     required this.responseId,
@@ -27,6 +30,7 @@ class RateResultModel {
     this.publicReviewEnabled = true,
     this.reviewDirectUrl,
     this.placeName,
+    this.rewardAward,
   });
 
   factory RateResultModel.fromJson(Map<String, dynamic> json) {
@@ -48,6 +52,9 @@ class RateResultModel {
       publicReviewEnabled: json['publicReviewEnabled'] as bool? ?? true,
       reviewDirectUrl: json['reviewDirectUrl'] as String?,
       placeName: json['placeName'] as String?,
+      rewardAward: json['rewardAward'] is Map<String, dynamic>
+          ? RewardOffer.fromJson(json['rewardAward'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

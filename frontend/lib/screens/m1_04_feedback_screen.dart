@@ -4,6 +4,7 @@ import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/services/voice_recognition_service.dart';
+import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
 import 'm1_05_urgent_call_screen.dart';
 import 'm1_06_thank_you_screen.dart';
@@ -179,6 +180,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       MaterialPageRoute(
         builder: (_) => M106ThankYouScreen(
           surveyData: widget.surveyData,
+          rateResult: widget.rateResult,
         ),
       ),
     );
@@ -290,6 +292,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                         ],
                       ),
                     ),
+
+                    if (widget.rateResult.rewardAward != null) ...[
+                      const SizedBox(height: 16),
+                      RewardOfferCard(offer: widget.rateResult.rewardAward!),
+                    ],
 
                     // Lối tắt khẩn cấp cho khách 1 sao (Epic 26.1: M1-05)
                     if (widget.rateResult.allowUrgentCall || stars == 1) ...[

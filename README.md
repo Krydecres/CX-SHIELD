@@ -9,7 +9,7 @@ CSDL và xác thực dùng Supabase (PostgreSQL + Supabase Auth).
 CX-SHIELD/
 ├── frontend/    Flutter: màn hình theo mã màn (lib/features/d3_01_auth, d3_02_onboarding, d3_05_google_place…)
 ├── backend/     Spring Boot: Java 21, Spring Web MVC, Spring Security (JWT Supabase), Maven Wrapper
-└── database/    Script SQL đã chạy trên Supabase
+└── database/    Script SQL cho Supabase
 ```
 
 Chức năng đã có:
@@ -23,6 +23,7 @@ Chức năng đã có:
 | SCRUM-211 (E3.1) | Dashboard tổng quan: thẻ số liệu, biểu đồ tuần, lọc chi nhánh và thời gian | D5-01 | `GET /api/v1/businesses/{id}/dashboard` |
 | SCRUM-215 (E8.1) | Bảng giá, chọn gói, nâng cấp, gia hạn | D5-10 | `GET /api/v1/plans`, `GET /api/v1/businesses/{id}/subscription` |
 | SCRUM-216 (E8.2) | Thanh toán VNPAY sandbox, thông tin xuất hoá đơn, tự kích hoạt gói | D5-11 | `POST /api/v1/businesses/{id}/checkouts`, `GET /api/v1/payments/vnpay/ipn`, `GET /api/v1/payments/vnpay/return` |
+| SCRUM-257 (E6.1) | Cấu hình một quà tri ân cho mỗi cơ sở và cấp quà khi hoàn tất khảo sát, không phụ thuộc số sao | D3-12, M1-02, M1-06 | `GET/POST /api/v1/businesses/{id}/rewards`, `PUT /api/v1/businesses/{id}/rewards/{rewardId}` |
 
 Luồng: Flutter đăng nhập bằng Supabase Auth và gửi access token cho backend. Backend
 kiểm tra token qua JWKS (ES256) của Supabase rồi gọi Supabase Data API bằng chính token
@@ -61,6 +62,11 @@ Place ID chỉ được kiểm tra định dạng và lưu với trạng thái "
 xác nhận thanh toán và cập nhật số liệu Google. Khoá này bỏ qua RLS nên chỉ đặt ở backend.
 `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` lấy từ email sau khi đăng ký merchant test tại
 `https://sandbox.vnpayment.vn/devreg/`. `MAIL_*` là tuỳ chọn cho kênh Email.
+
+Để bật E6.1, chạy `database/n6_e6_1_reward_issuance.sql` trong Supabase SQL Editor.
+Nếu migration báo có nhiều quà cho cùng một cơ sở, hãy xử lý các cấu hình trùng trước
+chạy lại; migration sẽ không xóa dữ liệu. Phát hành quà dùng `SUPABASE_SERVICE_ROLE_KEY`
+ở backend và chỉ cấp quyền gọi hàm phát hành cho `service_role`.
 
 Frontend: sao chép `frontend/config/app.example.json` thành `frontend/config/app.json`
 và điền publishable key. Hai file `.env` / `app.json` không được commit.

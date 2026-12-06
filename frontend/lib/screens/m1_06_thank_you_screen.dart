@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
+import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
 
 /// Màn hình M1-06: Màn cảm ơn (Kết thúc khảo sát)
 /// User story 3: [E1.3] Phân luồng Khách Chưa Hài lòng tới Form Góp ý Nội bộ
-/// Nối tới: Nút "Nhận ưu đãi" -> M2-01 (Màn hình nhận Voucher qua SMS/Zalo)
+/// Hiển thị quà tri ân đã được cấp sau khi khảo sát hoàn tất.
 class M106ThankYouScreen extends StatelessWidget {
   final SurveyInitModel surveyData;
+  final RateResultModel? rateResult;
 
   const M106ThankYouScreen({
     super.key,
     required this.surveyData,
+    this.rateResult,
   });
 
   @override
@@ -94,83 +98,8 @@ class M106ThankYouScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
 
-                  // Card quà tri ân (User Story E6.1 / E9.1: Nút "Nhận ưu đãi" -> M2-01)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.card_giftcard_rounded, color: Color(0xFFD97706), size: 22),
-                            SizedBox(width: 8),
-                            Text(
-                              'Quà tri ân từ cơ sở',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF92400E),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          'Maison Coffee & Bistro xin gửi tặng bạn mã ưu đãi đặc biệt cho lần trải nghiệm tiếp theo thay lời cảm ơn chân thành.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF6B7280),
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-
-                        // Nút "Nhận ưu đãi" (Wireframe M1-06 nối tới M2-01)
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E3A8A),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 1,
-                            ),
-                            onPressed: () {
-                              // Chuyển sang màn hình M2-01 (Nhận ưu đãi qua SMS / Zalo)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Đang mở màn hình M2-01: Nhận ưu đãi qua SMS / Zalo...'),
-                                  backgroundColor: Color(0xFF1E3A8A),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.confirmation_number_outlined, size: 20),
-                            label: const Text(
-                              'Nhận Ưu Đãi Tri Ân (M2-01)',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  if (rateResult?.rewardAward != null)
+                    RewardOfferCard(offer: rateResult!.rewardAward!),
 
                   const SizedBox(height: 28),
 
