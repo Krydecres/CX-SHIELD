@@ -7,6 +7,7 @@ import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
+import 'm2_02_voucher_screen.dart';
 import 'm2_03_referral_screen.dart';
 
 /// Màn hình M1-02: Phân luồng khách hài lòng (4-5 sao) sang Google Maps + Câu gợi ý tự copy
@@ -31,7 +32,8 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
   bool _isCopied = false;
   late final List<String> _availableKeywords;
   final Set<String> _selectedKeywords = {};
-  late final SurveyApiService _apiService = widget.apiService ?? SurveyApiService();
+  late final SurveyApiService _apiService =
+      widget.apiService ?? SurveyApiService();
 
   @override
   void initState() {
@@ -109,7 +111,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     // 3. Thông báo phản hồi trực quan
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Đã sao chép nhận xét! Đang mở trang đánh giá của ${widget.surveyData.businessName}...'),
+        content: Text(
+          'Đã sao chép nhận xét! Đang mở trang đánh giá của ${widget.surveyData.businessName}...',
+        ),
         backgroundColor: const Color(0xFF047857),
         duration: const Duration(seconds: 3),
       ),
@@ -148,7 +152,10 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF9FAFB),
         appBar: AppBar(
-          title: const Text('M1-02: Đánh giá Google Maps', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          title: const Text(
+            'M1-02: Đánh giá Google Maps',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
           centerTitle: true,
           backgroundColor: Colors.white,
           elevation: 0.5,
@@ -186,16 +193,24 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                       widget.rateResult.starRating == 5
                           ? 'Cảm ơn bạn đã chấm 5 sao!'
                           : (widget.rateResult.message.isNotEmpty
-                              ? widget.rateResult.message
-                              : 'Cảm ơn bạn đã hài lòng!'),
+                                ? widget.rateResult.message
+                                : 'Cảm ơn bạn đã hài lòng!'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF111827),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Đánh giá của bạn trên Google Maps giúp ${widget.surveyData.businessName} lan tỏa dịch vụ tốt hơn!',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 14, color: Color(0xFF4B5563), height: 1.4),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF4B5563),
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 20),
 
@@ -204,7 +219,11 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Chạm chọn từ khóa bạn ấn tượng nhất:',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF374151)),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -214,7 +233,10 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                       children: [
                         for (final kw in _availableKeywords)
                           FilterChip(
-                            label: Text(kw, style: const TextStyle(fontSize: 12)),
+                            label: Text(
+                              kw,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                             selected: _selectedKeywords.contains(kw),
                             onSelected: (selected) {
                               setState(() {
@@ -225,7 +247,8 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                                 }
                               });
                             },
-                            selectedColor: const Color(0xFF1E3A8A).withValues(alpha: 0.15),
+                            selectedColor: const Color(0xFF1E3A8A)
+                                .withValues(alpha: 0.15),
                             checkmarkColor: const Color(0xFF1E3A8A),
                           ),
                       ],
@@ -255,18 +278,30 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.auto_awesome, color: Color(0xFFD97706), size: 18),
+                                const Icon(
+                                  Icons.auto_awesome,
+                                  color: Color(0xFFD97706),
+                                  size: 18,
+                                ),
                                 const SizedBox(width: 6),
                                 const Expanded(
                                   child: Text(
                                     'Gợi ý nhận xét (bấm để sao chép):',
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF374151)),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF374151),
+                                    ),
                                   ),
                                 ),
                                 IconButton(
                                   icon: Icon(
-                                    _isCopied ? Icons.check_circle_rounded : Icons.copy_rounded,
-                                    color: _isCopied ? const Color(0xFF059669) : const Color(0xFF1E3A8A),
+                                    _isCopied
+                                        ? Icons.check_circle_rounded
+                                        : Icons.copy_rounded,
+                                    color: _isCopied
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF1E3A8A),
                                     size: 20,
                                   ),
                                   onPressed: _copyToClipboard,
@@ -299,13 +334,18 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                           backgroundColor: const Color(0xFF1E3A8A),
                           foregroundColor: Colors.white,
                           elevation: 2,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
                         onPressed: _openGoogleReview,
                         icon: const Icon(Icons.rate_review_rounded, size: 20),
                         label: const Text(
                           'Đăng Đánh Giá Lên Google Maps',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -315,13 +355,20 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.verified_user_outlined, size: 14, color: Color(0xFF6B7280)),
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 14,
+                          color: Color(0xFF6B7280),
+                        ),
                         SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             'Tuân thủ chính sách Google: Đánh giá tự nguyện, không can thiệp số sao.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF6B7280),
+                            ),
                           ),
                         ),
                       ],
@@ -336,7 +383,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF1E3A8A),
                           side: const BorderSide(color: Color(0xFF1E3A8A)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                         onPressed: () {
                           Navigator.of(context).push(
@@ -352,14 +401,26 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         icon: const Icon(Icons.share_rounded, size: 18),
                         label: const Text(
                           'Giới thiệu bạn bè (M2-03)',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
 
                     if (widget.rateResult.rewardAward != null) ...[
-                      RewardOfferCard(offer: widget.rateResult.rewardAward!),
+                      RewardOfferCard(
+                        offer: widget.rateResult.rewardAward!,
+                        onViewVoucher: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => M202VoucherScreen(
+                              offer: widget.rateResult.rewardAward!,
+                            ),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 16),
                     ],
 
