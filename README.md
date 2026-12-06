@@ -24,6 +24,7 @@ Chức năng đã có:
 | SCRUM-215 (E8.1) | Bảng giá, chọn gói, nâng cấp, gia hạn | D5-10 | `GET /api/v1/plans`, `GET /api/v1/businesses/{id}/subscription` |
 | SCRUM-216 (E8.2) | Thanh toán VNPAY sandbox, thông tin xuất hoá đơn, tự kích hoạt gói | D5-11 | `POST /api/v1/businesses/{id}/checkouts`, `GET /api/v1/payments/vnpay/ipn`, `GET /api/v1/payments/vnpay/return` |
 | SCRUM-257 (E6.1) | Cấu hình một quà tri ân cho mỗi cơ sở và cấp quà khi hoàn tất khảo sát, không phụ thuộc số sao | D3-12, M1-02, M1-06 | `GET/POST /api/v1/businesses/{id}/rewards`, `PUT /api/v1/businesses/{id}/rewards/{rewardId}` |
+| SCRUM-258 (E6.2) | Hiển thị voucher đã cấp bằng mã và QR, kèm thời gian còn hiệu lực | M2-02 | Nhận voucher từ kết quả khảo sát đã hoàn tất |
 
 Luồng: Flutter đăng nhập bằng Supabase Auth và gửi access token cho backend. Backend
 kiểm tra token qua JWKS (ES256) của Supabase rồi gọi Supabase Data API bằng chính token
