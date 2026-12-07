@@ -225,7 +225,9 @@ public class SurveyServiceImpl implements SurveyService {
                 });
         result.setReviewDirectUrl(platform.getReviewDirectUrl());
         result.setPlaceName(platform.getPlaceName());
-        surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
+        if (surveyRewardIssuer != null) {
+    		surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
+	}
 
         if (isPositive) {
             result.setTargetScreen("M1-02");

@@ -28,7 +28,7 @@ public class SurveyRewardRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record SurveyRewardResult(boolean issued, UUID rewardId, String name, String type, long value, String conditions,
+	public record SurveyRewardResult(boolean issued, UUID rewardId, String name, String type, Long value, String conditions,
 			OffsetDateTime expiresAt, String voucherCode) {
 	}
 
