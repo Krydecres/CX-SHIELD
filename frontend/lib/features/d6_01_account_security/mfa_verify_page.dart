@@ -87,7 +87,7 @@ class _MfaVerifyPageState extends State<MfaVerifyPage> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.verified_user_outlined, color: context.colors.primary),
+                        Icon(Icons.verified_user_outlined, color: context.colors.accent),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text('Xác thực hai lớp (2FA)', style: theme.textTheme.titleLarge),

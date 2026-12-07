@@ -76,7 +76,11 @@ public class AccountSecurityService {
 			.orElseGet(() -> new TwoFactorStatusResponse(false, "TOTP", 0, null, null));
 	}
 
-	public RecoveryCodesResponse enableTwoFactor(String token, UUID userId) {
+	public RecoveryCodesResponse enableTwoFactor(String token, UUID userId, String assuranceLevel) {
+		if (!"aal2".equalsIgnoreCase(assuranceLevel)) {
+			throw ApiException.badRequest("MFA_NOT_VERIFIED",
+					"Vui lòng xác thực mã 6 số từ ứng dụng OTP trước khi bật xác thực hai lớp.");
+		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		List<String> plainCodes = generateRecoveryCodes();
 		List<String> hashes = plainCodes.stream().map(this::hashCode).toList();

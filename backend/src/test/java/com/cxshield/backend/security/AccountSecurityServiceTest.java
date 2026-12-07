@@ -64,7 +64,7 @@ class AccountSecurityServiceTest {
 	void twoFactorLifecycle_enableVerifyOneTimeRecoveryAndDisable() {
 		assertThat(service.getTwoFactorStatus(token, userId).enabled()).isFalse();
 
-		RecoveryCodesResponse enabled = service.enableTwoFactor(token, userId);
+		RecoveryCodesResponse enabled = service.enableTwoFactor(token, userId, "aal2");
 		assertThat(enabled.codes()).hasSize(8);
 
 		TwoFactorStatusResponse status = service.getTwoFactorStatus(token, userId);
@@ -88,6 +88,13 @@ class AccountSecurityServiceTest {
 		TwoFactorStatusResponse disabled = service.disableTwoFactor(token, userId);
 		assertThat(disabled.enabled()).isFalse();
 		assertThat(disabled.remainingRecoveryCodes()).isZero();
+	}
+
+	@Test
+	void enableTwoFactor_rejectsAal1Session() {
+		assertThatThrownBy(() -> service.enableTwoFactor(token, userId, "aal1"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("xác thực mã 6 số");
 	}
 
 	@Test

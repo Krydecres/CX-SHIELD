@@ -404,7 +404,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     );
   }
 
-  Widget _buildSecurityTab(AppColorScheme colors) {
+  Widget _buildSecurityTab(AppColors colors) {
     final enabled = _twoFactor?.enabled ?? false;
     final remaining = _twoFactor?.remainingRecoveryCodes ?? 0;
     return Column(
@@ -420,7 +420,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                 children: [
                   Chip(
                     label: Text(enabled ? '2FA đang bật' : 'Chưa bật 2FA'),
-                    backgroundColor: enabled ? colors.surfaceTint : null,
+                    backgroundColor: enabled ? colors.successSoft : null,
                   ),
                   const SizedBox(width: AppSpace.md),
                   if (enabled)
@@ -518,7 +518,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                 Container(
                   padding: const EdgeInsets.all(AppSpace.lg),
                   decoration: BoxDecoration(
-                    color: colors.surfaceTint,
+                    color: colors.secondarySoft,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: colors.border),
                   ),
@@ -636,7 +636,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     );
   }
 
-  Widget _buildSsoTab(AppColorScheme colors) {
+  Widget _buildSsoTab(AppColors colors) {
     final sso = _ssoList;
     final domains = sso?.domains ?? const <SsoDomainPolicy>[];
     final enforce = sso?.enforceSso ?? false;
@@ -694,7 +694,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                             ),
                             Chip(
                               label: Text(item.isVerified ? 'Đã xác minh' : 'Chờ xác minh'),
-                              backgroundColor: item.isVerified ? colors.surfaceTint : null,
+                              backgroundColor: item.isVerified ? colors.successSoft : null,
                             ),
                             if (_isOwner) ...[
                               const SizedBox(width: AppSpace.sm),
@@ -744,7 +744,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     );
   }
 
-  Widget _buildSessionsTab(AppColorScheme colors) {
+  Widget _buildSessionsTab(AppColors colors) {
     final data = _sessions;
     final active = data?.activeSessions ?? const <LoginSessionItem>[];
     final history = data?.recentHistory ?? const <LoginSessionItem>[];

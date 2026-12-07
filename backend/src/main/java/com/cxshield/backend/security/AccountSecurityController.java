@@ -54,7 +54,7 @@ public class AccountSecurityController {
 
 	@PostMapping("/security/2fa/enable")
 	public RecoveryCodesResponse enableTwoFactor(@AuthenticationPrincipal Jwt jwt) {
-		return securityService.enableTwoFactor(jwt.getTokenValue(), userId(jwt));
+		return securityService.enableTwoFactor(jwt.getTokenValue(), userId(jwt), jwt.getClaimAsString("aal"));
 	}
 
 	@PostMapping("/security/2fa/recovery-codes")

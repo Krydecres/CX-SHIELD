@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api/api_client.dart';
 import '../models/account_models.dart';
 
-enum SessionStatus { initializing, signedOut, loadingProfile, ready, profileError }
+enum SessionStatus { initializing, signedOut, loadingProfile, mfaRequired, ready, profileError }
 
 /// Trạng thái đăng nhập + hồ sơ (cơ sở, chi nhánh đang chọn) dùng chung cho router và khung admin.
 class SessionController extends ChangeNotifier {
@@ -23,6 +23,9 @@ class SessionController extends ChangeNotifier {
   List<Branch> branches = const [];
   Branch? selectedBranch;
   String? profileError;
+
+  /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
+  bool mfaRequired = false;
 
   Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
   Business? get business => membership?.business;
@@ -61,6 +64,16 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     notifyListeners();
     try {
+      final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
+      final needsMfa = assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
+          assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
+      if (needsMfa) {
+        mfaRequired = true;
+        status = SessionStatus.mfaRequired;
+        notifyListeners();
+        return;
+      }
+      mfaRequired = false;
       final loaded = Me.fromJson(await api.get('/me') as Map<String, dynamic>);
       var loadedBranches = const <Branch>[];
       if (loaded.memberships.isNotEmpty) {
@@ -71,6 +84,7 @@ class SessionController extends ChangeNotifier {
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
       status = SessionStatus.ready;
+      unawaited(_registerCurrentSession());
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
         await signOut();
@@ -103,6 +117,21 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ghi nhận phiên hiện tại vào D6-03; lỗi mạng không được chặn đăng nhập.
+  Future<void> _registerCurrentSession() async {
+    try {
+      await api.post('/security/sessions/current', const {});
+    } catch (_) {
+      // D6-03 chỉ là lớp quan sát; không làm hỏng luồng đăng nhập.
+    }
+  }
+
+  /// Gọi sau khi Supabase xác thực xong mã 2FA; tải lại hồ sơ với phiên aal2.
+  Future<void> completeMfaVerification() async {
+    mfaRequired = false;
+    await reloadProfile();
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
     _clear();
@@ -113,6 +142,7 @@ class SessionController extends ChangeNotifier {
     branches = const [];
     selectedBranch = null;
     profileError = null;
+    mfaRequired = false;
     status = SessionStatus.signedOut;
     notifyListeners();
   }

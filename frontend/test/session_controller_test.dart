@@ -9,8 +9,22 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class FakeMfa extends Fake implements GoTrueMFAApi {
+  AuthenticatorAssuranceLevels current = AuthenticatorAssuranceLevels.aal1;
+  AuthenticatorAssuranceLevels next = AuthenticatorAssuranceLevels.aal1;
+
+  @override
+  AuthMFAGetAuthenticatorAssuranceLevelResponse getAuthenticatorAssuranceLevel() =>
+      AuthMFAGetAuthenticatorAssuranceLevelResponse(
+        currentLevel: current,
+        nextLevel: next,
+        currentAuthenticationMethods: const [],
+      );
+}
+
 class FakeAuth extends Fake implements GoTrueClient {
   final events = StreamController<AuthState>.broadcast();
+  final fakeMfa = FakeMfa();
   int signOutCount = 0;
   Session? session;
 
@@ -22,6 +36,9 @@ class FakeAuth extends Fake implements GoTrueClient {
 
   @override
   Session? get currentSession => session;
+
+  @override
+  GoTrueMFAApi get mfa => fakeMfa;
 
   @override
   Future<void> signOut({SignOutScope scope = SignOutScope.local}) async => signOutCount++;
@@ -91,6 +108,23 @@ void main() {
     await session.reloadProfile();
 
     expect(session.selectedBranch?.id, 'c2');
+  });
+
+  test('phiên aal1 có 2FA thì dừng ở mfaRequired, xác thực xong mới tải hồ sơ', () async {
+    auth.fakeMfa.next = AuthenticatorAssuranceLevels.aal2;
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.mfaRequired);
+    expect(session.mfaRequired, isTrue);
+    expect(session.me, isNull);
+
+    auth.fakeMfa.current = AuthenticatorAssuranceLevels.aal2;
+    await session.completeMfaVerification();
+
+    expect(session.status, SessionStatus.ready);
+    expect(session.mfaRequired, isFalse);
+    expect(session.me?.userId, 'u1');
   });
 
   test('chưa có cơ sở thì không gọi danh sách chi nhánh', () async {
