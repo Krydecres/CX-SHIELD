@@ -156,7 +156,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       }
       final enrolled = await auth.mfa.enroll(
         factorType: FactorType.totp,
-        issuer: 'CX-SHIELD',
+        issuer: 'Review Funnel',
         friendlyName: 'Review Funnel Authenticator',
       );
       if (!mounted) return;
@@ -231,10 +231,12 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     final auth = _auth;
     if (auth == null) return;
     final email = widget.session.me?.email ?? auth.currentUser?.email ?? '';
+    if (email.isEmpty) {
+      setState(() => _error = 'Không xác định được email tài khoản để xác nhận mật khẩu hiện tại.');
+      return;
+    }
     await _runAction(() async {
-      if (_currentPasswordController.text.isNotEmpty && email.isNotEmpty) {
-        await auth.signInWithPassword(email: email, password: _currentPasswordController.text);
-      }
+      await auth.signInWithPassword(email: email, password: _currentPasswordController.text);
       await auth.updateUser(UserAttributes(password: _newPasswordController.text));
       if (!mounted) return;
       _currentPasswordController.clear();
@@ -576,6 +578,8 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                     TextFormField(
                       controller: _currentPasswordController,
                       obscureText: true,
+                      validator: (v) =>
+                          (v == null || v.isEmpty) ? 'Nhập mật khẩu hiện tại để xác nhận.' : null,
                       decoration: const InputDecoration(hintText: '••••••••'),
                     ),
                     const SizedBox(height: AppSpace.md),
