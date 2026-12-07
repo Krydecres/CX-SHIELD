@@ -27,6 +27,9 @@ class SessionController extends ChangeNotifier {
   /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
   bool mfaRequired = false;
 
+  /// Mã dự phòng do backend xác thực, không làm Supabase nâng phiên lên aal2.
+  bool _mfaSatisfiedByRecovery = false;
+
   Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
   Business? get business => membership?.business;
   bool get isOnboarded => me?.onboarded ?? false;
@@ -65,7 +68,8 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
     try {
       final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
-      final needsMfa = assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
+      final needsMfa = !_mfaSatisfiedByRecovery &&
+          assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
           assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
       if (needsMfa) {
         mfaRequired = true;
@@ -127,7 +131,11 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Gọi sau khi Supabase xác thực xong mã 2FA; tải lại hồ sơ với phiên aal2.
-  Future<void> completeMfaVerification() async {
+  ///
+  /// [recoveryCode] dành cho mã dự phòng do backend xác thực: Supabase không có
+  /// khái niệm mã dự phòng nên phiên vẫn ở aal1; ta ghi nhận đã qua bước 2FA.
+  Future<void> completeMfaVerification({bool recoveryCode = false}) async {
+    if (recoveryCode) _mfaSatisfiedByRecovery = true;
     mfaRequired = false;
     await reloadProfile();
   }
@@ -143,6 +151,7 @@ class SessionController extends ChangeNotifier {
     selectedBranch = null;
     profileError = null;
     mfaRequired = false;
+    _mfaSatisfiedByRecovery = false;
     status = SessionStatus.signedOut;
     notifyListeners();
   }

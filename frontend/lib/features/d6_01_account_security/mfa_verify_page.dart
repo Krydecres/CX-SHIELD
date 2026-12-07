@@ -49,7 +49,7 @@ class _MfaVerifyPageState extends State<MfaVerifyPage> {
     try {
       if (_useRecoveryCode) {
         await _api.verifyRecoveryCode(code);
-        await widget.session.completeMfaVerification();
+        await widget.session.completeMfaVerification(recoveryCode: true);
         return;
       }
       final factors = await _auth.mfa.listFactors();

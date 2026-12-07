@@ -127,6 +127,17 @@ void main() {
     expect(session.me?.userId, 'u1');
   });
 
+  test('mã dự phòng được backend xác thực thì vào được dù Supabase vẫn aal1', () async {
+    auth.fakeMfa.next = AuthenticatorAssuranceLevels.aal2;
+    await session.reloadProfile();
+    expect(session.status, SessionStatus.mfaRequired);
+
+    await session.completeMfaVerification(recoveryCode: true);
+
+    expect(session.status, SessionStatus.ready);
+    expect(session.mfaRequired, isFalse);
+  });
+
   test('chưa có cơ sở thì không gọi danh sách chi nhánh', () async {
     routes['/api/v1/me'] = () => ok({'userId': 'u1', 'onboarded': false, 'memberships': <Object>[]});
     routes.remove('/api/v1/businesses/b1/branches');
