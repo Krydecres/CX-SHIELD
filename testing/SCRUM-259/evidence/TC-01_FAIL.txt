@@ -1,0 +1,15 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Branch: origin/dev @ 41c0795 (baseline) & test/SCRUM-259-e6-2-voucher
+Command (baseline on origin/dev@41c0795):
+  cd backend; .\mvnw.cmd test "-Dtest=SurveyRewardIssuerTest,RewardServiceTest,SurveyControllerTest,VoucherRedemptionServiceTest"
+
+Baseline Compiler Error Output (origin/dev@41c0795):
+[ERROR] COMPILATION ERROR :
+[ERROR] /D:/CX-SHIELD/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[34,113] incompatible types: int cannot be converted to java.lang.Long
+[ERROR] /D:/CX-SHIELD/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[52,97] incompatible types: int cannot be converted to java.lang.Long
+[INFO] 2 errors
+[ERROR] BUILD FAILURE
+
+Nguyên nhân: commit 064d9a8 đổi SurveyRewardResult.value từ long sang Long nhưng chưa sửa SurveyRewardIssuerTest.java.
+Frontend baseline (m2_02_voucher_screen_test.dart): 2/2 PASS nhưng chưa phủ nhánh copy clipboard, expiresAt sai định dạng, 4 loại quà, voucherCode rỗng, luồng M1-02/M1-06.
+Bug ID: BUG-SCRUM259-01
