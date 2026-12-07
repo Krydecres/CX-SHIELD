@@ -240,7 +240,7 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
     super.initState();
     final existingType = widget.reward?.type;
     _selectedType = existingType == null
-        ? 'VOUCHER_PERCENT'
+        ? 'DISCOUNT_PERCENT'
         : rewardTypeOptions.any((option) => option.$1 == existingType)
             ? existingType
             : null;
@@ -340,7 +340,7 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                   validator: (value) {
                     final parsed = int.tryParse(value?.trim() ?? '');
                     if (parsed == null || parsed <= 0) return 'Giá trị phải là số nguyên lớn hơn 0.';
-                    if (_selectedType == 'VOUCHER_PERCENT' && parsed > 100) {
+                    if (_selectedType == 'DISCOUNT_PERCENT' && parsed > 100) {
                       return 'Phần trăm giảm phải từ 1 đến 100.';
                     }
                     return null;
@@ -412,9 +412,9 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
   String get _valueFieldLabel => switch (_selectedType) {
-        'VOUCHER_PERCENT' => 'Phần trăm giảm (%)',
-        'VOUCHER_FREE_ITEM' || 'PHYSICAL_GIFT' => 'Số phần quà',
-        'BILL_DISCOUNT' => 'Số tiền giảm (đồng)',
+        'DISCOUNT_PERCENT' => 'Phần trăm giảm (%)',
+        'FREE_ITEM' || 'GIFT' => 'Số phần quà',
+        'DISCOUNT_AMOUNT' => 'Số tiền giảm (đồng)',
         _ => 'Giá trị',
       };
 }

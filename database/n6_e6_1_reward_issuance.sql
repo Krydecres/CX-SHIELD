@@ -108,7 +108,15 @@ BEGIN
    WHERE id = p_session_id;
 
   INSERT INTO public.vouchers (id, code, reward_id, customer_id, source, status, expires_at)
-  VALUES (p_voucher_id, p_voucher_code, v_reward_id, v_customer_id, 'SURVEY', 'ACTIVE', v_expires_at);
+  VALUES (
+    p_voucher_id,
+    p_voucher_code,
+    v_reward_id,
+    v_customer_id,
+    'REVIEW_REWARD'::public.voucher_source,
+    'ACTIVE'::public.voucher_status,
+    v_expires_at
+  );
 
   RETURN jsonb_build_object(
     'issued', true,

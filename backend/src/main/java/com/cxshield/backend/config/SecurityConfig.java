@@ -67,11 +67,20 @@ public class SecurityConfig {
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(CxShieldProperties properties) {
 		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(properties.cors().allowedOrigins());
+		java.util.List<String> origins = properties.cors() != null && properties.cors().allowedOrigins() != null
+				? properties.cors().allowedOrigins().stream()
+					.filter(s -> s != null && !s.isBlank())
+					.toList()
+				: java.util.List.of();
+		if (!origins.isEmpty()) {
+			config.setAllowedOrigins(origins);
+		}
+		config.addAllowedOriginPattern("http://localhost:*");
+		config.addAllowedOriginPattern("http://127.0.0.1:*");
 		config.addAllowedMethod("*");
 		config.addAllowedHeader("*");
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/api/**", config);
+		source.registerCorsConfiguration("/**", config);
 		return source;
 	}
 

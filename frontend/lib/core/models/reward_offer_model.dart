@@ -28,10 +28,10 @@ class RewardOffer {
   final String? expiresAt;
 
   String get description => switch (type) {
-        'VOUCHER_PERCENT' => 'Voucher giảm $value% cho lần mua tiếp theo: $name',
-        'VOUCHER_FREE_ITEM' => 'Voucher tặng $value phần $name cho lần mua tiếp theo',
-        'PHYSICAL_GIFT' => 'Quà hiện vật: $value phần $name',
-        'BILL_DISCOUNT' => 'Giảm $valueđ vào hóa đơn hiện tại: $name',
+        'DISCOUNT_PERCENT' => 'Voucher giảm $value% cho lần mua tiếp theo: $name',
+        'FREE_ITEM' => 'Voucher tặng $value phần $name cho lần mua tiếp theo',
+        'GIFT' => 'Quà hiện vật: $value phần $name',
+        'DISCOUNT_AMOUNT' => 'Giảm $valueđ vào hóa đơn hiện tại: $name',
         _ => name,
       };
 }

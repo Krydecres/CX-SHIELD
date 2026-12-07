@@ -44,10 +44,10 @@ class RewardServiceTest {
 		when(repository.insert(eq(TOKEN), anyMap())).thenAnswer(invocation -> Optional.of(row(invocation.getArgument(1))));
 
 		RewardResponse created = service.create(TOKEN, BUSINESS_ID,
-				new SaveRewardRequest("  Voucher  ", "  VOUCHER_PERCENT  ", 25L, 20, EXPIRY, "  Dùng tại cửa hàng  ", null));
+				new SaveRewardRequest("  Voucher  ", "  DISCOUNT_PERCENT  ", 25L, 20, EXPIRY, "  Dùng tại cửa hàng  ", null));
 
 		assertThat(created.name()).isEqualTo("Voucher");
-		assertThat(created.type()).isEqualTo("VOUCHER_PERCENT");
+		assertThat(created.type()).isEqualTo("DISCOUNT_PERCENT");
 		assertThat(created.value()).isEqualTo(25L);
 		assertThat(created.quantityLimit()).isEqualTo(20);
 		assertThat(created.expiresAt()).isEqualTo(EXPIRY);
@@ -59,7 +59,7 @@ class RewardServiceTest {
 		verify(repository).insert(eq(TOKEN), values.capture());
 		assertThat(values.getValue()).containsEntry("business_id", BUSINESS_ID)
 			.containsEntry("name", "Voucher")
-		.containsEntry("type", "VOUCHER_PERCENT")
+		.containsEntry("type", "DISCOUNT_PERCENT")
 			.containsEntry("points_cost", 0);
 	}
 
@@ -69,7 +69,7 @@ class RewardServiceTest {
 			.thenAnswer(invocation -> Optional.of(row(invocation.getArgument(3))));
 
 		RewardResponse updated = service.update(TOKEN, BUSINESS_ID, REWARD_ID,
-				new SaveRewardRequest("Voucher", "BILL_DISCOUNT", 100L, null, null, null, 2));
+				new SaveRewardRequest("Voucher", "DISCOUNT_AMOUNT", 100L, null, null, null, 2));
 
 		assertThat(updated.quantityLimit()).isNull();
 		assertThat(updated.expiresAt()).isNull();
@@ -82,25 +82,25 @@ class RewardServiceTest {
 		when(repository.update(eq(TOKEN), eq(BUSINESS_ID), eq(REWARD_ID), anyMap())).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.update(TOKEN, BUSINESS_ID, REWARD_ID,
-				new SaveRewardRequest("Voucher", "BILL_DISCOUNT", 100L, null, null, null, null)))
+				new SaveRewardRequest("Voucher", "DISCOUNT_AMOUNT", 100L, null, null, null, null)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("REWARD_NOT_FOUND"));
 	}
 
 	@Test
 	void rejectsASecondRewardForTheBusiness() {
 		when(repository.findByBusiness(TOKEN, BUSINESS_ID))
-			.thenReturn(java.util.List.of(row(Map.of("business_id", BUSINESS_ID, "name", "Existing", "type", "BILL_DISCOUNT",
+			.thenReturn(java.util.List.of(row(Map.of("business_id", BUSINESS_ID, "name", "Existing", "type", "DISCOUNT_AMOUNT",
 					"value", 100, "points_cost", 0))));
 
 		assertThatThrownBy(() -> service.create(TOKEN, BUSINESS_ID,
-				new SaveRewardRequest("Another", "BILL_DISCOUNT", 200L, null, null, null, null)))
+				new SaveRewardRequest("Another", "DISCOUNT_AMOUNT", 200L, null, null, null, null)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("REWARD_ALREADY_CONFIGURED"));
 	}
 
 	@Test
 	void rejectsPercentageOverOneHundred() {
 		assertThatThrownBy(() -> service.create(TOKEN, BUSINESS_ID,
-				new SaveRewardRequest("Voucher", "VOUCHER_PERCENT", 101L, null, null, null, null)))
+				new SaveRewardRequest("Voucher", "DISCOUNT_PERCENT", 101L, null, null, null, null)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("INVALID_REWARD_VALUE"));
 	}
 

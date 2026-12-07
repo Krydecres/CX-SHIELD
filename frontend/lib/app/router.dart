@@ -17,6 +17,9 @@ import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
+import '../features/d4_04_complaints/complaint_detail_page.dart';
+import '../features/d4_04_complaints/complaints_page.dart';
+import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
@@ -29,6 +32,7 @@ import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
+import '../screens/m2_08_cashier_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -43,7 +47,10 @@ const _brandSettings = '/brand-settings';
 const _printMaterials = '/print-materials';
 const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
+const _complaints = '/complaints';
+const _crisisAlerts = '/alerts/crisis';
 const _rewards = '/promotions';
+const _cashier = '/cashier';
 const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
@@ -62,7 +69,10 @@ const _builtPages = {
   _funnelKeywords,
   _printMaterials,
   _alertChannels,
+  _complaints,
+  _crisisAlerts,
   _rewards,
+  _cashier,
   _billingPlans,
   _billingSubscription,
   _auditLogs,
@@ -72,11 +82,19 @@ const _builtPages = {
 
 /// Điều hướng theo trạng thái phiên:
 /// chưa đăng nhập → D3-01; đăng nhập nhưng chưa có cơ sở → D3-02; đã có cơ sở → khung admin (mặc định D5-01).
-String? sessionRedirect(SessionStatus status, bool onboarded, Uri uri, {bool hasProfile = false}) {
+String? sessionRedirect(
+  SessionStatus status,
+  bool onboarded,
+  Uri uri, {
+  bool hasProfile = false,
+}) {
   final path = uri.path;
 
   // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
-  if (path == '/survey' || path.startsWith('/s/') || path == '/reward' || path == '/referral') {
+  if (path == '/survey' ||
+      path.startsWith('/s/') ||
+      path == '/reward' ||
+      path == '/referral') {
     return null;
   }
 
@@ -107,8 +125,12 @@ GoRouter createRouter(SessionController session) {
   return GoRouter(
     initialLocation: _splash,
     refreshListenable: session,
-    redirect: (context, state) =>
-        sessionRedirect(session.status, session.isOnboarded, state.uri, hasProfile: session.me != null),
+    redirect: (context, state) => sessionRedirect(
+      session.status,
+      session.isOnboarded,
+      state.uri,
+      hasProfile: session.me != null,
+    ),
     routes: [
       GoRoute(
         path: '/survey',
@@ -133,20 +155,40 @@ GoRouter createRouter(SessionController session) {
           return M201RewardScreen(businessId: businessId);
         },
       ),
-      GoRoute(path: _splash, builder: (context, state) => SplashPage(session: session)),
+      GoRoute(
+        path: _splash,
+        builder: (context, state) => SplashPage(session: session),
+      ),
       GoRoute(path: _login, builder: (context, state) => const AuthPage()),
-      GoRoute(path: _onboarding, builder: (context, state) => OnboardingPage(session: session)),
+      GoRoute(
+        path: _onboarding,
+        builder: (context, state) => OnboardingPage(session: session),
+      ),
       ShellRoute(
-        builder: (context, state, child) => AdminShell(session: session, location: state.uri.path, child: child),
+        builder: (context, state, child) => AdminShell(
+          session: session,
+          location: state.uri.path,
+          child: child,
+        ),
         routes: [
-          GoRoute(path: _dashboard, builder: (context, state) => DashboardPage(session: session)),
-          GoRoute(path: _branches, builder: (context, state) => BranchesPage(session: session)),
-          GoRoute(path: _staff, builder: (context, state) => StaffPage(session: session)),
+          GoRoute(
+            path: _dashboard,
+            builder: (context, state) => DashboardPage(session: session),
+          ),
+          GoRoute(
+            path: _branches,
+            builder: (context, state) => BranchesPage(session: session),
+          ),
+          GoRoute(
+            path: _staff,
+            builder: (context, state) => StaffPage(session: session),
+          ),
           GoRoute(
             path: _googlePlace,
             builder: (context, state) => GooglePlacePage(
               session: session,
-              isOnboardingStep: state.uri.queryParameters['step'] == 'onboarding',
+              isOnboardingStep:
+                  state.uri.queryParameters['step'] == 'onboarding',
             ),
           ),
           GoRoute(
@@ -160,7 +202,8 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _printMaterials,
             builder: (context, state) {
-              if (state.uri.queryParameters['view'] == 'export' || state.uri.queryParameters['tab'] == 'export') {
+              if (state.uri.queryParameters['view'] == 'export' ||
+                  state.uri.queryParameters['tab'] == 'export') {
                 return D311PrintNfcPage(session: session);
               }
               return D309QrStudioPage(session: session);
@@ -172,15 +215,61 @@ GoRouter createRouter(SessionController session) {
               return D310QrManagementPage(session: session);
             },
           ),
-          GoRoute(path: '/print-nfc', builder: (context, state) => D311PrintNfcPage(session: session)),
-          GoRoute(path: _alertChannels, builder: (context, state) => AlertChannelsPage(session: session)),
-          GoRoute(path: _rewards, builder: (context, state) => RewardsPage(session: session)),
-          GoRoute(path: '/customers/segments', builder: (context, state) => CustomerSegmentsPage(session: session)),
-          GoRoute(path: _brandSettings, builder: (context, state) => BrandSettingsPage(session: session)),
-          GoRoute(path: _apiKeys, builder: (context, state) => ApiKeysPage(session: session)),
-          GoRoute(path: _billingPlans, builder: (context, state) => PricingPage(session: session)),
-          GoRoute(path: _billingSubscription, builder: (context, state) => SubscriptionPage(session: session)),
-          GoRoute(path: _auditLogs, builder: (context, state) => AuditLogsPage(session: session)),
+          GoRoute(
+            path: '/print-nfc',
+            builder: (context, state) => D311PrintNfcPage(session: session),
+          ),
+          GoRoute(
+            path: _alertChannels,
+            builder: (context, state) => AlertChannelsPage(session: session),
+          ),
+          GoRoute(
+            path: _complaints,
+            builder: (context, state) => ComplaintsPage(session: session),
+          ),
+          GoRoute(
+            path: '/complaints/:feedbackId',
+            builder: (context, state) => ComplaintDetailPage(
+              session: session,
+              feedbackId: state.pathParameters['feedbackId']!,
+            ),
+          ),
+          GoRoute(
+            path: _crisisAlerts,
+            builder: (context, state) => CrisisAlertsPage(session: session),
+          ),
+          GoRoute(
+            path: _rewards,
+            builder: (context, state) => RewardsPage(session: session),
+          ),
+          GoRoute(
+            path: _cashier,
+            builder: (context, state) => M208CashierScreen(session: session),
+          ),
+          GoRoute(
+            path: '/customers/segments',
+            builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: _brandSettings,
+            builder: (context, state) => BrandSettingsPage(session: session),
+          ),
+          GoRoute(
+            path: _apiKeys,
+            builder: (context, state) => ApiKeysPage(session: session),
+          ),
+          GoRoute(
+            path: _billingPlans,
+            builder: (context, state) => PricingPage(session: session),
+          ),
+          GoRoute(
+            path: _billingSubscription,
+            builder: (context, state) => SubscriptionPage(session: session),
+          ),
+          GoRoute(
+            path: _auditLogs,
+            builder: (context, state) => AuditLogsPage(session: session),
+          ),
           GoRoute(
             path: _billingCheckout,
             builder: (context, state) => CheckoutPage(
@@ -191,14 +280,22 @@ GoRouter createRouter(SessionController session) {
           ),
           GoRoute(
             path: _billingResult,
-            builder: (context, state) =>
-                PaymentResultPage(session: session, transactionCode: state.uri.queryParameters['code']),
+            builder: (context, state) => PaymentResultPage(
+              session: session,
+              transactionCode: state.uri.queryParameters['code'],
+            ),
           ),
-          for (final item in adminMenu.where((i) => !_builtPages.contains(i.path)))
-            GoRoute(path: item.path, builder: (context, state) => ComingSoonPage(item: item)),
+          for (final item in adminMenu.where(
+            (i) => !_builtPages.contains(i.path),
+          ))
+            GoRoute(
+              path: item.path,
+              builder: (context, state) => ComingSoonPage(item: item),
+            ),
         ],
       ),
     ],
-    errorBuilder: (context, state) => const Scaffold(body: Center(child: Text('Không tìm thấy trang.'))),
+    errorBuilder: (context, state) =>
+        const Scaffold(body: Center(child: Text('Không tìm thấy trang.'))),
   );
 }
