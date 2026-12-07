@@ -79,6 +79,22 @@ class SsoDomainList {
   }
 }
 
+class SsoStatus {
+  const SsoStatus({required this.satisfied, this.reason, this.allowedDomain});
+
+  final bool satisfied;
+  final String? reason;
+  final String? allowedDomain;
+
+  factory SsoStatus.fromJson(Map<String, dynamic> json) {
+    return SsoStatus(
+      satisfied: json['satisfied'] as bool? ?? true,
+      reason: json['reason'] as String?,
+      allowedDomain: json['allowedDomain'] as String?,
+    );
+  }
+}
+
 class DomainPolicyCheck {
   const DomainPolicyCheck({required this.hasPolicy, required this.googleRequired, this.allowedDomain});
 

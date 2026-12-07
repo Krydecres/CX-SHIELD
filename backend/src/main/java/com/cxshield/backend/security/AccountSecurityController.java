@@ -27,6 +27,7 @@ import com.cxshield.backend.security.dto.SecurityDtos.RecoveryCodesResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.RegisterSessionRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainListResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainPolicyResponse;
+import com.cxshield.backend.security.dto.SecurityDtos.SsoStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.TwoFactorStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.UpdateSsoEnforceRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.VerifyRecoveryCodeRequest;
@@ -109,6 +110,12 @@ public class AccountSecurityController {
 	@GetMapping("/public/auth/domain-policy")
 	public DomainPolicyCheckResponse checkDomainPolicy(@RequestParam("email") String email) {
 		return securityService.checkDomainPolicy(email);
+	}
+
+	@GetMapping("/security/sso-status")
+	public SsoStatusResponse getSsoStatus(@AuthenticationPrincipal Jwt jwt) {
+		return securityService.getSsoStatus(jwt.getTokenValue(), userId(jwt), jwt.getClaimAsString("email"),
+				SsoClaims.authProvider(jwt));
 	}
 
 	// ---- E32.3: Login Sessions & Devices ----

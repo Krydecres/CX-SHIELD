@@ -30,6 +30,9 @@ class SessionController extends ChangeNotifier {
   /// Mã dự phòng do backend xác thực, không làm Supabase nâng phiên lên aal2.
   bool _mfaSatisfiedByRecovery = false;
 
+  /// Lý do phiên bị chặn bởi chính sách SSO, hiển thị ở màn đăng nhập.
+  String? authBlockMessage;
+
   Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
   Business? get business => membership?.business;
   bool get isOnboarded => me?.onboarded ?? false;
@@ -84,6 +87,16 @@ class SessionController extends ChangeNotifier {
         final list = await api.get('/businesses/${loaded.memberships.first.business.id}/branches') as List<dynamic>;
         loadedBranches = list.map((b) => Branch.fromJson(b as Map<String, dynamic>)).toList();
       }
+      final sso = await api.get('/security/sso-status') as Map<String, dynamic>;
+      if (sso['satisfied'] == false) {
+        final reason = sso['reason'] as String? ?? 'Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở.';
+        await _auth.signOut();
+        _clear();
+        authBlockMessage = reason;
+        notifyListeners();
+        return;
+      }
+      authBlockMessage = null;
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
@@ -152,6 +165,7 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     mfaRequired = false;
     _mfaSatisfiedByRecovery = false;
+    authBlockMessage = null;
     status = SessionStatus.signedOut;
     notifyListeners();
   }

@@ -31,6 +31,7 @@ import com.cxshield.backend.security.dto.SecurityDtos.LoginSessionsResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.RecoveryCodesResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainListResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainPolicyResponse;
+import com.cxshield.backend.security.dto.SecurityDtos.SsoStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.TwoFactorStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.VerifyRecoveryCodeResponse;
 
@@ -214,6 +215,41 @@ public class AccountSecurityService {
 		}
 		boolean googleRequired = verified.stream().anyMatch(SsoDomainRow::enforceSso);
 		return new DomainPolicyCheckResponse(true, googleRequired, domain);
+	}
+
+	/**
+	 * Kiểm tra phiên hiện tại có thỏa chính sách SSO của mọi cơ sở mà người dùng thuộc về.
+	 * Dùng cho cả màn đăng nhập và bộ chặn API phía sau.
+	 */
+	public SsoStatusResponse getSsoStatus(String token, UUID userId, String email, String authProvider) {
+		if (email == null || email.isBlank() || !email.contains("@")) {
+			return new SsoStatusResponse(true, null, null);
+		}
+		String domain = email.substring(email.lastIndexOf('@') + 1).toLowerCase(Locale.ROOT);
+		List<MembershipRow> memberships = accountRepository.findActiveMemberships(token, userId);
+		for (MembershipRow membership : memberships) {
+			List<SsoDomainRow> policies = securityRepository.findSsoDomainsByBusiness(token, membership.businessId());
+			boolean enforce = policies.stream().anyMatch(SsoDomainRow::enforceSso);
+			if (!enforce) {
+				continue;
+			}
+			boolean domainAllowed = policies.stream()
+				.anyMatch(p -> "VERIFIED".equals(p.status()) && domain.equalsIgnoreCase(p.allowedDomain()));
+			if (!domainAllowed) {
+				return new SsoStatusResponse(false,
+						"Domain email " + domain + " không nằm trong danh sách domain được phép của cơ sở.", null);
+			}
+			if (!"google".equalsIgnoreCase(authProvider)) {
+				return new SsoStatusResponse(false,
+						"Cơ sở yêu cầu đăng nhập bằng Google Workspace. Vui lòng đăng xuất và đăng nhập lại bằng Google.",
+						domain);
+			}
+		}
+		return new SsoStatusResponse(true, null, null);
+	}
+
+	public boolean isSsoSatisfied(String token, UUID userId, String email, String authProvider) {
+		return getSsoStatus(token, userId, email, authProvider).satisfied();
 	}
 
 	// ---- E32.3: Login Sessions & Devices ----

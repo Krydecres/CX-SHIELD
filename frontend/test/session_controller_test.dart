@@ -70,6 +70,7 @@ void main() {
     routes = {
       '/api/v1/me': () => ok(me),
       '/api/v1/businesses/b1/branches': () => ok(branches),
+      '/api/v1/security/sso-status': () => ok({'satisfied': true}),
     };
     final api = ApiClient(
       baseUrl: 'http://api.test',
@@ -136,6 +137,17 @@ void main() {
 
     expect(session.status, SessionStatus.ready);
     expect(session.mfaRequired, isFalse);
+  });
+
+  test('phiên không thỏa SSO thì đăng xuất và giữ lý do', () async {
+    routes['/api/v1/security/sso-status'] =
+        () => ok({'satisfied': false, 'reason': 'Cơ sở yêu cầu đăng nhập bằng Google Workspace.'});
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.signedOut);
+    expect(session.authBlockMessage, contains('Google Workspace'));
+    expect(auth.signOutCount, 1);
   });
 
   test('chưa có cơ sở thì không gọi danh sách chi nhánh', () async {

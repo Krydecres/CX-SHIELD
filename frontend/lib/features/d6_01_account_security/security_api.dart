@@ -61,6 +61,11 @@ class SecurityApi {
     await client.delete('/businesses/$businessId/security/sso-domains/$policyId');
   }
 
+  Future<SsoStatus> getSsoStatus() async {
+    final json = await client.get('/security/sso-status') as Map<String, dynamic>;
+    return SsoStatus.fromJson(json);
+  }
+
   Future<DomainPolicyCheck> checkDomainPolicy(String email) async {
     final encoded = Uri.encodeQueryComponent(email.trim());
     final json = await client.get('/public/auth/domain-policy?email=$encoded') as Map<String, dynamic>;

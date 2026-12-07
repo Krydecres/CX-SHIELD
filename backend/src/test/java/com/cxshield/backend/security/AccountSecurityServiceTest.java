@@ -132,6 +132,19 @@ class AccountSecurityServiceTest {
 	}
 
 	@Test
+	void ssoStatus_blocksPasswordAndForeignDomainWhenEnforced() {
+		mockMembership("OWNER");
+		SsoDomainPolicyResponse added = service.addSsoDomain(token, userId, businessId, "nhakhoa.vn");
+		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
+		service.verifySsoDomain(token, userId, businessId, added.id());
+		service.updateSsoEnforce(token, userId, businessId, true);
+
+		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "google").satisfied()).isTrue();
+		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "email").satisfied()).isFalse();
+		assertThat(service.getSsoStatus(token, userId, "staff@gmail.com", "google").satisfied()).isFalse();
+	}
+
+	@Test
 	void addSsoDomain_rejectsNonOwner() {
 		mockMembership("BRANCH_MANAGER");
 		assertThatThrownBy(() -> service.addSsoDomain(token, userId, businessId, "company.vn"))

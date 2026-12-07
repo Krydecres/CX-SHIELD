@@ -43,6 +43,9 @@ public final class SecurityDtos {
 	public record DomainPolicyCheckResponse(boolean hasPolicy, boolean googleRequired, String allowedDomain) {
 	}
 
+	public record SsoStatusResponse(boolean satisfied, String reason, String allowedDomain) {
+	}
+
 	public record LoginSessionsResponse(List<LoginSessionItem> activeSessions, List<LoginSessionItem> recentHistory,
 			String anomalyWarning) {
 	}

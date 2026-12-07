@@ -16,6 +16,7 @@ import '../features/d3_08_review_platforms/review_platforms_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
 import '../features/d6_01_account_security/account_security_page.dart';
 import '../features/d6_01_account_security/mfa_verify_page.dart';
+import '../features/d6_01_account_security/security_api.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
@@ -166,7 +167,13 @@ GoRouter createRouter(SessionController session) {
         path: _splash,
         builder: (context, state) => SplashPage(session: session),
       ),
-      GoRoute(path: _login, builder: (context, state) => const AuthPage()),
+      GoRoute(
+        path: _login,
+        builder: (context, state) => AuthPage(
+          session: session,
+          securityApi: SecurityApi(session.api),
+        ),
+      ),
       GoRoute(
         path: _mfa,
         builder: (context, state) => MfaVerifyPage(session: session),
