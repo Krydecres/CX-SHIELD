@@ -30,7 +30,7 @@ public final class SecurityDtos {
 
 	public record SsoDomainPolicyResponse(UUID id, UUID businessId, String provider, String allowedDomain,
 			boolean enforceSso, String verificationToken, String status, OffsetDateTime verifiedAt,
-			OffsetDateTime updatedAt) {
+			OffsetDateTime updatedAt, UUID verifiedBy) {
 	}
 
 	public record CreateSsoDomainRequest(

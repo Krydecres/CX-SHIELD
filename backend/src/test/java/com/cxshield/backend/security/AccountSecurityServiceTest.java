@@ -121,6 +121,7 @@ class AccountSecurityServiceTest {
 		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
 		SsoDomainPolicyResponse verified = service.verifySsoDomain(token, userId, businessId, added.id());
 		assertThat(verified.status()).isEqualTo("VERIFIED");
+		assertThat(verified.verifiedBy()).isEqualTo(userId);
 
 		SsoDomainListResponse enforced = service.updateSsoEnforce(token, userId, businessId, true);
 		assertThat(enforced.enforceSso()).isTrue();

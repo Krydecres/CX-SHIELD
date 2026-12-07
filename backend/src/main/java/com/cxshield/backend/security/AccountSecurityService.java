@@ -445,7 +445,8 @@ public class AccountSecurityService {
 
 	private static SsoDomainPolicyResponse toDomainDto(SsoDomainRow row) {
 		return new SsoDomainPolicyResponse(row.id(), row.businessId(), row.provider(), row.allowedDomain(),
-				row.enforceSso(), row.verificationToken(), row.status(), row.verifiedAt(), row.updatedAt());
+				row.enforceSso(), row.verificationToken(), row.status(), row.verifiedAt(), row.updatedAt(),
+				row.verifiedBy());
 	}
 
 	private static LoginSessionItem toSessionItem(LoginSessionRow row, String currentAuthSessionId) {

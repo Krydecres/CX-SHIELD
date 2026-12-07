@@ -34,7 +34,7 @@ public class SecurityRepository {
 	};
 
 	private static final String TWO_FACTOR_COLUMNS = "id,user_id,method,recovery_codes_hash,enabled_at,last_verified_at,created_at,updated_at";
-	private static final String SSO_DOMAIN_COLUMNS = "id,business_id,provider,allowed_domain,enforce_sso,verification_token,status,verified_at,updated_by,created_at,updated_at";
+	private static final String SSO_DOMAIN_COLUMNS = "id,business_id,provider,allowed_domain,enforce_sso,verification_token,status,verified_at,updated_by,verified_by,created_at,updated_at";
 	private static final String SESSION_COLUMNS = "id,user_id,auth_session_id,device_name,user_agent,ip_address,login_method,created_at,last_seen_at,revoked_at,revoked_by";
 
 	private final SupabaseDataClient supabase;
@@ -153,7 +153,7 @@ public class SecurityRepository {
 		UUID id = UUID.randomUUID();
 		if (smokeMode) {
 			SsoDomainRow row = new SsoDomainRow(id, businessId, "GOOGLE", domain, false, verificationToken, "PENDING",
-					null, updatedBy, now, now);
+					null, updatedBy, now, now, null);
 			ssoDomainStore.put(id, row);
 			return row;
 		}
@@ -176,7 +176,7 @@ public class SecurityRepository {
 			SsoDomainRow existing = ssoDomainStore.get(policyId);
 			SsoDomainRow updated = new SsoDomainRow(existing.id(), existing.businessId(), existing.provider(),
 					existing.allowedDomain(), existing.enforceSso(), existing.verificationToken(), "VERIFIED", now,
-					updatedBy, existing.createdAt(), now);
+					updatedBy, existing.createdAt(), now, updatedBy);
 			ssoDomainStore.put(policyId, updated);
 			return updated;
 		}
@@ -184,6 +184,7 @@ public class SecurityRepository {
 		body.put("status", "VERIFIED");
 		body.put("verified_at", now.toString());
 		body.put("updated_by", updatedBy);
+		body.put("verified_by", updatedBy);
 		body.put("updated_at", now.toString());
 		return supabase.update(token, "sso_domain_policies", Map.of("id", "eq." + policyId), body, SSO_DOMAIN_ROWS)
 			.getFirst();
@@ -197,7 +198,7 @@ public class SecurityRepository {
 				if (businessId.equals(row.businessId())) {
 					entry.setValue(new SsoDomainRow(row.id(), row.businessId(), row.provider(), row.allowedDomain(),
 							enforceSso, row.verificationToken(), row.status(), row.verifiedAt(), updatedBy,
-							row.createdAt(), now));
+							row.createdAt(), now, row.verifiedBy()));
 				}
 			}
 			return;
@@ -334,7 +335,8 @@ public class SecurityRepository {
 			@JsonProperty("verification_token") String verificationToken, String status,
 			@JsonProperty("verified_at") OffsetDateTime verifiedAt, @JsonProperty("updated_by") UUID updatedBy,
 			@JsonProperty("created_at") OffsetDateTime createdAt,
-			@JsonProperty("updated_at") OffsetDateTime updatedAt) {
+			@JsonProperty("updated_at") OffsetDateTime updatedAt,
+			@JsonProperty("verified_by") UUID verifiedBy) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

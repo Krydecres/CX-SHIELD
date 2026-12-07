@@ -35,6 +35,7 @@ class SsoDomainPolicy {
     required this.status,
     this.verifiedAt,
     this.updatedAt,
+    this.verifiedBy,
   });
 
   final String id;
@@ -46,6 +47,7 @@ class SsoDomainPolicy {
   final String status;
   final DateTime? verifiedAt;
   final DateTime? updatedAt;
+  final String? verifiedBy;
 
   bool get isVerified => status == 'VERIFIED';
 
@@ -60,6 +62,7 @@ class SsoDomainPolicy {
       status: json['status'] as String? ?? 'PENDING',
       verifiedAt: json['verifiedAt'] != null ? DateTime.tryParse(json['verifiedAt'].toString()) : null,
       updatedAt: json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'].toString()) : null,
+      verifiedBy: json['verifiedBy'] as String?,
     );
   }
 }
