@@ -1,0 +1,94 @@
+-- ==============================================================================
+-- EPIC 32: Bảo mật Tài khoản & Đăng nhập Doanh nghiệp (2FA & OAuth Domain)
+-- Màn hình: D6-01, D6-02, D6-03
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS public.two_factor_settings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    method TEXT NOT NULL DEFAULT 'TOTP' CHECK (method IN ('TOTP')),
+    secret_encrypted TEXT,
+    recovery_codes_hash TEXT[] NOT NULL DEFAULT '{}',
+    enabled_at TIMESTAMPTZ,
+    last_verified_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_two_factor_settings_user UNIQUE (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.sso_domain_policies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'GOOGLE' CHECK (provider IN ('GOOGLE')),
+    allowed_domain TEXT NOT NULL,
+    enforce_sso BOOLEAN NOT NULL DEFAULT FALSE,
+    verification_token TEXT,
+    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED')),
+    verified_at TIMESTAMPTZ,
+    updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_sso_domain_policies_business_domain UNIQUE (business_id, allowed_domain)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sso_domain_policies_business
+    ON public.sso_domain_policies (business_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_sso_domain_policies_domain_status
+    ON public.sso_domain_policies (allowed_domain, status);
+
+CREATE TABLE IF NOT EXISTS public.login_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    auth_session_id TEXT,
+    device_name TEXT NOT NULL,
+    user_agent TEXT,
+    ip_address TEXT,
+    login_method TEXT NOT NULL DEFAULT 'PASSWORD',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    revoked_at TIMESTAMPTZ,
+    revoked_by UUID REFERENCES public.users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_login_sessions_user_created
+    ON public.login_sessions (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_login_sessions_user_auth_session
+    ON public.login_sessions (user_id, auth_session_id);
+
+-- RLS
+ALTER TABLE public.two_factor_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sso_domain_policies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.login_sessions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS two_factor_settings_own ON public.two_factor_settings;
+CREATE POLICY two_factor_settings_own
+    ON public.two_factor_settings
+    FOR ALL
+    TO authenticated
+    USING (user_id = (SELECT auth.uid()))
+    WITH CHECK (user_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS sso_domain_policies_select_member ON public.sso_domain_policies;
+CREATE POLICY sso_domain_policies_select_member
+    ON public.sso_domain_policies
+    FOR SELECT
+    TO authenticated
+    USING ((SELECT private.has_business_role(business_id, NULL)));
+
+DROP POLICY IF EXISTS sso_domain_policies_manage_owner ON public.sso_domain_policies;
+CREATE POLICY sso_domain_policies_manage_owner
+    ON public.sso_domain_policies
+    FOR ALL
+    TO authenticated
+    USING ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])))
+    WITH CHECK ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])));
+
+DROP POLICY IF EXISTS login_sessions_own ON public.login_sessions;
+CREATE POLICY login_sessions_own
+    ON public.login_sessions
+    FOR ALL
+    TO authenticated
+    USING (user_id = (SELECT auth.uid()))
+    WITH CHECK (user_id = (SELECT auth.uid()));
