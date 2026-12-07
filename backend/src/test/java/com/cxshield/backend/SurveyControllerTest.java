@@ -184,7 +184,7 @@ class SurveyControllerTest {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
         UUID sessionId = init.getSessionId();
         RewardAwardDto expectedAward = new RewardAwardDto(
-                UUID.randomUUID(), "Voucher", "VOUCHER_PERCENT", 20, null, null, "ABCD234567");
+                UUID.randomUUID(), "Voucher", "DISCOUNT_PERCENT", 20, null, null, "ABCD234567");
         when(surveyRewardIssuer.award(any(SurveySession.class))).thenReturn(java.util.Optional.of(expectedAward));
 
         RateRequestDto request = new RateRequestDto(sessionId, 5);

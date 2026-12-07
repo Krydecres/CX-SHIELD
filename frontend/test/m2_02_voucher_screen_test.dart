@@ -12,7 +12,7 @@ void main() {
     final offer = RewardOffer(
       rewardId: 'reward-1',
       name: 'Voucher cảm ơn',
-      type: 'VOUCHER_PERCENT',
+      type: 'DISCOUNT_PERCENT',
       value: 20,
       voucherCode: 'CX-TEST123',
       expiresAt: now.add(const Duration(seconds: 2)).toIso8601String(),
@@ -51,7 +51,7 @@ void main() {
       const offer = RewardOffer(
         rewardId: 'reward-1',
         name: 'Voucher không hạn',
-        type: 'VOUCHER_FREE_ITEM',
+        type: 'FREE_ITEM',
         value: 1,
         voucherCode: 'CX-NOEXPIRY',
       );

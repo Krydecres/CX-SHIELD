@@ -25,6 +25,7 @@ Chức năng đã có:
 | SCRUM-216 (E8.2) | Thanh toán VNPAY sandbox, thông tin xuất hoá đơn, tự kích hoạt gói | D5-11 | `POST /api/v1/businesses/{id}/checkouts`, `GET /api/v1/payments/vnpay/ipn`, `GET /api/v1/payments/vnpay/return` |
 | SCRUM-257 (E6.1) | Cấu hình một quà tri ân cho mỗi cơ sở và cấp quà khi hoàn tất khảo sát, không phụ thuộc số sao | D3-12, M1-02, M1-06 | `GET/POST /api/v1/businesses/{id}/rewards`, `PUT /api/v1/businesses/{id}/rewards/{rewardId}` |
 | SCRUM-258 (E6.2) | Hiển thị voucher đã cấp bằng mã và QR, kèm thời gian còn hiệu lực | M2-02 | Nhận voucher từ kết quả khảo sát đã hoàn tất |
+| SCRUM-260 (E6.3) | Thu ngân quét/nhập voucher hợp lệ; ghi nhận quà đã gửi tại bàn bằng phương thức POS | M2-08 | `POST /api/v1/businesses/{id}/voucher-redemptions` |
 
 Luồng: Flutter đăng nhập bằng Supabase Auth và gửi access token cho backend. Backend
 kiểm tra token qua JWKS (ES256) của Supabase rồi gọi Supabase Data API bằng chính token
@@ -68,6 +69,12 @@ xác nhận thanh toán và cập nhật số liệu Google. Khoá này bỏ qua
 Nếu migration báo có nhiều quà cho cùng một cơ sở, hãy xử lý các cấu hình trùng trước
 chạy lại; migration sẽ không xóa dữ liệu. Phát hành quà dùng `SUPABASE_SERVICE_ROLE_KEY`
 ở backend và chỉ cấp quyền gọi hàm phát hành cho `service_role`.
+
+Để bật E6.3, sau khi đã áp dụng E6.1, chạy `database/n6_e6_3_voucher_redemptions.sql`
+trong Supabase SQL Editor. Migration dùng bảng `voucher_redemptions` hiện có và giữ nguyên
+chữ ký RPC `redeem_voucher` bốn tham số; overload bổ sung ghi nhận `POS`, `MANUAL_CODE`
+hoặc `QR_SCAN`. Việc cập nhật trạng thái voucher và ghi nhận đổi được thực hiện cùng giao dịch;
+chỉ nhân sự có vai trò phù hợp mới được gọi.
 
 Frontend: sao chép `frontend/config/app.example.json` thành `frontend/config/app.json`
 và điền publishable key. Hai file `.env` / `app.json` không được commit.

@@ -71,23 +71,23 @@ class RewardInput {
 }
 
 const rewardTypeOptions = <(String, String)>[
-  ('VOUCHER_PERCENT', 'Voucher giảm % lần sau'),
-  ('VOUCHER_FREE_ITEM', 'Voucher tặng món lần sau'),
-  ('PHYSICAL_GIFT', 'Quà hiện vật'),
-  ('BILL_DISCOUNT', 'Giảm trực tiếp vào hóa đơn'),
+  ('DISCOUNT_PERCENT', 'Voucher giảm % lần sau'),
+  ('FREE_ITEM', 'Voucher tặng món lần sau'),
+  ('GIFT', 'Quà hiện vật'),
+  ('DISCOUNT_AMOUNT', 'Giảm trực tiếp vào hóa đơn'),
 ];
 
 String rewardTypeLabel(String type) => switch (type) {
-      'VOUCHER_PERCENT' => 'Voucher giảm % lần sau',
-      'VOUCHER_FREE_ITEM' => 'Voucher tặng món lần sau',
-      'PHYSICAL_GIFT' => 'Quà hiện vật',
-      'BILL_DISCOUNT' => 'Giảm trực tiếp vào hóa đơn',
+      'DISCOUNT_PERCENT' => 'Voucher giảm % lần sau',
+      'FREE_ITEM' => 'Voucher tặng món lần sau',
+      'GIFT' => 'Quà hiện vật',
+      'DISCOUNT_AMOUNT' => 'Giảm trực tiếp vào hóa đơn',
       _ => type,
     };
 
 String rewardValueLabel(Reward reward) => switch (reward.type) {
-      'VOUCHER_PERCENT' => '${reward.value}%',
-      'VOUCHER_FREE_ITEM' || 'PHYSICAL_GIFT' => '${reward.value} phần',
-      'BILL_DISCOUNT' => '${reward.value}đ',
+      'DISCOUNT_PERCENT' => '${reward.value}%',
+      'FREE_ITEM' || 'GIFT' => '${reward.value} phần',
+      'DISCOUNT_AMOUNT' => '${reward.value}đ',
       _ => reward.value.toString(),
     };

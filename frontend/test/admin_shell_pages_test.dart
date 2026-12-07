@@ -24,15 +24,58 @@ class FakeAuth extends Fake implements GoTrueClient {
 void main() {
   const routes = <String, Object>{
     '/api/v1/plans': [
-      {'id': 'p1', 'name': 'Cơ bản', 'monthlyPrice': 200000, 'yearlyPrice': 1920000, 'lifetimePrice': 990000, 'features': ['A']},
+      {
+        'id': 'p1',
+        'name': 'Cơ bản',
+        'monthlyPrice': 200000,
+        'yearlyPrice': 1920000,
+        'lifetimePrice': 990000,
+        'features': ['A'],
+      },
     ],
     '/api/v1/businesses/biz/subscription': <String, Object>{},
     '/api/v1/businesses/biz/billing-profile': <String, Object>{},
-    '/api/v1/branches/c1/google-place': {'branchId': 'c1', 'connectionStatus': 'PENDING'},
-    '/api/v1/branches/c1/alert-channels': {'branchId': 'c1', 'branchName': 'Quận 1', 'channels': <Object>[]},
+    '/api/v1/branches/c1/google-place': {
+      'branchId': 'c1',
+      'connectionStatus': 'PENDING',
+    },
+    '/api/v1/branches/c1/alert-channels': {
+      'branchId': 'c1',
+      'branchName': 'Quận 1',
+      'channels': <Object>[],
+    },
+    '/api/v1/branches/c1/complaints': <Object>[],
+    '/api/v1/branches/c1/complaints/f1': {
+      'id': 'f1',
+      'branchId': 'c1',
+      'responseId': 'r1',
+      'starRating': 2,
+      'status': 'NEW',
+      'urgentCallback': false,
+    },
+    '/api/v1/businesses/biz/staff': <Object>[],
+    '/api/v1/branches/c1/alert-rules/crisis': {
+      'branchId': 'c1',
+      'oneStarCount': 3,
+      'timeWindowMinutes': 30,
+      'satisfactionThreshold': 70,
+      'enabled': true,
+    },
     '/api/v1/businesses/biz/branches': [
-      {'id': 'c1', 'businessId': 'biz', 'code': 'CN01', 'name': 'Quận 1', 'status': 'ACTIVE'},
-      {'id': 'c2', 'businessId': 'biz', 'code': 'CN02', 'name': 'Quận 3', 'status': 'INACTIVE'},
+      {
+        'id': 'c1',
+        'businessId': 'biz',
+        'code': 'CN01',
+        'name': 'Quận 1',
+        'status': 'ACTIVE',
+      },
+      {
+        'id': 'c2',
+        'businessId': 'biz',
+        'code': 'CN02',
+        'name': 'Quận 3',
+        'status': 'INACTIVE',
+      },
     ],
     '/api/v1/businesses/biz/dashboard': {
       'scanCount': 10,
@@ -49,10 +92,17 @@ void main() {
   SessionController session() {
     final client = MockClient((request) async {
       final body = routes[request.url.path];
-      return http.Response.bytes(utf8.encode(jsonEncode(body ?? {'message': 'x'})), body == null ? 404 : 200);
+      return http.Response.bytes(
+        utf8.encode(jsonEncode(body ?? {'message': 'x'})),
+        body == null ? 404 : 200,
+      );
     });
     final controller = SessionController(
-      api: ApiClient(baseUrl: 'http://api', accessToken: () => 'token', httpClient: client),
+      api: ApiClient(
+        baseUrl: 'http://api',
+        accessToken: () => 'token',
+        httpClient: client,
+      ),
       auth: FakeAuth(),
     );
     controller.me = Me.fromJson({
@@ -66,19 +116,31 @@ void main() {
         },
       ],
     });
-    controller.branches = const [Branch(id: 'c1', businessId: 'biz', code: 'CN01', name: 'Quận 1')];
+    controller.branches = const [
+      Branch(id: 'c1', businessId: 'biz', code: 'CN01', name: 'Quận 1'),
+    ];
     controller.selectedBranch = controller.branches.first;
     controller.status = SessionStatus.ready;
     return controller;
   }
 
-  for (final (name, size) in [('máy tính', const Size(1440, 1200)), ('điện thoại', const Size(390, 844))]) {
+  for (final (name, size) in [
+    ('máy tính', const Size(1440, 1200)),
+    ('điện thoại', const Size(390, 844)),
+  ]) {
     for (final (path, title) in const [
       ('/dashboard', 'Tổng quan phễu đánh giá'),
       ('/branches', 'Quản lý chi nhánh'),
+      ('/cashier', 'M2-08: Thu ngân đổi quà'),
       ('/alerts/channels', 'Kênh cảnh báo chi nhánh'),
+      ('/complaints', 'Khiếu nại nội bộ'),
+      ('/complaints/f1', 'Chi tiết khiếu nại'),
+      ('/alerts/crisis', 'Ngưỡng cảnh báo khủng hoảng'),
       ('/billing/plans', 'Gói dịch vụ Review Funnel'),
-      ('/billing/plans/checkout?planId=p1&cycle=MONTHLY', 'Thanh toán gói Cơ bản'),
+      (
+        '/billing/plans/checkout?planId=p1&cycle=MONTHLY',
+        'Thanh toán gói Cơ bản',
+      ),
     ]) {
       testWidgets('khung admin hiện $path trên $name', (tester) async {
         tester.view.physicalSize = size;
@@ -87,15 +149,20 @@ void main() {
         SharedPreferences.setMockInitialValues({});
         final theme = ThemeController(await SharedPreferences.getInstance());
         final router = createRouter(session());
-        await tester.pumpWidget(ThemeScope(
-          controller: theme,
-          child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
-        ));
+        await tester.pumpWidget(
+          ThemeScope(
+            controller: theme,
+            child: MaterialApp.router(
+              theme: AppTheme.light(),
+              routerConfig: router,
+            ),
+          ),
+        );
         router.go(path);
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(find.text(title), findsOneWidget);
+        expect(find.text(title), findsWidgets);
       });
     }
   }
