@@ -8,6 +8,7 @@
 - **Repository:** `Krydecres/CX-SHIELD`
 - **Nhánh gốc được kiểm thử:** `origin/dev` (commit `41c0795`)
 - **Nhánh kiểm thử:** `test/SCRUM-259-e6-2-voucher`
+- **Tài liệu kế hoạch kiểm thử:** [test-plan.md](test-plan.md)
 - **Ngày thực hiện:** `07/12/2026`
 - **Kết luận tổng thể:** **CHƯA ĐẠT (Cần Dev khắc phục 6 bug đã xác nhận, đặc biệt lỗi biên dịch test backend `BUG-SCRUM259-01`)**
 
