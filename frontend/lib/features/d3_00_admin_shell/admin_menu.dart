@@ -149,6 +149,12 @@ const adminMenu = [
     screenCode: 'D3-18',
   ),
   AdminMenuItem(
+    label: 'Yêu cầu hỗ trợ',
+    path: '/support/tickets',
+    icon: Icons.support_agent_outlined,
+    screenCode: 'D3-19',
+  ),
+  AdminMenuItem(
     label: 'Trung tâm Trợ giúp',
     path: '/help',
     icon: Icons.help_outline,
