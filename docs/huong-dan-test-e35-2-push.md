@@ -36,6 +36,27 @@ File APK: `frontend/build/app/outputs/flutter-apk/app-debug.apk`
 Lần đầu mở app, Android 13+ sẽ hỏi quyền. **Bấm Cho phép.** Nếu lỡ bấm chặn:
 Cài đặt → Ứng dụng → CX-SHIELD → Thông báo → bật lại.
 
+### 1.4 Đăng nhập Google trên điện thoại
+
+Nếu bấm "tiếp tục với Google" mà thấy **"localhost refused to connect"**: đó là
+lỗi cấu hình, không phải lỗi mạng.
+
+Nguyên nhân: app phải nói cho Supabase biết quay về đâu sau khi xác thực. Trên
+điện thoại không có `localhost`, nên app dùng scheme riêng:
+
+```
+com.cxshield.cx_shield://login-callback
+```
+
+**Bắt buộc khai báo trong Supabase** → Authentication → URL Configuration →
+Redirect URLs → thêm đúng chuỗi trên → Save.
+
+Thiếu bước này thì Supabase bỏ qua giá trị app gửi lên và vẫn quay về Site URL
+(`http://localhost:3000`) → lặp lại đúng lỗi cũ.
+
+> Trong lúc chờ, vẫn đăng nhập bằng **email/mật khẩu** được — thông báo đẩy
+> không phụ thuộc vào Google.
+
 ---
 
 ## 2. Thử đúng kiểu "điện thoại đang nghỉ"
