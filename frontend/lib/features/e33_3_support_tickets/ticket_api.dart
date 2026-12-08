@@ -14,6 +14,7 @@ class Ticket {
     this.closedAt,
     this.createdAt,
     this.assignedTo,
+    this.attachmentUrls = const [],
   });
 
   final String id;
@@ -28,6 +29,7 @@ class Ticket {
   final DateTime? closedAt;
   final DateTime? createdAt;
   final String? assignedTo;
+  final List<String> attachmentUrls;
 
   bool get overdue {
     final due = slaDueAt;
@@ -49,6 +51,9 @@ class Ticket {
       closedAt: json['closedAt'] == null ? null : DateTime.tryParse(json['closedAt'].toString()),
       createdAt: json['createdAt'] == null ? null : DateTime.tryParse(json['createdAt'].toString()),
       assignedTo: json['assignedTo'] as String?,
+      attachmentUrls: (json['attachmentUrls'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
     );
   }
 }

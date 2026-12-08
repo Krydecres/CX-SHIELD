@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
@@ -31,6 +34,8 @@ class _TicketPageState extends State<TicketPage> {
   final _replyController = TextEditingController();
   String _severity = 'NORMAL';
   String _type = 'TECHNICAL';
+  final List<String> _attachments = [];
+  bool _uploading = false;
 
   String? get _businessId => widget.session.business?.id;
   bool get _isOwner => (widget.session.membership?.role ?? '').toUpperCase() == 'OWNER';
@@ -82,6 +87,26 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
+  Future<void> _pickAttachment() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+    setState(() => _uploading = true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final userId = widget.session.user?.id ?? 'guest';
+      final path = '$userId/${DateTime.now().microsecondsSinceEpoch}_${picked.name}';
+      final storage = Supabase.instance.client.storage.from('ticket-attachments');
+      await storage.uploadBinary(path, bytes,
+          fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false));
+      if (!mounted) return;
+      setState(() => _attachments.add(storage.getPublicUrl(path)));
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Không tải được ảnh đính kèm: $e');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _create() async {
     final bizId = _businessId;
     if (bizId == null || _title.text.trim().isEmpty || _description.text.trim().isEmpty) return;
@@ -91,10 +116,11 @@ class _TicketPageState extends State<TicketPage> {
         'description': _description.text.trim(),
         'severity': _severity,
         'ticketType': _type,
-        'attachmentUrls': const [],
+        'attachmentUrls': List<String>.from(_attachments),
       });
       _title.clear();
       _description.clear();
+      _attachments.clear();
       await _load();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -235,6 +261,27 @@ class _TicketPageState extends State<TicketPage> {
             const SizedBox(height: AppSpace.md),
             _field('Mô tả chi tiết', _description, maxLines: 3),
             const SizedBox(height: AppSpace.md),
+            Wrap(
+              spacing: AppSpace.sm,
+              runSpacing: AppSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _uploading ? null : _pickAttachment,
+                  icon: _uploading
+                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.attach_file, size: 18),
+                  label: Text(_uploading ? 'Đang tải ảnh...' : 'Đính kèm ảnh chụp màn hình'),
+                ),
+                for (final url in _attachments)
+                  Chip(
+                    avatar: Image.network(url, width: 24, height: 24, fit: BoxFit.cover),
+                    label: const Text('Ảnh đã đính kèm'),
+                    onDeleted: () => setState(() => _attachments.remove(url)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.md),
             FilledButton.icon(
               onPressed: _create,
               icon: const Icon(Icons.send, size: 18),
@@ -266,6 +313,20 @@ class _TicketPageState extends State<TicketPage> {
             Text('Hạn phản hồi: ${ticket.slaDueAt?.toLocal().toString() ?? '—'}'),
             const Divider(height: AppSpace.xl),
             Text(ticket.description),
+            if (ticket.attachmentUrls.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.md),
+              const FormLabel('Ảnh chụp màn hình đính kèm'),
+              Wrap(
+                spacing: AppSpace.sm,
+                children: [
+                  for (final url in ticket.attachmentUrls)
+                    InkWell(
+                      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                      child: Image.network(url, width: 84, height: 84, fit: BoxFit.cover),
+                    ),
+                ],
+              ),
+            ],
             const Divider(height: AppSpace.xl),
             Text('Cuộc trao đổi', style: Theme.of(context).textTheme.titleMedium),
             for (final message in detail.messages)

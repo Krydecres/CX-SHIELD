@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS public.onboarding_checklist_items (
     title TEXT NOT NULL,
     description TEXT,
     screen_code TEXT,
+    target_path TEXT,
+    target_label TEXT,
     position INTEGER NOT NULL DEFAULT 0,
     required BOOLEAN NOT NULL DEFAULT TRUE,
     is_completed BOOLEAN NOT NULL DEFAULT FALSE,

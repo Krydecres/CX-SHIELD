@@ -7,6 +7,8 @@ class ChecklistStep {
     required this.title,
     this.description,
     this.screenCode,
+    this.targetPath,
+    this.targetLabel,
     required this.position,
     required this.required,
     this.completed = false,
@@ -19,6 +21,8 @@ class ChecklistStep {
   final String title;
   final String? description;
   final String? screenCode;
+  final String? targetPath;
+  final String? targetLabel;
   final int position;
   final bool required;
   final bool completed;
@@ -34,6 +38,8 @@ class ChecklistStep {
       title: json['title'] as String? ?? '',
       description: json['description'] as String?,
       screenCode: json['screenCode'] as String?,
+      targetPath: json['targetPath'] as String?,
+      targetLabel: json['targetLabel'] as String?,
       position: (json['position'] as num?)?.toInt() ?? 0,
       required: json['required'] as bool? ?? true,
       completed: json['completed'] as bool? ?? false,

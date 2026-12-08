@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,15 +20,42 @@ import com.cxshield.backend.onboarding.OnboardingChecklistRepository.ChecklistSt
 public class OnboardingChecklistService {
 
 	private static final Map<String, String> DEFAULT_TITLES = Map.of(
+			"place", "Liên kết Google Place ID",
+			"qr", "Tạo mã QR khảo sát",
+			"alert", "Cấu hình kênh cảnh báo",
+			"print", "In ấn phẩm tại bàn",
 			"brand", "Cài đặt thương hiệu",
 			"branch", "Thêm chi nhánh đầu tiên",
 			"staff", "Thêm nhân sự và phân quyền",
-			"qr", "Tạo mã QR khảo sát",
 			"funnel", "Cấu hình phễu đánh giá",
 			"review", "Kết nối Google Review");
 
 	private static final Map<String, String> DEFAULT_SCREENS = Map.of(
-			"brand", "D3-06", "branch", "D3-03", "staff", "D3-04", "qr", "D3-09", "funnel", "D3-07", "review", "D3-08");
+			"place", "D3-05", "qr", "D3-09", "alert", "D4-01", "print", "D3-11", "brand", "D3-06", "branch", "D3-03",
+			"staff", "D3-04", "funnel", "D3-07", "review", "D3-08");
+
+	/** Màn hình đích trong ứng dụng để mở đúng chỗ cần thao tác. */
+	private static final Map<String, String> DEFAULT_PATHS = Map.of(
+			"place", "/funnel/google-place", "qr", "/qr-management", "alert", "/alerts/channels",
+			"print", "/print-materials", "brand", "/brand-settings", "branch", "/branches", "staff", "/staff",
+			"funnel", "/funnel/keywords", "review", "/funnel/review-platforms");
+
+	/** Nhãn nút cần bấm — hướng dẫn tương tác đúng chỗ thay vì chỉ mô tả chung. */
+	private static final Map<String, String> DEFAULT_LABELS = Map.of(
+			"place", "Lưu Place ID", "qr", "Tạo mã QR", "alert", "Thêm kênh", "print", "In ấn phẩm",
+			"brand", "Lưu thương hiệu", "branch", "Thêm chi nhánh", "staff", "Thêm nhân sự", "funnel", "Lưu từ khoá",
+			"review", "Kết nối");
+
+	private static final Map<String, String> DEFAULT_DESCRIPTIONS = Map.of(
+			"place", "Mở D3-05, dán Place ID của cơ sở rồi bấm \"Lưu Place ID\".",
+			"qr", "Mở D3-09, thêm bàn rồi bấm \"Tạo mã QR\" và in dán tại bàn.",
+			"alert", "Mở D4-01, bấm \"Thêm kênh\" để nhận cảnh báo khi có đánh giá xấu.",
+			"print", "Mở phần in ấn phẩm, bấm \"In ấn phẩm\" để làm tài liệu hướng dẫn khách.",
+			"brand", "Mở D3-06, cập nhật tên thương hiệu rồi bấm \"Lưu thương hiệu\".",
+			"branch", "Mở D3-03, bấm \"Thêm chi nhánh\" và điền thông tin chi nhánh đầu tiên.",
+			"staff", "Mở D3-04, bấm \"Thêm nhân sự\" rồi gán quyền phù hợp.",
+			"funnel", "Mở D3-07, thêm từ khoá rồi bấm \"Lưu từ khoá\".",
+			"review", "Mở D3-08, bấm \"Kết nối\" để liên kết Google Review.");
 
 	private final OnboardingChecklistRepository repository;
 	private final AccountRepository accountRepository;
@@ -72,15 +101,31 @@ public class OnboardingChecklistService {
 
 	private void ensureDefaults(UUID businessId) {
 		List<ChecklistStepRow> existing = repository.findByBusiness(businessId);
-		if (!existing.isEmpty()) {
-			return;
-		}
-		int position = 1;
+		Set<String> existingCodes = existing.stream()
+			.map(ChecklistStepRow::stepCode)
+			.collect(Collectors.toSet());
+		int position = existing.stream()
+			.mapToInt(ChecklistStepRow::position)
+			.max()
+			.orElse(0) + 1;
 		for (String code : repository.defaultStepCodes()) {
+			if (existingCodes.contains(code)) {
+				continue;
+			}
 			OffsetDateTime now = OffsetDateTime.now(clock);
 			repository.insert(new ChecklistStepRow(UUID.randomUUID(), businessId, code,
-					DEFAULT_TITLES.getOrDefault(code, code), "Hướng dẫn thiết lập " + DEFAULT_TITLES.getOrDefault(code, code),
-					DEFAULT_SCREENS.get(code), position++, code.equals("review"), false, null, null, now, now));
+					DEFAULT_TITLES.getOrDefault(code, code),
+					DEFAULT_DESCRIPTIONS.getOrDefault(code, "Hướng dẫn thiết lập " + DEFAULT_TITLES.getOrDefault(code, code)),
+					DEFAULT_SCREENS.get(code), DEFAULT_PATHS.get(code), DEFAULT_LABELS.get(code), position++,
+					code.equals("place") || code.equals("alert"), false, null, null, now, now));
+		}
+		// Bổ sung hướng dẫn cho các bước đã tạo trước khi có 2 cột target_*.
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		for (ChecklistStepRow row : existing) {
+			if (row.targetPath() == null || row.targetPath().isBlank()) {
+				repository.updateGuidance(row.id(), DEFAULT_PATHS.get(row.stepCode()),
+						DEFAULT_LABELS.get(row.stepCode()), now);
+			}
 		}
 	}
 

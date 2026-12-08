@@ -25,7 +25,8 @@ public class OnboardingChecklistRepository {
 	private static final ParameterizedTypeReference<List<ChecklistStepRow>> ROWS = new ParameterizedTypeReference<>() {
 	};
 
-	private static final List<String> DEFAULT_STEPS = List.of("brand", "branch", "staff", "qr", "funnel", "review");
+	private static final List<String> DEFAULT_STEPS = List.of("place", "qr", "alert", "print", "brand", "branch",
+			"staff", "funnel", "review");
 
 	private final SupabaseAdminClient supabase;
 	private final boolean smokeMode;
@@ -88,9 +89,22 @@ public class OnboardingChecklistRepository {
 		body.put("title", row.title());
 		body.put("description", row.description());
 		body.put("screen_code", row.screenCode());
+		body.put("target_path", row.targetPath());
+		body.put("target_label", row.targetLabel());
 		body.put("position", row.position());
 		body.put("required", row.required());
-		return supabase.insert(table(), body, ROWS).getFirst();
+		try {
+			return supabase.insert(table(), body, ROWS).getFirst();
+		}
+		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+			// Chưa chạy migration target_path/target_label: vẫn tạo được bước.
+			if (!"42703".equals(ex.getCode())) {
+				throw ex;
+			}
+			body.remove("target_path");
+			body.remove("target_label");
+			return supabase.insert(table(), body, ROWS).getFirst();
+		}
 	}
 
 	public Optional<ChecklistStepRow> findById(UUID id) {
@@ -107,8 +121,8 @@ public class OnboardingChecklistRepository {
 			ChecklistStepRow old = store.get(id);
 			if (old != null) {
 				store.put(id, new ChecklistStepRow(old.id(), old.businessId(), old.stepCode(), old.title(),
-						old.description(), old.screenCode(), old.position(), old.required(), completed,
-						completed ? now : null, skipped ? now : null, old.createdAt(), now));
+						old.description(), old.screenCode(), old.targetPath(), old.targetLabel(), old.position(),
+						old.required(), completed, completed ? now : null, skipped ? now : null, old.createdAt(), now));
 			}
 			return;
 		}
@@ -120,6 +134,31 @@ public class OnboardingChecklistRepository {
 		supabase.update(table(), Map.of("id", "eq." + id), body);
 	}
 
+	/** Điền hướng dẫn tương tác cho các bước đã có từ trước khi bổ sung cột mới. */
+	public void updateGuidance(UUID id, String targetPath, String targetLabel, OffsetDateTime now) {
+		if (smokeMode) {
+			ChecklistStepRow old = store.get(id);
+			if (old != null) {
+				store.put(id, new ChecklistStepRow(old.id(), old.businessId(), old.stepCode(), old.title(),
+						old.description(), old.screenCode(), targetPath, targetLabel, old.position(), old.required(),
+						old.completed(), old.completedAt(), old.skippedAt(), old.createdAt(), now));
+			}
+			return;
+		}
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("target_path", targetPath);
+		body.put("target_label", targetLabel);
+		body.put("updated_at", now.toString());
+		try {
+			supabase.update(table(), Map.of("id", "eq." + id), body);
+		}
+		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+			if (!"42703".equals(ex.getCode())) {
+				throw ex;
+			}
+		}
+	}
+
 	public List<String> defaultStepCodes() {
 		return DEFAULT_STEPS;
 	}
@@ -127,7 +166,8 @@ public class OnboardingChecklistRepository {
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record ChecklistStepRow(UUID id, @JsonAlias("business_id") UUID businessId,
 			@JsonAlias("step_code") String stepCode, String title, String description,
-			@JsonAlias("screen_code") String screenCode, int position, boolean required,
+			@JsonAlias("screen_code") String screenCode, @JsonAlias("target_path") String targetPath,
+			@JsonAlias("target_label") String targetLabel, int position, boolean required,
 			@JsonAlias("is_completed") boolean completed, @JsonAlias("completed_at") OffsetDateTime completedAt,
 			@JsonAlias("skipped_at") OffsetDateTime skippedAt, @JsonAlias("created_at") OffsetDateTime createdAt,
 			@JsonAlias("updated_at") OffsetDateTime updatedAt) {

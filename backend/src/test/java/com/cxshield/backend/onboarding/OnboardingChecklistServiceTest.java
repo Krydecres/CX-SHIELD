@@ -49,14 +49,17 @@ class OnboardingChecklistServiceTest {
 	void seedsDefaultStepsAndTracksProgress() {
 		mockMembership("OWNER");
 		ChecklistResponse initial = service.getChecklist(token, userId, businessId);
-		assertThat(initial.total()).isEqualTo(6);
+		assertThat(initial.total()).isEqualTo(9);
 		assertThat(initial.percent()).isZero();
-		assertThat(initial.steps().get(0).stepCode()).isEqualTo("brand");
+		assertThat(initial.steps().get(0).stepCode()).isEqualTo("place");
+		assertThat(initial.steps().get(0).screenCode()).isEqualTo("D3-05");
+		assertThat(initial.steps().get(0).targetPath()).isEqualTo("/funnel/google-place");
+		assertThat(initial.steps().get(0).targetLabel()).isEqualTo("Lưu Place ID");
 
 		var step = initial.steps().get(0);
 		ChecklistResponse done = service.markStep(token, userId, businessId, step.id(), false);
 		assertThat(done.completed()).isEqualTo(1);
-		assertThat(done.percent()).isEqualTo(17);
+		assertThat(done.percent()).isEqualTo(11);
 		assertThat(done.steps().get(0).completedAt()).isNotNull();
 
 		ChecklistResponse skipped = service.markStep(token, userId, businessId, initial.steps().get(1).id(), true);

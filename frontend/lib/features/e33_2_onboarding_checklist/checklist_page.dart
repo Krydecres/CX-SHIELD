@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
@@ -139,14 +140,23 @@ class _ChecklistPageState extends State<ChecklistPage> {
                     title: Text(step.title, style: TextStyle(
                       decoration: step.done ? TextDecoration.lineThrough : null,
                     )),
-                    subtitle: Text([step.description, if (step.screenCode != null) step.screenCode!]
-                        .where((e) => e != null && e.isNotEmpty)
-                        .join(' · ')),
+                    subtitle: Text([
+                      step.description,
+                      if (step.targetLabel != null && step.targetLabel!.isNotEmpty)
+                        'Bấm: ${step.targetLabel}',
+                      if (step.screenCode != null) step.screenCode!,
+                    ].where((e) => e != null && e.isNotEmpty).join(' · ')),
                     trailing: step.done
                         ? const Icon(Icons.done, size: 18)
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
+                        : Wrap(
+                            spacing: AppSpace.xs,
                             children: [
+                              if (step.targetPath != null && step.targetPath!.isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: () => context.go(step.targetPath!),
+                                  icon: const Icon(Icons.open_in_new, size: 16),
+                                  label: const Text('Mở màn hình'),
+                                ),
                               TextButton(onPressed: () => _mark(step, skipped: true), child: const Text('Bỏ qua')),
                               FilledButton(onPressed: () => _mark(step), child: const Text('Xong')),
                             ],
