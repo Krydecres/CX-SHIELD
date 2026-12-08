@@ -14,8 +14,8 @@ import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Kho bài viết Help Center (SCRUM-469 / E33.1). */
 @Repository
@@ -98,11 +98,15 @@ public class HelpArticleRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
+	/**
+	 * Đọc từ PostgREST dạng snake_case nhưng trả về API dạng camelCase để Flutter
+	 * model (bodyMarkdown / screenCode / published) parse được.
+	 */
 	public record HelpArticleRow(UUID id, String slug, String title, String category,
-			@JsonProperty("body_markdown") String bodyMarkdown, String content,
-			@JsonProperty("is_published") boolean published, String industry,
-			@JsonProperty("screen_code") String screenCode,
-			@JsonProperty("created_at") OffsetDateTime createdAt,
-			@JsonProperty("updated_at") OffsetDateTime updatedAt) {
+			@JsonAlias("body_markdown") String bodyMarkdown, String content,
+			@JsonAlias("is_published") boolean published, String industry,
+			@JsonAlias("screen_code") String screenCode,
+			@JsonAlias("created_at") OffsetDateTime createdAt,
+			@JsonAlias("updated_at") OffsetDateTime updatedAt) {
 	}
 }
