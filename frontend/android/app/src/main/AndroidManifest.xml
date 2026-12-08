@@ -25,6 +25,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- E35.2: sau khi đăng nhập Google/xác nhận email, trình duyệt quay lại
+                 app qua scheme riêng. supabase_flutter lắng nghe app_links nên chỉ
+                 cần khai báo ở đây là nó tự đổi code thành phiên đăng nhập.
+                 Phải trùng với AuthPage.mobileRedirectUrl và với Redirect URLs
+                 trong Supabase → Authentication → URL Configuration. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.cxshield.cx_shield" android:host="login-callback"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

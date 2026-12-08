@@ -36,7 +36,15 @@ class _AuthPageState extends State<AuthPage> {
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
   // Trên web quay lại đúng origin đang chạy (ví dụ http://localhost:3000) sau khi xác thực.
-  String? get _redirectUrl => kIsWeb ? Uri.base.origin : null;
+  //
+  // Trên Android/iOS không có origin nào để quay về: nếu để null thì Supabase bỏ hẳn
+  // tham số `redirect_to` và rơi về Site URL của project — mà Site URL đang là
+  // http://localhost:3000, nên điện thoại mở trình duyệt tới localhost và báo
+  // "từ chối kết nối". Phải dùng scheme riêng của app; scheme này cũng phải được
+  // khai báo trong Authentication → URL Configuration → Redirect URLs của Supabase.
+  static const mobileRedirectUrl = 'com.cxshield.cx_shield://login-callback';
+
+  String? get _redirectUrl => kIsWeb ? Uri.base.origin : mobileRedirectUrl;
 
   @override
   void initState() {
