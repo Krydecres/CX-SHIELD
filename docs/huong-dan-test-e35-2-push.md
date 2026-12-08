@@ -45,8 +45,11 @@ Nguyên nhân: app phải nói cho Supabase biết quay về đâu sau khi xác 
 điện thoại không có `localhost`, nên app dùng scheme riêng:
 
 ```
-com.cxshield.cx_shield://login-callback
+com.cxshield.app://login-callback
 ```
+
+> Đừng dùng `com.cxshield.cx_shield://...`: dấu gạch dưới không hợp lệ trong
+> scheme theo RFC 3986, Supabase sẽ báo "Please provide a valid URL".
 
 **Bắt buộc khai báo trong Supabase** → Authentication → URL Configuration →
 Redirect URLs → thêm đúng chuỗi trên → Save.

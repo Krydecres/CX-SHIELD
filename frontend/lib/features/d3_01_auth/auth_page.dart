@@ -42,7 +42,11 @@ class _AuthPageState extends State<AuthPage> {
   // http://localhost:3000, nên điện thoại mở trình duyệt tới localhost và báo
   // "từ chối kết nối". Phải dùng scheme riêng của app; scheme này cũng phải được
   // khai báo trong Authentication → URL Configuration → Redirect URLs của Supabase.
-  static const mobileRedirectUrl = 'com.cxshield.cx_shield://login-callback';
+  //
+  // KHÔNG dùng applicationId (com.cxshield.cx_shield) làm scheme: dấu gạch dưới
+  // không hợp lệ trong scheme theo RFC 3986 nên Supabase từ chối với lỗi
+  // "Please provide a valid URL". Android vẫn nhận nhưng dashboard thì không.
+  static const mobileRedirectUrl = 'com.cxshield.app://login-callback';
 
   String? get _redirectUrl => kIsWeb ? Uri.base.origin : mobileRedirectUrl;
 
