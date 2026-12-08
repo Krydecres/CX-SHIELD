@@ -4,4 +4,10 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- E35.2: bản debug gọi backend nội bộ qua http:// (ví dụ 192.168.10.100:8080).
+         Từ Android 9 (API 28) trở đi, hệ thống chặn HTTP thường theo mặc định nên
+         mọi lệnh gọi API đều thất bại với "Cleartext HTTP traffic not permitted".
+         Chỉ mở ở manifest debug — bản release vẫn bắt buộc HTTPS. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
