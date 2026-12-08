@@ -147,7 +147,7 @@ class _MobileTodayPageState extends State<MobileTodayPage> {
             const SizedBox(height: AppSpace.xl),
             _buildLatestComplaints(context),
             const SizedBox(height: AppSpace.xl),
-            _buildLatestReviews(context),
+            if (widget.session.features['google_review_inbox'] != false) _buildLatestReviews(context),
           ],
           if (_loading)
             Padding(
@@ -235,13 +235,14 @@ class _MobileTodayPageState extends State<MobileTodayPage> {
           value: '$_newComplaints',
           onTap: () => context.go('/complaints'),
         ),
-        _TodoTile(
-          icon: Icons.star_outline,
-          title: 'Đánh giá chờ trả lời',
-          value: reviewValue,
-          note: reviewNote,
-          onTap: () => context.go('/reviews'),
-        ),
+        if (widget.session.features['google_review_inbox'] != false)
+          _TodoTile(
+            icon: Icons.star_outline,
+            title: 'Đánh giá chờ trả lời',
+            value: reviewValue,
+            note: reviewNote,
+            onTap: () => context.go('/reviews'),
+          ),
         _TodoTile(
           icon: Icons.phone_callback_outlined,
           title: 'Khách cần gọi lại',

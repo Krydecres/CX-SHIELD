@@ -38,10 +38,14 @@ class MobileNavBar extends StatelessWidget {
     super.key,
     required this.location,
     required this.onSelect,
+    this.hiddenPaths = const {},
   });
 
   final String location;
   final ValueChanged<String> onSelect;
+
+  /// D6-12: mục bị tắt bởi cờ tính năng (ví dụ /reviews khi hộp thư Google đang tắt).
+  final Set<String> hiddenPaths;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +64,8 @@ class MobileNavBar extends StatelessWidget {
           child: Row(
             children: [
               for (var index = 0; index < mobileNavItems.length; index++)
+                if (!(mobileNavItems[index].path != null &&
+                    hiddenPaths.contains(mobileNavItems[index].path)))
                 Expanded(
                   child: _MobileNavButton(
                     item: mobileNavItems[index],
