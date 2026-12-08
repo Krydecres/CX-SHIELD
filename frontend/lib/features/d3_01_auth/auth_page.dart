@@ -126,6 +126,30 @@ class _AuthPageState extends State<AuthPage> {
       return;
     }
     final email = _email.text.trim();
+    final api = widget.securityApi;
+    if (api != null) {
+      await _run(() async {
+        final channel = await api.requestRecovery(email);
+        if (!mounted) return;
+        if (channel.usesSms) {
+          final reset = await showDialog<bool>(
+            context: context,
+            builder: (_) => _SmsRecoveryDialog(email: email, api: api, maskedPhone: channel.maskedPhone),
+          );
+          if (reset == true && mounted) {
+            setState(() => _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+          }
+          return;
+        }
+        await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
+        if (mounted) {
+          setState(() => _info = channel.message.isNotEmpty
+              ? channel.message
+              : 'Đã gửi hướng dẫn đặt lại mật khẩu tới $email.');
+        }
+      });
+      return;
+    }
     await _run(() async {
       await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
       if (mounted) setState(() => _info = 'Đã gửi hướng dẫn đặt lại mật khẩu tới $email.');
@@ -325,6 +349,119 @@ class _OrDivider extends StatelessWidget {
           child: Text('hoặc', style: TextStyle(color: context.colors.textMuted)),
         ),
         Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+/// Hộp thoại nhập OTP SMS và mật khẩu mới (D6-01 — khôi phục tài khoản).
+class _SmsRecoveryDialog extends StatefulWidget {
+  const _SmsRecoveryDialog({required this.email, required this.api, this.maskedPhone});
+
+  final String email;
+  final SecurityApi api;
+  final String? maskedPhone;
+
+  @override
+  State<_SmsRecoveryDialog> createState() => _SmsRecoveryDialogState();
+}
+
+class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final password = _password.text;
+    if (password.length < 8) {
+      setState(() => _error = 'Mật khẩu mới phải từ 8 ký tự.');
+      return;
+    }
+    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'[0-9]').hasMatch(password)) {
+      setState(() => _error = 'Mật khẩu mới cần có cả chữ và số.');
+      return;
+    }
+    if (password != _confirm.text) {
+      setState(() => _error = 'Mật khẩu nhập lại không khớp.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.verifyRecovery(
+        email: widget.email,
+        code: _code.text.trim(),
+        newPassword: password,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Khôi phục bằng SMS'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Nhập mã 6 số đã gửi tới ${widget.maskedPhone ?? 'số điện thoại đăng ký'} '
+                'và đặt mật khẩu mới.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _code,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(labelText: 'Mã OTP', counterText: ''),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Mật khẩu mới'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nhập lại mật khẩu mới'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: TextStyle(color: context.colors.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Huỷ'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Đặt lại mật khẩu'),
+        ),
       ],
     );
   }

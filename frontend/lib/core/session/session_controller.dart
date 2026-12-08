@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/d6_01_account_security/security_models.dart';
 import '../api/api_client.dart';
 import '../models/account_models.dart';
 
@@ -23,6 +24,7 @@ class SessionController extends ChangeNotifier {
   List<Branch> branches = const [];
   Branch? selectedBranch;
   String? profileError;
+  PasswordPolicy? passwordPolicy;
 
   /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
   bool mfaRequired = false;
@@ -97,6 +99,14 @@ class SessionController extends ChangeNotifier {
         return;
       }
       authBlockMessage = null;
+      try {
+        passwordPolicy = PasswordPolicy.fromJson(
+          await api.get('/security/password-policy') as Map<String, dynamic>,
+        );
+      } catch (_) {
+        // Backend cũ chưa có endpoint: bỏ qua nhắc nhở, không chặn đăng nhập.
+        passwordPolicy = null;
+      }
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
@@ -168,6 +178,7 @@ class SessionController extends ChangeNotifier {
     branches = const [];
     selectedBranch = null;
     profileError = null;
+    passwordPolicy = null;
     mfaRequired = false;
     _mfaSatisfiedByRecovery = false;
     authBlockMessage = null;

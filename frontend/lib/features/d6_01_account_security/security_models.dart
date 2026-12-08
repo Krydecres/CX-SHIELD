@@ -158,6 +158,62 @@ class LoginSessionItem {
   }
 }
 
+class PasswordPolicy {
+  const PasswordPolicy({
+    required this.changedAt,
+    required this.expiresAt,
+    required this.daysRemaining,
+    required this.expired,
+    required this.warning,
+    required this.maxAgeDays,
+  });
+
+  final DateTime? changedAt;
+  final DateTime? expiresAt;
+  final int daysRemaining;
+  final bool expired;
+  final bool warning;
+  final int maxAgeDays;
+
+  bool get needsAttention => expired || warning;
+
+  factory PasswordPolicy.fromJson(Map<String, dynamic> json) {
+    return PasswordPolicy(
+      changedAt: json['changedAt'] != null ? DateTime.tryParse(json['changedAt'].toString()) : null,
+      expiresAt: json['expiresAt'] != null ? DateTime.tryParse(json['expiresAt'].toString()) : null,
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+      expired: json['expired'] as bool? ?? false,
+      warning: json['warning'] as bool? ?? false,
+      maxAgeDays: (json['maxAgeDays'] as num?)?.toInt() ?? 90,
+    );
+  }
+}
+
+class RecoveryChannelResult {
+  const RecoveryChannelResult({
+    required this.accepted,
+    required this.channel,
+    this.maskedPhone,
+    required this.message,
+  });
+
+  final bool accepted;
+  final String channel;
+  final String? maskedPhone;
+  final String message;
+
+  bool get usesSms => channel == 'SMS';
+
+  factory RecoveryChannelResult.fromJson(Map<String, dynamic> json) {
+    return RecoveryChannelResult(
+      accepted: json['accepted'] as bool? ?? false,
+      channel: json['channel'] as String? ?? 'EMAIL',
+      maskedPhone: json['maskedPhone'] as String?,
+      message: json['message'] as String? ?? '',
+    );
+  }
+}
+
 class LoginSessionsData {
   const LoginSessionsData({required this.activeSessions, required this.recentHistory, this.anomalyWarning});
 

@@ -23,13 +23,19 @@ import com.cxshield.backend.security.dto.SecurityDtos.CreateSsoDomainRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.DomainPolicyCheckResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.LoginSessionItem;
 import com.cxshield.backend.security.dto.SecurityDtos.LoginSessionsResponse;
+import com.cxshield.backend.security.dto.SecurityDtos.RecoveryChannelRequest;
+import com.cxshield.backend.security.dto.SecurityDtos.RecoveryChannelResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.RecoveryCodesResponse;
+import com.cxshield.backend.security.dto.SecurityDtos.RecoveryVerifyRequest;
+import com.cxshield.backend.security.dto.SecurityDtos.RecoveryVerifyResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.RegisterSessionRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainListResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoDomainPolicyResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.SsoStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.TwoFactorStatusResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.UpdateSsoEnforceRequest;
+import com.cxshield.backend.security.dto.SecurityDtos.VerifyPasswordRequest;
+import com.cxshield.backend.security.dto.SecurityDtos.VerifyPasswordResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.VerifyRecoveryCodeRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.VerifyRecoveryCodeResponse;
 
@@ -41,9 +47,19 @@ import jakarta.validation.Valid;
 public class AccountSecurityController {
 
 	private final AccountSecurityService securityService;
+	private final PasswordPolicyService passwordPolicyService;
+	private final AccountRecoveryService recoveryService;
+	private final PasswordChangeService passwordChangeService;
+	private final ClientIpResolver clientIpResolver;
 
-	public AccountSecurityController(AccountSecurityService securityService) {
+	public AccountSecurityController(AccountSecurityService securityService,
+			PasswordPolicyService passwordPolicyService, AccountRecoveryService recoveryService,
+			PasswordChangeService passwordChangeService, ClientIpResolver clientIpResolver) {
 		this.securityService = securityService;
+		this.passwordPolicyService = passwordPolicyService;
+		this.recoveryService = recoveryService;
+		this.passwordChangeService = passwordChangeService;
+		this.clientIpResolver = clientIpResolver;
 	}
 
 	// ---- E32.1: 2FA & Recovery Codes ----
@@ -60,7 +76,8 @@ public class AccountSecurityController {
 
 	@PostMapping("/security/2fa/recovery-codes")
 	public RecoveryCodesResponse regenerateRecoveryCodes(@AuthenticationPrincipal Jwt jwt) {
-		return securityService.regenerateRecoveryCodes(jwt.getTokenValue(), userId(jwt));
+		return securityService.regenerateRecoveryCodes(jwt.getTokenValue(), userId(jwt),
+				jwt.getClaimAsString("aal"));
 	}
 
 	@PostMapping("/security/2fa/verify-recovery")
@@ -71,7 +88,40 @@ public class AccountSecurityController {
 
 	@DeleteMapping("/security/2fa")
 	public TwoFactorStatusResponse disableTwoFactor(@AuthenticationPrincipal Jwt jwt) {
-		return securityService.disableTwoFactor(jwt.getTokenValue(), userId(jwt));
+		return securityService.disableTwoFactor(jwt.getTokenValue(), userId(jwt), jwt.getClaimAsString("aal"));
+	}
+
+	// ---- D6-01: chính sách đổi mật khẩu định kỳ ----
+
+	@GetMapping("/security/password-policy")
+	public com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse getPasswordPolicy(
+			@AuthenticationPrincipal Jwt jwt) {
+		return passwordPolicyService.getPolicy(jwt.getTokenValue(), userId(jwt));
+	}
+
+	@PostMapping("/security/password/verify")
+	public VerifyPasswordResponse verifyCurrentPassword(@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody VerifyPasswordRequest request) {
+		passwordChangeService.verifyCurrentPassword(jwt.getClaimAsString("email"), request.password());
+		return new VerifyPasswordResponse(true);
+	}
+
+	@PostMapping("/security/password-changed")
+	public com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse markPasswordChanged(
+			@AuthenticationPrincipal Jwt jwt) {
+		return passwordPolicyService.markChanged(userId(jwt));
+	}
+
+	// ---- D6-01: khôi phục tài khoản qua SMS OTP (công khai) ----
+
+	@PostMapping("/public/auth/recovery/request")
+	public RecoveryChannelResponse requestRecovery(@Valid @RequestBody RecoveryChannelRequest request) {
+		return recoveryService.requestCode(request.email());
+	}
+
+	@PostMapping("/public/auth/recovery/verify")
+	public RecoveryVerifyResponse verifyRecovery(@Valid @RequestBody RecoveryVerifyRequest request) {
+		return recoveryService.verifyAndReset(request.email(), request.code(), request.newPassword());
 	}
 
 	// ---- E32.2: SSO Domain Policy ----
@@ -125,7 +175,7 @@ public class AccountSecurityController {
 			@RequestHeader(value = "User-Agent", required = false) String userAgent,
 			@RequestHeader(value = "X-Forwarded-For", required = false) String forwardedFor,
 			@RequestBody(required = false) RegisterSessionRequest request, HttpServletRequest servletRequest) {
-		String ip = (forwardedFor != null && !forwardedFor.isBlank()) ? forwardedFor : servletRequest.getRemoteAddr();
+		String ip = clientIpResolver.resolve(servletRequest, forwardedFor);
 		String deviceName = request != null ? request.deviceName() : null;
 		return securityService.registerCurrentSession(jwt.getTokenValue(), userId(jwt), authSessionId(jwt),
 				deriveLoginMethod(jwt), userAgent, ip, deviceName);
@@ -139,13 +189,15 @@ public class AccountSecurityController {
 	@DeleteMapping("/security/sessions/{sessionId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void revokeSession(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID sessionId) {
-		securityService.revokeSession(jwt.getTokenValue(), userId(jwt), sessionId, authSessionId(jwt));
+		securityService.revokeSession(jwt.getTokenValue(), userId(jwt), sessionId, authSessionId(jwt),
+				jwt.getClaimAsString("aal"));
 	}
 
 	@PostMapping("/security/sessions/revoke-others")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void revokeOtherSessions(@AuthenticationPrincipal Jwt jwt) {
-		securityService.revokeOtherSessions(jwt.getTokenValue(), userId(jwt), authSessionId(jwt));
+		securityService.revokeOtherSessions(jwt.getTokenValue(), userId(jwt), authSessionId(jwt),
+				jwt.getClaimAsString("aal"));
 	}
 
 	private static UUID userId(Jwt jwt) {

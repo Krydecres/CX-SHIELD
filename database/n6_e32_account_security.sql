@@ -145,3 +145,27 @@ CREATE POLICY login_sessions_own
     TO authenticated
     USING (user_id = (SELECT auth.uid()))
     WITH CHECK (user_id = (SELECT auth.uid()));
+
+-- ==============================================================================
+-- Bổ sung D6-01: đổi mật khẩu định kỳ & khôi phục tài khoản qua SMS OTP
+-- ==============================================================================
+
+ALTER TABLE public.users
+    ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS public.password_recovery_codes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL DEFAULT 'SMS' CHECK (channel IN ('SMS', 'EMAIL')),
+    code_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    consumed_at TIMESTAMPTZ,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_recovery_codes_user_created
+    ON public.password_recovery_codes (user_id, created_at DESC);
+
+ALTER TABLE public.password_recovery_codes ENABLE ROW LEVEL SECURITY;
+-- Không tạo policy: chỉ backend dùng service_role được truy cập.

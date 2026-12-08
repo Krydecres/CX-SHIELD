@@ -85,11 +85,13 @@ public class AccountSecurityService {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		List<String> plainCodes = generateRecoveryCodes();
 		List<String> hashes = plainCodes.stream().map(this::hashCode).toList();
-		securityRepository.upsertTwoFactor(token, userId, "TOTP", hashes, now, now, now);
+		// last_verified_at chỉ đánh dấu lần xác thực mã dự phòng gần nhất, không đặt khi bật 2FA.
+		securityRepository.upsertTwoFactor(token, userId, "TOTP", hashes, now, null, now);
 		return new RecoveryCodesResponse(plainCodes);
 	}
 
-	public RecoveryCodesResponse regenerateRecoveryCodes(String token, UUID userId) {
+	public RecoveryCodesResponse regenerateRecoveryCodes(String token, UUID userId, String assuranceLevel) {
+		requireStrongAuth(token, userId, assuranceLevel);
 		TwoFactorRow existing = securityRepository.findTwoFactorByUserId(token, userId)
 			.filter(row -> row.enabledAt() != null)
 			.orElseThrow(() -> new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "MFA_NOT_ENABLED",
@@ -126,7 +128,8 @@ public class AccountSecurityService {
 		return new VerifyRecoveryCodeResponse(true, remaining.size());
 	}
 
-	public TwoFactorStatusResponse disableTwoFactor(String token, UUID userId) {
+	public TwoFactorStatusResponse disableTwoFactor(String token, UUID userId, String assuranceLevel) {
+		requireStrongAuth(token, userId, assuranceLevel);
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		securityRepository.upsertTwoFactor(token, userId, "TOTP", List.of(), null, null, now);
 		return new TwoFactorStatusResponse(false, "TOTP", 0, null, null);
@@ -304,7 +307,9 @@ public class AccountSecurityService {
 		return new LoginSessionsResponse(active, history, anomalyWarning);
 	}
 
-	public void revokeSession(String token, UUID userId, UUID sessionId, String currentAuthSessionId) {
+	public void revokeSession(String token, UUID userId, UUID sessionId, String currentAuthSessionId,
+			String assuranceLevel) {
+		requireStrongAuth(token, userId, assuranceLevel);
 		List<LoginSessionRow> all = securityRepository.findSessionsByUser(token, userId);
 		LoginSessionRow target = all.stream()
 			.filter(row -> sessionId.equals(row.id()))
@@ -317,8 +322,30 @@ public class AccountSecurityService {
 		securityRepository.revokeSession(token, userId, sessionId, target.authSessionId(), OffsetDateTime.now(clock));
 	}
 
-	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId) {
+	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId,
+			String assuranceLevel) {
+		requireStrongAuth(token, userId, assuranceLevel);
 		securityRepository.revokeOtherSessions(token, userId, currentAuthSessionId, OffsetDateTime.now(clock));
+	}
+
+	/**
+	 * Thao tác nhạy cảm khi tài khoản đã bật 2FA phải có AAL2 hoặc vừa xác thực mã dự phòng
+	 * trong 15 phút (verifyRecoveryCode cập nhật last_verified_at).
+	 */
+	private void requireStrongAuth(String token, UUID userId, String assuranceLevel) {
+		TwoFactorRow row = securityRepository.findTwoFactorByUserId(token, userId).orElse(null);
+		if (row == null || row.enabledAt() == null) {
+			return;
+		}
+		if ("aal2".equalsIgnoreCase(assuranceLevel)) {
+			return;
+		}
+		OffsetDateTime lastVerified = row.lastVerifiedAt();
+		if (lastVerified != null && lastVerified.isAfter(OffsetDateTime.now(clock).minusMinutes(15))) {
+			return;
+		}
+		throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "MFA_REQUIRED",
+				"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này.");
 	}
 
 	// ---- Helpers ----

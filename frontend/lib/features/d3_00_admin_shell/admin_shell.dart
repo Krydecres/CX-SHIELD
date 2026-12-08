@@ -5,6 +5,7 @@ import '../../core/models/account_models.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/theme_mode_button.dart';
+import '../d6_01_account_security/security_models.dart';
 import 'admin_menu.dart';
 
 /// D3-00 · Khung admin dùng chung: menu bên, header, chọn chi nhánh.
@@ -34,6 +35,8 @@ class AdminShell extends StatelessWidget {
                     child: Column(
                       children: [
                         _Header(session: session, title: current?.label ?? 'Tổng quan', showMenuButton: !wide),
+                        if (session.passwordPolicy?.needsAttention == true)
+                          _PasswordPolicyBanner(policy: session.passwordPolicy!),
                         Expanded(child: Align(alignment: Alignment.topLeft, child: child)),
                       ],
                     ),
@@ -315,6 +318,41 @@ class _BranchSelector extends StatelessWidget {
             Icon(Icons.arrow_drop_down, color: context.colors.secondary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Nhắc đổi mật khẩu định kỳ (D6-01) hiển thị trên mọi màn admin khi sắp/đã quá hạn.
+class _PasswordPolicyBanner extends StatelessWidget {
+  const _PasswordPolicyBanner({required this.policy});
+
+  final PasswordPolicy policy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final expired = policy.expired;
+    final message = expired
+        ? 'Mật khẩu quản trị đã quá hạn ${policy.maxAgeDays} ngày. Hãy đổi mật khẩu ngay.'
+        : 'Mật khẩu quản trị sẽ hết hạn sau ${policy.daysRemaining} ngày.';
+    return Container(
+      width: double.infinity,
+      color: expired ? colors.errorSoft : colors.warningSoft,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Row(
+        children: [
+          Icon(expired ? Icons.gpp_bad_outlined : Icons.schedule_outlined,
+              size: 18, color: expired ? colors.error : colors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(message, style: TextStyle(color: expired ? colors.error : colors.warning)),
+          ),
+          TextButton(
+            onPressed: () => context.go('/settings/security'),
+            child: const Text('Đổi mật khẩu'),
+          ),
+        ],
       ),
     );
   }
