@@ -16,7 +16,7 @@ import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.onboarding.OnboardingChecklistService.ChecklistResponse;
 import com.cxshield.backend.onboarding.OnboardingChecklistService.MarkStepRequest;
 
-/** SCRUM-470 / E33.2 — D3-18 Checklist thiết lập ban đầu. */
+/** SCRUM-470 / E33.2 — D6-05 Checklist thiết lập ban đầu. */
 @RestController
 @RequestMapping("/api/v1/onboarding-checklist")
 public class OnboardingChecklistController {

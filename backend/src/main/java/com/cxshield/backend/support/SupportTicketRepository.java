@@ -47,6 +47,21 @@ public class SupportTicketRepository {
 		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
 	}
 
+	/** Jira/E33.3 dùng support_ticket_messages; fallback tên cũ trước khi migrate. */
+	private String messageTable() {
+		if (smokeMode) {
+			return "support_ticket_messages";
+		}
+		try {
+			supabase.select("support_ticket_messages", Map.of("select", "id", "limit", "1"),
+					new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+			return "support_ticket_messages";
+		}
+		catch (Exception e) {
+			return "ticket_messages";
+		}
+	}
+
 	public List<TicketRow> findByBusiness(UUID businessId) {
 		if (smokeMode) {
 			return ticketStore.values()
@@ -122,7 +137,7 @@ public class SupportTicketRepository {
 				.sorted(Comparator.comparing(MessageRow::sentAt))
 				.toList();
 		}
-		return supabase.select("ticket_messages",
+		return supabase.select(messageTable(),
 				Map.of("select", "*", "ticket_id", "eq." + ticketId, "order", "sent_at.asc"), MESSAGES);
 	}
 
@@ -131,7 +146,15 @@ public class SupportTicketRepository {
 			messageStore.put(row.id(), row);
 			return row;
 		}
-		return supabase.insert("ticket_messages", row, MESSAGES).getFirst();
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("id", row.id());
+		body.put("ticket_id", row.ticketId());
+		body.put("sender_id", row.senderId());
+		body.put("sender_type", row.senderType());
+		body.put("content", row.content());
+		body.put("attachment_url", row.attachmentUrl());
+		body.put("sent_at", row.sentAt() == null ? null : row.sentAt().toString());
+		return supabase.insert(messageTable(), body, MESSAGES).getFirst();
 	}
 
 	public List<TicketRow> findOverdue(UUID businessId, OffsetDateTime now) {

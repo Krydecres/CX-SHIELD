@@ -64,7 +64,7 @@ public class HelpCenterService {
 	}
 
 	public HelpArticleRow create(String title, String category, String bodyMarkdown, String content, String industry,
-			String screenCode, boolean published) {
+			String screenCode, boolean published, String videoUrl, String videoTitle) {
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
@@ -75,25 +75,26 @@ public class HelpCenterService {
 		OffsetDateTime now = OffsetDateTime.now();
 		return repository.insert(new HelpArticleRow(UUID.randomUUID(), slug, title.trim(),
 				category == null || category.isBlank() ? "Chung" : category.trim(), bodyMarkdown, content, published,
-				industry, screenCode, now, now));
+				industry, screenCode, videoUrl, videoTitle, now, now));
 	}
 
 	public HelpArticleRow update(UUID id, String title, String category, String bodyMarkdown, String content,
-			boolean published, String industry, String screenCode) {
+			boolean published, String industry, String screenCode, String videoUrl, String videoTitle) {
 		HelpArticleRow old = repository.findById(id)
 			.orElseThrow(() -> ApiException.notFound("ARTICLE_NOT_FOUND", "Không tìm thấy bài viết."));
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
 		repository.update(id, title.trim(), category == null || category.isBlank() ? "Chung" : category.trim(),
-				bodyMarkdown, content, published, industry, screenCode);
+				bodyMarkdown, content, published, industry, screenCode, videoUrl, videoTitle);
 		return repository.findById(id).orElse(old);
 	}
 
 	private static boolean matches(HelpArticleRow article, String needle) {
 		return contains(article.title(), needle) || contains(article.content(), needle)
 				|| contains(article.bodyMarkdown(), needle) || contains(article.category(), needle)
-				|| contains(article.industry(), needle) || contains(article.screenCode(), needle);
+				|| contains(article.industry(), needle) || contains(article.screenCode(), needle)
+				|| contains(article.videoTitle(), needle);
 	}
 
 	private static boolean contains(String value, String needle) {

@@ -46,6 +46,24 @@ public class OnboardingChecklistRepository {
 		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
 	}
 
+	/**
+	 * Jira/E33.2 dùng tên onboarding_checklist_items. Trước khi migration được
+	 * apply thì vẫn fallback sang tên cũ để app không gãy.
+	 */
+	private String table() {
+		if (smokeMode) {
+			return "onboarding_checklist_items";
+		}
+		try {
+			supabase.select("onboarding_checklist_items", Map.of("select", "id", "limit", "1"),
+					new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+			return "onboarding_checklist_items";
+		}
+		catch (Exception e) {
+			return "onboarding_checklists";
+		}
+	}
+
 	public List<ChecklistStepRow> findByBusiness(UUID businessId) {
 		if (smokeMode) {
 			return store.values()
@@ -54,7 +72,7 @@ public class OnboardingChecklistRepository {
 				.sorted(Comparator.comparingInt(ChecklistStepRow::position))
 				.toList();
 		}
-		return supabase.select("onboarding_checklists",
+		return supabase.select(table(),
 				Map.of("select", "*", "business_id", "eq." + businessId, "order", "position.asc"), ROWS);
 	}
 
@@ -72,14 +90,14 @@ public class OnboardingChecklistRepository {
 		body.put("screen_code", row.screenCode());
 		body.put("position", row.position());
 		body.put("required", row.required());
-		return supabase.insert("onboarding_checklists", body, ROWS).getFirst();
+		return supabase.insert(table(), body, ROWS).getFirst();
 	}
 
 	public Optional<ChecklistStepRow> findById(UUID id) {
 		if (smokeMode) {
 			return Optional.ofNullable(store.get(id));
 		}
-		return supabase.select("onboarding_checklists", Map.of("select", "*", "id", "eq." + id), ROWS)
+		return supabase.select(table(), Map.of("select", "*", "id", "eq." + id), ROWS)
 			.stream()
 			.findFirst();
 	}
@@ -99,7 +117,7 @@ public class OnboardingChecklistRepository {
 		body.put("completed_at", completed ? now.toString() : null);
 		body.put("skipped_at", skipped ? now.toString() : null);
 		body.put("updated_at", now.toString());
-		supabase.update("onboarding_checklists", Map.of("id", "eq." + id), body);
+		supabase.update(table(), Map.of("id", "eq." + id), body);
 	}
 
 	public List<String> defaultStepCodes() {

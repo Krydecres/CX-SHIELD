@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.helpcenter.HelpArticleRepository.HelpArticleRow;
 
-/** SCRUM-469 / E33.1 — W3-01 Trung tâm Trợ giúp & Kho Tri thức. */
+/** SCRUM-469 / E33.1 — D6-04 Trung tâm Trợ giúp & Kho Tri thức. */
 @RestController
 public class HelpCenterController {
 
@@ -50,17 +50,19 @@ public class HelpCenterController {
 	public ApiResponse<HelpArticleRow> create(@RequestBody CreateArticleRequest request) {
 		return ApiResponse.success("Đã tạo bài viết.",
 				service.create(request.title(), request.category(), request.bodyMarkdown(), request.content(),
-						request.industry(), request.screenCode(), request.published()));
+						request.industry(), request.screenCode(), request.published(),
+						request.videoUrl(), request.videoTitle()));
 	}
 
 	@PutMapping("/api/v1/help/articles/{id}")
 	public ApiResponse<HelpArticleRow> update(@PathVariable UUID id, @RequestBody CreateArticleRequest request) {
 		return ApiResponse.success("Đã cập nhật bài viết.",
 				service.update(id, request.title(), request.category(), request.bodyMarkdown(), request.content(),
-						request.published(), request.industry(), request.screenCode()));
+						request.published(), request.industry(), request.screenCode(),
+						request.videoUrl(), request.videoTitle()));
 	}
 
 	public record CreateArticleRequest(String title, String category, String bodyMarkdown, String content,
-			String industry, String screenCode, boolean published) {
+			String industry, String screenCode, boolean published, String videoUrl, String videoTitle) {
 	}
 }

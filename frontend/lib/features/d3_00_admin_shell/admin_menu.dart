@@ -146,19 +146,19 @@ const adminMenu = [
     label: 'Thiết lập ban đầu',
     path: '/setup/checklist',
     icon: Icons.checklist_outlined,
-    screenCode: 'D3-18',
+    screenCode: 'D6-05',
   ),
   AdminMenuItem(
     label: 'Yêu cầu hỗ trợ',
     path: '/support/tickets',
     icon: Icons.support_agent_outlined,
-    screenCode: 'D3-19',
+    screenCode: 'D6-06',
   ),
   AdminMenuItem(
     label: 'Trung tâm Trợ giúp',
     path: '/help',
     icon: Icons.help_outline,
-    screenCode: 'W3-01',
+    screenCode: 'D6-04',
   ),
   AdminMenuItem(
     label: 'Cài đặt hệ thống',
