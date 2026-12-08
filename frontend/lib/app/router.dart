@@ -5,6 +5,7 @@ import '../core/session/session_controller.dart';
 import '../features/e33_1_help_center/help_center_page.dart';
 import '../features/e33_2_onboarding_checklist/checklist_page.dart';
 import '../features/e33_3_support_tickets/ticket_page.dart';
+import '../features/e35_2_push_notifications/notification_inbox_page.dart';
 import '../features/e36_1_platform_tenants/tenant_page.dart';
 import '../features/e36_3_flags_support_access/flags_support_page.dart';
 import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
@@ -60,6 +61,7 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
 const _rewards = '/promotions';
@@ -84,6 +86,7 @@ const _builtPages = {
   _dashboard,
   _today,
   _reviews,
+  _notifications,
   _branches,
   _staff,
   _googlePlace,
@@ -275,6 +278,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _complaints,
             builder: (context, state) => ComplaintsPage(session: session),
+          ),
+          GoRoute(
+            path: _notifications,
+            builder: (context, state) => NotificationInboxPage(session: session),
           ),
           GoRoute(
             path: _reviews,

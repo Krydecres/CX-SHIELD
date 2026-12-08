@@ -171,6 +171,12 @@ const adminMenu = [
     screenCode: 'D6-04',
   ),
   AdminMenuItem(
+    label: 'Thông báo',
+    path: '/notifications',
+    icon: Icons.notifications_none,
+    screenCode: 'X6-01',
+  ),
+  AdminMenuItem(
     label: 'Cơ sở thuê bao',
     path: '/platform/tenants',
     icon: Icons.business_outlined,
