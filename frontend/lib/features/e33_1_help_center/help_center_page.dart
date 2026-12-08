@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../d3_02_onboarding/onboarding_validators.dart';
 import 'help_center_api.dart';
 
 /// SCRUM-469 / E33.1 — W3-01 Trung tâm Trợ giúp & Kho Tri thức theo ngành.
@@ -102,7 +103,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
         const SizedBox(height: AppSpace.md),
         _filterRow('Danh mục', _categories, _category, (v) => _category = v),
         const SizedBox(height: AppSpace.sm),
-        _filterRow('Ngành', _industries, _industry, (v) => _industry = v),
+        _industryDropdown(),
         const SizedBox(height: AppSpace.sm),
         _filterRow('Màn hình', _screens, _screen, (v) => _screen = v),
         const SizedBox(height: AppSpace.xl),
@@ -136,6 +137,41 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               ],
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _industryDropdown() {
+    final available = _industries.isEmpty
+        ? const <String>[]
+        : industries.where(_industries.contains).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Ngành', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: AppSpace.xs),
+        SizedBox(
+          width: 260,
+          child: DropdownButtonFormField<String?>(
+            initialValue: _industry,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.business_outlined, size: 18),
+              border: OutlineInputBorder(),
+              contentPadding: EdgeInsets.symmetric(horizontal: AppSpace.md, vertical: AppSpace.sm),
+            ),
+            hint: const Text('Tất cả ngành'),
+            onChanged: (value) {
+              setState(() => _industry = value);
+              _load();
+            },
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Tất cả ngành')),
+              for (final industry in available)
+                DropdownMenuItem<String?>(value: industry, child: Text(industry)),
+            ],
+          ),
+        ),
       ],
     );
   }
