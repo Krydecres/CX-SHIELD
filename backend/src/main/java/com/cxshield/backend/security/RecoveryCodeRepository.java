@@ -56,8 +56,9 @@ public class RecoveryCodeRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(userStore.get(normalized));
 		}
-		return admin.select("users", Map.of("select", "id,email,phone", "email", "eq." + normalized, "limit", "1"),
-				USER_ROWS)
+		return admin
+			.select("users", Map.of("select", "id,email,phone", "email", "ilike." + normalized, "limit", "1"),
+					USER_ROWS)
 			.stream()
 			.findFirst();
 	}
