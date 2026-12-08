@@ -7,7 +7,7 @@ import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
 import 'checklist_api.dart';
 
-/// SCRUM-470 / E33.2 — D3-18 Checklist thiết lập ban đầu & hướng dẫn tương tác.
+/// SCRUM-470 / E33.2 — D6-05 Checklist thiết lập ban đầu & hướng dẫn tương tác.
 class ChecklistPage extends StatefulWidget {
   const ChecklistPage({super.key, required this.session});
 
@@ -91,7 +91,7 @@ class _ChecklistPageState extends State<ChecklistPage> {
     final data = _data;
     return AdminPage(
       title: 'Thiết lập ban đầu',
-      subtitle: 'D3-18 · Checklist thiết lập cơ sở và hướng dẫn tương tác trong ứng dụng.',
+      subtitle: 'D6-05 · Checklist thiết lập cơ sở và hướng dẫn tương tác trong ứng dụng.',
       actions: OutlinedButton.icon(
         onPressed: _reset,
         icon: const Icon(Icons.restart_alt, size: 18),

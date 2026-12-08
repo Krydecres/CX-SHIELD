@@ -21,7 +21,7 @@ import com.cxshield.backend.support.SupportTicketService.StatusRequest;
 import com.cxshield.backend.support.SupportTicketService.TicketDetail;
 import com.cxshield.backend.support.SupportTicketService.TicketStats;
 
-/** SCRUM-471 / E33.3 — D3-19 Gửi yêu cầu hỗ trợ & theo dõi ticket. */
+/** SCRUM-471 / E33.3 — D6-06 Gửi yêu cầu hỗ trợ & theo dõi ticket. */
 @RestController
 @RequestMapping("/api/v1/support-tickets")
 public class SupportTicketController {

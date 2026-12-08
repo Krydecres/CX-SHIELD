@@ -11,6 +11,8 @@ class HelpArticle {
     this.industry,
     this.screenCode,
     this.published = true,
+    this.videoUrl,
+    this.videoTitle,
   });
 
   final String id;
@@ -22,6 +24,8 @@ class HelpArticle {
   final String? industry;
   final String? screenCode;
   final bool published;
+  final String? videoUrl;
+  final String? videoTitle;
 
   factory HelpArticle.fromJson(Map<String, dynamic> json) {
     return HelpArticle(
@@ -34,6 +38,8 @@ class HelpArticle {
       industry: json['industry'] as String?,
       screenCode: json['screenCode'] as String?,
       published: json['published'] as bool? ?? true,
+      videoUrl: json['videoUrl'] as String?,
+      videoTitle: json['videoTitle'] as String?,
     );
   }
 }

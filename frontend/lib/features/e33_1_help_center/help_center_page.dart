@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
@@ -9,7 +10,7 @@ import '../../core/widgets/notice_banner.dart';
 import '../d3_02_onboarding/onboarding_validators.dart';
 import 'help_center_api.dart';
 
-/// SCRUM-469 / E33.1 — W3-01 Trung tâm Trợ giúp & Kho Tri thức theo ngành.
+/// SCRUM-469 / E33.1 — D6-04 Trung tâm Trợ giúp & Kho Tri thức theo ngành.
 class HelpCenterPage extends StatefulWidget {
   const HelpCenterPage({super.key, required this.session});
 
@@ -80,7 +81,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     final colors = context.colors;
     return AdminPage(
       title: 'Trung tâm Trợ giúp',
-      subtitle: 'W3-01 · Tra cứu hướng dẫn theo ngành, màn hình và danh mục.',
+      subtitle: 'D6-04 · Tra cứu hướng dẫn theo ngành, màn hình và danh mục.',
       actions: OutlinedButton.icon(
         onPressed: _load,
         icon: const Icon(Icons.refresh_outlined, size: 18),
@@ -231,12 +232,38 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
             ),
             const Divider(height: AppSpace.xl),
             Text(article.content ?? article.bodyMarkdown ?? 'Bài viết này chưa có nội dung.'),
+            if (article.videoUrl != null && article.videoUrl!.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.lg),
+              const FormLabel('Video hướng dẫn'),
+              const SizedBox(height: AppSpace.xs),
+              OutlinedButton.icon(
+                onPressed: () => _launchVideo(article.videoUrl!),
+                icon: const Icon(Icons.play_circle_outline, size: 18),
+                label: Text(
+                  article.videoTitle != null && article.videoTitle!.isNotEmpty
+                      ? article.videoTitle!
+                      : 'Xem video hướng dẫn',
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpace.md),
-            FormLabel('Đường dẫn'),
+            const FormLabel('Đường dẫn'),
             SelectableText('help/${article.slug}'),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _launchVideo(String url) async {
+    final uri = Uri.tryParse(url);
+    var opened = false;
+    if (uri != null) {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Không mở được video hướng dẫn.')),
     );
   }
 }

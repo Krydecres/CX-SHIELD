@@ -8,7 +8,7 @@ import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
 import 'ticket_api.dart';
 
-/// SCRUM-471 / E33.3 — D3-19 Gửi yêu cầu hỗ trợ & theo dõi ticket.
+/// SCRUM-471 / E33.3 — D6-06 Gửi yêu cầu hỗ trợ & theo dõi ticket.
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key, required this.session});
 
@@ -144,7 +144,7 @@ class _TicketPageState extends State<TicketPage> {
     final colors = context.colors;
     return AdminPage(
       title: 'Yêu cầu hỗ trợ',
-      subtitle: 'D3-19 · Gửi ticket, theo dõi phản hồi và cam kết thời gian xử lý (SLA).',
+      subtitle: 'D6-06 · Gửi ticket, theo dõi phản hồi và cam kết thời gian xử lý (SLA).',
       actions: OutlinedButton.icon(
         onPressed: _load,
         icon: const Icon(Icons.refresh_outlined, size: 18),
