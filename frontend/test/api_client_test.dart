@@ -30,6 +30,26 @@ void main() {
     expect(sent.headers['Authorization'], 'Bearer token');
   });
 
+  test('không nhân đôi tiền tố /api/v1 khi người gọi truyền kèm', () async {
+    final sent = <http.Request>[];
+    final client = clientWith((request) async {
+      sent.add(request);
+      return json({'ok': true}, 200);
+    });
+
+    // Hồi quy: trước đây '/api/v1/qr-codes' tạo ra '/api/v1/api/v1/qr-codes'
+    // và Spring Boot trả 404 "No static resource".
+    await client.get('/api/v1/qr-codes');
+    await client.get('/api/v1/businesses/b1/brand-settings');
+    await client.get('/qr-codes');
+
+    expect(sent.map((r) => r.url.path), [
+      '/api/v1/qr-codes',
+      '/api/v1/businesses/b1/brand-settings',
+      '/api/v1/qr-codes',
+    ]);
+  });
+
   test('không gửi Authorization khi chưa đăng nhập', () async {
     late http.Request sent;
     final client = clientWith((request) async {
@@ -41,7 +61,6 @@ void main() {
 
     expect(sent.headers.containsKey('Authorization'), isFalse);
   });
-
   test('POST và PUT gửi body JSON', () async {
     final sent = <http.Request>[];
     final client = clientWith((request) async {
