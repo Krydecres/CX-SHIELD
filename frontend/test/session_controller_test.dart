@@ -150,6 +150,22 @@ void main() {
     expect(auth.signOutCount, 1);
   });
 
+  test('phiên bị thu hồi từ thiết bị khác thì đăng xuất và giữ lý do', () async {
+    routes['/api/v1/me'] = () => http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'code': 'SESSION_REVOKED',
+            'message': 'Phiên đăng nhập này đã bị thu hồi từ thiết bị khác.'
+          })),
+          401,
+        );
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.signedOut);
+    expect(session.authBlockMessage, contains('thu hồi'));
+    expect(auth.signOutCount, 1);
+  });
+
   test('chưa có cơ sở thì không gọi danh sách chi nhánh', () async {
     routes['/api/v1/me'] = () => ok({'userId': 'u1', 'onboarded': false, 'memberships': <Object>[]});
     routes.remove('/api/v1/businesses/b1/branches');

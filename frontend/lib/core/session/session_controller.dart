@@ -104,7 +104,12 @@ class SessionController extends ChangeNotifier {
       unawaited(_registerCurrentSession());
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
+        final revokedReason = e.code == 'SESSION_REVOKED' ? e.message : null;
         await signOut();
+        if (revokedReason != null) {
+          authBlockMessage = revokedReason;
+          notifyListeners();
+        }
         return;
       }
       profileError = e.message;

@@ -1,5 +1,7 @@
 package com.cxshield.backend.security;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +38,8 @@ public class SecurityRepository {
 	private static final String TWO_FACTOR_COLUMNS = "id,user_id,method,recovery_codes_hash,enabled_at,last_verified_at,created_at,updated_at";
 	private static final String SSO_DOMAIN_COLUMNS = "id,business_id,provider,allowed_domain,enforce_sso,verification_token,status,verified_at,updated_by,verified_by,created_at,updated_at";
 	private static final String SESSION_COLUMNS = "id,user_id,auth_session_id,device_name,user_agent,ip_address,login_method,created_at,last_seen_at,revoked_at,revoked_by";
+	private static final Duration REVOKED_CACHE_TTL = Duration.ofMinutes(10);
+	private static final Duration ACTIVE_CACHE_TTL = Duration.ofSeconds(30);
 
 	private final SupabaseDataClient supabase;
 	private final SupabaseAdminClient adminSupabase;
@@ -44,6 +48,7 @@ public class SecurityRepository {
 	private final Map<UUID, TwoFactorRow> twoFactorStore = new ConcurrentHashMap<>();
 	private final Map<UUID, SsoDomainRow> ssoDomainStore = new ConcurrentHashMap<>();
 	private final Map<UUID, LoginSessionRow> sessionStore = new ConcurrentHashMap<>();
+	private final Map<String, RevocationCacheEntry> revocationCache = new ConcurrentHashMap<>();
 
 	public SecurityRepository() {
 		this(null, null, true);
@@ -254,6 +259,43 @@ public class SecurityRepository {
 			.findFirst();
 	}
 
+	/**
+	 * Kiểm tra nhanh phiên bị thu hồi cho interceptor. Kết quả được cache ngắn hạn để
+	 * không phải đập DB trên mỗi request; thao tác revoke ghi đè cache ngay lập tức.
+	 */
+	public boolean existsRevokedSession(String authSessionId) {
+		if (authSessionId == null || authSessionId.isBlank()) {
+			return false;
+		}
+		Instant now = Instant.now();
+		RevocationCacheEntry cached = revocationCache.get(authSessionId);
+		if (cached != null) {
+			if (cached.expiresAt().isAfter(now)) {
+				return cached.revoked();
+			}
+			revocationCache.remove(authSessionId, cached);
+		}
+		boolean revoked;
+		if (smokeMode) {
+			revoked = sessionStore.values()
+				.stream()
+				.anyMatch(s -> authSessionId.equals(s.authSessionId()) && s.revokedAt() != null);
+		}
+		else if (adminSupabase != null && adminSupabase.isEnabled()) {
+			revoked = !adminSupabase
+				.select("login_sessions",
+						Map.of("select", "id", "auth_session_id", "eq." + authSessionId, "revoked_at",
+								"not.is.null", "limit", "1"), LOGIN_SESSION_ROWS)
+				.isEmpty();
+		}
+		else {
+			revoked = false;
+		}
+		revocationCache.put(authSessionId,
+				new RevocationCacheEntry(revoked, now.plus(revoked ? REVOKED_CACHE_TTL : ACTIVE_CACHE_TTL)));
+		return revoked;
+	}
+
 	public LoginSessionRow insertSession(String token, UUID userId, String authSessionId, String deviceName,
 			String userAgent, String ipAddress, String loginMethod, OffsetDateTime now) {
 		UUID id = UUID.randomUUID();
@@ -261,6 +303,7 @@ public class SecurityRepository {
 			LoginSessionRow row = new LoginSessionRow(id, userId, authSessionId, deviceName, userAgent, ipAddress,
 					loginMethod, now, now, null, null);
 			sessionStore.put(id, row);
+			markActive(authSessionId);
 			return row;
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
@@ -273,7 +316,9 @@ public class SecurityRepository {
 		body.put("login_method", loginMethod);
 		body.put("created_at", now.toString());
 		body.put("last_seen_at", now.toString());
-		return supabase.insert(token, "login_sessions", body, LOGIN_SESSION_ROWS).getFirst();
+		LoginSessionRow created = supabase.insert(token, "login_sessions", body, LOGIN_SESSION_ROWS).getFirst();
+		markActive(authSessionId);
+		return created;
 	}
 
 	public LoginSessionRow touchSession(String token, UUID sessionId, String loginMethod, OffsetDateTime now) {
@@ -283,16 +328,20 @@ public class SecurityRepository {
 					existing.deviceName(), existing.userAgent(), existing.ipAddress(), loginMethod,
 					existing.createdAt(), now, existing.revokedAt(), existing.revokedBy());
 			sessionStore.put(sessionId, updated);
+			markActive(existing.authSessionId());
 			return updated;
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("last_seen_at", now.toString());
 		body.put("login_method", loginMethod);
-		return supabase.update(token, "login_sessions", Map.of("id", "eq." + sessionId), body, LOGIN_SESSION_ROWS)
+		LoginSessionRow touched = supabase
+			.update(token, "login_sessions", Map.of("id", "eq." + sessionId), body, LOGIN_SESSION_ROWS)
 			.getFirst();
+		markActive(touched.authSessionId());
+		return touched;
 	}
 
-	public void revokeSession(String token, UUID userId, UUID sessionId, OffsetDateTime now) {
+	public void revokeSession(String token, UUID userId, UUID sessionId, String authSessionId, OffsetDateTime now) {
 		if (smokeMode) {
 			LoginSessionRow existing = sessionStore.get(sessionId);
 			if (existing != null && userId.equals(existing.userId()) && existing.revokedAt() == null) {
@@ -300,11 +349,13 @@ public class SecurityRepository {
 						new LoginSessionRow(existing.id(), existing.userId(), existing.authSessionId(),
 								existing.deviceName(), existing.userAgent(), existing.ipAddress(), existing.loginMethod(),
 								existing.createdAt(), existing.lastSeenAt(), now, userId));
+				markRevoked(existing.authSessionId());
 			}
 			return;
 		}
 		supabase.update(token, "login_sessions", Map.of("id", "eq." + sessionId, "user_id", "eq." + userId),
 				Map.of("revoked_at", now.toString(), "revoked_by", userId.toString()), LOGIN_SESSION_ROWS);
+		markRevoked(authSessionId);
 	}
 
 	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId, OffsetDateTime now) {
@@ -316,8 +367,25 @@ public class SecurityRepository {
 			if (currentAuthSessionId != null && currentAuthSessionId.equals(row.authSessionId())) {
 				continue;
 			}
-			revokeSession(token, userId, row.id(), now);
+			revokeSession(token, userId, row.id(), row.authSessionId(), now);
 		}
+	}
+
+	private void markActive(String authSessionId) {
+		if (authSessionId != null && !authSessionId.isBlank()) {
+			revocationCache.put(authSessionId,
+					new RevocationCacheEntry(false, Instant.now().plus(ACTIVE_CACHE_TTL)));
+		}
+	}
+
+	private void markRevoked(String authSessionId) {
+		if (authSessionId != null && !authSessionId.isBlank()) {
+			revocationCache.put(authSessionId,
+					new RevocationCacheEntry(true, Instant.now().plus(REVOKED_CACHE_TTL)));
+		}
+	}
+
+	private record RevocationCacheEntry(boolean revoked, Instant expiresAt) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

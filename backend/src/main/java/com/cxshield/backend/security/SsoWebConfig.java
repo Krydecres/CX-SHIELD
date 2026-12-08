@@ -11,19 +11,34 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class SsoWebConfig implements WebMvcConfigurer {
 
-	private final SsoEnforcementInterceptor ssoEnforcementInterceptor;
+	private static final String[] BUSINESS_API = { "/api/v1/**" };
+	private static final String[] PUBLIC_API = { "/api/v1/public/**", "/api/v1/surveys/**", "/api/v1/feedbacks/**",
+			"/api/v1/external/**", "/api/v1/payments/vnpay/**" };
+	private static final String[] SSO_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
+			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
+			"/api/v1/security/sso-status" };
 
-	public SsoWebConfig(SsoEnforcementInterceptor ssoEnforcementInterceptor) {
+	private final SsoEnforcementInterceptor ssoEnforcementInterceptor;
+	private final RevokedSessionInterceptor revokedSessionInterceptor;
+
+	public SsoWebConfig(SsoEnforcementInterceptor ssoEnforcementInterceptor,
+			RevokedSessionInterceptor revokedSessionInterceptor) {
 		this.ssoEnforcementInterceptor = ssoEnforcementInterceptor;
+		this.revokedSessionInterceptor = revokedSessionInterceptor;
 	}
 
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
+		// Thu hồi phiên được kiểm tra trước: nếu phiên đã chết thì không cần tra SSO.
+		registry.addInterceptor(revokedSessionInterceptor)
+			.order(0)
+			.addPathPatterns(BUSINESS_API)
+			// Không miễn /me: đây là endpoint SessionController dùng để phát hiện phiên bị thu hồi.
+			.excludePathPatterns(PUBLIC_API);
 		registry.addInterceptor(ssoEnforcementInterceptor)
-			.addPathPatterns("/api/v1/**")
-			.excludePathPatterns("/api/v1/public/**", "/api/v1/surveys/**", "/api/v1/feedbacks/**",
-					"/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
-					"/api/v1/security/sso-status");
+			.order(1)
+			.addPathPatterns(BUSINESS_API)
+			.excludePathPatterns(SSO_EXCLUDED_API);
 	}
 
 }

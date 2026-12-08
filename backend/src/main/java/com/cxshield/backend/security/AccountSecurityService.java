@@ -314,7 +314,7 @@ public class AccountSecurityService {
 			throw ApiException.badRequest("CANNOT_REVOKE_CURRENT",
 					"Không thể thu hồi thiết bị đang dùng tại đây. Hãy dùng nút Đăng xuất.");
 		}
-		securityRepository.revokeSession(token, userId, sessionId, OffsetDateTime.now(clock));
+		securityRepository.revokeSession(token, userId, sessionId, target.authSessionId(), OffsetDateTime.now(clock));
 	}
 
 	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId) {
