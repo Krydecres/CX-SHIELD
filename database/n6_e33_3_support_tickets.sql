@@ -1,6 +1,7 @@
 -- ==============================================================================
 -- SCRUM-471 / Jira E33.3: Gửi Yêu cầu Hỗ trợ & Theo dõi Ticket
--- Màn hình D3-19 — cam kết thời gian phản hồi (SLA)
+-- Màn hình D6-06 — cam kết thời gian phản hồi (SLA)
+-- Bảng: support_tickets, support_ticket_messages
 -- ==============================================================================
 
 CREATE TABLE IF NOT EXISTS public.support_tickets (
@@ -28,7 +29,10 @@ CREATE INDEX IF NOT EXISTS idx_support_tickets_business_status
 CREATE INDEX IF NOT EXISTS idx_support_tickets_sla
     ON public.support_tickets (status, sla_due_at);
 
-CREATE TABLE IF NOT EXISTS public.ticket_messages (
+-- Đổi tên bảng tin nhắn cũ nếu tồn tại (giữ nguyên dữ liệu).
+ALTER TABLE IF EXISTS public.ticket_messages RENAME TO support_ticket_messages;
+
+CREATE TABLE IF NOT EXISTS public.support_ticket_messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     ticket_id UUID NOT NULL REFERENCES public.support_tickets(id) ON DELETE CASCADE,
     sender_id UUID NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
@@ -38,11 +42,11 @@ CREATE TABLE IF NOT EXISTS public.ticket_messages (
     sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket
-    ON public.ticket_messages (ticket_id, sent_at);
+CREATE INDEX IF NOT EXISTS idx_support_ticket_messages_ticket
+    ON public.support_ticket_messages (ticket_id, sent_at);
 
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.ticket_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.support_ticket_messages ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS support_tickets_select_member ON public.support_tickets;
 CREATE POLICY support_tickets_select_member
@@ -60,16 +64,16 @@ CREATE POLICY support_tickets_update_staff
     USING ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])))
     WITH CHECK ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])));
 
-DROP POLICY IF EXISTS ticket_messages_select_member ON public.ticket_messages;
-CREATE POLICY ticket_messages_select_member
-    ON public.ticket_messages FOR SELECT TO authenticated
+DROP POLICY IF EXISTS support_ticket_messages_select_member ON public.support_ticket_messages;
+CREATE POLICY support_ticket_messages_select_member
+    ON public.support_ticket_messages FOR SELECT TO authenticated
     USING (EXISTS (SELECT 1 FROM public.support_tickets t
                    WHERE t.id = ticket_id
                      AND (SELECT private.has_business_role(t.business_id, NULL))));
 
-DROP POLICY IF EXISTS ticket_messages_insert_member ON public.ticket_messages;
-CREATE POLICY ticket_messages_insert_member
-    ON public.ticket_messages FOR INSERT TO authenticated
+DROP POLICY IF EXISTS support_ticket_messages_insert_member ON public.support_ticket_messages;
+CREATE POLICY support_ticket_messages_insert_member
+    ON public.support_ticket_messages FOR INSERT TO authenticated
     WITH CHECK (sender_id = (SELECT auth.uid()) AND EXISTS (
         SELECT 1 FROM public.support_tickets t
         WHERE t.id = ticket_id AND (SELECT private.has_business_role(t.business_id, NULL))));

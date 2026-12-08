@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- SCRUM-469 / Jira E33.1: Trung tâm Trợ giúp & Kho Tri thức theo Ngành
--- Màn hình W3-01
+-- Màn hình D6-04
 -- ==============================================================================
 
 CREATE TABLE IF NOT EXISTS public.help_articles (
@@ -13,9 +13,15 @@ CREATE TABLE IF NOT EXISTS public.help_articles (
     is_published BOOLEAN NOT NULL DEFAULT FALSE,
     industry TEXT,
     screen_code TEXT,
+    video_url TEXT,
+    video_title TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Bảng cũ chưa có video thì bổ sung (chạy lại được nhiều lần).
+ALTER TABLE public.help_articles ADD COLUMN IF NOT EXISTS video_url TEXT;
+ALTER TABLE public.help_articles ADD COLUMN IF NOT EXISTS video_title TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_help_articles_published
     ON public.help_articles (is_published, category, updated_at DESC);
