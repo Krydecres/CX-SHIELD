@@ -9,6 +9,7 @@ import '../features/e35_2_push_notifications/notification_inbox_page.dart';
 import '../features/e36_1_platform_tenants/tenant_page.dart';
 import '../features/e36_2_saas_metrics/saas_metrics_page.dart';
 import '../features/e36_3_flags_support_access/flags_support_page.dart';
+import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
 import '../features/e35_1_mobile_app/mobile_today_page.dart';
 import '../features/e35_1_mobile_app/review_inbox_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
@@ -75,6 +76,7 @@ const _mfa = '/mfa';
 const _helpCenter = '/help';
 const _checklist = '/setup/checklist';
 const _supportTickets = '/support/tickets';
+const _platformTickets = '/platform/support-tickets';
 const _platformTenants = '/platform/tenants';
 const _platformSaas = '/platform/saas-metrics';
 const _platformFlags = '/platform/flags';
@@ -107,6 +109,7 @@ const _builtPages = {
   _helpCenter,
   _checklist,
   _supportTickets,
+  _platformTickets,
   _platformTenants,
   _platformSaas,
   _platformFlags,
@@ -329,6 +332,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _supportTickets,
             builder: (context, state) => TicketPage(session: session),
+          ),
+          GoRoute(
+            path: _platformTickets,
+            builder: (context, state) => PlatformTicketPage(session: session),
           ),
           GoRoute(
             path: _platformTenants,

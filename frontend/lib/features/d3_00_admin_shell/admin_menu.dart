@@ -198,6 +198,13 @@ const adminMenu = [
     platformOnly: true,
   ),
   AdminMenuItem(
+    label: 'Hỗ trợ nền tảng',
+    path: '/platform/support-tickets',
+    icon: Icons.room_service_outlined,
+    screenCode: 'D6-13',
+    platformOnly: true,
+  ),
+  AdminMenuItem(
     label: 'Cài đặt hệ thống',
     path: '/settings',
     icon: Icons.settings_outlined,
