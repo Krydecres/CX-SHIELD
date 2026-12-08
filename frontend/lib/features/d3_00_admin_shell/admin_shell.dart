@@ -275,6 +275,8 @@ class _Header extends StatelessWidget {
               ),
               if (hasBranches && !narrow) _BranchSelector(session: session),
               const SizedBox(width: 8),
+              _NotificationBell(session: session),
+              const SizedBox(width: 4),
               const ThemeModeButton(),
             ],
           );
@@ -285,6 +287,30 @@ class _Header extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// E35.2 / X6-01: chuông thông báo kèm số chưa đọc, mở hộp thư đẩy.
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.session});
+
+  final SessionController session;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = session.unreadNotifications;
+    final icon = Icon(unread > 0 ? Icons.notifications_active_outlined : Icons.notifications_none);
+    return IconButton(
+      tooltip: unread > 0 ? 'Thông báo ($unread chưa đọc)' : 'Thông báo',
+      onPressed: () => context.go('/notifications'),
+      icon: unread > 0
+          ? Badge(
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              backgroundColor: context.colors.error,
+              child: icon,
+            )
+          : icon,
     );
   }
 }

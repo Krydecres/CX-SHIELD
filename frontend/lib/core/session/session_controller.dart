@@ -38,6 +38,9 @@ class SessionController extends ChangeNotifier {
   /// Bỏ trống ở test và bản web để không phát sinh lời gọi mạng ngoài luồng.
   PushDeviceRegistrar? pushDevices;
 
+  /// E35.2: số thông báo đẩy chưa đọc, hiển thị trên chuông ở thanh tiêu đề.
+  int unreadNotifications = 0;
+
   /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
   bool mfaRequired = false;
 
@@ -77,6 +80,14 @@ class SessionController extends ChangeNotifier {
     } else {
       unawaited(reloadProfile());
     }
+  }
+
+  /// Cập nhật số chưa đọc sau khi người dùng đọc thông báo, không cần tải lại hồ sơ.
+  void setUnreadNotifications(int value) {
+    final next = value < 0 ? 0 : value;
+    if (next == unreadNotifications) return;
+    unreadNotifications = next;
+    notifyListeners();
   }
 
   Future<void> reloadProfile() async {
@@ -128,6 +139,16 @@ class SessionController extends ChangeNotifier {
       } catch (_) {
         // Backend cũ chưa có D6-13: coi như không có quyền vận hành nền tảng.
         platformAdmin = false;
+      }
+      try {
+        final count = await api.get('/push/notifications/unread-count');
+        final payload = count is Map<String, dynamic>
+            ? (count['data'] as Map<String, dynamic>? ?? count)
+            : const <String, dynamic>{};
+        unreadNotifications = (payload['unread'] as num?)?.toInt() ?? 0;
+      } catch (_) {
+        // Backend cũ chưa có E35.2: coi như không có thông báo.
+        unreadNotifications = 0;
       }
       try {
         final flags = await api.get('/feature-flags');
@@ -215,6 +236,7 @@ class SessionController extends ChangeNotifier {
     passwordPolicy = null;
     platformAdmin = false;
     features = const {};
+    unreadNotifications = 0;
     mfaRequired = false;
     _mfaSatisfiedByRecovery = false;
     authBlockMessage = null;
