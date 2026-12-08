@@ -5,6 +5,7 @@
 --   D6-04  Trung tâm trợ giúp & kho tri thức theo ngành
 --   D6-05  Checklist thiết lập ban đầu & hướng dẫn tương tác
 --   D6-06  Yêu cầu hỗ trợ (ticket) & theo dõi SLA
+--   D6-13  Yêu cầu hỗ trợ — Vận hành (E36.4, quyền PLATFORM_ADMIN)
 --
 -- Gộp từ:
 --   n6_e33_1_help_center.sql, n6_e33_2_onboarding_checklist.sql,
@@ -241,7 +242,24 @@ CREATE POLICY ticket_attachments_delete_own
     USING (bucket_id = 'ticket-attachments' AND owner::text = (SELECT auth.uid()::text));
 
 -- ==============================================================================
--- 5. DỮ LIỆU MẪU CHO NGÀNH "CÀ PHÊ & ĐỒ UỐNG"
+-- 5. D6-13 / E36.4 — QUYỀN PLATFORM_ADMIN CHO CONSOLE HỖ TRỢ VẬN HÀNH
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.platform_admins (
+    user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'PLATFORM_ADMIN' CHECK (role = 'PLATFORM_ADMIN'),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
+
+-- Không tạo policy: chỉ backend dùng service_role được đọc.
+-- Cấp quyền thủ công cho một tài khoản vận hành:
+--   INSERT INTO public.platform_admins (user_id)
+--   SELECT id FROM public.users WHERE email = 'ops@example.com'
+--   ON CONFLICT (user_id) DO NOTHING;
+
+-- ==============================================================================
+-- 6. DỮ LIỆU MẪU CHO NGÀNH "CÀ PHÊ & ĐỒ UỐNG"
 -- Giúp chủ quán thấy đúng ngành của mình trong Trung tâm trợ giúp (D6-04).
 -- ==============================================================================
 INSERT INTO public.help_articles

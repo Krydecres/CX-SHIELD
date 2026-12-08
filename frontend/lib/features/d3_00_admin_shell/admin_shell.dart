@@ -91,7 +91,10 @@ class _Sidebar extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  for (final item in adminMenu) _MenuTile(item: item, selected: item == current),
+                  for (final item in adminMenu.where(
+                    (item) => !item.platformOnly || session.platformAdmin,
+                  ))
+                    _MenuTile(item: item, selected: item == current),
                 ],
               ),
             ),

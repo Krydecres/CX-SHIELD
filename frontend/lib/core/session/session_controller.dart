@@ -26,6 +26,9 @@ class SessionController extends ChangeNotifier {
   String? profileError;
   PasswordPolicy? passwordPolicy;
 
+  /// D6-13: tài khoản vận hành nền tảng được mở console hỗ trợ toàn hệ thống.
+  bool platformAdmin = false;
+
   /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
   bool mfaRequired = false;
 
@@ -107,6 +110,16 @@ class SessionController extends ChangeNotifier {
         // Backend cũ chưa có endpoint: bỏ qua nhắc nhở, không chặn đăng nhập.
         passwordPolicy = null;
       }
+      try {
+        final access = await api.get('/platform/support-tickets/access');
+        final payload = access is Map<String, dynamic>
+            ? (access['data'] as Map<String, dynamic>? ?? access)
+            : const <String, dynamic>{};
+        platformAdmin = payload['platformAdmin'] == true;
+      } catch (_) {
+        // Backend cũ chưa có D6-13: coi như không có quyền vận hành nền tảng.
+        platformAdmin = false;
+      }
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
@@ -179,6 +192,7 @@ class SessionController extends ChangeNotifier {
     selectedBranch = null;
     profileError = null;
     passwordPolicy = null;
+    platformAdmin = false;
     mfaRequired = false;
     _mfaSatisfiedByRecovery = false;
     authBlockMessage = null;

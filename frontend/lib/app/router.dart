@@ -5,6 +5,7 @@ import '../core/session/session_controller.dart';
 import '../features/e33_1_help_center/help_center_page.dart';
 import '../features/e33_2_onboarding_checklist/checklist_page.dart';
 import '../features/e33_3_support_tickets/ticket_page.dart';
+import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
 import '../features/d3_00_admin_shell/admin_shell.dart';
 import '../features/d3_00_admin_shell/coming_soon_page.dart';
@@ -66,6 +67,7 @@ const _mfa = '/mfa';
 const _helpCenter = '/help';
 const _checklist = '/setup/checklist';
 const _supportTickets = '/support/tickets';
+const _platformTickets = '/platform/support-tickets';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
@@ -92,6 +94,7 @@ const _builtPages = {
   _helpCenter,
   _checklist,
   _supportTickets,
+  _platformTickets,
   '/customers/segments',
 };
 
@@ -296,6 +299,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _supportTickets,
             builder: (context, state) => TicketPage(session: session),
+          ),
+          GoRoute(
+            path: _platformTickets,
+            builder: (context, state) => PlatformTicketPage(session: session),
           ),
           GoRoute(
             path: _billingPlans,

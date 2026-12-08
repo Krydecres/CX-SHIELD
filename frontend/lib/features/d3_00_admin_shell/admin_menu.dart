@@ -6,6 +6,7 @@ class AdminMenuItem {
     required this.path,
     required this.icon,
     this.screenCode,
+    this.platformOnly = false,
   });
 
   final String label;
@@ -14,6 +15,9 @@ class AdminMenuItem {
 
   /// Mã màn hình trong sheet "Màn Hình"; null khi chưa có màn chính thức.
   final String? screenCode;
+
+  /// D6-13: chỉ hiển thị cho tài khoản PLATFORM_ADMIN.
+  final bool platformOnly;
 }
 
 /// Menu bên của khung admin dùng chung D3-00 (theo wireframe D3-03 / D3-05).
@@ -159,6 +163,13 @@ const adminMenu = [
     path: '/help',
     icon: Icons.help_outline,
     screenCode: 'D6-04',
+  ),
+  AdminMenuItem(
+    label: 'Hỗ trợ nền tảng',
+    path: '/platform/support-tickets',
+    icon: Icons.room_service_outlined,
+    screenCode: 'D6-13',
+    platformOnly: true,
   ),
   AdminMenuItem(
     label: 'Cài đặt hệ thống',
