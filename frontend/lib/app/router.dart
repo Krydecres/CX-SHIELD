@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/session/session_controller.dart';
+import '../features/d1_00_advanced_survey/advanced_survey_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
 import '../features/d3_00_admin_shell/admin_shell.dart';
 import '../features/d3_00_admin_shell/coming_soon_page.dart';
@@ -59,6 +60,7 @@ const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
 const _apiKeys = '/api-keys';
 const _security = '/settings/security';
+const _advancedSurvey = '/surveys/advanced';
 const _mfa = '/mfa';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
@@ -83,6 +85,7 @@ const _builtPages = {
   _auditLogs,
   _apiKeys,
   _security,
+  _advancedSurvey,
   '/customers/segments',
 };
 
@@ -291,6 +294,13 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _security,
             builder: (context, state) => AccountSecurityPage(session: session),
+          ),
+          GoRoute(
+            path: _advancedSurvey,
+            builder: (context, state) => AdvancedSurveyPage(
+              session: session,
+              initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+            ),
           ),
           GoRoute(
             path: _billingCheckout,

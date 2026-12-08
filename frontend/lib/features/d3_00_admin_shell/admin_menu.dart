@@ -137,6 +137,12 @@ const adminMenu = [
     screenCode: 'D5-13',
   ),
   AdminMenuItem(
+    label: 'Khảo sát nâng cao',
+    path: '/surveys/advanced',
+    icon: Icons.quiz_outlined,
+    screenCode: 'D1-01',
+  ),
+  AdminMenuItem(
     label: 'Bảo mật',
     path: '/settings/security',
     icon: Icons.security_outlined,
