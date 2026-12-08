@@ -1,0 +1,108 @@
+package com.cxshield.backend.onboarding;
+
+import java.time.OffsetDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Repository;
+
+import com.cxshield.backend.config.SmokeTestMode;
+import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+/** Kho checklist thiết lập ban đầu (SCRUM-470 / E33.2). */
+@Repository
+public class OnboardingChecklistRepository {
+
+	private static final ParameterizedTypeReference<List<ChecklistStepRow>> ROWS = new ParameterizedTypeReference<>() {
+	};
+
+	private static final List<String> DEFAULT_STEPS = List.of("brand", "branch", "staff", "qr", "funnel", "review");
+
+	private final SupabaseAdminClient supabase;
+	private final boolean smokeMode;
+	private final Map<UUID, ChecklistStepRow> store = new ConcurrentHashMap<>();
+
+	public OnboardingChecklistRepository() {
+		this(null, true);
+	}
+
+	@Autowired
+	public OnboardingChecklistRepository(SupabaseAdminClient supabase,
+			@Autowired(required = false) SmokeTestMode smokeTestMode) {
+		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+	}
+
+	OnboardingChecklistRepository(SupabaseAdminClient supabase, boolean smokeMode) {
+		this.supabase = supabase;
+		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	}
+
+	public List<ChecklistStepRow> findByBusiness(UUID businessId) {
+		if (smokeMode) {
+			return store.values()
+				.stream()
+				.filter(r -> businessId.equals(r.businessId()))
+				.sorted(Comparator.comparingInt(ChecklistStepRow::position))
+				.toList();
+		}
+		return supabase.select("onboarding_checklists",
+				Map.of("select", "*", "business_id", "eq." + businessId, "order", "position.asc"), ROWS);
+	}
+
+	public ChecklistStepRow insert(ChecklistStepRow row) {
+		if (smokeMode) {
+			store.put(row.id(), row);
+			return row;
+		}
+		return supabase.insert("onboarding_checklists", row, ROWS).getFirst();
+	}
+
+	public Optional<ChecklistStepRow> findById(UUID id) {
+		if (smokeMode) {
+			return Optional.ofNullable(store.get(id));
+		}
+		return supabase.select("onboarding_checklists", Map.of("select", "*", "id", "eq." + id), ROWS)
+			.stream()
+			.findFirst();
+	}
+
+	public void updateState(UUID id, boolean completed, boolean skipped, OffsetDateTime now) {
+		if (smokeMode) {
+			ChecklistStepRow old = store.get(id);
+			if (old != null) {
+				store.put(id, new ChecklistStepRow(old.id(), old.businessId(), old.stepCode(), old.title(),
+						old.description(), old.screenCode(), old.position(), old.required(), completed,
+						completed ? now : null, skipped ? now : null, old.createdAt(), now));
+			}
+			return;
+		}
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("is_completed", completed);
+		body.put("completed_at", completed ? now.toString() : null);
+		body.put("skipped_at", skipped ? now.toString() : null);
+		body.put("updated_at", now.toString());
+		supabase.update("onboarding_checklists", Map.of("id", "eq." + id), body);
+	}
+
+	public List<String> defaultStepCodes() {
+		return DEFAULT_STEPS;
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record ChecklistStepRow(UUID id, @JsonAlias("business_id") UUID businessId,
+			@JsonAlias("step_code") String stepCode, String title, String description,
+			@JsonAlias("screen_code") String screenCode, int position, boolean required,
+			@JsonAlias("is_completed") boolean completed, @JsonAlias("completed_at") OffsetDateTime completedAt,
+			@JsonAlias("skipped_at") OffsetDateTime skippedAt, @JsonAlias("created_at") OffsetDateTime createdAt,
+			@JsonAlias("updated_at") OffsetDateTime updatedAt) {
+	}
+}
