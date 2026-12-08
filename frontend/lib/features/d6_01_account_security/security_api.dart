@@ -90,4 +90,36 @@ class SecurityApi {
   Future<void> revokeOtherSessions() async {
     await client.post('/security/sessions/revoke-others', const {});
   }
+
+  Future<void> verifyCurrentPassword(String password) async {
+    await client.post('/security/password/verify', {'password': password});
+  }
+
+  Future<PasswordPolicy> getPasswordPolicy() async {
+    final json = await client.get('/security/password-policy') as Map<String, dynamic>;
+    return PasswordPolicy.fromJson(json);
+  }
+
+  Future<PasswordPolicy> markPasswordChanged() async {
+    final json = await client.post('/security/password-changed', const {}) as Map<String, dynamic>;
+    return PasswordPolicy.fromJson(json);
+  }
+
+  Future<RecoveryChannelResult> requestRecovery(String email) async {
+    final json = await client.post('/public/auth/recovery/request', {'email': email})
+        as Map<String, dynamic>;
+    return RecoveryChannelResult.fromJson(json);
+  }
+
+  Future<void> verifyRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await client.post('/public/auth/recovery/verify', {
+      'email': email,
+      'code': code,
+      'newPassword': newPassword,
+    });
+  }
 }

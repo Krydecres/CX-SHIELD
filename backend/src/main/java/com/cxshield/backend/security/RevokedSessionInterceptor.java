@@ -1,5 +1,11 @@
 package com.cxshield.backend.security;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
@@ -23,7 +29,10 @@ public class RevokedSessionInterceptor implements HandlerInterceptor {
 
 	private static final Logger log = LoggerFactory.getLogger(RevokedSessionInterceptor.class);
 
+	private static final Duration TOUCH_INTERVAL = Duration.ofMinutes(5);
+
 	private final SecurityRepository securityRepository;
+	private final Map<String, Instant> lastTouch = new ConcurrentHashMap<>();
 
 	public RevokedSessionInterceptor(SecurityRepository securityRepository) {
 		this.securityRepository = securityRepository;
@@ -42,6 +51,7 @@ public class RevokedSessionInterceptor implements HandlerInterceptor {
 		}
 		try {
 			if (!securityRepository.existsRevokedSession(authSessionId)) {
+				touchIfStale(authSessionId);
 				return true;
 			}
 			response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -54,6 +64,22 @@ public class RevokedSessionInterceptor implements HandlerInterceptor {
 			// Lỗi tra cứu không được làm sập API; cache sẽ tự thử lại ở request sau.
 			log.warn("Không kiểm tra được trạng thái thu hồi của phiên {}", authSessionId, ex);
 			return true;
+		}
+	}
+
+	/** Cập nhật last_seen_at tối đa 5 phút một lần cho mỗi phiên. */
+	private void touchIfStale(String authSessionId) {
+		Instant now = Instant.now();
+		Instant last = lastTouch.get(authSessionId);
+		if (last != null && last.plus(TOUCH_INTERVAL).isAfter(now)) {
+			return;
+		}
+		lastTouch.put(authSessionId, now);
+		try {
+			securityRepository.touchSessionByAuthSessionId(authSessionId, OffsetDateTime.now());
+		}
+		catch (Exception ex) {
+			log.debug("Không cập nhật được last_seen_at cho phiên {}", authSessionId, ex);
 		}
 	}
 

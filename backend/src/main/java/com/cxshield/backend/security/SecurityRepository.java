@@ -34,8 +34,11 @@ public class SecurityRepository {
 	};
 	private static final ParameterizedTypeReference<List<LoginSessionRow>> LOGIN_SESSION_ROWS = new ParameterizedTypeReference<>() {
 	};
+	private static final ParameterizedTypeReference<List<UserSecurityRow>> USER_SECURITY_ROWS = new ParameterizedTypeReference<>() {
+	};
 
 	private static final String TWO_FACTOR_COLUMNS = "id,user_id,method,recovery_codes_hash,enabled_at,last_verified_at,created_at,updated_at";
+	private static final String USER_SECURITY_COLUMNS = "id,password_changed_at,created_at";
 	private static final String SSO_DOMAIN_COLUMNS = "id,business_id,provider,allowed_domain,enforce_sso,verification_token,status,verified_at,updated_by,verified_by,created_at,updated_at";
 	private static final String SESSION_COLUMNS = "id,user_id,auth_session_id,device_name,user_agent,ip_address,login_method,created_at,last_seen_at,revoked_at,revoked_by";
 	private static final Duration REVOKED_CACHE_TTL = Duration.ofMinutes(10);
@@ -49,6 +52,7 @@ public class SecurityRepository {
 	private final Map<UUID, SsoDomainRow> ssoDomainStore = new ConcurrentHashMap<>();
 	private final Map<UUID, LoginSessionRow> sessionStore = new ConcurrentHashMap<>();
 	private final Map<String, RevocationCacheEntry> revocationCache = new ConcurrentHashMap<>();
+	private final Map<UUID, OffsetDateTime> passwordChangedStore = new ConcurrentHashMap<>();
 
 	public SecurityRepository() {
 		this(null, null, true);
@@ -106,6 +110,48 @@ public class SecurityRepository {
 		body.put("user_id", userId);
 		body.put("created_at", now.toString());
 		return supabase.insert(token, "two_factor_settings", body, TWO_FACTOR_ROWS).getFirst();
+	}
+
+	// ---- Password policy ----
+
+	public Optional<UserSecurityRow> findUserSecurity(String token, UUID userId) {
+		if (smokeMode) {
+			return Optional.of(new UserSecurityRow(userId, passwordChangedStore.get(userId), null));
+		}
+		try {
+			return supabase
+				.select(token, "users", Map.of("select", USER_SECURITY_COLUMNS, "id", "eq." + userId),
+						USER_SECURITY_ROWS)
+				.stream()
+				.findFirst();
+		}
+		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+			// Chưa chạy migration thêm cột password_changed_at: trả rỗng để không chặn trang.
+			if ("42703".equals(ex.getCode())) {
+				return Optional.empty();
+			}
+			throw ex;
+		}
+	}
+
+	public void markPasswordChanged(UUID userId, OffsetDateTime now) {
+		if (smokeMode) {
+			passwordChangedStore.put(userId, now);
+			return;
+		}
+		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+			throw new IllegalStateException("Supabase service role chưa được cấu hình.");
+		}
+		try {
+			adminSupabase.update("users", Map.of("id", "eq." + userId),
+					Map.of("password_changed_at", now.toString(), "updated_at", now.toString()));
+		}
+		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+			// Chưa migrate thì bỏ qua; đổi mật khẩu ở Supabase vẫn thành công.
+			if (!"42703".equals(ex.getCode())) {
+				throw ex;
+			}
+		}
 	}
 
 	// ---- SSO Domain Policies ----
@@ -341,6 +387,32 @@ public class SecurityRepository {
 		return touched;
 	}
 
+	/**
+	 * Cập nhật "hoạt động gần nhất" cho phiên hiện tại. Interceptor gọi có giới hạn tần suất
+	 * nên không tạo thêm ghi DB trên mỗi request.
+	 */
+	public void touchSessionByAuthSessionId(String authSessionId, OffsetDateTime now) {
+		if (authSessionId == null || authSessionId.isBlank()) {
+			return;
+		}
+		if (smokeMode) {
+			for (Map.Entry<UUID, LoginSessionRow> entry : sessionStore.entrySet()) {
+				LoginSessionRow row = entry.getValue();
+				if (authSessionId.equals(row.authSessionId()) && row.revokedAt() == null) {
+					entry.setValue(new LoginSessionRow(row.id(), row.userId(), row.authSessionId(), row.deviceName(),
+							row.userAgent(), row.ipAddress(), row.loginMethod(), row.createdAt(), now, null, null));
+				}
+			}
+			return;
+		}
+		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+			return;
+		}
+		adminSupabase.update("login_sessions",
+				Map.of("auth_session_id", "eq." + authSessionId, "revoked_at", "is.null"),
+				Map.of("last_seen_at", now.toString()));
+	}
+
 	public void revokeSession(String token, UUID userId, UUID sessionId, String authSessionId, OffsetDateTime now) {
 		if (smokeMode) {
 			LoginSessionRow existing = sessionStore.get(sessionId);
@@ -386,6 +458,11 @@ public class SecurityRepository {
 	}
 
 	private record RevocationCacheEntry(boolean revoked, Instant expiresAt) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record UserSecurityRow(UUID id, @JsonProperty("password_changed_at") OffsetDateTime passwordChangedAt,
+			@JsonProperty("created_at") OffsetDateTime createdAt) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

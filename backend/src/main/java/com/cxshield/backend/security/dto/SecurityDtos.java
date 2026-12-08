@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -55,6 +56,37 @@ public final class SecurityDtos {
 	}
 
 	public record RegisterSessionRequest(String deviceName) {
+	}
+
+	// ---- D6-01 bổ sung: chính sách đổi mật khẩu định kỳ ----
+
+	public record PasswordPolicyResponse(OffsetDateTime changedAt, OffsetDateTime expiresAt, int daysRemaining,
+			boolean expired, boolean warning, int maxAgeDays) {
+	}
+
+	public record VerifyPasswordRequest(@NotBlank(message = "Vui lòng nhập mật khẩu hiện tại.") String password) {
+	}
+
+	public record VerifyPasswordResponse(boolean valid) {
+	}
+
+	// ---- D6-01 bổ sung: khôi phục tài khoản qua SMS OTP ----
+
+	public record RecoveryChannelRequest(@NotBlank(message = "Vui lòng nhập email.") @Email(
+			message = "Email không hợp lệ.") String email) {
+	}
+
+	public record RecoveryChannelResponse(boolean accepted, String channel, String maskedPhone, String message) {
+	}
+
+	public record RecoveryVerifyRequest(@NotBlank(message = "Vui lòng nhập email.") @Email(
+			message = "Email không hợp lệ.") String email,
+			@NotBlank(message = "Vui lòng nhập mã xác thực.") String code,
+			@NotBlank(message = "Vui lòng nhập mật khẩu mới.") @Size(min = 8, max = 72,
+					message = "Mật khẩu mới phải từ 8 đến 72 ký tự.") String newPassword) {
+	}
+
+	public record RecoveryVerifyResponse(boolean reset) {
 	}
 
 }

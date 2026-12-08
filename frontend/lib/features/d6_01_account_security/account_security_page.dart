@@ -66,6 +66,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
   List<String>? _freshRecoveryCodes;
   SsoDomainList? _ssoList;
   LoginSessionsData? _sessions;
+  PasswordPolicy? _passwordPolicy;
 
   final _totpVerifyController = TextEditingController();
   final _currentPasswordController = TextEditingController();
@@ -108,12 +109,19 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       final sessionsFuture = _api.listSessions();
       final bizId = _businessId;
       final ssoFuture = bizId != null ? _api.listSsoDomains(bizId) : Future<SsoDomainList?>.value(null);
-      final results = await Future.wait([twoFactorFuture, sessionsFuture, ssoFuture]);
+      final policyFuture = _api.getPasswordPolicy().then<PasswordPolicy?>((p) => p).catchError((_) => null);
+      final results = await Future.wait<Object?>([
+        twoFactorFuture,
+        sessionsFuture,
+        ssoFuture,
+        policyFuture,
+      ]);
       if (!mounted) return;
       setState(() {
         _twoFactor = results[0] as TwoFactorStatus;
         _sessions = results[1] as LoginSessionsData;
         _ssoList = results[2] as SsoDomainList?;
+        _passwordPolicy = results[3] as PasswordPolicy?;
         _loading = false;
       });
     } catch (e) {
@@ -236,13 +244,25 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       return;
     }
     await _runAction(() async {
-      await auth.signInWithPassword(email: email, password: _currentPasswordController.text);
+      // Xác thực mật khẩu hiện tại qua backend (không tạo phiên mới như signInWithPassword).
+      await _api.verifyCurrentPassword(_currentPasswordController.text);
       await auth.updateUser(UserAttributes(password: _newPasswordController.text));
+      final policy = await _api.markPasswordChanged();
+      // Mật khẩu đổi thì cắt các phiên cũ; phiên hiện tại vẫn giữ nguyên.
+      try {
+        await _api.revokeOtherSessions();
+      } catch (_) {
+        // Không chặn đổi mật khẩu nếu bước thu hồi phiên lỗi.
+      }
+      await _api.registerCurrentSession();
       if (!mounted) return;
       _currentPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
-      setState(() => _info = 'Đã cập nhật mật khẩu mới thành công.');
+      setState(() {
+        _passwordPolicy = policy;
+        _info = 'Đã cập nhật mật khẩu mới và đăng xuất các thiết bị khác.';
+      });
     });
   }
 
@@ -562,6 +582,8 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
           ),
         ),
         const SizedBox(height: AppSpace.xl),
+        _passwordPolicyCard(colors),
+        const SizedBox(height: AppSpace.xl),
         ResponsiveGrid(
           maxColumns: 2,
           minItemWidth: 340,
@@ -637,6 +659,50 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
           ],
         ),
       ],
+    );
+  }
+
+  Widget _passwordPolicyCard(AppColors colors) {
+    final policy = _passwordPolicy;
+    if (policy == null) {
+      return const SizedBox.shrink();
+    }
+    final statusLabel = policy.expired
+        ? 'Đã hết hạn đổi mật khẩu'
+        : policy.warning
+            ? 'Sắp đến hạn đổi mật khẩu'
+            : 'Còn ${policy.daysRemaining} ngày';
+    return SectionCard(
+      title: 'Chu kỳ đổi mật khẩu',
+      subtitle: 'Bắt buộc đổi mật khẩu định kỳ ${policy.maxAgeDays} ngày để bảo vệ trang quản trị.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Chip(
+                label: Text(statusLabel),
+                backgroundColor: policy.expired
+                    ? colors.errorSoft
+                    : policy.warning
+                        ? colors.warningSoft
+                        : colors.successSoft,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text('Đổi gần nhất: ${_formatDateTime(policy.changedAt)}'),
+          const SizedBox(height: AppSpace.xs),
+          Text('Hạn tiếp theo: ${_formatDateTime(policy.expiresAt)}'),
+          if (policy.expired) ...[
+            const SizedBox(height: AppSpace.md),
+            Text(
+              'Mật khẩu đã quá hạn. Vui lòng đổi mật khẩu ngay bên dưới để tiếp tục bảo vệ tài khoản.',
+              style: TextStyle(color: colors.error),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

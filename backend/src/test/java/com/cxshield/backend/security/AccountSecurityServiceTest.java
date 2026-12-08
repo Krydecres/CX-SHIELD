@@ -81,11 +81,11 @@ class AccountSecurityServiceTest {
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("Mã dự phòng");
 
-		RecoveryCodesResponse regenerated = service.regenerateRecoveryCodes(token, userId);
+		RecoveryCodesResponse regenerated = service.regenerateRecoveryCodes(token, userId, "aal2");
 		assertThat(regenerated.codes()).hasSize(8);
 		assertThat(service.getTwoFactorStatus(token, userId).remainingRecoveryCodes()).isEqualTo(8);
 
-		TwoFactorStatusResponse disabled = service.disableTwoFactor(token, userId);
+		TwoFactorStatusResponse disabled = service.disableTwoFactor(token, userId, "aal2");
 		assertThat(disabled.enabled()).isFalse();
 		assertThat(disabled.remainingRecoveryCodes()).isZero();
 	}
@@ -168,16 +168,40 @@ class AccountSecurityServiceTest {
 		assertThat(listed.anomalyWarning()).contains("113.161.10.2");
 
 		// Cannot revoke current session directly
-		assertThatThrownBy(() -> service.revokeSession(token, userId, s1.id(), "auth-1"))
+		assertThatThrownBy(() -> service.revokeSession(token, userId, s1.id(), "auth-1", "aal2"))
 			.isInstanceOf(ApiException.class);
 
-		service.revokeSession(token, userId, s2.id(), "auth-1");
+		service.revokeSession(token, userId, s2.id(), "auth-1", "aal2");
 		assertThat(service.listSessions(token, userId, "auth-1").activeSessions()).hasSize(1);
 
 		// Revoked auth session cannot register/continue
 		assertThatThrownBy(() -> service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("thu hồi");
+	}
+
+	@Test
+	void sensitiveActionsRequireAal2WhenTwoFactorEnabled() {
+		service.enableTwoFactor(token, userId, "aal2");
+
+		assertThatThrownBy(() -> service.regenerateRecoveryCodes(token, userId, "aal1"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("xác thực 2FA");
+		assertThatThrownBy(() -> service.disableTwoFactor(token, userId, "aal1"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("xác thực 2FA");
+
+		assertThat(service.regenerateRecoveryCodes(token, userId, "aal2").codes()).hasSize(8);
+	}
+
+	@Test
+	void recoveryCodeVerificationGrantsShortLivedStrongAuth() {
+		service.enableTwoFactor(token, userId, "aal2");
+		RecoveryCodesResponse codes = service.regenerateRecoveryCodes(token, userId, "aal2");
+		service.verifyRecoveryCode(token, userId, codes.codes().getFirst());
+
+		// Vừa xác thực mã dự phòng nên aal1 vẫn được phép trong cửa sổ 15 phút.
+		assertThat(service.regenerateRecoveryCodes(token, userId, "aal1").codes()).hasSize(8);
 	}
 
 }
