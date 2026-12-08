@@ -38,7 +38,7 @@ class SurveyRewardIssuerTest {
 		session.setId(sessionId);
 		Optional<RewardAwardDto> result = new SurveyRewardIssuer(repository).award(session);
 
-		assertThat(result).contains(new RewardAwardDto(rewardId, "Tặng món", "FREE_ITEM", 1,
+		assertThat(result).contains(new RewardAwardDto(rewardId, "Tặng món", "FREE_ITEM", 1L,
 				"Áp dụng tại cửa hàng", expiresAt, "ABCDEF2345"));
 		verify(repository).issue(eq(sessionId), any(UUID.class), eq(voucherId),
 				argThat(code -> code.matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}")));

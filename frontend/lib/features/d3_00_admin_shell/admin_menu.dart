@@ -143,6 +143,12 @@ const adminMenu = [
     screenCode: 'D6-01',
   ),
   AdminMenuItem(
+    label: 'Trung tâm Trợ giúp',
+    path: '/help',
+    icon: Icons.help_outline,
+    screenCode: 'W3-01',
+  ),
+  AdminMenuItem(
     label: 'Cài đặt hệ thống',
     path: '/settings',
     icon: Icons.settings_outlined,
