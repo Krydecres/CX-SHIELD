@@ -1,5 +1,4 @@
 import '../../core/api/api_client.dart';
-import '../../core/config/app_config.dart';
 import 'billing_models.dart';
 
 class BillingApi {
@@ -57,10 +56,9 @@ class BillingApi {
         await _api.get('/businesses/$businessId/invoices/$invoiceId') as Map<String, dynamic>,
       );
 
-  /// URL tuyệt đối để trình duyệt tải hoá đơn; `launchUrl` cần host nên phải ghép `apiBaseUrl`.
   String invoicePdfUrl(String businessId, String invoiceId) =>
-      '${AppConfig.apiBaseUrl}/api/v1/businesses/$businessId/invoices/$invoiceId/pdf';
+      '/api/v1/businesses/$businessId/invoices/$invoiceId/pdf';
 
   String invoiceXmlUrl(String businessId, String invoiceId) =>
-      '${AppConfig.apiBaseUrl}/api/v1/businesses/$businessId/invoices/$invoiceId/xml';
+      '/api/v1/businesses/$businessId/invoices/$invoiceId/xml';
 }

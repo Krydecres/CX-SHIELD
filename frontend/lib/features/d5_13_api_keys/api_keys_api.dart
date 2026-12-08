@@ -11,7 +11,7 @@ class ApiKeysApi {
     required String branchId,
   }) async {
     final data = await _client.get(
-      '/businesses/$businessId/branches/$branchId/api-keys',
+      '/api/v1/businesses/$businessId/branches/$branchId/api-keys',
     );
     return (data as List<dynamic>)
         .map((e) => ApiKeyItem.fromJson(e as Map<String, dynamic>))
@@ -24,7 +24,7 @@ class ApiKeysApi {
     required String name,
   }) async {
     final data = await _client.post(
-      '/businesses/$businessId/branches/$branchId/api-keys',
+      '/api/v1/businesses/$businessId/branches/$branchId/api-keys',
       {'name': name},
     );
     return CreatedApiKey.fromJson(data as Map<String, dynamic>);
@@ -36,7 +36,7 @@ class ApiKeysApi {
     required String keyId,
   }) async {
     final data = await _client.post(
-      '/businesses/$businessId/branches/$branchId/api-keys/$keyId/revoke',
+      '/api/v1/businesses/$businessId/branches/$branchId/api-keys/$keyId/revoke',
       const {},
     );
     return ApiKeyItem.fromJson(data as Map<String, dynamic>);
@@ -48,7 +48,7 @@ class ApiKeysApi {
     required String keyId,
   }) async {
     final data = await _client.post(
-      '/businesses/$businessId/branches/$branchId/api-keys/$keyId/regenerate',
+      '/api/v1/businesses/$businessId/branches/$branchId/api-keys/$keyId/regenerate',
       const {},
     );
     return CreatedApiKey.fromJson(data as Map<String, dynamic>);
@@ -60,7 +60,7 @@ class ApiKeysApi {
     int limit = 50,
   }) async {
     final data = await _client.get(
-      '/businesses/$businessId/branches/$branchId/api-keys/logs?limit=$limit',
+      '/api/v1/businesses/$businessId/branches/$branchId/api-keys/logs?limit=$limit',
     );
     return (data as List<dynamic>)
         .map((e) => ApiRequestLogItem.fromJson(e as Map<String, dynamic>))
