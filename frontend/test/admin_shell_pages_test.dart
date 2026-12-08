@@ -142,6 +142,8 @@ void main() {
         'Thanh toán gói Cơ bản',
       ),
     ]) {
+      // E35.1: trên điện thoại, /dashboard mở M6-02 (trang chủ trong ngày) nên tiêu đề khác.
+      if (name == 'điện thoại' && path == '/dashboard') continue;
       testWidgets('khung admin hiện $path trên $name', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -166,4 +168,55 @@ void main() {
       });
     }
   }
+
+  testWidgets('M6-02: điện thoại mở /dashboard thành trang chủ trong ngày', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final theme = ThemeController(await SharedPreferences.getInstance());
+    final router = createRouter(session());
+    await tester.pumpWidget(
+      ThemeScope(
+        controller: theme,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Chào buổi'), findsOneWidget);
+    expect(find.text('Cần xử lý'), findsOneWidget);
+    expect(find.text('Lượt quét hôm nay'), findsOneWidget);
+    // Thanh điều hướng dưới của bản di động.
+    expect(find.text('Hôm nay'), findsOneWidget);
+    expect(find.text('Thêm'), findsOneWidget);
+  });
+
+  testWidgets('máy tính không hiện thanh điều hướng dưới', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final theme = ThemeController(await SharedPreferences.getInstance());
+    final router = createRouter(session());
+    await tester.pumpWidget(
+      ThemeScope(
+        controller: theme,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    router.go('/dashboard');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Hôm nay'), findsNothing);
+  });
 }

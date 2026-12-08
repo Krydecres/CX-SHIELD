@@ -7,6 +7,8 @@ import '../features/e33_2_onboarding_checklist/checklist_page.dart';
 import '../features/e33_3_support_tickets/ticket_page.dart';
 import '../features/e36_1_platform_tenants/tenant_page.dart';
 import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
+import '../features/e35_1_mobile_app/mobile_today_page.dart';
+import '../features/e35_1_mobile_app/review_inbox_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
 import '../features/d3_00_admin_shell/admin_shell.dart';
 import '../features/d3_00_admin_shell/coming_soon_page.dart';
@@ -56,6 +58,8 @@ const _printMaterials = '/print-materials';
 const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
+const _reviews = '/reviews';
+const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
 const _rewards = '/promotions';
 const _cashier = '/cashier';
@@ -76,6 +80,8 @@ const _billingResult = '$_billingPlans/result';
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
 const _builtPages = {
   _dashboard,
+  _today,
+  _reviews,
   _branches,
   _staff,
   _googlePlace,
@@ -206,7 +212,10 @@ GoRouter createRouter(SessionController session) {
         routes: [
           GoRoute(
             path: _dashboard,
-            builder: (context, state) => DashboardPage(session: session),
+            // E35.1: trên điện thoại, màn mặc định sau đăng nhập là M6-02 (trang chủ trong ngày).
+            builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
+                ? MobileTodayPage(session: session)
+                : DashboardPage(session: session),
           ),
           GoRoute(
             path: _branches,
@@ -257,8 +266,16 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => AlertChannelsPage(session: session),
           ),
           GoRoute(
+            path: _today,
+            builder: (context, state) => MobileTodayPage(session: session),
+          ),
+          GoRoute(
             path: _complaints,
             builder: (context, state) => ComplaintsPage(session: session),
+          ),
+          GoRoute(
+            path: _reviews,
+            builder: (context, state) => ReviewInboxPage(session: session),
           ),
           GoRoute(
             path: '/complaints/:feedbackId',

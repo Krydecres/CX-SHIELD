@@ -71,6 +71,12 @@ const adminMenu = [
     screenCode: 'D4-04',
   ),
   AdminMenuItem(
+    label: 'Đánh giá Google',
+    path: '/reviews',
+    icon: Icons.star_outline,
+    screenCode: 'D4-07',
+  ),
+  AdminMenuItem(
     label: 'Ngưỡng cảnh báo khủng hoảng',
     path: '/alerts/crisis',
     icon: Icons.warning_amber_rounded,
