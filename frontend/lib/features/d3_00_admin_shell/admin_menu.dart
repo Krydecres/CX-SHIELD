@@ -165,6 +165,13 @@ const adminMenu = [
     screenCode: 'D6-04',
   ),
   AdminMenuItem(
+    label: 'Cơ sở thuê bao',
+    path: '/platform/tenants',
+    icon: Icons.business_outlined,
+    screenCode: 'D6-10',
+    platformOnly: true,
+  ),
+  AdminMenuItem(
     label: 'Hỗ trợ nền tảng',
     path: '/platform/support-tickets',
     icon: Icons.room_service_outlined,
