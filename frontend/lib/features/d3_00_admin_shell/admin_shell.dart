@@ -6,15 +6,20 @@ import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/theme_mode_button.dart';
 import '../d6_01_account_security/security_models.dart';
+import '../e35_1_mobile_app/mobile_nav_bar.dart';
 import 'admin_menu.dart';
 
 /// D3-00 · Khung admin dùng chung: menu bên, header, chọn chi nhánh.
+/// E35.1 / M6-02: trên điện thoại, khung đổi sang thanh điều hướng dưới bốn mục.
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.session, required this.location, required this.child});
 
   final SessionController session;
   final String location;
   final Widget child;
+
+  /// Bề rộng từ đó trở xuống dùng khung điện thoại có thanh điều hướng dưới.
+  static const double phoneWidth = 720;
 
   @override
   Widget build(BuildContext context) {
@@ -25,16 +30,27 @@ class AdminShell extends StatelessWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 960;
+            final phone = constraints.maxWidth < phoneWidth;
             final sidebar = _Sidebar(session: session, current: current);
             return Scaffold(
               drawer: wide ? null : Drawer(width: 245, child: sidebar),
+              bottomNavigationBar: phone
+                  ? MobileNavBar(
+                      location: location,
+                      onSelect: (path) => context.go(path),
+                    )
+                  : null,
               body: Row(
                 children: [
                   if (wide) sidebar,
                   Expanded(
                     child: Column(
                       children: [
-                        _Header(session: session, title: current?.label ?? 'Tổng quan', showMenuButton: !wide),
+                        _Header(
+                          session: session,
+                          title: current?.label ?? (location == '/today' ? 'Hôm nay' : 'Tổng quan'),
+                          showMenuButton: !wide && !phone,
+                        ),
                         if (session.passwordPolicy?.needsAttention == true)
                           _PasswordPolicyBanner(policy: session.passwordPolicy!),
                         Expanded(child: Align(alignment: Alignment.topLeft, child: child)),

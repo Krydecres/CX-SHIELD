@@ -9,6 +9,8 @@ import 'core/config/app_config.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'features/e35_1_mobile_app/push_device_api.dart';
+import 'features/e35_1_mobile_app/push_device_registrar.dart';
 import 'screens/m1_01_rating_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
@@ -60,7 +62,10 @@ Future<void> main() async {
     publishableKey: AppConfig.supabasePublishableKey,
   );
   final theme = await ThemeController.load();
-  runApp(CxShieldApp(session: SessionController(api: ApiClient()), theme: theme));
+  final session = SessionController(api: ApiClient());
+  // E35.1: bản Android/iOS tự đăng ký thiết bị sau khi đăng nhập; web và desktop bỏ qua.
+  session.pushDevices = PushDeviceRegistrar(PushDeviceApi(session.api));
+  runApp(CxShieldApp(session: session, theme: theme));
 }
 
 /// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì <1s, không cần login)
