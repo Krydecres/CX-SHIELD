@@ -73,7 +73,20 @@ public class SupportTicketRepository {
 			ticketStore.put(row.id(), row);
 			return row;
 		}
-		return supabase.insert("support_tickets", row, TICKETS).getFirst();
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("id", row.id());
+		body.put("business_id", row.businessId());
+		body.put("created_by", row.createdBy());
+		body.put("ticket_type", row.ticketType());
+		body.put("severity", row.severity());
+		body.put("title", row.title());
+		body.put("description", row.description());
+		body.put("attachment_urls", row.attachmentUrls());
+		body.put("status", row.status());
+		body.put("sla_due_at", row.slaDueAt().toString());
+		body.put("created_at", row.createdAt().toString());
+		body.put("updated_at", row.updatedAt().toString());
+		return supabase.insert("support_tickets", body, TICKETS).getFirst();
 	}
 
 	public void updateStatus(UUID id, String status, OffsetDateTime firstResponseAt, OffsetDateTime resolvedAt,

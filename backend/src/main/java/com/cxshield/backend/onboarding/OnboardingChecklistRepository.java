@@ -63,7 +63,16 @@ public class OnboardingChecklistRepository {
 			store.put(row.id(), row);
 			return row;
 		}
-		return supabase.insert("onboarding_checklists", row, ROWS).getFirst();
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("id", row.id());
+		body.put("business_id", row.businessId());
+		body.put("step_code", row.stepCode());
+		body.put("title", row.title());
+		body.put("description", row.description());
+		body.put("screen_code", row.screenCode());
+		body.put("position", row.position());
+		body.put("required", row.required());
+		return supabase.insert("onboarding_checklists", body, ROWS).getFirst();
 	}
 
 	public Optional<ChecklistStepRow> findById(UUID id) {
