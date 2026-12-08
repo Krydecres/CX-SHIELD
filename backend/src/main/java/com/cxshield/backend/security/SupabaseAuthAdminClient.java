@@ -59,6 +59,7 @@ public class SupabaseAuthAdminClient {
 			Map<String, Object> session = client.post()
 				.uri("/token?grant_type=password")
 				.header("apikey", apiKey)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("email", email, "password", password))
 				.retrieve()
