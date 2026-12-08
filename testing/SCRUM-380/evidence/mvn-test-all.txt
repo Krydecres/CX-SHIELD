@@ -1,0 +1,692 @@
+2026-12-08 12:41:59 +0700
+[INFO] Scanning for projects...
+[INFO] Loaded 24799 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] -------------------< com.cxshield:cx-shield-backend >-------------------
+[INFO] Building CxShieldBackend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
+[INFO] Loaded 24795 auto-discovered prefixes for remote repository google-maven-central (prefixes-google-maven-central.txt)
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ cx-shield-backend ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ cx-shield-backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ cx-shield-backend ---
+[INFO] skip non existing resourceDirectory C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ cx-shield-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 73 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/funnel/GooglePlaceContractSecurityTest.java: C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend\src\test\java\com\cxshield\backend\funnel\GooglePlaceContractSecurityTest.java uses or overrides a deprecated API.
+[INFO] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/funnel/GooglePlaceContractSecurityTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/account/AccountRepositoryTest.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/account/AccountRepositoryTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ cx-shield-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.cxshield.backend.account.AccountControllerTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (C:\Users\pducd\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.462 s -- in com.cxshield.backend.account.AccountControllerTest
+[INFO] Running com.cxshield.backend.account.AccountRepositoryTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.300 s -- in com.cxshield.backend.account.AccountRepositoryTest
+[INFO] Running com.cxshield.backend.account.AccountServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.102 s -- in com.cxshield.backend.account.AccountServiceTest
+[INFO] Running com.cxshield.backend.account.BranchControllerSecurityTest
+12:42:16.448 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.cxshield.backend.account.BranchControllerSecurityTest]: BranchControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+12:42:16.720 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.account.BranchControllerSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:17.183+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.BranchControllerSecurityTest     : Starting BranchControllerSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:17.185+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.BranchControllerSecurityTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:20.905+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:20.906+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:20.907+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T12:42:20.959+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.BranchControllerSecurityTest     : Started BranchControllerSecurityTest in 4.099 seconds (process running for 8.337)
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.523 s -- in com.cxshield.backend.account.BranchControllerSecurityTest
+[INFO] Running com.cxshield.backend.account.BranchControllerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.cxshield.backend.account.BranchControllerTest
+[INFO] Running com.cxshield.backend.account.BranchServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.097 s -- in com.cxshield.backend.account.BranchServiceTest
+[INFO] Running com.cxshield.backend.account.OnboardingRequestValidationTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.178 s -- in com.cxshield.backend.account.OnboardingRequestValidationTest
+[INFO] Running com.cxshield.backend.account.OnboardingServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.065 s -- in com.cxshield.backend.account.OnboardingServiceTest
+[INFO] Running com.cxshield.backend.account.SaveBranchRequestValidationTest
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.063 s -- in com.cxshield.backend.account.SaveBranchRequestValidationTest
+[INFO] Running com.cxshield.backend.account.SlugGeneratorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.cxshield.backend.account.SlugGeneratorTest
+[INFO] Running com.cxshield.backend.account.StaffControllerSecurityTest
+2026-12-08T12:42:21.859+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.account.StaffControllerSecurityTest]: StaffControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:21.866+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.account.StaffControllerSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:21.911+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.StaffControllerSecurityTest      : Starting StaffControllerSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:21.912+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.StaffControllerSecurityTest      : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:22.808+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:22.809+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:22.813+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 4 ms
+2026-12-08T12:42:22.824+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.StaffControllerSecurityTest      : Started StaffControllerSecurityTest in 0.951 seconds (process running for 10.202)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.121 s -- in com.cxshield.backend.account.StaffControllerSecurityTest
+[INFO] Running com.cxshield.backend.account.StaffServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in com.cxshield.backend.account.StaffServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertChannelControllerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.cxshield.backend.alert.AlertChannelControllerTest
+[INFO] Running com.cxshield.backend.alert.AlertChannelServiceTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.313 s -- in com.cxshield.backend.alert.AlertChannelServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertDispatcherTest
+2026-12-08T12:42:23.650+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Không lưu được notifications cho góp ý 0ed8adcf-61fd-4f07-8022-4bb7779aaecb: IllegalStateException
+2026-12-08T12:42:23.675+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Lỗi không mong đợi khi gửi qua TELEGRAM cho góp ý 346f0e56-9cdb-4942-8e8f-1b929908f7c8: IllegalStateException
+2026-12-08T12:42:23.722+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Gửi cảnh báo qua TELEGRAM thất bại cho góp ý b75d96d7-3901-4dc1-9e3c-c920b95ed77f
+2026-12-08T12:42:23.727+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Không xử lý được cảnh báo cho góp ý 27851f63-343b-49db-901f-d287b90e089b: IllegalStateException
+2026-12-08T12:42:23.733+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Chi nhánh efdd806c-bb5e-4021-952d-54d706b4e004 chưa bật kênh cảnh báo nào
+2026-12-08T12:42:23.736+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Bỏ qua cảnh báo cho góp ý 8912355e-8026-4025-9b3e-476352b96cb6: chưa cấu hình SUPABASE_SERVICE_ROLE_KEY
+2026-12-08T12:42:23.739+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Gửi cảnh báo qua TELEGRAM thất bại cho góp ý 61a0f84a-5bab-4e75-b597-e3a268ce55c8
+2026-12-08T12:42:23.747+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.alert.AlertDispatcher        : Bỏ qua cảnh báo cho góp ý a8e1f8fd-6a0a-48a2-be0c-5b4ba7859ab0: không có chi nhánh efdd806c-bb5e-4021-952d-54d706b4e004 trên CSDL
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.257 s -- in com.cxshield.backend.alert.AlertDispatcherTest
+[INFO] Running com.cxshield.backend.alert.AlertMaskingTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.cxshield.backend.alert.AlertMaskingTest
+[INFO] Running com.cxshield.backend.alert.AlertRuleServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.cxshield.backend.alert.AlertRuleServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertSendersTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.256 s -- in com.cxshield.backend.alert.AlertSendersTest
+[INFO] Running com.cxshield.backend.alert.WebhookUrlValidatorTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.cxshield.backend.alert.WebhookUrlValidatorTest
+[INFO] Running com.cxshield.backend.apikey.ApiKeyServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in com.cxshield.backend.apikey.ApiKeyServiceTest
+[INFO] Running com.cxshield.backend.ApiSecurityTest
+2026-12-08T12:42:24.158+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.ApiSecurityTest]: ApiSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:24.192+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.ApiSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:24.221+07:00  INFO 14912 --- [cx-shield-backend] [           main] com.cxshield.backend.ApiSecurityTest     : Starting ApiSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:24.222+07:00  INFO 14912 --- [cx-shield-backend] [           main] com.cxshield.backend.ApiSecurityTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:25.040+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:25.040+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:25.044+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+2026-12-08T12:42:25.052+07:00  INFO 14912 --- [cx-shield-backend] [           main] com.cxshield.backend.ApiSecurityTest     : Started ApiSecurityTest in 0.855 seconds (process running for 12.43)
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.940 s -- in com.cxshield.backend.ApiSecurityTest
+[INFO] Running com.cxshield.backend.audit.AuditLogControllerSecurityTest
+2026-12-08T12:42:25.099+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.audit.AuditLogControllerSecurityTest]: AuditLogControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:25.130+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.audit.AuditLogControllerSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:25.155+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.AuditLogControllerSecurityTest   : Starting AuditLogControllerSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:25.155+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.AuditLogControllerSecurityTest   : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:25.834+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:25.834+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:25.836+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-08T12:42:25.842+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.a.AuditLogControllerSecurityTest   : Started AuditLogControllerSecurityTest in 0.708 seconds (process running for 13.22)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.810 s -- in com.cxshield.backend.audit.AuditLogControllerSecurityTest
+[INFO] Running com.cxshield.backend.audit.AuditLogServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.922 s -- in com.cxshield.backend.audit.AuditLogServiceTest
+[INFO] Running com.cxshield.backend.billing.BillingApiSecurityTest
+2026-12-08T12:42:26.832+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.billing.BillingApiSecurityTest]: BillingApiSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:26.865+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.billing.BillingApiSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:26.892+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.BillingApiSecurityTest     : Starting BillingApiSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:26.892+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.BillingApiSecurityTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:27.482+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:27.483+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:27.484+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T12:42:27.497+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.BillingApiSecurityTest     : Started BillingApiSecurityTest in 0.629 seconds (process running for 14.874)
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.695 s -- in com.cxshield.backend.billing.BillingApiSecurityTest
+[INFO] Running com.cxshield.backend.billing.BillingControllerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.140 s -- in com.cxshield.backend.billing.BillingControllerTest
+[INFO] Running com.cxshield.backend.billing.BillingManagementE83Test
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.148 s -- in com.cxshield.backend.billing.BillingManagementE83Test
+[INFO] Running com.cxshield.backend.billing.BillingServiceTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.480 s -- in com.cxshield.backend.billing.BillingServiceTest
+[INFO] Running com.cxshield.backend.billing.PaymentAdminRepositoryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.cxshield.backend.billing.PaymentAdminRepositoryTest
+[INFO] Running com.cxshield.backend.billing.VnpayCallbackServiceTest
+2026-12-08T12:42:28.351+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Giao dịch CX261106100000ABCDEF thất bại với mã 24
+2026-12-08T12:42:28.358+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Kết quả VNPAY sai chữ ký
+2026-12-08T12:42:28.364+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Giao dịch CX261106100000ABCDEF thất bại với mã 24
+2026-12-08T12:42:28.372+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Giao dịch CX261106100000ABCDEF xác nhận: CONFIRMED
+2026-12-08T12:42:28.375+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Giao dịch CX261106100000ABCDEF thất bại với mã 00
+2026-12-08T12:42:28.377+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Kết quả VNPAY sai chữ ký
+2026-12-08T12:42:28.378+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Giao dịch CX261106100000ABCDEF xác nhận: CONFIRMED
+2026-12-08T12:42:28.380+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Không xử lý được kết quả VNPAY: IllegalStateException
+2026-12-08T12:42:28.383+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Số tiền VNPAY không khớp giao dịch CX261106100000ABCDEF
+2026-12-08T12:42:28.384+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Số tiền VNPAY không khớp giao dịch CX261106100000ABCDEF
+2026-12-08T12:42:28.386+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.b.billing.VnpayCallbackService       : Số tiền VNPAY không khớp giao dịch CX261106100000ABCDEF
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.cxshield.backend.billing.VnpayCallbackServiceTest
+[INFO] Running com.cxshield.backend.billing.VnpayGatewayTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in com.cxshield.backend.billing.VnpayGatewayTest
+[INFO] Running com.cxshield.backend.brand.BrandSettingsServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in com.cxshield.backend.brand.BrandSettingsServiceTest
+[INFO] Running com.cxshield.backend.common.ApiExceptionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.common.ApiExceptionTest
+[INFO] Running com.cxshield.backend.common.GlobalExceptionHandlerTest
+2026-12-08T12:42:28.524+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.b.common.GlobalExceptionHandler      : Supabase error status=500 code=XX000: internal detail
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.cxshield.backend.common.GlobalExceptionHandlerTest
+[INFO] Running com.cxshield.backend.complaint.ComplaintServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in com.cxshield.backend.complaint.ComplaintServiceTest
+[INFO] Running com.cxshield.backend.config.CxShieldPropertiesTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in com.cxshield.backend.config.CxShieldPropertiesTest
+[INFO] Running com.cxshield.backend.config.SmokeTestModeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.cxshield.backend.config.SmokeTestModeTest
+[INFO] Running com.cxshield.backend.CxShieldBackendApplicationTests
+2026-12-08T12:42:28.620+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.CxShieldBackendApplicationTests]: CxShieldBackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:28.622+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.CxShieldBackendApplicationTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:28.651+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.CxShieldBackendApplicationTests    : Starting CxShieldBackendApplicationTests using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:28.652+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.CxShieldBackendApplicationTests    : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:29.262+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.CxShieldBackendApplicationTests    : Started CxShieldBackendApplicationTests in 0.636 seconds (process running for 16.64)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.648 s -- in com.cxshield.backend.CxShieldBackendApplicationTests
+[INFO] Running com.cxshield.backend.FeedbackControllerTest
+2026-12-08T12:42:29.365+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã lưu thành công góp ý nội bộ ID: e8f64ff8-6c5c-4609-b1ef-120506be29b7 cho Response ID: a048f8f9-2f1b-4976-96b3-a94d134a0640
+2026-12-08T12:42:29.374+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã ghi nhận yêu cầu gọi lại khẩn cấp cho góp ý ID: 6c26c5a9-fd9b-4858-9606-c23351116bee
+2026-12-08T12:42:29.382+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã lưu thành công góp ý nội bộ ID: 64debe58-3a78-43db-a69a-1d930eb8308a cho Response ID: 4a980edb-d863-4bdd-8a0c-839390529c14
+2026-12-08T12:42:29.389+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã lưu thành công góp ý nội bộ ID: f5d5d182-eafd-46c7-a41e-08ab9b9532bc cho Response ID: a864876e-87e7-48d0-96d4-ee4bb2a1c662
+2026-12-08T12:42:29.400+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã lưu thành công góp ý nội bộ ID: ccfad727-5718-4bfc-a826-368378144931 cho Response ID: 2f34ee3a-3d37-477e-986c-9ee0b304fde3
+2026-12-08T12:42:29.407+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.FeedbackServiceImpl   : Đã lưu thành công góp ý nội bộ ID: 6bc64514-7306-463c-b296-24fac16ede23 cho Response ID: 920a59d7-cf55-4ce0-be8e-972c9b431fd2
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.141 s -- in com.cxshield.backend.FeedbackControllerTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceContractSecurityTest
+2026-12-08T12:42:29.414+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.funnel.GooglePlaceContractSecurityTest]: GooglePlaceContractSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:29.452+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.funnel.GooglePlaceContractSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:29.476+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.f.GooglePlaceContractSecurityTest  : Starting GooglePlaceContractSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:29.477+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.f.GooglePlaceContractSecurityTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:30.208+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:30.208+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:30.210+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-08T12:42:30.217+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.f.GooglePlaceContractSecurityTest  : Started GooglePlaceContractSecurityTest in 0.76 seconds (process running for 17.596)
+2026-12-08T12:42:30.323+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.b.common.GlobalExceptionHandler      : Unhandled exception: 
+
+java.lang.RuntimeException: Kết nối cơ sở dữ liệu bị gián đoạn đột ngột
+	at com.cxshield.backend.funnel.GooglePlaceService.getConfig(GooglePlaceService.java:42) ~[classes/:na]
+	at com.cxshield.backend.funnel.GooglePlaceController.get(GooglePlaceController.java:34) ~[classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:258) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:190) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:934) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:853) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:86) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:963) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1003) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:892) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:622) ~[tomcat-embed-core-11.0.14.jar:6.1]
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:874) ~[spring-webmvc-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.TestDispatcherServlet.service(TestDispatcherServlet.java:72) ~[spring-test-7.0.1.jar:7.0.1]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:710) ~[tomcat-embed-core-11.0.14.jar:6.1]
+	at org.springframework.mock.web.MockFilterChain$ServletFilterProxy.doFilter(MockFilterChain.java:160) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:108) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$3(FilterChainProxy.java:235) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:371) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(AuthorizationFilter.java:101) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:126) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:120) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:132) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:86) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:100) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:181) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.authentication.AuthenticationFilter.doFilterInternal(AuthenticationFilter.java:194) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.doFilterInternal(BearerTokenAuthenticationFilter.java:174) ~[spring-security-oauth2-resource-server-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.oauth2.server.resource.web.OAuth2ProtectedResourceMetadataFilter.doFilterInternal(OAuth2ProtectedResourceMetadataFilter.java:97) ~[spring-security-oauth2-resource-server-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:110) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:96) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:380) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:237) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:195) ~[spring-security-web-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.ServletRequestPathFilter.doFilter(ServletRequestPathFilter.java:52) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebSecurityConfiguration.java:317) ~[spring-security-config-7.0.0.jar:7.0.0]
+	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:355) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:272) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.setup.MockMvcFilterDecorator.doFilter(MockMvcFilterDecorator.java:160) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.setup.MockMvcFilterDecorator.doFilter(MockMvcFilterDecorator.java:160) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.setup.MockMvcFilterDecorator.doFilter(MockMvcFilterDecorator.java:160) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:199) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.setup.MockMvcFilterDecorator.doFilter(MockMvcFilterDecorator.java:160) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:127) ~[spring-test-7.0.1.jar:7.0.1]
+	at org.springframework.test.web.servlet.MockMvc.perform(MockMvc.java:199) ~[spring-test-7.0.1.jar:7.0.1]
+	at com.cxshield.backend.funnel.GooglePlaceContractSecurityTest.unexpectedExceptionReturns500WithStandardFormat(GooglePlaceContractSecurityTest.java:336) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701) ~[junit-platform-commons-6.0.1.jar:6.0.1]
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502) ~[junit-platform-commons-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125) ~[surefire-api-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.5.4.jar:3.5.4]
+
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.995 s -- in com.cxshield.backend.funnel.GooglePlaceContractSecurityTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceControllerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.funnel.GooglePlaceControllerTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlacesClientTest
+2026-12-08T12:42:30.463+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.funnel.GooglePlacesClient    : Google Places API trả về HTTP 403
+2026-12-08T12:42:30.466+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.funnel.GooglePlacesClient    : Google Places API trả về HTTP 429
+2026-12-08T12:42:30.468+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.funnel.GooglePlacesClient    : Google Places API trả về HTTP 500
+2026-12-08T12:42:30.498+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.funnel.GooglePlacesClient    : Không đọc được số liệu Google Places: Forbidden
+2026-12-08T12:42:30.501+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.funnel.GooglePlacesClient    : Không gọi được Google Places API: I/O error on GET request for "https://places.googleapis.com/v1/places/ChIJN1t_tDeuEmsRUsoyG83frY4": timeout
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.110 s -- in com.cxshield.backend.funnel.GooglePlacesClientTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.cxshield.backend.funnel.GooglePlaceServiceTest
+[INFO] Running com.cxshield.backend.funnel.PlaceIdParserTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.cxshield.backend.funnel.PlaceIdParserTest
+[INFO] Running com.cxshield.backend.funnel.ReviewPlatformRepositoryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.funnel.ReviewPlatformRepositoryTest
+[INFO] Running com.cxshield.backend.funnel.ReviewPlatformServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.cxshield.backend.funnel.ReviewPlatformServiceTest
+[INFO] Running com.cxshield.backend.FunnelSettingsTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.cxshield.backend.FunnelSettingsTest
+[INFO] Running com.cxshield.backend.NfcOrderControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.cxshield.backend.NfcOrderControllerTest
+[INFO] Running com.cxshield.backend.PrintDesignControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.041 s -- in com.cxshield.backend.PrintDesignControllerTest
+[INFO] Running com.cxshield.backend.PrintNfcSourceTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.301 s -- in com.cxshield.backend.PrintNfcSourceTest
+[INFO] Running com.cxshield.backend.QrCodeControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.cxshield.backend.QrCodeControllerTest
+[INFO] Running com.cxshield.backend.QrCodeServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.cxshield.backend.QrCodeServiceTest
+[INFO] Running com.cxshield.backend.QrStudioSourceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in com.cxshield.backend.QrStudioSourceTest
+[INFO] Running com.cxshield.backend.report.DashboardControllerSecurityTest
+2026-12-08T12:42:33.282+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.report.DashboardControllerSecurityTest]: DashboardControllerSecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:33.310+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.report.DashboardControllerSecurityTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:33.329+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.DashboardControllerSecurityTest  : Starting DashboardControllerSecurityTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:33.329+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.DashboardControllerSecurityTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:33.841+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:33.841+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:33.843+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-08T12:42:33.850+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.DashboardControllerSecurityTest  : Started DashboardControllerSecurityTest in 0.538 seconds (process running for 21.227)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.624 s -- in com.cxshield.backend.report.DashboardControllerSecurityTest
+[INFO] Running com.cxshield.backend.report.DashboardRepositoryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.report.DashboardRepositoryTest
+[INFO] Running com.cxshield.backend.report.DashboardServiceTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.092 s -- in com.cxshield.backend.report.DashboardServiceTest
+[INFO] Running com.cxshield.backend.report.GoogleMetricsSnapshotJobTest
+2026-12-08T12:42:34.007+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.report.GoogleMetricsSnapshotJob    : Đã cập nhật số liệu Google cho 1 chi nhánh
+2026-12-08T12:42:34.011+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.report.GoogleMetricsSnapshotJob    : Đã cập nhật số liệu Google cho 1 chi nhánh
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.cxshield.backend.report.GoogleMetricsSnapshotJobTest
+[INFO] Running com.cxshield.backend.repository.EntityJsonSerializationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in com.cxshield.backend.repository.EntityJsonSerializationTest
+[INFO] Running com.cxshield.backend.repository.SurveyRepositorySupabaseTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.cxshield.backend.repository.SurveyRepositorySupabaseTest
+[INFO] Running com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Running com.cxshield.backend.reward.ThankYouMessageSchedulerTest
+2026-12-08T12:42:34.227+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.b.reward.ThankYouMessageScheduler    : Lỗi gửi tin nhắn trễ id=11111111-1111-1111-1111-111111111111: Provider timeout
+
+java.lang.RuntimeException: Provider timeout
+	at com.cxshield.backend.reward.ThankYouMessageScheduler.processSingle(ThankYouMessageScheduler.java:62) ~[classes/:na]
+	at com.cxshield.backend.reward.ThankYouMessageScheduler.processDueMessages(ThankYouMessageScheduler.java:43) ~[classes/:na]
+	at com.cxshield.backend.reward.ThankYouMessageSchedulerTest.marksFailedWhenSenderThrowsException(ThankYouMessageSchedulerTest.java:72) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:701) ~[junit-platform-commons-6.0.1.jar:6.0.1]
+	at org.junit.platform.commons.support.ReflectionSupport.invokeMethod(ReflectionSupport.java:502) ~[junit-platform-commons-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.support.MethodReflectionUtils.invoke(MethodReflectionUtils.java:45) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:61) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:124) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:123) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70) ~[junit-jupiter-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:138) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58) ~[junit-platform-engine-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:246) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:218) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:179) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:108) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:157) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:125) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:114) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$2(InterceptingLauncher.java:57) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:56) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:58) ~[junit-platform-launcher-6.0.1.jar:6.0.1]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.apache.maven.surefire.api.util.ReflectionUtils.invokeMethodWithArray(ReflectionUtils.java:125) ~[surefire-api-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.executeWithCancellationToken(LauncherAdapter.java:68) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.LauncherAdapter.execute(LauncherAdapter.java:54) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:203) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:168) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:136) ~[surefire-junit-platform-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.5.4.jar:3.5.4]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.5.4.jar:3.5.4]
+
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.091 s -- in com.cxshield.backend.reward.ThankYouMessageSchedulerTest
+[INFO] Running com.cxshield.backend.reward.ThankYouRewardControllerTest
+2026-12-08T12:42:34.230+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.reward.ThankYouRewardControllerTest]: ThankYouRewardControllerTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:34.278+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.reward.ThankYouRewardControllerTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:34.305+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.ThankYouRewardControllerTest     : Starting ThankYouRewardControllerTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:34.305+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.ThankYouRewardControllerTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:34.842+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:34.842+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:34.844+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-08T12:42:34.853+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.r.ThankYouRewardControllerTest     : Started ThankYouRewardControllerTest in 0.568 seconds (process running for 22.231)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.666 s -- in com.cxshield.backend.reward.ThankYouRewardControllerTest
+[INFO] Running com.cxshield.backend.reward.ThankYouRewardServiceTest
+2026-12-08T12:42:34.905+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.backend.reward.DemoThankYouSender    : SMS credentials chưa được cấu hình; giữ tin nhắn ở trạng thái PENDING (mô phỏng).
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.cxshield.backend.reward.ThankYouRewardServiceTest
+[INFO] Running com.cxshield.backend.reward.ThankYouSettingsTest
+2026-12-08T12:42:34.911+07:00  INFO 14912 --- [cx-shield-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.cxshield.backend.reward.ThankYouSettingsTest]: ThankYouSettingsTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T12:42:34.913+07:00  INFO 14912 --- [cx-shield-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.reward.ThankYouSettingsTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.0)
+
+2026-12-08T12:42:34.938+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.backend.reward.ThankYouSettingsTest  : Starting ThankYouSettingsTest using Java 21.0.12.1 with PID 14912 (started by pducd in C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\test-apikeys\backend)
+2026-12-08T12:42:34.938+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.backend.reward.ThankYouSettingsTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:42:35.470+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T12:42:35.470+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T12:42:35.470+07:00  INFO 14912 --- [cx-shield-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-08T12:42:35.477+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.backend.reward.ThankYouSettingsTest  : Started ThankYouSettingsTest in 0.558 seconds (process running for 22.854)
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.603 s -- in com.cxshield.backend.reward.ThankYouSettingsTest
+[INFO] Running com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Running com.cxshield.backend.segment.CustomerSegmentServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.cxshield.backend.segment.CustomerSegmentServiceTest
+[INFO] Running com.cxshield.backend.service.impl.ReferralServiceImplTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.092 s -- in com.cxshield.backend.service.impl.ReferralServiceImplTest
+[INFO] Running com.cxshield.backend.service.impl.SurveyServiceMultiPlatformTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in com.cxshield.backend.service.impl.SurveyServiceMultiPlatformTest
+[INFO] Running com.cxshield.backend.service.RecaptchaServiceTest
+2026-12-08T12:42:35.691+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Xác minh reCAPTCHA sai action: expected=submit_feedback, actual=login
+2026-12-08T12:42:35.695+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Lỗi kết nối Google reCAPTCHA Siteverify: 500 Internal Server Error: [no body]
+2026-12-08T12:42:35.702+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Xác minh reCAPTCHA có score thấp: score=0.2, minScore=0.5
+2026-12-08T12:42:35.705+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Lỗi kết nối Google reCAPTCHA Siteverify: Read timed out
+2026-12-08T12:42:35.709+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Xác minh reCAPTCHA sai hostname: actual=evil.com
+2026-12-08T12:42:35.716+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : reCAPTCHA đang bật nhưng thiếu RECAPTCHA_SECRET_KEY
+2026-12-08T12:42:35.724+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : reCAPTCHA đang bật nhưng thiếu RECAPTCHA_ALLOWED_HOSTNAMES
+2026-12-08T12:42:35.725+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : reCAPTCHA đang bật nhưng thiếu RECAPTCHA_ALLOWED_HOSTNAMES
+2026-12-08T12:42:35.726+07:00 ERROR 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : reCAPTCHA đang bật nhưng thiếu RECAPTCHA_ALLOWED_HOSTNAMES
+2026-12-08T12:42:35.729+07:00  WARN 14912 --- [cx-shield-backend] [           main] c.c.backend.service.RecaptchaService     : Xác minh reCAPTCHA thất bại (success=false)
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.cxshield.backend.service.RecaptchaServiceTest
+[INFO] Running com.cxshield.backend.supabase.SupabaseAdminClientTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in com.cxshield.backend.supabase.SupabaseAdminClientTest
+[INFO] Running com.cxshield.backend.supabase.SupabaseDataClientTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.cxshield.backend.supabase.SupabaseDataClientTest
+[INFO] Running com.cxshield.backend.supabase.SupabaseExceptionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.cxshield.backend.supabase.SupabaseExceptionTest
+[INFO] Running com.cxshield.backend.SurveyControllerTest
+2026-12-08T12:42:35.837+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.840+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.846+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.850+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.853+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.856+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: INVALID_QR
+2026-12-08T12:42:35.859+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.862+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách chọn lối đi đánh giá công khai Google Maps (Response ID: 6697bf6b-c57e-4601-a7a8-f1bec7e69e15)
+2026-12-08T12:42:35.865+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.868+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách 4-5 sao bấm chuyển tiếp sang Google Maps (Response ID: 6877dc64-15de-4b70-a7c8-d0ccaefa14fb)
+2026-12-08T12:42:35.870+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+2026-12-08T12:42:35.872+07:00  INFO 14912 --- [cx-shield-backend] [           main] c.c.b.service.impl.SurveyServiceImpl     : Khách quét mã QR: MC-B04
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.084 s -- in com.cxshield.backend.SurveyControllerTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 605, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  32.675 s
+[INFO] Finished at: 2026-12-08T12:42:36+07:00
+[INFO] ------------------------------------------------------------------------

@@ -1,0 +1,51 @@
+# Test Report — SCRUM-380: [E23.1] Kiểm thử mã nguồn quản lý API key
+
+## 1. Mục tiêu và phạm vi
+
+Kiểm tra logic, unit test, phân quyền, kiểm tra dữ liệu đầu vào, mã lỗi và bảo mật khoá của chức năng Quản lý API key (story SCRUM-176, task code SCRUM-282, commit `891d5ad`, đã merge vào `dev` qua PR #13).
+
+Phạm vi: `backend/.../apikey/*`, `SecurityConfig` (mở `/api/v1/external/**`), `database/n5_e23_1_api_keys.sql`, `frontend/lib/features/d5_13_api_keys/*` (phần gọi API).
+
+## 2. Môi trường
+
+| Thành phần | Cấu hình |
+| :-- | :-- |
+| Mã nguồn | `dev` @ `70bcfeb` |
+| Backend | Java 21.0.12, Spring Boot, cổng 8080, Supabase nhóm |
+| Frontend | Flutter 3.47.3 Web, cổng 3000 |
+| Trình duyệt | Chromium (browser pane Claude desktop), Windows 11 |
+| Công cụ | JUnit 5 (`./mvnw test`), `flutter test`, `curl` |
+
+## 3. Tổng hợp
+
+| Tổng | PASS | FAIL | BLOCKED | NOT RUN | Bug |
+| :-: | :-: | :-: | :-: | :-: | :-: |
+| 13 | 6 | 6 | 1 | 0 | 5 |
+
+Unit test: backend 605/605 đạt (sau khi tạm tách `SurveyRewardIssuerTest` bị lỗi biên dịch), trong đó `ApiKeyServiceTest` 6/6; Flutter `d5_13_api_keys_test.dart` 2/2.
+
+## 4. Kết quả theo nhóm
+
+| Nhóm | Kết quả |
+| :-- | :-- |
+| Unit test | Bộ test dev không biên dịch được (SCRUM-560); test của story đạt nhưng thiếu nhiều nhánh (SCRUM-558) |
+| Phân quyền | Chặn đúng khi chưa đăng nhập và khi truy cập cơ sở / chi nhánh khác. Chưa kiểm tra được theo vai trò (thiếu tài khoản nhân viên), code chỉ kiểm tra quyền thấy chi nhánh |
+| Kiểm tra đầu vào | Tên key rỗng / quá 100 ký tự, tham số sai định dạng đều trả 400 |
+| Mã lỗi | Key không tồn tại trả 502 thay vì 401 (SCRUM-553); sai phương thức trả 500 thay vì 405 (SCRUM-559) |
+| Bảo mật khoá | Đạt: chỉ lưu hash SHA-256, plain key hiện một lần, log không chứa key |
+| Dữ liệu | Schema Supabase lệch code ở `api_keys`, `api_request_logs`, `customer_segments` → luồng chính không chạy (SCRUM-553) |
+| Frontend | Gọi sai đường dẫn `/api/v1/api/v1` (SCRUM-554) |
+
+## 5. Danh sách bug
+
+| Mã | Tiêu đề | Mức độ | Trạng thái |
+| :-- | :-- | :-- | :-- |
+| SCRUM-553 | Bảng api_keys, api_request_logs, customer_segments trên Supabase lệch schema với code | Highest | To Do |
+| SCRUM-554 | Màn API Key gọi sai đường dẫn /api/v1/api/v1 | High | To Do |
+| SCRUM-558 | Unit test chưa phủ hết nhánh xử lý của API key và webhook | Low | To Do |
+| SCRUM-559 | Sai phương thức / đường dẫn trả 500 thay vì 405 / 404 | Low | To Do |
+| SCRUM-560 | SurveyRewardIssuerTest không biên dịch, mvnw test / spring-boot:run trên dev thất bại | Highest | To Do |
+
+## 6. Kết luận
+
+**Chưa đạt** điều kiện kết thúc (mục 10.2): còn 2 bug Highest (SCRUM-553, SCRUM-560) và 1 bug High (SCRUM-554) đang mở; TC-05 bị chặn vì thiếu tài khoản nhân viên thử nghiệm. Task chuyển sang **Blocked**, kiểm thử lại TC-01, TC-08, TC-09, TC-13 sau khi dev sửa.

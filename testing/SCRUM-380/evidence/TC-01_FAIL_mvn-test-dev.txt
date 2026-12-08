@@ -1,0 +1,14 @@
+[ERROR] COMPILATION ERROR : 
+[ERROR] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[34,113] incompatible types: int cannot be converted to java.lang.Long
+[ERROR] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[52,97] incompatible types: int cannot be converted to java.lang.Long
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:testCompile (default-testCompile) on project cx-shield-backend: Compilation failure: Compilation failure: 
+[ERROR] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[34,113] incompatible types: int cannot be converted to java.lang.Long
+[ERROR] /C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-apikeys/backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java:[52,97] incompatible types: int cannot be converted to java.lang.Long
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+exit=1
