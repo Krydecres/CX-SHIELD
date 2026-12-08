@@ -178,6 +178,13 @@ const adminMenu = [
     platformOnly: true,
   ),
   AdminMenuItem(
+    label: 'Cờ tính năng & Hỗ trợ',
+    path: '/platform/flags',
+    icon: Icons.tune,
+    screenCode: 'D6-12',
+    platformOnly: true,
+  ),
+  AdminMenuItem(
     label: 'Hỗ trợ nền tảng',
     path: '/platform/support-tickets',
     icon: Icons.room_service_outlined,

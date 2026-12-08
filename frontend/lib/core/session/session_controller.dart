@@ -30,6 +30,10 @@ class SessionController extends ChangeNotifier {
   /// D6-13: tài khoản vận hành nền tảng được mở console hỗ trợ toàn hệ thống.
   bool platformAdmin = false;
 
+  /// D6-12: cờ tính năng hiệu lực cho cơ sở của người đang đăng nhập.
+  /// Bản đồ rỗng khi backend cũ chưa có endpoint, nghĩa là bật hết.
+  Map<String, bool> features = const {};
+
   /// E35.1: đăng ký thiết bị di động sau khi đăng nhập (chỉ Android/iOS).
   /// Bỏ trống ở test và bản web để không phát sinh lời gọi mạng ngoài luồng.
   PushDeviceRegistrar? pushDevices;
@@ -125,6 +129,16 @@ class SessionController extends ChangeNotifier {
         // Backend cũ chưa có D6-13: coi như không có quyền vận hành nền tảng.
         platformAdmin = false;
       }
+      try {
+        final flags = await api.get('/feature-flags');
+        final payload = flags is Map<String, dynamic>
+            ? (flags['data'] as Map<String, dynamic>? ?? flags)
+            : const <String, dynamic>{};
+        features = payload.map((key, value) => MapEntry(key, value == true));
+      } catch (_) {
+        // Backend cũ chưa có D6-12: coi như mọi tính năng đang bật.
+        features = const {};
+      }
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
@@ -200,6 +214,7 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     passwordPolicy = null;
     platformAdmin = false;
+    features = const {};
     mfaRequired = false;
     _mfaSatisfiedByRecovery = false;
     authBlockMessage = null;

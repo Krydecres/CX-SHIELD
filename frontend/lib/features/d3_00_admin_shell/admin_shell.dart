@@ -38,6 +38,9 @@ class AdminShell extends StatelessWidget {
                   ? MobileNavBar(
                       location: location,
                       onSelect: (path) => context.go(path),
+                      hiddenPaths: session.features['google_review_inbox'] == false
+                          ? const {'/reviews'}
+                          : const {},
                     )
                   : null,
               body: Row(

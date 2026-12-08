@@ -110,6 +110,17 @@ public class SupabaseAdminClient {
 			.toBodilessEntity();
 	}
 
+	/**
+	 * Xoá dòng theo bộ lọc bằng quyền service role (bỏ qua RLS).
+	 */
+	public void delete(String table, Map<String, String> filter) {
+		restClient.delete()
+			.uri(builder -> withQuery(builder.path("/" + table), filter))
+			.header("Prefer", "return=minimal")
+			.retrieve()
+			.toBodilessEntity();
+	}
+
 	public <T> T rpc(String function, Object args, Class<T> type) {
 		// Đọc byte rồi tự parse JSON: nếu để RestClient đọc thẳng String thì giá trị còn nguyên dấu ngoặc kép.
 		byte[] body = restClient.post()

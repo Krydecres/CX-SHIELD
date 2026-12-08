@@ -73,6 +73,26 @@ void main() {
     });
   });
 
+  testWidgets('cờ google_review_inbox tắt thì ẩn tab Đánh giá', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          bottomNavigationBar: MobileNavBar(
+            location: '/today',
+            onSelect: (_) {},
+            hiddenPaths: const {'/reviews'},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hôm nay'), findsOneWidget);
+    expect(find.text('Khiếu nại'), findsOneWidget);
+    expect(find.text('Đánh giá'), findsNothing);
+  });
+
   group('PushDeviceRegistrar', () {
     test('mã cài đặt là UUID v4 và ổn định theo từng lần sinh', () {
       final first = PushDeviceRegistrar.newInstallId();
