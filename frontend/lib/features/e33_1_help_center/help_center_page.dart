@@ -23,7 +23,11 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
   final _search = TextEditingController();
   List<HelpArticle> _articles = const [];
   List<String> _categories = const [];
+  List<String> _industries = const [];
+  List<String> _screens = const [];
   String? _category;
+  String? _industry;
+  String? _screen;
   HelpArticle? _selected;
   bool _loading = true;
   String? _error;
@@ -48,13 +52,17 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     });
     try {
       final results = await Future.wait([
-        _api.search(query: _search.text, category: _category),
+        _api.search(query: _search.text, category: _category, industry: _industry, screenCode: _screen),
         _api.categories(),
+        _api.search(),
       ]);
+      final all = results[2] as List<HelpArticle>;
       if (!mounted) return;
       setState(() {
         _articles = results[0] as List<HelpArticle>;
         _categories = results[1] as List<String>;
+        _industries = all.map((a) => a.industry).whereType<String>().toSet().toList()..sort();
+        _screens = all.map((a) => a.screenCode).whereType<String>().toSet().toList()..sort();
         _loading = false;
       });
     } catch (e) {
@@ -92,28 +100,11 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           onSubmitted: (_) => _load(),
         ),
         const SizedBox(height: AppSpace.md),
-        Wrap(
-          spacing: AppSpace.sm,
-          children: [
-            ChoiceChip(
-              label: const Text('Tất cả'),
-              selected: _category == null,
-              onSelected: (_) {
-                setState(() => _category = null);
-                _load();
-              },
-            ),
-            for (final category in _categories)
-              ChoiceChip(
-                label: Text(category),
-                selected: _category == category,
-                onSelected: (_) {
-                  setState(() => _category = category);
-                  _load();
-                },
-              ),
-          ],
-        ),
+        _filterRow('Danh mục', _categories, _category, (v) => _category = v),
+        const SizedBox(height: AppSpace.sm),
+        _filterRow('Ngành', _industries, _industry, (v) => _industry = v),
+        const SizedBox(height: AppSpace.sm),
+        _filterRow('Màn hình', _screens, _screen, (v) => _screen = v),
         const SizedBox(height: AppSpace.xl),
         if (_loading)
           const Center(child: Padding(padding: EdgeInsets.all(AppSpace.xxl), child: CircularProgressIndicator()))
@@ -145,6 +136,39 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
               ],
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _filterRow(String label, List<String> options, String? selected, void Function(String?) onSelect) {
+    if (options.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: AppSpace.xs),
+        Wrap(
+          spacing: AppSpace.sm,
+          children: [
+            ChoiceChip(
+              label: const Text('Tất cả'),
+              selected: selected == null,
+              onSelected: (_) {
+                setState(() => onSelect(null));
+                _load();
+              },
+            ),
+            for (final option in options)
+              ChoiceChip(
+                label: Text(option),
+                selected: selected == option,
+                onSelected: (_) {
+                  setState(() => onSelect(option));
+                  _load();
+                },
+              ),
+          ],
+        ),
       ],
     );
   }
