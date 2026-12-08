@@ -27,14 +27,14 @@ class CustomerSegmentService {
       query['search'] = search.trim();
     }
 
-    final uri = Uri(path: '/customer-segments', queryParameters: query);
+    final uri = Uri(path: '/api/v1/customer-segments', queryParameters: query);
     final res = await _api.get(uri.toString());
     final data = (res['data'] as Map<String, dynamic>?) ?? res;
     return CustomerSegmentPage.fromJson(data);
   }
 
   Future<List<CustomerComplaintItem>> getComplaintHistory(String segmentId) async {
-    final res = await _api.get('/customer-segments/$segmentId/complaints');
+    final res = await _api.get('/api/v1/customer-segments/$segmentId/complaints');
     final raw = (res['data'] as List<dynamic>?) ?? const [];
     return raw
         .whereType<Map<String, dynamic>>()

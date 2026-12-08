@@ -31,16 +31,6 @@ class ApiClient {
 
   static String? _supabaseAccessToken() => Supabase.instance.client.auth.currentSession?.accessToken;
 
-  /// Ghép tiền tố `/api/v1` đúng **một** lần.
-  ///
-  /// Người gọi chỉ truyền phần sau tiền tố (`/qr-codes`). Nếu lỡ truyền cả
-  /// `/api/v1/...` thì phần trùng được bỏ đi, thay vì tạo ra
-  /// `/api/v1/api/v1/...` — Spring Boot trả về 404 "No static resource".
-  String _url(String path) {
-    final suffix = path.startsWith('/api/v1/') ? path.substring('/api/v1'.length) : path;
-    return '$_baseUrl/api/v1$suffix';
-  }
-
   Future<dynamic> get(String path) => _send('GET', path);
 
   Future<dynamic> post(String path, Map<String, dynamic> body) => _send('POST', path, body);
@@ -51,7 +41,7 @@ class ApiClient {
 
   Future<List<int>> getBytes(String path) async {
     final token = _accessToken();
-    final request = http.Request('GET', Uri.parse(_url(path)));
+    final request = http.Request('GET', Uri.parse('$_baseUrl/api/v1$path'));
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
     }
@@ -78,7 +68,7 @@ class ApiClient {
 
   Future<dynamic> _send(String method, String path, [Map<String, dynamic>? body]) async {
     final token = _accessToken();
-    final request = http.Request(method, Uri.parse(_url(path)))
+    final request = http.Request(method, Uri.parse('$_baseUrl/api/v1$path'))
       ..headers['Accept'] = 'application/json';
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
