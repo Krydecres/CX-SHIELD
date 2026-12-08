@@ -1,0 +1,73 @@
+package com.cxshield.backend.onboarding;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BusinessRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.account.AccountRepository.RoleRef;
+import com.cxshield.backend.onboarding.OnboardingChecklistService.ChecklistResponse;
+
+@ExtendWith(MockitoExtension.class)
+class OnboardingChecklistServiceTest {
+
+	@Mock
+	private AccountRepository accountRepository;
+
+	private OnboardingChecklistService service;
+	private final UUID userId = UUID.randomUUID();
+	private final UUID businessId = UUID.randomUUID();
+	private final String token = "jwt";
+
+	@BeforeEach
+	void setUp() {
+		service = new OnboardingChecklistService(new OnboardingChecklistRepository(null, true), accountRepository,
+				Clock.fixed(Instant.parse("2026-12-08T12:00:00Z"), ZoneOffset.UTC));
+	}
+
+	private void mockMembership(String role) {
+		when(accountRepository.findActiveMemberships(token, userId)).thenReturn(List.of(new MembershipRow(
+				UUID.randomUUID(), businessId, "ACTIVE", new RoleRef(role),
+				new BusinessRow(businessId, "Maison", "Maison Coffee", "F&B", "0901234567", null, "#1E40AF"))));
+	}
+
+	@Test
+	void seedsDefaultStepsAndTracksProgress() {
+		mockMembership("OWNER");
+		ChecklistResponse initial = service.getChecklist(token, userId, businessId);
+		assertThat(initial.total()).isEqualTo(6);
+		assertThat(initial.percent()).isZero();
+		assertThat(initial.steps().get(0).stepCode()).isEqualTo("brand");
+
+		var step = initial.steps().get(0);
+		ChecklistResponse done = service.markStep(token, userId, businessId, step.id(), false);
+		assertThat(done.completed()).isEqualTo(1);
+		assertThat(done.percent()).isEqualTo(17);
+		assertThat(done.steps().get(0).completedAt()).isNotNull();
+
+		ChecklistResponse skipped = service.markStep(token, userId, businessId, initial.steps().get(1).id(), true);
+		assertThat(skipped.completed()).isEqualTo(2);
+		assertThat(skipped.steps().get(1).skippedAt()).isNotNull();
+	}
+
+	@Test
+	void nonMemberCannotReadChecklist() {
+		when(accountRepository.findActiveMemberships(token, userId)).thenReturn(List.of());
+		assertThatThrownBy(() -> service.getChecklist(token, userId, businessId))
+			.hasMessageContaining("Không tìm thấy cơ sở");
+	}
+}
