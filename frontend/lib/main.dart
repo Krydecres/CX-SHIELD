@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/e35_1_mobile_app/push_device_api.dart';
 import 'features/e35_1_mobile_app/push_device_registrar.dart';
+import 'features/e35_2_push_notifications/push_messaging.dart';
 import 'screens/m1_01_rating_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
@@ -104,6 +105,17 @@ class CxShieldApp extends StatefulWidget {
 
 class _CxShieldAppState extends State<CxShieldApp> {
   late final _router = createRouter(widget.session);
+
+  @override
+  void initState() {
+    super.initState();
+    // E35.2 / X6-01: nhận thông báo đẩy và mở đúng hồ sơ khi bấm vào banner.
+    // Chỉ Android/iOS; web bỏ qua nên không cần cấu hình Firebase khi build web.
+    PushMessaging.start(
+      openLink: (path) async => _router.go(path),
+      onToken: (token) async => widget.session.pushDevices?.updateToken(token),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
