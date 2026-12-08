@@ -72,7 +72,17 @@ public class HelpArticleRepository {
 			store.put(row.id(), row);
 			return row;
 		}
-		return supabase.insert("help_articles", row, ROWS).getFirst();
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("id", row.id());
+		body.put("slug", row.slug());
+		body.put("title", row.title());
+		body.put("category", row.category());
+		body.put("body_markdown", row.bodyMarkdown());
+		body.put("content", row.content());
+		body.put("is_published", row.published());
+		body.put("industry", row.industry());
+		body.put("screen_code", row.screenCode());
+		return supabase.insert("help_articles", body, ROWS).getFirst();
 	}
 
 	public void update(UUID id, String title, String category, String bodyMarkdown, String content,
