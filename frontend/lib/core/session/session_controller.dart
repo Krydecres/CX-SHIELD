@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/d6_01_account_security/security_models.dart';
+import '../../features/e35_1_mobile_app/push_device_registrar.dart';
 import '../api/api_client.dart';
 import '../models/account_models.dart';
 
@@ -28,6 +29,10 @@ class SessionController extends ChangeNotifier {
 
   /// D6-13: tài khoản vận hành nền tảng được mở console hỗ trợ toàn hệ thống.
   bool platformAdmin = false;
+
+  /// E35.1: đăng ký thiết bị di động sau khi đăng nhập (chỉ Android/iOS).
+  /// Bỏ trống ở test và bản web để không phát sinh lời gọi mạng ngoài luồng.
+  PushDeviceRegistrar? pushDevices;
 
   /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
   bool mfaRequired = false;
@@ -125,6 +130,7 @@ class SessionController extends ChangeNotifier {
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
       status = SessionStatus.ready;
       unawaited(_registerCurrentSession());
+      unawaited(pushDevices?.registerCurrentDevice() ?? Future<void>.value());
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
         final revokedReason = e.code == 'SESSION_REVOKED' ? e.message : null;
@@ -187,6 +193,7 @@ class SessionController extends ChangeNotifier {
   }
 
   void _clear() {
+    unawaited(pushDevices?.revokeCurrentDevice() ?? Future<void>.value());
     me = null;
     branches = const [];
     selectedBranch = null;
