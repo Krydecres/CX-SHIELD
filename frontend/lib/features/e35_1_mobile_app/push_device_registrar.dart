@@ -22,6 +22,7 @@ class PushDeviceRegistrar {
 
   String? _deviceId;
   bool _registered = false;
+  String? _lastToken;
 
   /// Chỉ Android/iOS mới đăng ký thiết bị; bản web và desktop dùng menu thường.
   static bool get isMobilePlatform =>
@@ -49,24 +50,39 @@ class PushDeviceRegistrar {
   }
 
   /// Gọi sau khi đăng nhập xong; lỗi mạng không được chặn luồng đăng nhập.
-  Future<void> registerCurrentDevice() async {
-    if (!isMobilePlatform || _registered) return;
+  ///
+  /// [pushToken] do FCM cấp (E35.2). Có token mới thì ghi đè lên đúng dòng thiết bị
+  /// thay vì tạo thêm, nhờ khoá (user_id, device_id).
+  Future<void> registerCurrentDevice({String? pushToken}) async {
+    if (!isMobilePlatform) return;
+    final token = pushToken ?? _lastToken;
+    if (_registered && (token == null || token == _lastToken)) return;
     try {
       await api.register(
         deviceId: await installId(),
         platform: platformName(),
         appVersion: appVersion,
+        pushToken: token,
       );
       _registered = true;
+      _lastToken = token;
     } catch (_) {
       // Thiết bị chỉ phục vụ thông báo đẩy (E35.2); bỏ qua khi backend chưa sẵn sàng.
     }
+  }
+
+  /// FCM cấp hoặc làm mới token sau khi đã đăng nhập.
+  Future<void> updateToken(String token) async {
+    if (!isMobilePlatform || token.isEmpty) return;
+    if (_registered && token == _lastToken) return;
+    await registerCurrentDevice(pushToken: token);
   }
 
   /// Gọi khi đăng xuất để thiết bị không tiếp tục nhận thông báo của tài khoản cũ.
   Future<void> revokeCurrentDevice() async {
     if (!isMobilePlatform || !_registered) return;
     _registered = false;
+    _lastToken = null;
     try {
       await api.revoke(await installId());
     } catch (_) {
