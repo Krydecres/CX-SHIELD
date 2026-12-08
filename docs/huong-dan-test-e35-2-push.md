@@ -150,5 +150,12 @@ flutter build apk --debug \
 
 Đổi IP nếu máy tính đổi mạng. Điện thoại và máy tính phải cùng một Wi-Fi.
 
+Kết quả: `frontend/build/app/outputs/flutter-apk/app-debug.apk`
+
+> Hai chỉnh trong `android/gradle.properties` đã sửa để lệnh trên chạy được trên
+> máy 8 GB: hạ heap Gradle xuống 2 GB (8 GB cũ lớn hơn RAM thật nên trình biên
+> dịch Dart chết vì hết bộ nhớ) và tắt cache tăng dần của Kotlin (project ở ổ D:
+> còn pub cache ở ổ C:, Kotlin không tính được đường dẫn tương đối giữa hai ổ).
+
 > Bản `--debug` cài trực tiếp qua cáp/APK là đủ để thử. Không cần Google Play.
 > Chỉ khi phát hành cho khách thật mới cần lên Play và ký bản `--release`.
