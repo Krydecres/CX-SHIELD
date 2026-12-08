@@ -1,0 +1,17 @@
+﻿Timestamp: 2026-12-08 12:33:25 +07:00
+Command: cd frontend; flutter test test/scrum_309_rewards_source_test.dart
+Result: PASS — Toàn bộ luồng D3-12 cho OWNER (danh sách rỗng, validation form, tạo mới POST, chỉnh sửa PUT, cảnh báo >1 quà) hoạt động đúng.
+
+--- Flutter Full Output ---
+00:00 +0: loading D:/CX-SHIELD/frontend/test/scrum_309_rewards_source_test.dart
+00:00 +0: TC-10: RewardModels nhãn 4 loại quà, định dạng giá trị và serialize JSON rewardTypeLabel & rewardValueLabel xử lý đúng đủ 4 loại quà và loại fallback
+00:00 +1: TC-10: RewardModels nhãn 4 loại quà, định dạng giá trị và serialize JSON RewardInput.toJson tạo đầy đủ payload chuẩn gửi backend
+00:00 +2: TC-02 & TC-03 [BUG-SCRUM309-03]: Phân quyền hiển thị và gọi API trên RewardsPage theo vai trò Vai trò CASHIER bị ẩn nút Cấu hình quà và hiện banner cảnh báo quyền, nhưng vẫn tự động gọi GET /rewards (BUG-SCRUM309-03)
+00:00 +3: TC-02 & TC-03 [BUG-SCRUM309-03]: Phân quyền hiển thị và gọi API trên RewardsPage theo vai trò Vai trò BRANCH_MANAGER được cấp quyền chỉnh sửa quà cấp cơ sở (canManageFunnel=true)
+00:00 +4: TC-11: Luồng cấu hình quà D3-12 — Danh sách rỗng, validation form, tạo mới POST và chỉnh sửa PUT OWNER mở form tạo quà, kiểm tra validation biên và tạo mới thành công (POST)
+00:02 +5: TC-11: Luồng cấu hình quà D3-12 — Danh sách rỗng, validation form, tạo mới POST và chỉnh sửa PUT OWNER chỉnh sửa quà hiện có (PUT) và hiển thị cảnh báo khi có > 1 quà
+00:02 +6: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety _RewardListTile không hiển thị trường conditions dù bản ghi quà đã có điều kiện áp dụng
+00:02 +7: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety Reward.fromJson ném TypeError khi thiếu trường bắt buộc hoặc value=null
+00:02 +8: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety DropdownButtonFormField trong _RewardFormDialog thiếu isExpanded: true gây RenderFlex overflow
+00:02 +9: All tests passed!
+

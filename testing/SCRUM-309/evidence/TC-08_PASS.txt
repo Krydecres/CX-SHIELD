@@ -1,0 +1,43 @@
+﻿Timestamp: 2026-12-08 12:33:25 +07:00
+Command: git show --name-status 202f789 & flutter analyze test/scrum_309_rewards_source_test.dart
+Result: PASS — Cấu trúc thư mục, tên file và phân lớp đúng Coding Conventions.
+
+--- Files Changed in SCRUM-257 ---
+commit 202f789e96890cf64f7b9de7fb7ea8c46ffa1ca3
+Author: cuongpipe <cuongpipe@gmail.com>
+Date:   Sun Dec 6 20:43:40 2026 +0700
+
+    feat(SCRUM-257): implement D3-12 reward config and auto issuance
+
+M	README.md
+M	backend/src/main/java/com/cxshield/backend/dto/RateResultDto.java
+A	backend/src/main/java/com/cxshield/backend/reward/RewardController.java
+A	backend/src/main/java/com/cxshield/backend/reward/RewardRepository.java
+A	backend/src/main/java/com/cxshield/backend/reward/RewardService.java
+A	backend/src/main/java/com/cxshield/backend/reward/RewardType.java
+A	backend/src/main/java/com/cxshield/backend/reward/SurveyRewardIssuer.java
+A	backend/src/main/java/com/cxshield/backend/reward/SurveyRewardRepository.java
+A	backend/src/main/java/com/cxshield/backend/reward/dto/RewardAwardDto.java
+A	backend/src/main/java/com/cxshield/backend/reward/dto/RewardDtos.java
+M	backend/src/main/java/com/cxshield/backend/service/impl/SurveyServiceImpl.java
+M	backend/src/test/java/com/cxshield/backend/SurveyControllerTest.java
+A	backend/src/test/java/com/cxshield/backend/reward/RewardServiceTest.java
+A	backend/src/test/java/com/cxshield/backend/reward/SurveyRewardIssuerTest.java
+A	database/n6_e6_1_reward_issuance.sql
+M	frontend/lib/app/router.dart
+M	frontend/lib/core/models/rate_result_model.dart
+A	frontend/lib/core/models/reward_offer_model.dart
+A	frontend/lib/core/widgets/reward_offer_card.dart
+A	frontend/lib/features/d6_01_rewards/reward_api.dart
+A	frontend/lib/features/d6_01_rewards/reward_models.dart
+A	frontend/lib/features/d6_01_rewards/rewards_page.dart
+M	frontend/lib/screens/m1_02_google_review_screen.dart
+M	frontend/lib/screens/m1_04_feedback_screen.dart
+M	frontend/lib/screens/m1_06_thank_you_screen.dart
+M	frontend/pubspec.lock
+M	frontend/test/m1_04_feedback_screen_test.dart
+
+--- Flutter Analyze ---
+Analyzing scrum_309_rewards_source_test.dart...                 
+No issues found! (ran in 3.9s)
+

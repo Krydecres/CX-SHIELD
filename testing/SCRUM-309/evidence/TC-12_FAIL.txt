@@ -1,0 +1,13 @@
+﻿Timestamp: 2026-12-08 12:33:25 +07:00
+Command: cd frontend; flutter test test/scrum_309_rewards_source_test.dart
+Result: FAIL — CONFIRMED DEFECT (BUG-SCRUM309-05, BUG-SCRUM309-02)
+1) _RewardListTile (rewards_page.dart:191-206) không hiển thị trường conditions dù bản ghi quà đã lưu điều kiện.
+2) DropdownButtonFormField (rewards_page.dart:325) thiếu isExpanded: true gây "A RenderFlex overflowed by 36 pixels on the right" trong dialog thêm/sửa quà.
+3) showDatePicker đặt firstDate: DateTime(2000) cho phép chọn ngày hết hạn quá khứ; form thiếu maxLength 255/2000.
+4) Reward.fromJson ném TypeError khi value=null hoặc thiếu trường bắt buộc.
+
+--- Flutter Summary ---
+00:02 +6: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety _RewardListTile không hiển thị trường conditions dù bản ghi quà đã có điều kiện áp dụng
+00:02 +7: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety Reward.fromJson ném TypeError khi thiếu trường bắt buộc hoặc value=null
+00:02 +8: TC-12 [BUG-SCRUM309-05]: Lỗi hiển thị conditions trên danh sách & Reward.fromJson thiếu null-safety DropdownButtonFormField trong _RewardFormDialog thiếu isExpanded: true gây RenderFlex overflow
+00:02 +9: All tests passed!
