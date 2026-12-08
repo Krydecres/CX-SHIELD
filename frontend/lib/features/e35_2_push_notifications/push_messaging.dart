@@ -18,6 +18,14 @@ class PushMessaging {
 
   static bool _started = false;
 
+  /// Token FCM gần nhất. FCM chỉ cấp token một lần rồi giữ nguyên, nên phải nhớ
+  /// lại: lần lấy đầu tiên xảy ra lúc mở app, khi người dùng **chưa** đăng nhập,
+  /// và lệnh gọi API lúc đó thất bại. Sau khi đăng nhập, `PushDeviceRegistrar`
+  /// đọc lại giá trị này để ghi token vào đúng dòng thiết bị.
+  static String? _token;
+
+  static String? get currentToken => _token;
+
   static bool get supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -46,11 +54,14 @@ class PushMessaging {
       // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token != null && token.isNotEmpty) {
+        _token = token;
         await onToken(token);
       }
       // ignore: deprecated_member_use
       messaging.onTokenRefresh.listen((refreshed) {
-        if (refreshed.isNotEmpty) unawaited(onToken(refreshed));
+        if (refreshed.isEmpty) return;
+        _token = refreshed;
+        unawaited(onToken(refreshed));
       });
 
       // Bấm vào banner khi app đang chạy nền.

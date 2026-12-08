@@ -65,7 +65,10 @@ Future<void> main() async {
   final theme = await ThemeController.load();
   final session = SessionController(api: ApiClient());
   // E35.1: bản Android/iOS tự đăng ký thiết bị sau khi đăng nhập; web và desktop bỏ qua.
-  session.pushDevices = PushDeviceRegistrar(PushDeviceApi(session.api));
+  // E35.2: token FCM được lấy lúc mở app (chưa đăng nhập) nên phải đọc lại khi đăng ký.
+  final pushDevices = PushDeviceRegistrar(PushDeviceApi(session.api));
+  pushDevices.tokenProvider = () async => PushMessaging.currentToken;
+  session.pushDevices = pushDevices;
   runApp(CxShieldApp(session: session, theme: theme));
 }
 

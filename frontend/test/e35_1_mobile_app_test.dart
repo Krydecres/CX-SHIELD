@@ -6,6 +6,7 @@ import 'package:cx_shield/core/models/account_models.dart';
 import 'package:cx_shield/core/session/session_controller.dart';
 import 'package:cx_shield/core/theme/app_theme.dart';
 import 'package:cx_shield/features/e35_1_mobile_app/mobile_nav_bar.dart';
+import 'package:cx_shield/features/e35_1_mobile_app/push_device_api.dart';
 import 'package:cx_shield/features/e35_1_mobile_app/push_device_registrar.dart';
 import 'package:cx_shield/features/e35_1_mobile_app/review_inbox_api.dart';
 import 'package:cx_shield/features/e35_1_mobile_app/review_inbox_page.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FakeAuth extends Fake implements GoTrueClient {
@@ -20,6 +22,33 @@ class FakeAuth extends Fake implements GoTrueClient {
 
   @override
   Stream<AuthState> get onAuthStateChange => events.stream;
+}
+
+/// Ghi lại lần đăng ký thiết bị, không gọi mạng.
+class _RecordingPushDeviceApi extends PushDeviceApi {
+  _RecordingPushDeviceApi()
+    : super(ApiClient(httpClient: MockClient((_) async => http.Response('{}', 200))));
+
+  int calls = 0;
+  String? lastPushToken;
+
+  @override
+  Future<PushDevice> register({
+    required String deviceId,
+    required String platform,
+    String? appVersion,
+    String? pushToken,
+  }) async {
+    calls++;
+    lastPushToken = pushToken;
+    return PushDevice(
+      id: 'device-1',
+      deviceId: deviceId,
+      platform: platform,
+      appVersion: appVersion,
+      hasPushToken: pushToken != null,
+    );
+  }
 }
 
 void main() {
@@ -100,6 +129,32 @@ void main() {
 
       expect(first, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
       expect(first, isNot(second));
+    });
+
+    test('đăng ký sau khi đăng nhập phải lấy lại token FCM đã có', () async {
+      // Token FCM được lấy lúc mở app, khi người dùng chưa đăng nhập, nên lần gọi
+      // API đầu tiên thất bại. Nếu đăng ký sau đăng nhập mà không hỏi lại token
+      // thì push_devices.push_token sẽ rỗng vĩnh viễn và không có thông báo nào tới.
+      SharedPreferences.setMockInitialValues({});
+      final api = _RecordingPushDeviceApi();
+      final registrar = PushDeviceRegistrar(api);
+      registrar.tokenProvider = () async => 'fcm-token-da-co';
+
+      await registrar.registerCurrentDevice();
+
+      expect(api.lastPushToken, 'fcm-token-da-co');
+    });
+
+    test('không có token thì vẫn đăng ký thiết bị, chỉ là chưa nhận được đẩy', () async {
+      SharedPreferences.setMockInitialValues({});
+      final api = _RecordingPushDeviceApi();
+      final registrar = PushDeviceRegistrar(api);
+      registrar.tokenProvider = () async => null;
+
+      await registrar.registerCurrentDevice();
+
+      expect(api.calls, 1);
+      expect(api.lastPushToken, isNull);
     });
   });
 

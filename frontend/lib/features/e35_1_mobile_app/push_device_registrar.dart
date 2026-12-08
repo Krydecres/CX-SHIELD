@@ -24,6 +24,13 @@ class PushDeviceRegistrar {
   bool _registered = false;
   String? _lastToken;
 
+  /// Lấy token FCM hiện tại, do E35.2 cấp. Đặt ở `main.dart` để lớp này không phải
+  /// phụ thuộc trực tiếp vào Firebase.
+  ///
+  /// Cần thiết vì token FCM được lấy một lần lúc mở app — khi đó người dùng chưa
+  /// đăng nhập nên chưa ghi được vào `push_devices`. Đăng nhập xong phải hỏi lại.
+  Future<String?> Function()? tokenProvider;
+
   /// Chỉ Android/iOS mới đăng ký thiết bị; bản web và desktop dùng menu thường.
   static bool get isMobilePlatform =>
       !kIsWeb &&
@@ -55,7 +62,7 @@ class PushDeviceRegistrar {
   /// thay vì tạo thêm, nhờ khoá (user_id, device_id).
   Future<void> registerCurrentDevice({String? pushToken}) async {
     if (!isMobilePlatform) return;
-    final token = pushToken ?? _lastToken;
+    final token = pushToken ?? _lastToken ?? await tokenProvider?.call();
     if (_registered && (token == null || token == _lastToken)) return;
     try {
       await api.register(
