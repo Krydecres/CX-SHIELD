@@ -1,222 +1,25 @@
 -- ==============================================================================
--- N6 — EPIC 32 + EPIC 33
--- Bảo mật tài khoản, Trung tâm trợ giúp, Checklist thiết lập & Ticket hỗ trợ
+-- N6 — EPIC 33: TRUNG TÂM TRỢ GIÚP, CHECKLIST & TICKET HỖ TRỢ
 --
 -- Jira:
---   E32 / D6-01  Xác thực 2 lớp, đổi mật khẩu định kỳ, khôi phục tài khoản
---   E32 / D6-02  Đăng nhập doanh nghiệp bằng Google OAuth giới hạn domain
---   E32 / D6-03  Phiên đăng nhập, thiết bị & lịch sử truy cập
---   E33 / D6-04  Trung tâm trợ giúp & kho tri thức theo ngành
---   E33 / D6-05  Checklist thiết lập ban đầu & hướng dẫn tương tác
---   E33 / D6-06  Yêu cầu hỗ trợ (ticket) & theo dõi SLA
+--   D6-04  Trung tâm trợ giúp & kho tri thức theo ngành
+--   D6-05  Checklist thiết lập ban đầu & hướng dẫn tương tác
+--   D6-06  Yêu cầu hỗ trợ (ticket) & theo dõi SLA
 --
--- Gộp từ các migration cũ:
---   n6_e32_account_security.sql, n6_e32_security_gaps.sql,
+-- Gộp từ:
 --   n6_e33_1_help_center.sql, n6_e33_2_onboarding_checklist.sql,
 --   n6_e33_2_checklist_guidance.sql, n6_e33_3_support_tickets.sql,
 --   n6_e33_3_ticket_attachments.sql, n6_e33_jira_alignment.sql
 --
--- Chạy được nhiều lần (idempotent), an toàn cho cả database mới và database
--- đã có bảng tên cũ (onboarding_checklists, ticket_messages).
+-- Chạy được nhiều lần (idempotent), an toàn cho database mới và database
+-- còn dùng tên bảng cũ (onboarding_checklists, ticket_messages).
 -- ==============================================================================
 
 BEGIN;
 
 -- ==============================================================================
--- PHẦN 1 — EPIC 32: BẢO MẬT TÀI KHOẢN (D6-01, D6-02, D6-03)
+-- 1. D6-04 — TRUNG TÂM TRỢ GIÚP & KHO TRI THỨC
 -- ==============================================================================
-
--- ------------------------------------------------------------------------------
--- 1.1. D6-01 — Xác thực hai lớp (TOTP)
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.two_factor_settings (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    method TEXT NOT NULL DEFAULT 'TOTP' CHECK (method IN ('TOTP')),
-    secret_encrypted TEXT,
-    recovery_codes_hash TEXT[] NOT NULL DEFAULT '{}',
-    enabled_at TIMESTAMPTZ,
-    last_verified_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_two_factor_settings_user UNIQUE (user_id)
-);
-
--- ------------------------------------------------------------------------------
--- 1.2. D6-02 — Chính sách domain Google OAuth
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.sso_domain_policies (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
-    provider TEXT NOT NULL DEFAULT 'GOOGLE' CHECK (provider IN ('GOOGLE')),
-    allowed_domain TEXT NOT NULL,
-    enforce_sso BOOLEAN NOT NULL DEFAULT FALSE,
-    verification_token TEXT,
-    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'VERIFIED')),
-    verified_at TIMESTAMPTZ,
-    updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_sso_domain_policies_business_domain UNIQUE (business_id, allowed_domain)
-);
-
--- Theo sơ đồ lớp: SsoDomainPolicy.verified_by (người xác minh domain).
-ALTER TABLE public.sso_domain_policies
-    ADD COLUMN IF NOT EXISTS verified_by UUID REFERENCES public.users(id) ON DELETE SET NULL;
-
-CREATE INDEX IF NOT EXISTS idx_sso_domain_policies_business
-    ON public.sso_domain_policies (business_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_sso_domain_policies_domain_status
-    ON public.sso_domain_policies (allowed_domain, status);
-
--- ------------------------------------------------------------------------------
--- 1.3. D6-03 — Thiết bị nhận thông báo đăng nhập lạ
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.push_devices (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    platform TEXT NOT NULL,
-    push_token TEXT NOT NULL,
-    app_version TEXT,
-    last_active_at TIMESTAMPTZ,
-    CONSTRAINT uq_push_devices_user_platform_token UNIQUE (user_id, platform, push_token)
-);
-
-CREATE INDEX IF NOT EXISTS idx_push_devices_user
-    ON public.push_devices (user_id, last_active_at DESC);
-
--- ------------------------------------------------------------------------------
--- 1.4. D6-03 — Tuỳ chọn nhận thông báo (giờ yên tĩnh, mức ưu tiên)
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.notification_preferences (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    category TEXT NOT NULL,
-    push_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    quiet_from TIME,
-    quiet_to TIME,
-    min_priority INTEGER NOT NULL DEFAULT 0,
-    CONSTRAINT uq_notification_preferences_user_category UNIQUE (user_id, category)
-);
-
-CREATE INDEX IF NOT EXISTS idx_notification_preferences_user
-    ON public.notification_preferences (user_id, category);
-
--- ------------------------------------------------------------------------------
--- 1.5. D6-03 — Phiên đăng nhập & thiết bị
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.login_sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    auth_session_id TEXT,
-    device_name TEXT NOT NULL,
-    user_agent TEXT,
-    ip_address TEXT,
-    login_method TEXT NOT NULL DEFAULT 'PASSWORD',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    revoked_at TIMESTAMPTZ,
-    revoked_by UUID REFERENCES public.users(id) ON DELETE SET NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_login_sessions_user_created
-    ON public.login_sessions (user_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_login_sessions_user_auth_session
-    ON public.login_sessions (user_id, auth_session_id);
-
--- ------------------------------------------------------------------------------
--- 1.6. D6-01 — Đổi mật khẩu định kỳ
--- ------------------------------------------------------------------------------
-ALTER TABLE public.users
-    ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
-
--- ------------------------------------------------------------------------------
--- 1.7. D6-01 — Khôi phục tài khoản bằng OTP qua SMS/Email
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.password_recovery_codes (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    channel TEXT NOT NULL DEFAULT 'SMS' CHECK (channel IN ('SMS', 'EMAIL')),
-    code_hash TEXT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    consumed_at TIMESTAMPTZ,
-    attempts INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_password_recovery_codes_user_created
-    ON public.password_recovery_codes (user_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_password_recovery_codes_active
-    ON public.password_recovery_codes (user_id, expires_at)
-    WHERE consumed_at IS NULL;
-
--- ------------------------------------------------------------------------------
--- 1.8. RLS cho toàn bộ bảng EPIC 32
--- ------------------------------------------------------------------------------
-ALTER TABLE public.two_factor_settings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sso_domain_policies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.push_devices ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.login_sessions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.password_recovery_codes ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS two_factor_settings_own ON public.two_factor_settings;
-CREATE POLICY two_factor_settings_own
-    ON public.two_factor_settings
-    FOR ALL
-    TO authenticated
-    USING (user_id = (SELECT auth.uid()))
-    WITH CHECK (user_id = (SELECT auth.uid()));
-
-DROP POLICY IF EXISTS sso_domain_policies_select_member ON public.sso_domain_policies;
-CREATE POLICY sso_domain_policies_select_member
-    ON public.sso_domain_policies
-    FOR SELECT
-    TO authenticated
-    USING ((SELECT private.has_business_role(business_id, NULL)));
-
-DROP POLICY IF EXISTS sso_domain_policies_manage_owner ON public.sso_domain_policies;
-CREATE POLICY sso_domain_policies_manage_owner
-    ON public.sso_domain_policies
-    FOR ALL
-    TO authenticated
-    USING ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])))
-    WITH CHECK ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])));
-
-DROP POLICY IF EXISTS push_devices_own ON public.push_devices;
-CREATE POLICY push_devices_own
-    ON public.push_devices
-    FOR ALL
-    TO authenticated
-    USING (user_id = (SELECT auth.uid()))
-    WITH CHECK (user_id = (SELECT auth.uid()));
-
-DROP POLICY IF EXISTS notification_preferences_own ON public.notification_preferences;
-CREATE POLICY notification_preferences_own
-    ON public.notification_preferences
-    FOR ALL
-    TO authenticated
-    USING (user_id = (SELECT auth.uid()))
-    WITH CHECK (user_id = (SELECT auth.uid()));
-
-DROP POLICY IF EXISTS login_sessions_own ON public.login_sessions;
-CREATE POLICY login_sessions_own
-    ON public.login_sessions
-    FOR ALL
-    TO authenticated
-    USING (user_id = (SELECT auth.uid()))
-    WITH CHECK (user_id = (SELECT auth.uid()));
-
--- password_recovery_codes: KHÔNG tạo policy.
--- Chỉ backend dùng service_role được đọc/ghi để tránh lộ mã OTP.
-
--- ==============================================================================
--- PHẦN 2 — EPIC 33.1 / D6-04: TRUNG TÂM TRỢ GIÚP & KHO TRI THỨC
--- ==============================================================================
-
 CREATE TABLE IF NOT EXISTS public.help_articles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug TEXT NOT NULL UNIQUE,
@@ -260,7 +63,7 @@ CREATE POLICY help_articles_public_read
 -- Quản trị nội dung đi qua service_role của backend (bypass RLS).
 
 -- ==============================================================================
--- PHẦN 3 — EPIC 33.2 / D6-05: CHECKLIST THIẾT LẬP BAN ĐẦU
+-- 2. D6-05 — CHECKLIST THIẾT LẬP BAN ĐẦU
 -- ==============================================================================
 
 -- Đổi tên bảng cũ nếu có, chỉ khi bảng mới chưa tồn tại (giữ nguyên dữ liệu).
@@ -318,9 +121,8 @@ CREATE POLICY onboarding_checklist_items_manage_owner
     WITH CHECK ((SELECT private.has_business_role(business_id, ARRAY['OWNER'])));
 
 -- ==============================================================================
--- PHẦN 4 — EPIC 33.3 / D6-06: TICKET HỖ TRỢ & SLA
+-- 3. D6-06 — TICKET HỖ TRỢ & SLA
 -- ==============================================================================
-
 CREATE TABLE IF NOT EXISTS public.support_tickets (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
@@ -408,9 +210,8 @@ CREATE POLICY support_ticket_messages_insert_member
         WHERE t.id = ticket_id AND (SELECT private.has_business_role(t.business_id, NULL))));
 
 -- ==============================================================================
--- PHẦN 5 — EPIC 33.3 / D6-06: ẢNH CHỤP MÀN HÌNH ĐÍNH KÈM TICKET
+-- 4. D6-06 — ẢNH CHỤP MÀN HÌNH ĐÍNH KÈM TICKET
 -- ==============================================================================
-
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
     'ticket-attachments',
@@ -440,10 +241,9 @@ CREATE POLICY ticket_attachments_delete_own
     USING (bucket_id = 'ticket-attachments' AND owner::text = (SELECT auth.uid()::text));
 
 -- ==============================================================================
--- PHẦN 6 — DỮ LIỆU MẪU CHO NGÀNH "CÀ PHÊ & ĐỒ UỐNG"
+-- 5. DỮ LIỆU MẪU CHO NGÀNH "CÀ PHÊ & ĐỒ UỐNG"
 -- Giúp chủ quán thấy đúng ngành của mình trong Trung tâm trợ giúp (D6-04).
 -- ==============================================================================
-
 INSERT INTO public.help_articles
     (slug, title, category, body_markdown, content, industry, screen_code, is_published, video_url, video_title)
 VALUES
