@@ -31,14 +31,14 @@ class SurveyRewardIssuerTest {
 		SurveyRewardRepository repository = mock(SurveyRewardRepository.class);
 		when(repository.issue(eq(sessionId), any(UUID.class), eq(voucherId),
 				argThat(code -> code.matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}"))))
-			.thenReturn(Optional.of(new SurveyRewardResult(true, rewardId, "Tặng món", "FREE_ITEM", 1,
+			.thenReturn(Optional.of(new SurveyRewardResult(true, rewardId, "Tặng món", "FREE_ITEM", 1L,
 					"Áp dụng tại cửa hàng", expiresAt, "ABCDEF2345")));
 
 		SurveySession session = new SurveySession();
 		session.setId(sessionId);
 		Optional<RewardAwardDto> result = new SurveyRewardIssuer(repository).award(session);
 
-		assertThat(result).contains(new RewardAwardDto(rewardId, "Tặng món", "FREE_ITEM", 1,
+		assertThat(result).contains(new RewardAwardDto(rewardId, "Tặng món", "FREE_ITEM", 1L,
 				"Áp dụng tại cửa hàng", expiresAt, "ABCDEF2345"));
 		verify(repository).issue(eq(sessionId), any(UUID.class), eq(voucherId),
 				argThat(code -> code.matches("[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}")));
@@ -49,7 +49,7 @@ class SurveyRewardIssuerTest {
 		UUID sessionId = UUID.randomUUID();
 		SurveyRewardRepository repository = mock(SurveyRewardRepository.class);
 		when(repository.issue(eq(sessionId), any(UUID.class), any(UUID.class), any(String.class)))
-			.thenReturn(Optional.of(new SurveyRewardResult(false, null, null, null, 0, null, null, null)));
+			.thenReturn(Optional.of(new SurveyRewardResult(false, null, null, null, 0L, null, null, null)));
 
 		SurveySession session = new SurveySession();
 		session.setId(sessionId);

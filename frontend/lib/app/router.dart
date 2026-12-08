@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/session/session_controller.dart';
+import '../features/e33_1_help_center/help_center_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
 import '../features/d3_00_admin_shell/admin_shell.dart';
 import '../features/d3_00_admin_shell/coming_soon_page.dart';
@@ -55,6 +56,7 @@ const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
 const _apiKeys = '/api-keys';
+const _helpCenter = '/help';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
 
@@ -77,6 +79,7 @@ const _builtPages = {
   _billingSubscription,
   _auditLogs,
   _apiKeys,
+  _helpCenter,
   '/customers/segments',
 };
 
@@ -257,6 +260,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _apiKeys,
             builder: (context, state) => ApiKeysPage(session: session),
+          ),
+          GoRoute(
+            path: _helpCenter,
+            builder: (context, state) => HelpCenterPage(session: session),
           ),
           GoRoute(
             path: _billingPlans,

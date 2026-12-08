@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/session/session_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/admin_page.dart';
+import '../../core/widgets/form_label.dart';
+import '../../core/widgets/notice_banner.dart';
+import 'help_center_api.dart';
+
+/// SCRUM-469 / E33.1 — W3-01 Trung tâm Trợ giúp & Kho Tri thức theo ngành.
+class HelpCenterPage extends StatefulWidget {
+  const HelpCenterPage({super.key, required this.session});
+
+  final SessionController session;
+
+  @override
+  State<HelpCenterPage> createState() => _HelpCenterPageState();
+}
+
+class _HelpCenterPageState extends State<HelpCenterPage> {
+  late final HelpCenterApi _api;
+  final _search = TextEditingController();
+  List<HelpArticle> _articles = const [];
+  List<String> _categories = const [];
+  String? _category;
+  HelpArticle? _selected;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _api = HelpCenterApi(ApiClient());
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        _api.search(query: _search.text, category: _category),
+        _api.categories(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _articles = results[0] as List<HelpArticle>;
+        _categories = results[1] as List<String>;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AdminPage(
+      title: 'Trung tâm Trợ giúp',
+      subtitle: 'W3-01 · Tra cứu hướng dẫn theo ngành, màn hình và danh mục.',
+      actions: OutlinedButton.icon(
+        onPressed: _load,
+        icon: const Icon(Icons.refresh_outlined, size: 18),
+        label: const Text('Tải lại'),
+      ),
+      children: [
+        if (_error != null) ...[
+          NoticeBanner(message: _error!, type: NoticeType.error),
+          const SizedBox(height: AppSpace.lg),
+        ],
+        TextField(
+          controller: _search,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'Tìm kiếm bài viết, ví dụ: QR, Google, hóa đơn',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (_) => _load(),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Wrap(
+          spacing: AppSpace.sm,
+          children: [
+            ChoiceChip(
+              label: const Text('Tất cả'),
+              selected: _category == null,
+              onSelected: (_) {
+                setState(() => _category = null);
+                _load();
+              },
+            ),
+            for (final category in _categories)
+              ChoiceChip(
+                label: Text(category),
+                selected: _category == category,
+                onSelected: (_) {
+                  setState(() => _category = category);
+                  _load();
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xl),
+        if (_loading)
+          const Center(child: Padding(padding: EdgeInsets.all(AppSpace.xxl), child: CircularProgressIndicator()))
+        else if (_selected != null)
+          _articleDetail(colors)
+        else if (_articles.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpace.xl),
+              child: Text('Không tìm thấy bài viết phù hợp.'),
+            ),
+          )
+        else
+          Card(
+            child: Column(
+              children: [
+                for (final article in _articles)
+                  ListTile(
+                    leading: Icon(Icons.article_outlined, color: colors.accent),
+                    title: Text(article.title),
+                    subtitle: Text([
+                      article.category,
+                      if (article.industry != null) article.industry!,
+                      if (article.screenCode != null) article.screenCode!,
+                    ].join(' · ')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => setState(() => _selected = article),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _articleDetail(AppColors colors) {
+    final article = _selected!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextButton.icon(
+              onPressed: () => setState(() => _selected = null),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('Danh sách'),
+            ),
+            Text(article.title, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              [article.category, if (article.industry != null) article.industry!, if (article.screenCode != null) article.screenCode!]
+                  .join(' · '),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+            ),
+            const Divider(height: AppSpace.xl),
+            Text(article.content ?? article.bodyMarkdown ?? 'Bài viết này chưa có nội dung.'),
+            const SizedBox(height: AppSpace.md),
+            FormLabel('Đường dẫn'),
+            SelectableText('help/${article.slug}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
