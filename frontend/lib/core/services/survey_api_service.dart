@@ -336,7 +336,7 @@ class SurveyApiService {
   /// E25.1: Tạo hoặc lấy link giới thiệu bạn bè sau khi hoàn thành khảo sát (M2-03)
   Future<ReferralModel> getOrCreateReferral({required String sessionId}) async {
     final url = Uri.parse(
-      '${ApiConstants.baseUrl}/api/v1/surveys/$sessionId/referral',
+      '${ApiConstants.baseUrl}/surveys/$sessionId/referral',
     );
     final response = await _client
         .post(

@@ -21,7 +21,7 @@ class QrManagementApi {
     final query = params.entries
         .map((e) => '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
         .join('&');
-    final path = query.isEmpty ? '/api/v1/qr-codes' : '/api/v1/qr-codes?$query';
+    final path = query.isEmpty ? '/qr-codes' : '/qr-codes?$query';
     final res = await _client.get(path);
     final data = res['data'] as List<dynamic>? ?? const [];
     return data
@@ -46,7 +46,7 @@ class QrManagementApi {
       if (membershipId != null && membershipId.isNotEmpty) 'membershipId': membershipId,
       if (shiftId != null && shiftId.isNotEmpty) 'shiftId': shiftId,
     };
-    final res = await _client.post('/api/v1/qr-codes', body);
+    final res = await _client.post('/qr-codes', body);
     return QrManagementItem.fromJson(res['data'] as Map<String, dynamic>);
   }
 
@@ -65,7 +65,7 @@ class QrManagementApi {
       if (membershipId != null && membershipId.isNotEmpty) 'membershipId': membershipId,
       if (shiftId != null && shiftId.isNotEmpty) 'shiftId': shiftId,
     };
-    final res = await _client.put('/api/v1/qr-codes/$id', body);
+    final res = await _client.put('/qr-codes/$id', body);
     return QrManagementItem.fromJson(res['data'] as Map<String, dynamic>);
   }
 
@@ -73,17 +73,17 @@ class QrManagementApi {
     required String id,
     required String status,
   }) async {
-    final res = await _client.put('/api/v1/qr-codes/$id/status', {'status': status});
+    final res = await _client.put('/qr-codes/$id/status', {'status': status});
     return QrManagementItem.fromJson(res['data'] as Map<String, dynamic>);
   }
 
   Future<QrManagementItem> regenerateQrCode(String id) async {
-    final res = await _client.post('/api/v1/qr-codes/$id/regenerate', {});
+    final res = await _client.post('/qr-codes/$id/regenerate', {});
     return QrManagementItem.fromJson(res['data'] as Map<String, dynamic>);
   }
 
   Future<QrManagementItem> deleteQrCode(String id) async {
-    final res = await _client.delete('/api/v1/qr-codes/$id');
+    final res = await _client.delete('/qr-codes/$id');
     return QrManagementItem.fromJson(res['data'] as Map<String, dynamic>);
   }
 }
