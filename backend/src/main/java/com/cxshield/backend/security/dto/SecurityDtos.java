@@ -1,0 +1,60 @@
+package com.cxshield.backend.security.dto;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public final class SecurityDtos {
+
+	private SecurityDtos() {
+	}
+
+	public record TwoFactorStatusResponse(boolean enabled, String method, int remainingRecoveryCodes,
+			OffsetDateTime enabledAt, OffsetDateTime lastVerifiedAt) {
+	}
+
+	public record RecoveryCodesResponse(List<String> codes) {
+	}
+
+	public record VerifyRecoveryCodeRequest(@NotBlank(message = "Vui lòng nhập mã dự phòng.") String code) {
+	}
+
+	public record VerifyRecoveryCodeResponse(boolean verified, int remainingRecoveryCodes) {
+	}
+
+	public record SsoDomainListResponse(boolean enforceSso, List<SsoDomainPolicyResponse> domains) {
+	}
+
+	public record SsoDomainPolicyResponse(UUID id, UUID businessId, String provider, String allowedDomain,
+			boolean enforceSso, String verificationToken, String status, OffsetDateTime verifiedAt,
+			OffsetDateTime updatedAt, UUID verifiedBy) {
+	}
+
+	public record CreateSsoDomainRequest(
+			@NotBlank(message = "Vui lòng nhập domain.") @Size(max = 253, message = "Domain không hợp lệ.") String allowedDomain) {
+	}
+
+	public record UpdateSsoEnforceRequest(boolean enforceSso) {
+	}
+
+	public record DomainPolicyCheckResponse(boolean hasPolicy, boolean googleRequired, String allowedDomain) {
+	}
+
+	public record SsoStatusResponse(boolean satisfied, String reason, String allowedDomain) {
+	}
+
+	public record LoginSessionsResponse(List<LoginSessionItem> activeSessions, List<LoginSessionItem> recentHistory,
+			String anomalyWarning) {
+	}
+
+	public record LoginSessionItem(UUID id, String deviceName, String ipAddress, String loginMethod,
+			OffsetDateTime createdAt, OffsetDateTime lastSeenAt, OffsetDateTime revokedAt, boolean current) {
+	}
+
+	public record RegisterSessionRequest(String deviceName) {
+	}
+
+}

@@ -9,8 +9,22 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+class FakeMfa extends Fake implements GoTrueMFAApi {
+  AuthenticatorAssuranceLevels current = AuthenticatorAssuranceLevels.aal1;
+  AuthenticatorAssuranceLevels next = AuthenticatorAssuranceLevels.aal1;
+
+  @override
+  AuthMFAGetAuthenticatorAssuranceLevelResponse getAuthenticatorAssuranceLevel() =>
+      AuthMFAGetAuthenticatorAssuranceLevelResponse(
+        currentLevel: current,
+        nextLevel: next,
+        currentAuthenticationMethods: const [],
+      );
+}
+
 class FakeAuth extends Fake implements GoTrueClient {
   final events = StreamController<AuthState>.broadcast();
+  final fakeMfa = FakeMfa();
   int signOutCount = 0;
   Session? session;
 
@@ -22,6 +36,9 @@ class FakeAuth extends Fake implements GoTrueClient {
 
   @override
   Session? get currentSession => session;
+
+  @override
+  GoTrueMFAApi get mfa => fakeMfa;
 
   @override
   Future<void> signOut({SignOutScope scope = SignOutScope.local}) async => signOutCount++;
@@ -53,6 +70,7 @@ void main() {
     routes = {
       '/api/v1/me': () => ok(me),
       '/api/v1/businesses/b1/branches': () => ok(branches),
+      '/api/v1/security/sso-status': () => ok({'satisfied': true}),
     };
     final api = ApiClient(
       baseUrl: 'http://api.test',
@@ -91,6 +109,61 @@ void main() {
     await session.reloadProfile();
 
     expect(session.selectedBranch?.id, 'c2');
+  });
+
+  test('phiên aal1 có 2FA thì dừng ở mfaRequired, xác thực xong mới tải hồ sơ', () async {
+    auth.fakeMfa.next = AuthenticatorAssuranceLevels.aal2;
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.mfaRequired);
+    expect(session.mfaRequired, isTrue);
+    expect(session.me, isNull);
+
+    auth.fakeMfa.current = AuthenticatorAssuranceLevels.aal2;
+    await session.completeMfaVerification();
+
+    expect(session.status, SessionStatus.ready);
+    expect(session.mfaRequired, isFalse);
+    expect(session.me?.userId, 'u1');
+  });
+
+  test('mã dự phòng được backend xác thực thì vào được dù Supabase vẫn aal1', () async {
+    auth.fakeMfa.next = AuthenticatorAssuranceLevels.aal2;
+    await session.reloadProfile();
+    expect(session.status, SessionStatus.mfaRequired);
+
+    await session.completeMfaVerification(recoveryCode: true);
+
+    expect(session.status, SessionStatus.ready);
+    expect(session.mfaRequired, isFalse);
+  });
+
+  test('phiên không thỏa SSO thì đăng xuất và giữ lý do', () async {
+    routes['/api/v1/security/sso-status'] =
+        () => ok({'satisfied': false, 'reason': 'Cơ sở yêu cầu đăng nhập bằng Google Workspace.'});
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.signedOut);
+    expect(session.authBlockMessage, contains('Google Workspace'));
+    expect(auth.signOutCount, 1);
+  });
+
+  test('phiên bị thu hồi từ thiết bị khác thì đăng xuất và giữ lý do', () async {
+    routes['/api/v1/me'] = () => http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'code': 'SESSION_REVOKED',
+            'message': 'Phiên đăng nhập này đã bị thu hồi từ thiết bị khác.'
+          })),
+          401,
+        );
+
+    await session.reloadProfile();
+
+    expect(session.status, SessionStatus.signedOut);
+    expect(session.authBlockMessage, contains('thu hồi'));
+    expect(auth.signOutCount, 1);
   });
 
   test('chưa có cơ sở thì không gọi danh sách chi nhánh', () async {

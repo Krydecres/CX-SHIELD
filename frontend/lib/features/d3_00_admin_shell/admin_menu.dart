@@ -137,6 +137,12 @@ const adminMenu = [
     screenCode: 'D5-13',
   ),
   AdminMenuItem(
+    label: 'Bảo mật',
+    path: '/settings/security',
+    icon: Icons.security_outlined,
+    screenCode: 'D6-01',
+  ),
+  AdminMenuItem(
     label: 'Cài đặt hệ thống',
     path: '/settings',
     icon: Icons.settings_outlined,

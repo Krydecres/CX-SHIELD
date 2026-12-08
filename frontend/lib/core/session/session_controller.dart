@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api/api_client.dart';
 import '../models/account_models.dart';
 
-enum SessionStatus { initializing, signedOut, loadingProfile, ready, profileError }
+enum SessionStatus { initializing, signedOut, loadingProfile, mfaRequired, ready, profileError }
 
 /// Trạng thái đăng nhập + hồ sơ (cơ sở, chi nhánh đang chọn) dùng chung cho router và khung admin.
 class SessionController extends ChangeNotifier {
@@ -23,6 +23,15 @@ class SessionController extends ChangeNotifier {
   List<Branch> branches = const [];
   Branch? selectedBranch;
   String? profileError;
+
+  /// Đã đăng nhập nhưng phiên mới chỉ ở mức aal1, cần xác thực thêm 2FA.
+  bool mfaRequired = false;
+
+  /// Mã dự phòng do backend xác thực, không làm Supabase nâng phiên lên aal2.
+  bool _mfaSatisfiedByRecovery = false;
+
+  /// Lý do phiên bị chặn bởi chính sách SSO, hiển thị ở màn đăng nhập.
+  String? authBlockMessage;
 
   Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
   Business? get business => membership?.business;
@@ -61,19 +70,46 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     notifyListeners();
     try {
+      final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
+      final needsMfa = !_mfaSatisfiedByRecovery &&
+          assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
+          assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
+      if (needsMfa) {
+        mfaRequired = true;
+        status = SessionStatus.mfaRequired;
+        notifyListeners();
+        return;
+      }
+      mfaRequired = false;
       final loaded = Me.fromJson(await api.get('/me') as Map<String, dynamic>);
       var loadedBranches = const <Branch>[];
       if (loaded.memberships.isNotEmpty) {
         final list = await api.get('/businesses/${loaded.memberships.first.business.id}/branches') as List<dynamic>;
         loadedBranches = list.map((b) => Branch.fromJson(b as Map<String, dynamic>)).toList();
       }
+      final sso = await api.get('/security/sso-status') as Map<String, dynamic>;
+      if (sso['satisfied'] == false) {
+        final reason = sso['reason'] as String? ?? 'Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở.';
+        await _auth.signOut();
+        _clear();
+        authBlockMessage = reason;
+        notifyListeners();
+        return;
+      }
+      authBlockMessage = null;
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
       status = SessionStatus.ready;
+      unawaited(_registerCurrentSession());
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
+        final revokedReason = e.code == 'SESSION_REVOKED' ? e.message : null;
         await signOut();
+        if (revokedReason != null) {
+          authBlockMessage = revokedReason;
+          notifyListeners();
+        }
         return;
       }
       profileError = e.message;
@@ -103,6 +139,25 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ghi nhận phiên hiện tại vào D6-03; lỗi mạng không được chặn đăng nhập.
+  Future<void> _registerCurrentSession() async {
+    try {
+      await api.post('/security/sessions/current', const {});
+    } catch (_) {
+      // D6-03 chỉ là lớp quan sát; không làm hỏng luồng đăng nhập.
+    }
+  }
+
+  /// Gọi sau khi Supabase xác thực xong mã 2FA; tải lại hồ sơ với phiên aal2.
+  ///
+  /// [recoveryCode] dành cho mã dự phòng do backend xác thực: Supabase không có
+  /// khái niệm mã dự phòng nên phiên vẫn ở aal1; ta ghi nhận đã qua bước 2FA.
+  Future<void> completeMfaVerification({bool recoveryCode = false}) async {
+    if (recoveryCode) _mfaSatisfiedByRecovery = true;
+    mfaRequired = false;
+    await reloadProfile();
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
     _clear();
@@ -113,6 +168,9 @@ class SessionController extends ChangeNotifier {
     branches = const [];
     selectedBranch = null;
     profileError = null;
+    mfaRequired = false;
+    _mfaSatisfiedByRecovery = false;
+    authBlockMessage = null;
     status = SessionStatus.signedOut;
     notifyListeners();
   }

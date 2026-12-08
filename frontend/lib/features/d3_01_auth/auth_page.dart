@@ -2,15 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/theme_mode_button.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../d6_01_account_security/security_api.dart';
 import 'auth_error_messages.dart';
 
 /// D3-01 · Đăng ký / đăng nhập (E7.1).
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, this.session, this.securityApi});
+
+  final SessionController? session;
+  final SecurityApi? securityApi;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -34,7 +39,22 @@ class _AuthPageState extends State<AuthPage> {
   String? get _redirectUrl => kIsWeb ? Uri.base.origin : null;
 
   @override
+  void initState() {
+    super.initState();
+    _error = widget.session?.authBlockMessage;
+    widget.session?.addListener(_onSessionChanged);
+  }
+
+  void _onSessionChanged() {
+    final message = widget.session?.authBlockMessage;
+    if (mounted && message != null && _error != message) {
+      setState(() => _error = message);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.session?.removeListener(_onSessionChanged);
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
@@ -59,6 +79,18 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final email = _email.text.trim();
+    if (!_isRegister && widget.securityApi != null) {
+      try {
+        final policy = await widget.securityApi!.checkDomainPolicy(email);
+        if (policy.googleRequired && mounted) {
+          setState(() => _error =
+              'Cơ sở của bạn yêu cầu đăng nhập bằng Google Workspace. Vui lòng dùng nút "Tiếp tục với Google".');
+          return;
+        }
+      } catch (_) {
+        // Không chặn đăng nhập nếu endpoint chính sách tạm lỗi; backend vẫn kiểm tra lại.
+      }
+    }
     await _run(() async {
       if (!_isRegister) {
         await _auth.signInWithPassword(email: email, password: _password.text);
