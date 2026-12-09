@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS public.push_notifications (
     read_at TIMESTAMPTZ,
     pushed_at TIMESTAMPTZ,
     push_error TEXT,
+    -- Xoá mềm từ hộp thư: giữ dòng để unique index chống tạo lại cảnh báo.
+    deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT ck_push_notifications_priority CHECK (priority IN ('URGENT', 'NORMAL'))
 );
@@ -59,12 +61,12 @@ CREATE INDEX IF NOT EXISTS idx_push_notifications_branch_created
 -- Đếm số chưa đọc.
 CREATE INDEX IF NOT EXISTS idx_push_notifications_unread
     ON public.push_notifications (user_id, created_at DESC)
-    WHERE read_at IS NULL;
+    WHERE read_at IS NULL AND deleted_at IS NULL;
 
 -- Worker quét các dòng chưa đẩy.
 CREATE INDEX IF NOT EXISTS idx_push_notifications_pending_push
     ON public.push_notifications (created_at)
-    WHERE pushed_at IS NULL;
+    WHERE pushed_at IS NULL AND deleted_at IS NULL;
 
 -- Chống trùng khi đồng bộ từ nhật ký cảnh báo (N4): cùng nguồn + cùng người
 -- nhận chỉ tạo một dòng. Dùng COALESCE vì unique thường không chặn được NULL.

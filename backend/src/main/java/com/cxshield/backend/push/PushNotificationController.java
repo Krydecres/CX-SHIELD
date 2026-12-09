@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,6 +51,14 @@ public class PushNotificationController {
 	public ApiResponse<Map<String, Integer>> readAll(@AuthenticationPrincipal Jwt jwt) {
 		int changed = service.markAllRead(jwt.getTokenValue(), userId(jwt));
 		return ApiResponse.success("Đã đánh dấu tất cả là đã đọc.", Map.of("changed", changed));
+	}
+
+	/** Xoá một thông báo khỏi hộp thư của chính người dùng. */
+	@DeleteMapping("/{notificationId}")
+	public ApiResponse<Map<String, Boolean>> delete(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable UUID notificationId) {
+		service.delete(userId(jwt), notificationId);
+		return ApiResponse.success("Đã xoá thông báo.", Map.of("deleted", true));
 	}
 
 	/** Gửi thông báo từ màn hình quản trị (chủ cơ sở / quản lý chi nhánh). */

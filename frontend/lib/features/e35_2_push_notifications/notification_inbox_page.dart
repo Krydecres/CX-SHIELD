@@ -30,6 +30,7 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
   PushInbox? _inbox;
   bool _loading = true;
   String? _error;
+  String? _deletingId;
 
   @override
   void initState() {
@@ -85,6 +86,21 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
       return;
     }
     await _load();
+  }
+
+  Future<void> _delete(PushNotificationItem item) async {
+    setState(() => _deletingId = item.id);
+    try {
+      await _api.delete(item.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã xoá thông báo.')));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _deletingId = null);
+    }
+    if (mounted) await _load();
   }
 
   @override
@@ -162,16 +178,31 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final item in items) _NotificationTile(item: item, onTap: () => _open(item))],
+      children: [
+        for (final item in items)
+          _NotificationTile(
+            item: item,
+            onTap: () => _open(item),
+            onDelete: () => _delete(item),
+            deleting: _deletingId == item.id,
+          ),
+      ],
     );
   }
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.item, required this.onTap});
+  const _NotificationTile({
+    required this.item,
+    required this.onTap,
+    required this.onDelete,
+    this.deleting = false,
+  });
 
   final PushNotificationItem item;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
+  final bool deleting;
 
   @override
   Widget build(BuildContext context) {
@@ -253,6 +284,18 @@ class _NotificationTile extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Xoá thông báo',
+                  icon: deleting
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.delete_outline, size: 20),
+                  color: colors.textMuted,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  onPressed: deleting ? null : onDelete,
                 ),
               ],
             ),

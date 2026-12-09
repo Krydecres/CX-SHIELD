@@ -13,9 +13,19 @@ Tài liệu này trả lời đúng câu hỏi: *làm sao thấy thông báo n�
 | Service account Firebase ở backend | ✅ `Đã bật đẩy thông báo qua FCM cho project cx-shield-ceaca` |
 | `pushEnabled` trong hộp thư | ✅ trả `true` |
 | Hộp thư, đếm chưa đọc, đánh dấu đã đọc | ✅ đã kiểm bằng tài khoản thật |
+| Xoá một thông báo (xoá mềm, không tự "sống lại") | ✅ |
 | Deep link `/complaints/<id>` đi qua nguyên vẹn | ✅ |
 
 ## 1. Ba thứ còn phải làm trên máy bạn
+
+### 1.0 Chạy migration xoá một thông báo (một lần)
+
+Mở Supabase → SQL Editor → dán toàn bộ `database/n6_e35_2_delete_notification.sql` → Run.
+File chỉ thêm cột `deleted_at` vào đúng bảng `push_notifications` của E35.2 và chỉnh
+hai index partial; không đụng bảng `notifications` của Người 4 hay module của ai khác.
+
+> Chưa chạy file này thì nút xoá sẽ báo lỗi cột không tồn tại. Còn nếu chạy
+> `n6_e35_2_push_notifications.sql` trên một cơ sở dữ liệu mới, nó đã gồm cột này.
 
 ### 1.1 Nạp dữ liệu demo (một lần)
 
@@ -134,6 +144,24 @@ thanh, rung và mức ưu tiên giống hệt lúc app đã đóng.
 > Điểm khác duy nhất: banner do app dựng sẽ dùng icon chuông riêng
 > (`res/drawable-*/ic_notification.png`) thay vì icon ứng dụng — Android vẽ icon
 > nhỏ bằng kênh alpha nên icon launcher sẽ thành một ô vuông trắng.
+
+### 2.2 Thử nút xoá một thông báo
+
+1. Vào **Thông báo** trong app, bấm biểu tượng thùng rác ở đúng một dòng.
+2. Dòng đó biến mất, chuông giảm 1 nếu thông báo chưa đọc, và hiện "Đã xoá thông báo."
+3. Đợi hơn 60 giây để `PushDeliveryJob` chạy vòng mới: thông báo đã xoá **không**
+   xuất hiện lại, dù cảnh báo gốc vẫn nằm trong nhật ký của Người 4.
+
+Xoá là **xoá mềm**: dòng vẫn nằm trong `push_notifications` với `deleted_at` có giá
+trị, để unique index chặn mirror tạo lại cùng một sự cố. Bạn có thể kiểm tra:
+
+```sql
+select id, title, deleted_at from push_notifications
+order by created_at desc limit 5;
+```
+
+Chỉ xoá được thông báo riêng của chính mình. Thông báo phát chung cho cả cơ sở
+(`user_id IS NULL`) không xoá được từ hộp thư cá nhân vì nó thuộc về mọi thành viên.
 
 ---
 

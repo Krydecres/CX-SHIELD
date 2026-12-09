@@ -27,7 +27,9 @@ class FakePushApi extends PushNotificationApi {
   final List<PushNotificationItem> items;
   final bool pushEnabled;
   final List<String> markedRead = [];
+  final List<String> deleted = [];
   int markAllCalls = 0;
+  ApiException? deleteError;
 
   @override
   Future<PushInbox> inbox({String? filter, int? limit}) async {
@@ -57,6 +59,13 @@ class FakePushApi extends PushNotificationApi {
       if (!items[i].read) items[i] = items[i].copyWith(read: true, readAt: DateTime.now());
     }
     return changed;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    if (deleteError != null) throw deleteError!;
+    deleted.add(id);
+    items.removeWhere((item) => item.id == id);
   }
 }
 
@@ -194,6 +203,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.markAllCalls, 1);
+  });
+
+  testWidgets('xoá một thông báo không mở deep link và cập nhật số chưa đọc', (tester) async {
+    final api = FakePushApi(
+      items: [
+        item(id: 'n1', deepLink: '/complaints/abc'),
+        item(id: 'n2', title: 'Thông báo thường'),
+      ],
+    );
+    final controller = session();
+
+    await pumpPage(tester, controller, api);
+    await tester.tap(find.byTooltip('Xoá thông báo').first);
+    await tester.pumpAndSettle();
+
+    // Nút xoá nằm trong cùng hàng với vùng bấm mở hồ sơ: phải thắng gesture,
+    // không được đánh dấu đã đọc rồi điều hướng đi chỗ khác.
+    expect(api.deleted, ['n1']);
+    expect(api.markedRead, isEmpty);
+    expect(find.text('Có góp ý mới cần xử lý'), findsNothing);
+    expect(find.text('Thông báo thường'), findsOneWidget);
+    expect(controller.unreadNotifications, 1);
+    expect(find.text('Đã xoá thông báo.'), findsOneWidget);
+  });
+
+  testWidgets('xoá lỗi thì giữ thông báo lại và báo lỗi', (tester) async {
+    final api = FakePushApi(items: [item(id: 'n1')])
+      ..deleteError = ApiException(statusCode: 403, code: 'FORBIDDEN', message: 'Không có quyền xoá.');
+
+    await pumpPage(tester, session(), api);
+    await tester.tap(find.byTooltip('Xoá thông báo'));
+    await tester.pumpAndSettle();
+
+    expect(api.deleted, isEmpty);
+    expect(find.text('Có góp ý mới cần xử lý'), findsOneWidget);
+    expect(find.text('Không có quyền xoá.'), findsOneWidget);
   });
 
   testWidgets('chưa cấu hình FCM thì báo thông báo chỉ nằm trong hộp thư', (tester) async {

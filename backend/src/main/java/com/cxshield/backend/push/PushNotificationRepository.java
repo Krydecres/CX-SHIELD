@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -52,6 +53,9 @@ public class PushNotificationRepository {
 	private final boolean smokeMode;
 
 	private final Map<UUID, PushRow> store = new ConcurrentHashMap<>();
+
+	/** Xoá mềm trong chế độ smoke: dòng vẫn nằm trong store để giữ dedupe. */
+	private final Set<UUID> deletedIds = ConcurrentHashMap.newKeySet();
 
 	private Boolean available;
 
@@ -107,6 +111,7 @@ public class PushNotificationRepository {
 				.stream()
 				.filter(row -> businessIds.contains(row.businessId()))
 				.filter(row -> userId.equals(row.userId()) || row.userId() == null)
+				.filter(row -> !deletedIds.contains(row.id()))
 				.filter(row -> !unreadOnly || row.readAt() == null)
 				.sorted(Comparator.comparing(PushRow::createdAt).reversed())
 				.limit(limit)
@@ -127,6 +132,7 @@ public class PushNotificationRepository {
 		query.put("select", COLUMNS);
 		query.put("business_id", "in.(" + join(businessIds) + ")");
 		query.put("user_id", userFilter);
+		query.put("deleted_at", "is.null");
 		if (unreadOnly) {
 			query.put("read_at", "is.null");
 		}
@@ -144,6 +150,7 @@ public class PushNotificationRepository {
 				.stream()
 				.filter(row -> businessIds.contains(row.businessId()))
 				.filter(row -> userId.equals(row.userId()) || row.userId() == null)
+				.filter(row -> !deletedIds.contains(row.id()))
 				.filter(row -> row.readAt() == null)
 				.count();
 		}
@@ -153,10 +160,11 @@ public class PushNotificationRepository {
 
 	public Optional<PushRow> findById(UUID id) {
 		if (smokeMode) {
-			return Optional.ofNullable(store.get(id));
+			return deletedIds.contains(id) ? Optional.empty() : Optional.ofNullable(store.get(id));
 		}
 		return supabase
-			.select("push_notifications", Map.of("select", COLUMNS, "id", "eq." + id), ROWS)
+			.select("push_notifications",
+					Map.of("select", COLUMNS, "id", "eq." + id, "deleted_at", "is.null"), ROWS)
 			.stream()
 			.findFirst();
 	}
@@ -167,13 +175,14 @@ public class PushNotificationRepository {
 			return store.values()
 				.stream()
 				.filter(row -> row.pushedAt() == null)
+				.filter(row -> !deletedIds.contains(row.id()))
 				.sorted(Comparator.comparing(PushRow::createdAt))
 				.limit(limit)
 				.toList();
 		}
 		return supabase.select("push_notifications",
-				Map.of("select", COLUMNS, "pushed_at", "is.null", "order", "created_at.asc", "limit",
-						String.valueOf(limit)),
+				Map.of("select", COLUMNS, "pushed_at", "is.null", "deleted_at", "is.null", "order", "created_at.asc",
+						"limit", String.valueOf(limit)),
 				ROWS);
 	}
 
@@ -252,6 +261,18 @@ public class PushNotificationRepository {
 		supabase.update("push_notifications", Map.of("id", "eq." + id), body);
 	}
 
+	/**
+	 * Xoá mềm một thông báo khỏi hộp thư của người dùng. Dòng vẫn được giữ lại
+	 * để unique index chặn mirror tạo lại cùng một cảnh báo.
+	 */
+	public void softDelete(UUID id, OffsetDateTime at) {
+		if (smokeMode) {
+			deletedIds.add(id);
+			return;
+		}
+		supabase.update("push_notifications", Map.of("id", "eq." + id), Map.of("deleted_at", at));
+	}
+
 	// ------------------------------------------------------- thành viên, tuỳ chọn
 
 	/** Thành viên đang hoạt động của cơ sở, dùng khi phát chung. */
@@ -296,6 +317,7 @@ public class PushNotificationRepository {
 	/** Xoá sạch kho trong bộ nhớ — chỉ dùng cho test. */
 	public void clear() {
 		store.clear();
+		deletedIds.clear();
 	}
 
 	/**
