@@ -16,7 +16,7 @@ import com.cxshield.backend.supabase.SupabaseAdminClient;
 import com.cxshield.backend.supabase.SupabaseException;
 
 /**
- * D6-13 / E36.4 — nhận diện nhân sự vận hành nền tảng (PLATFORM_ADMIN).
+ * Hạ tầng quyền vận hành nền tảng — dùng chung E36.1 / E36.2 / E36.3.
  *
  * <p>
  * Quyền được xác định theo thứ tự: claim {@code platform_role} hoặc

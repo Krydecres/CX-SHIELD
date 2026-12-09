@@ -27,7 +27,7 @@ class SessionController extends ChangeNotifier {
   String? profileError;
   PasswordPolicy? passwordPolicy;
 
-  /// D6-13: tài khoản vận hành nền tảng được mở console hỗ trợ toàn hệ thống.
+  /// Tài khoản vận hành nền tảng: dùng chung cho D6-10 / D6-11 / D6-12.
   bool platformAdmin = false;
 
   /// D6-12: cờ tính năng hiệu lực cho cơ sở của người đang đăng nhập.
@@ -131,13 +131,13 @@ class SessionController extends ChangeNotifier {
         passwordPolicy = null;
       }
       try {
-        final access = await api.get('/platform/support-tickets/access');
-        final payload = access is Map<String, dynamic>
-            ? (access['data'] as Map<String, dynamic>? ?? access)
-            : const <String, dynamic>{};
-        platformAdmin = payload['platformAdmin'] == true;
+        // D6-12: endpoint này chỉ dành cho PLATFORM_ADMIN.
+        await api.get('/platform/support-access');
+        platformAdmin = true;
+      } on ApiException catch (e) {
+        platformAdmin = e.statusCode != 403;
       } catch (_) {
-        // Backend cũ chưa có D6-13: coi như không có quyền vận hành nền tảng.
+        // Backend cũ hoặc lỗi mạng: coi như không có quyền vận hành nền tảng.
         platformAdmin = false;
       }
       try {

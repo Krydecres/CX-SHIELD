@@ -5,7 +5,7 @@
 --   D6-04  Trung tâm trợ giúp & kho tri thức theo ngành
 --   D6-05  Checklist thiết lập ban đầu & hướng dẫn tương tác
 --   D6-06  Yêu cầu hỗ trợ (ticket) & theo dõi SLA
---   D6-13  Yêu cầu hỗ trợ — Vận hành (E36.4, quyền PLATFORM_ADMIN)
+--   PLATFORM_ADMIN  Hạ tầng quyền vận hành dùng chung E36.1 / E36.2 / E36.3
 --
 -- Gộp từ:
 --   n6_e33_1_help_center.sql, n6_e33_2_onboarding_checklist.sql,
@@ -242,7 +242,7 @@ CREATE POLICY ticket_attachments_delete_own
     USING (bucket_id = 'ticket-attachments' AND owner::text = (SELECT auth.uid()::text));
 
 -- ==============================================================================
--- 5. D6-13 / E36.4 — QUYỀN PLATFORM_ADMIN CHO CONSOLE HỖ TRỢ VẬN HÀNH
+-- 5. HẠ TẦNG QUYỀN PLATFORM_ADMIN DÙNG CHUNG (E36.1 / E36.2 / E36.3)
 -- ==============================================================================
 CREATE TABLE IF NOT EXISTS public.platform_admins (
     user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,

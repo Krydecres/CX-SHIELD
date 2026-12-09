@@ -2,7 +2,6 @@ package com.cxshield.backend.support;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,8 +26,6 @@ public class SupportTicketRepository {
 	private static final ParameterizedTypeReference<List<TicketRow>> TICKETS = new ParameterizedTypeReference<>() {
 	};
 	private static final ParameterizedTypeReference<List<MessageRow>> MESSAGES = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<BusinessRow>> BUSINESSES = new ParameterizedTypeReference<>() {
 	};
 
 	private final SupabaseAdminClient supabase;
@@ -75,49 +72,6 @@ public class SupportTicketRepository {
 		}
 		return supabase.select("support_tickets",
 				Map.of("select", "*", "business_id", "eq." + businessId, "order", "created_at.desc"), TICKETS);
-	}
-
-	/** D6-13: toàn bộ ticket của mọi cơ sở, lọc theo trạng thái/mức khẩn cấp. */
-	public List<TicketRow> findAll(String status, String severity) {
-		if (smokeMode) {
-			return ticketStore.values()
-				.stream()
-				.filter(t -> status == null || status.isBlank() || status.equalsIgnoreCase(t.status()))
-				.filter(t -> severity == null || severity.isBlank() || severity.equalsIgnoreCase(t.severity()))
-				.sorted(Comparator.comparing(TicketRow::createdAt).reversed())
-				.toList();
-		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "*");
-		query.put("order", "created_at.desc");
-		if (status != null && !status.isBlank()) {
-			query.put("status", "eq." + status.toUpperCase(java.util.Locale.ROOT));
-		}
-		if (severity != null && !severity.isBlank()) {
-			query.put("severity", "eq." + severity.toUpperCase(java.util.Locale.ROOT));
-		}
-		return supabase.select("support_tickets", query, TICKETS);
-	}
-
-	/** Tên cơ sở để hiển thị trong console vận hành. */
-	public Map<UUID, String> findBusinessNames(Collection<UUID> businessIds) {
-		if (businessIds == null || businessIds.isEmpty()) {
-			return Map.of();
-		}
-		Map<UUID, String> names = new LinkedHashMap<>();
-		for (UUID businessId : businessIds.stream().distinct().toList()) {
-			if (smokeMode) {
-				names.put(businessId, "Cơ sở demo");
-				continue;
-			}
-			supabase
-				.select("businesses", Map.of("select", "id,brand_name,display_name", "id", "eq." + businessId),
-						BUSINESSES)
-				.stream()
-				.findFirst()
-				.ifPresent(row -> names.put(businessId, row.label()));
-		}
-		return names;
 	}
 
 	public Optional<TicketRow> findById(UUID id) {
@@ -209,15 +163,6 @@ public class SupportTicketRepository {
 			.filter(t -> t.slaDueAt() != null && t.slaDueAt().isBefore(now)
 					&& !List.of("RESOLVED", "CLOSED").contains(t.status()))
 			.toList();
-	}
-
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record BusinessRow(UUID id, @JsonAlias("brand_name") String brandName,
-			@JsonAlias("display_name") String displayName) {
-
-		public String label() {
-			return displayName == null || displayName.isBlank() ? brandName : displayName;
-		}
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

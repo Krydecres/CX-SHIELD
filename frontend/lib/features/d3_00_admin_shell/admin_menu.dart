@@ -16,7 +16,7 @@ class AdminMenuItem {
   /// Mã màn hình trong sheet "Màn Hình"; null khi chưa có màn chính thức.
   final String? screenCode;
 
-  /// D6-13: chỉ hiển thị cho tài khoản PLATFORM_ADMIN.
+  /// Chỉ hiển thị cho tài khoản PLATFORM_ADMIN (dùng chung D6-10 / D6-11 / D6-12).
   final bool platformOnly;
 }
 
@@ -195,13 +195,6 @@ const adminMenu = [
     path: '/platform/flags',
     icon: Icons.tune,
     screenCode: 'D6-12',
-    platformOnly: true,
-  ),
-  AdminMenuItem(
-    label: 'Hỗ trợ nền tảng',
-    path: '/platform/support-tickets',
-    icon: Icons.room_service_outlined,
-    screenCode: 'D6-13',
     platformOnly: true,
   ),
   AdminMenuItem(
