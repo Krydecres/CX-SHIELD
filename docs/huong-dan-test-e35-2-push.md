@@ -18,14 +18,14 @@ Tài liệu này trả lời đúng câu hỏi: *làm sao thấy thông báo n�
 
 ## 1. Ba thứ còn phải làm trên máy bạn
 
-### 1.0 Chạy migration xoá một thông báo (một lần)
+### 1.0 Chạy lại migration E35.2 (một lần)
 
-Mở Supabase → SQL Editor → dán toàn bộ `database/n6_e35_2_delete_notification.sql` → Run.
-File chỉ thêm cột `deleted_at` vào đúng bảng `push_notifications` của E35.2 và chỉnh
-hai index partial; không đụng bảng `notifications` của Người 4 hay module của ai khác.
+Mở Supabase → SQL Editor → dán toàn bộ `database/n6_e35_2_push_notifications.sql` → Run.
+File gộp cả phần xoá một thông báo: tự thêm cột `deleted_at` nếu bảng cũ chưa có,
+và cập nhật hai index partial; không đụng bảng `notifications` của Người 4 hay
+module của ai khác. Chạy lại nhiều lần không lỗi, kể cả trên DB đã có bảng.
 
-> Chưa chạy file này thì nút xoá sẽ báo lỗi cột không tồn tại. Còn nếu chạy
-> `n6_e35_2_push_notifications.sql` trên một cơ sở dữ liệu mới, nó đã gồm cột này.
+> Chưa chạy lại file này thì nút xoá sẽ báo lỗi thiếu cột `deleted_at`.
 
 ### 1.1 Nạp dữ liệu demo (một lần)
 
