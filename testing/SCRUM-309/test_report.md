@@ -48,8 +48,8 @@ Kiểm thử mã nguồn hộp trắng (`qa-wb`) cho chức năng cấu hình qu
 
 | Hạng mục chạy | Lệnh thực thi | Kết quả | Chi tiết |
 | :--- | :--- | :---: | :--- |
-| **Baseline Backend (`origin/dev@70bcfeb`)** | `cd backend; .\mvnw.cmd test` | **BUILD FAILURE** | Lỗi biên dịch `SurveyRewardIssuerTest.java:34,52` (`int cannot be converted to java.lang.Long`) → **`BUG-SCRUM309-01`** |
-| **Baseline Frontend (`SCRUM-257`)** | Tìm file test `d6_01_rewards/` | **0 test** | Chưa có unit/widget test nào cho `RewardsPage`, `RewardApi`, `RewardModels` → **`BUG-SCRUM309-01`** |
+| **Baseline Backend (`origin/dev@70bcfeb`)** | `cd backend; .\mvnw.cmd test` | **BUILD FAILURE** | Lỗi biên dịch `SurveyRewardIssuerTest.java:34,52` (`int cannot be converted to java.lang.Long`) → **`SCRUM-561 / SCRUM-546`** |
+| **Baseline Frontend (`SCRUM-257`)** | Tìm file test `d6_01_rewards/` | **0 test** | Chưa có unit/widget test nào cho `RewardsPage`, `RewardApi`, `RewardModels` → **`SCRUM-561 / SCRUM-546`** |
 | **QA Backend mới (SCRUM-309)** | `cd backend; .\mvnw.cmd test "-Dtest=RewardE61SourceTest,RewardE61SecurityTest"` | **9/9 PASS** | `RewardE61SourceTest` (5) + `RewardE61SecurityTest` (4) — `BUILD SUCCESS` |
 | **Mục tiêu E6.1 Backend** | `cd backend; .\mvnw.cmd test "-Dtest=RewardE61SourceTest,RewardE61SecurityTest,RewardServiceTest,SurveyRewardIssuerTest"` | **16/16 PASS** | `BUILD SUCCESS` *(sau mở khóa tạm 2 literal `1L/0L` trong file test, không sửa mã nguồn production)* |
 | **QA Frontend mới (SCRUM-309)** | `cd frontend; flutter test test/scrum_309_rewards_source_test.dart` | **9/9 PASS** | `All tests passed!` · `flutter analyze` đạt 0 lỗi / 0 cảnh báo |
@@ -70,11 +70,11 @@ Kiểm thử mã nguồn hộp trắng (`qa-wb`) cho chức năng cấu hình qu
 
 | Mã theo dõi | Summary chuẩn Jira (Mục 9.2) | Mức độ / Priority Jira | Trạng thái | TC liên kết |
 | :--- | :--- | :---: | :---: | :---: |
-| **BUG-SCRUM309-01** | `[E6.1][Tests] Lỗi biên dịch SurveyRewardIssuerTest trên dev và thiếu hoàn toàn unit/widget test cho màn D3-12 RewardsPage` | Critical / **Highest** | Confirmed *(trùng phần biên dịch với `SCRUM-546`)* | `TC-01` |
-| **BUG-SCRUM309-02** | `[E6.1][D3-12/RewardService] Cho phép lưu ngày hết hạn expiresAt trong quá khứ và không nhất quán validation value=0 (422 thay vì 400)` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-05`, `TC-12` |
-| **BUG-SCRUM309-03** | `[E6.1][D3-12/Security] Vai trò không có quyền vẫn gọi GET /rewards và thiếu migration RLS tường minh cho bảng public.rewards` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-03` |
-| **BUG-SCRUM309-04** | `[E6.1][RewardService/API] RewardType.parse(null) ném NPE, update che giấu lỗi quyền thành 404 và DELETE /rewards trả HTTP 500` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-05`, `TC-06` |
-| **BUG-SCRUM309-05** | `[E6.1][D3-12] Danh sách quà không hiển thị điều kiện áp dụng (conditions), thiếu maxLength và Reward.fromJson thiếu null-safety` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-12` |
+| **SCRUM-561 / SCRUM-546** | `[E6.1][Tests] Lỗi biên dịch SurveyRewardIssuerTest trên dev và thiếu hoàn toàn unit/widget test cho màn D3-12 RewardsPage` | Critical / **Highest** | Confirmed *(trùng phần biên dịch với `SCRUM-546`)* | `TC-01` |
+| **SCRUM-562** | `[E6.1][D3-12/RewardService] Cho phép lưu ngày hết hạn expiresAt trong quá khứ và không nhất quán validation value=0 (422 thay vì 400)` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-05`, `TC-12` |
+| **SCRUM-563** | `[E6.1][D3-12/Security] Vai trò không có quyền vẫn gọi GET /rewards và thiếu migration RLS tường minh cho bảng public.rewards` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-03` |
+| **SCRUM-564** | `[E6.1][RewardService/API] RewardType.parse(null) ném NPE, update che giấu lỗi quyền thành 404 và DELETE /rewards trả HTTP 500` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-05`, `TC-06` |
+| **SCRUM-566** | `[E6.1][D3-12] Danh sách quà không hiển thị điều kiện áp dụng (conditions), thiếu maxLength và Reward.fromJson thiếu null-safety` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-12` |
 
 ---
 
@@ -94,4 +94,4 @@ Kiểm thử mã nguồn hộp trắng (`qa-wb`) cho chức năng cấu hình qu
 ## 7. Kết luận (Đối chiếu điều kiện kết thúc — Test Plan Mục 10.2)
 
 - **Trạng thái nghiệm thu Story `SCRUM-137` (E6.1):** **CHƯA ĐẠT điều kiện kết thúc (Mục 10.2)** do còn **1 bug Critical (`Highest`)** và **2 bug High (`High`)** đang mở.
-- **Lưu ý tránh tạo bug trùng (Test Plan Mục 9.1):** Phần lỗi biên dịch `SurveyRewardIssuerTest.java` trong `BUG-SCRUM309-01` đã có bug `SCRUM-546`; chỉ cần comment bổ sung bằng chứng vào `SCRUM-546` hoặc tạo bug mới tập trung vào việc thiếu unit test cho D3-12 + 4 bug riêng biệt `BUG-SCRUM309-02` → `05`.
+- **Lưu ý tránh tạo bug trùng (Test Plan Mục 9.1):** Phần lỗi biên dịch `SurveyRewardIssuerTest.java` trong `SCRUM-561 / SCRUM-546` đã có bug `SCRUM-546`; chỉ cần comment bổ sung bằng chứng vào `SCRUM-546` hoặc tạo bug mới tập trung vào việc thiếu unit test cho D3-12 + 4 bug riêng biệt `SCRUM-562` → `05`.

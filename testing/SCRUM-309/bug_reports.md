@@ -7,7 +7,7 @@
 
 ---
 
-## 1. BUG-SCRUM309-01 — Priority Jira: `Highest` (Critical)
+## 1. SCRUM-561 / SCRUM-546 — Priority Jira: `Highest` (Critical)
 
 > **Lưu ý chống trùng Bug (Mục 9.1):** Lỗi biên dịch `SurveyRewardIssuerTest.java` đã được báo tại **`SCRUM-546`** — bạn chỉ cần link `SCRUM-546` (`blocks SCRUM-309`, `relates to SCRUM-137`) và tạo bug riêng bên dưới cho phần thiếu unit test D3-12 (hoặc comment bổ sung vào `SCRUM-546`).
 
@@ -37,7 +37,7 @@ Ghi chú: Đã bổ sung bộ kiểm thử QA tại frontend/test/scrum_309_rewa
 
 ---
 
-## 2. BUG-SCRUM309-02 — Priority Jira: `High`
+## 2. SCRUM-562 — Priority Jira: `High`
 
 - **Summary:** `[E6.1][D3-12/RewardService] Cho phép lưu ngày hết hạn expiresAt trong quá khứ và không nhất quán validation value=0 (422 thay vì 400)`
 - **Description (Copy thẳng vào Jira):**
@@ -66,7 +66,7 @@ Ghi chú: File liên quan: RewardDtos.java (dòng 28-30), RewardService.java (d�
 
 ---
 
-## 3. BUG-SCRUM309-03 — Priority Jira: `High`
+## 3. SCRUM-563 — Priority Jira: `High`
 
 - **Summary:** `[E6.1][D3-12/Security] Vai trò không có quyền vẫn gọi GET /rewards và thiếu migration RLS tường minh cho bảng public.rewards`
 - **Description (Copy thẳng vào Jira):**
@@ -97,7 +97,7 @@ Ghi chú: File liên quan: rewards_page.dart (dòng 27, 42-61), RewardController
 
 ---
 
-## 4. BUG-SCRUM309-04 — Priority Jira: `Medium`
+## 4. SCRUM-564 — Priority Jira: `Medium`
 
 - **Summary:** `[E6.1][RewardService/API] RewardType.parse(null) ném NPE, update che giấu lỗi quyền thành 404 và DELETE /rewards trả HTTP 500`
 - **Description (Copy thẳng vào Jira):**
@@ -128,7 +128,7 @@ Ghi chú: File liên quan: RewardType.java (dòng 11-18), RewardService.java (d�
 
 ---
 
-## 5. BUG-SCRUM309-05 — Priority Jira: `Medium`
+## 5. SCRUM-566 — Priority Jira: `Medium`
 
 - **Summary:** `[E6.1][D3-12] Danh sách quà không hiển thị điều kiện áp dụng (conditions), thiếu maxLength và Reward.fromJson thiếu null-safety`
 - **Description (Copy thẳng vào Jira):**
