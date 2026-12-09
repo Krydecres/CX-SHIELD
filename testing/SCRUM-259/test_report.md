@@ -46,14 +46,14 @@ Thực hiện kiểm thử mã nguồn (White-box QA — `qa-wb`) cho tính năn
 
 | Lần chạy | Lệnh thực thi | Kết quả | Chi tiết |
 | :--- | :--- | :---: | :--- |
-| **Baseline Backend (`origin/dev@41c0795`)** | `cd backend; .\mvnw.cmd test "-Dtest=SurveyRewardIssuerTest,..."` | **BUILD FAILURE** | Lỗi biên dịch tại `SurveyRewardIssuerTest.java:34,52` (`int cannot be converted to java.lang.Long`) → **`BUG-SCRUM259-01`** |
+| **Baseline Backend (`origin/dev@41c0795`)** | `cd backend; .\mvnw.cmd test "-Dtest=SurveyRewardIssuerTest,..."` | **BUILD FAILURE** | Lỗi biên dịch tại `SurveyRewardIssuerTest.java:34,52` (`int cannot be converted to java.lang.Long`) → **`SCRUM-546`** |
 | **Baseline Frontend (`origin/dev@41c0795`)** | `cd frontend; flutter test test/m2_02_voucher_screen_test.dart ...` | **PASS** | 14/14 PASS (`m2_02_voucher_screen_test.dart` chỉ có 2 test case cơ bản) |
 | **Script QA mới — Backend (SCRUM-259)** | `cd backend; .\mvnw.cmd test "-Dtest=VoucherE62SourceTest,VoucherE62SecurityTest"` | **14/14 PASS** | `VoucherE62SourceTest` (11) + `VoucherE62SecurityTest` (3) — `BUILD SUCCESS` |
 | **Script QA mới — Frontend (SCRUM-259)** | `cd frontend; flutter test test/scrum_259_voucher_source_test.dart` | **19/19 PASS** | `All tests passed!` · `flutter analyze` đạt 0 lỗi / 0 cảnh báo |
 | **Hồi quy toàn bộ Backend** *(sau mở khóa tạm `1L/0L` trong file test)* | `cd backend; .\mvnw.cmd test` | **621/621 PASS** | `BUILD SUCCESS` (không sửa mã nguồn production) |
 | **Hồi quy toàn bộ Frontend** | `cd frontend; flutter test` | **374/374 PASS** | `All tests passed!` |
 
-> **Minh bạch kỹ thuật:** Tester giữ nguyên 100% mã nguồn production (`backend/src/main/**`, `frontend/lib/**`, `database/**`). Trên nhánh `test/SCRUM-259-e6-2-voucher`, chỉ sửa 2 literal test (`1 -> 1L`, `0 -> 0L`) trong `SurveyRewardIssuerTest.java` để Maven biên dịch chạy được bộ test automation và hồi quy, đồng thời lưu nguyên log lỗi biên dịch gốc tại [evidence/TC-01_FAIL.txt](evidence/TC-01_FAIL.txt) và báo cáo `BUG-SCRUM259-01`.
+> **Minh bạch kỹ thuật:** Tester giữ nguyên 100% mã nguồn production (`backend/src/main/**`, `frontend/lib/**`, `database/**`). Trên nhánh `test/SCRUM-259-e6-2-voucher`, chỉ sửa 2 literal test (`1 -> 1L`, `0 -> 0L`) trong `SurveyRewardIssuerTest.java` để Maven biên dịch chạy được bộ test automation và hồi quy, đồng thời lưu nguyên log lỗi biên dịch gốc tại [evidence/TC-01_FAIL.txt](evidence/TC-01_FAIL.txt) và báo cáo `SCRUM-546`.
 
 ---
 
@@ -71,12 +71,12 @@ Thực hiện kiểm thử mã nguồn (White-box QA — `qa-wb`) cho tính năn
 
 | Mã theo dõi | Summary chuẩn Jira (Mục 9.2) | Mức độ / Priority Jira | Trạng thái | TC liên kết |
 | :--- | :--- | :---: | :---: | :---: |
-| **BUG-SCRUM259-01** | `[E6.2][SurveyRewardIssuer] Lỗi biên dịch SurveyRewardIssuerTest trên dev và NullPointerException trong toDto() khi value null` | Critical / **Highest** | Confirmed (Chờ tạo Jira) | `TC-01`, `TC-04` |
-| **BUG-SCRUM259-02** | `[E6.2][SurveyServiceImpl] Lỗi phát hành voucher làm sập toàn bộ API POST /api/v1/surveys/rate dù đã lưu đánh giá` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-05` |
-| **BUG-SCRUM259-03** | `[E6.2][SQL/vouchers] Nhánh idempotency issue_survey_reward trả sai expiresAt và bỏ qua trạng thái USED/EXPIRED` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-13` |
-| **BUG-SCRUM259-04** | `[E6.2][M2-02] Thiếu chức năng lưu ảnh/lưu voucher và mất trắng voucher khi tải lại trang` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-11` |
-| **BUG-SCRUM259-05** | `[E6.2][M2-02/RewardOffer] Thiếu xử lý biên mã rỗng/hết hạn/ngày sai và TypeError trong RewardOffer.fromJson` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-14` |
-| **BUG-SCRUM259-06** | `[E6.2][Security/DB] Endpoint GET /api/v1/surveys/session/{id} mở công khai lộ thông tin nội bộ và thiếu script RLS bảng vouchers` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-03` |
+| **SCRUM-546** | `[E6.2][SurveyRewardIssuer] Lỗi biên dịch SurveyRewardIssuerTest trên dev và NullPointerException trong toDto() khi value null` | Critical / **Highest** | Confirmed (Chờ tạo Jira) | `TC-01`, `TC-04` |
+| **SCRUM-547** | `[E6.2][SurveyServiceImpl] Lỗi phát hành voucher làm sập toàn bộ API POST /api/v1/surveys/rate dù đã lưu đánh giá` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-05` |
+| **SCRUM-548** | `[E6.2][SQL/vouchers] Nhánh idempotency issue_survey_reward trả sai expiresAt và bỏ qua trạng thái USED/EXPIRED` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-13` |
+| **SCRUM-549** | `[E6.2][M2-02] Thiếu chức năng lưu ảnh/lưu voucher và mất trắng voucher khi tải lại trang` | High / **High** | Confirmed (Chờ tạo Jira) | `TC-11` |
+| **SCRUM-550** | `[E6.2][M2-02/RewardOffer] Thiếu xử lý biên mã rỗng/hết hạn/ngày sai và TypeError trong RewardOffer.fromJson` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-14` |
+| **SCRUM-551** | `[E6.2][Security/DB] Endpoint GET /api/v1/surveys/session/{id} mở công khai lộ thông tin nội bộ và thiếu script RLS bảng vouchers` | Medium / **Medium** | Confirmed (Chờ tạo Jira) | `TC-03` |
 
 ---
 
@@ -96,4 +96,4 @@ Thực hiện kiểm thử mã nguồn (White-box QA — `qa-wb`) cho tính năn
 ## 7. Kết luận (Đối chiếu điều kiện kết thúc — Test Plan Mục 10.2)
 
 - **Trạng thái nghiệm thu Story `SCRUM-138` (E6.2):** **CHƯA ĐẠT điều kiện kết thúc (Mục 10.2)** do còn **1 bug Critical (`Highest`)** và **3 bug High (`High`)** đang mở.
-- **Hành động tiếp theo:** Tạo các Bug ticket trên Jira gán cho người code (`cuongpipe`), ưu tiên sửa ngay `BUG-SCRUM259-01` (gãy build test backend trên `dev`) và các bug High; sau khi Dev chuyển sang `In Review`, QA chạy kiểm thử lại (Retest) kèm bằng chứng PASS mới trước khi đóng story.
+- **Hành động tiếp theo:** Tạo các Bug ticket trên Jira gán cho người code (`cuongpipe`), ưu tiên sửa ngay `SCRUM-546` (gãy build test backend trên `dev`) và các bug High; sau khi Dev chuyển sang `In Review`, QA chạy kiểm thử lại (Retest) kèm bằng chứng PASS mới trước khi đóng story.

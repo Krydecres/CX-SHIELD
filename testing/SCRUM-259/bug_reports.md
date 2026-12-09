@@ -3,11 +3,11 @@
 - **Project Jira:** `Nhom3QNU (SCRUM)` | **Work type:** `Bug`
 - **Labels:** `Sau-MVP` | **Sprint:** `SCRUM Sprint 2`
 - **Assignee gợi ý:** Người code `SCRUM-258` (`cuongpipe`)
-- **Link work item:** `relates to SCRUM-138`, `relates to SCRUM-259` *(riêng BUG-SCRUM259-01 chọn thêm `blocks SCRUM-259` vì chặn biên dịch test backend trên `dev`)*
+- **Link work item:** `relates to SCRUM-138`, `relates to SCRUM-259` *(riêng SCRUM-546 chọn thêm `blocks SCRUM-259` vì chặn biên dịch test backend trên `dev`)*
 
 ---
 
-## 1. BUG-SCRUM259-01 — Priority Jira: `Highest` (Critical)
+## 1. SCRUM-546 — Priority Jira: `Highest` (Critical)
 
 - **Summary:** `[E6.2][SurveyRewardIssuer] Lỗi biên dịch SurveyRewardIssuerTest trên dev và NullPointerException trong toDto() khi value null`
 - **Description (Copy thẳng vào Jira):**
@@ -38,7 +38,7 @@ Ghi chú: Commit 064d9a8 đổi SurveyRewardResult.value từ long -> Long nhưn
 
 ---
 
-## 2. BUG-SCRUM259-02 — Priority Jira: `High`
+## 2. SCRUM-547 — Priority Jira: `High`
 
 - **Summary:** `[E6.2][SurveyServiceImpl] Lỗi phát hành voucher làm sập toàn bộ API POST /api/v1/surveys/rate dù đã lưu đánh giá`
 - **Description (Copy thẳng vào Jira):**
@@ -65,7 +65,7 @@ Ghi chú: SurveyServiceImpl.java dòng 228-230 chưa bọc try/catch quanh surve
 
 ---
 
-## 3. BUG-SCRUM259-03 — Priority Jira: `High`
+## 3. SCRUM-548 — Priority Jira: `High`
 
 - **Summary:** `[E6.2][SQL/vouchers] Nhánh idempotency issue_survey_reward trả sai expiresAt và bỏ qua trạng thái USED/EXPIRED`
 - **Description (Copy thẳng vào Jira):**
@@ -93,7 +93,7 @@ Ghi chú: Cần sửa câu truy vấn thành SELECT code, expires_at, status INT
 
 ---
 
-## 4. BUG-SCRUM259-04 — Priority Jira: `High`
+## 4. SCRUM-549 — Priority Jira: `High`
 
 - **Summary:** `[E6.2][M2-02] Thiếu chức năng lưu ảnh/lưu voucher và mất trắng voucher khi tải lại trang`
 - **Description (Copy thẳng vào Jira):**
@@ -122,7 +122,7 @@ Ghi chú: Thiếu yêu cầu "Lưu voucher" trong Story cha SCRUM-138 ([E6.2] M�
 
 ---
 
-## 5. BUG-SCRUM259-05 — Priority Jira: `Medium`
+## 5. SCRUM-550 — Priority Jira: `Medium`
 
 - **Summary:** `[E6.2][M2-02/RewardOffer] Thiếu xử lý biên mã rỗng/hết hạn/ngày sai và TypeError trong RewardOffer.fromJson`
 - **Description (Copy thẳng vào Jira):**
@@ -154,7 +154,7 @@ Ghi chú: File liên quan: frontend/lib/screens/m2_02_voucher_screen.dart (dòng
 
 ---
 
-## 6. BUG-SCRUM259-06 — Priority Jira: `Medium`
+## 6. SCRUM-551 — Priority Jira: `Medium`
 
 - **Summary:** `[E6.2][Security/DB] Endpoint GET /api/v1/surveys/session/{id} mở công khai lộ thông tin nội bộ và thiếu script RLS bảng vouchers`
 - **Description (Copy thẳng vào Jira):**
