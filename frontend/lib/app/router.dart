@@ -7,6 +7,7 @@ import '../features/e33_2_onboarding_checklist/checklist_page.dart';
 import '../features/e33_3_support_tickets/ticket_page.dart';
 import '../features/e35_2_push_notifications/notification_inbox_page.dart';
 import '../features/e36_1_platform_tenants/tenant_page.dart';
+import '../features/e36_2_saas_metrics/saas_metrics_page.dart';
 import '../features/e36_3_flags_support_access/flags_support_page.dart';
 import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
 import '../features/e35_1_mobile_app/mobile_today_page.dart';
@@ -77,6 +78,7 @@ const _checklist = '/setup/checklist';
 const _supportTickets = '/support/tickets';
 const _platformTickets = '/platform/support-tickets';
 const _platformTenants = '/platform/tenants';
+const _platformSaas = '/platform/saas-metrics';
 const _platformFlags = '/platform/flags';
 const _billingCheckout = '$_billingPlans/checkout';
 const _billingResult = '$_billingPlans/result';
@@ -109,6 +111,7 @@ const _builtPages = {
   _supportTickets,
   _platformTickets,
   _platformTenants,
+  _platformSaas,
   _platformFlags,
   '/customers/segments',
 };
@@ -337,6 +340,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _platformTenants,
             builder: (context, state) => PlatformTenantPage(session: session),
+          ),
+          GoRoute(
+            path: _platformSaas,
+            builder: (context, state) => SaasMetricsPage(session: session),
           ),
           GoRoute(
             path: _platformFlags,
