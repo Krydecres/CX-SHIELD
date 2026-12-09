@@ -209,6 +209,7 @@ class PushNotificationServiceTest {
 	void loiGuiThiGhiLaiLoiChuKhongQuetLaiVoHan() {
 		sender.configured = true;
 		sender.failure = "FCM trả 404: token không còn hiệu lực";
+		sender.failureStatus = 404;
 		PushRow saved = repository.insert(row(USER, "NORMAL", null));
 		when(devices.findActive(USER)).thenReturn(List.of(device("tok")));
 
@@ -249,6 +250,44 @@ class PushNotificationServiceTest {
 		service.dispatchPending(10);
 
 		verify(devices, never()).revokeById(any(), any());
+	}
+
+	@Test
+	void loiMangTamThiThiDeLaiChoVongSau() {
+		// Lần gửi lúc 13:29 hôm nay gặp đúng ca này: handshake đứt, backend đánh
+		// dấu "đã gửi" rồi không thử lại, thông báo khẩn mất im lặng.
+		sender.configured = true;
+		sender.failure = "Không gọi được FCM: Remote host terminated the handshake";
+		sender.failureStatus = 0;
+		PushRow saved = repository.insert(row(USER, "URGENT", null));
+		when(devices.findActive(USER)).thenReturn(List.of(device("tok")));
+
+		var result = service.dispatchPending(10);
+
+		assertThat(result.failed()).isEqualTo(1);
+		PushRow after = repository.findById(saved.id()).orElseThrow();
+		assertThat(after.pushedAt()).isNull();
+		assertThat(after.pushError()).isNull();
+	}
+
+	@Test
+	void loiTamThiQua10PhutThiBoCuoc() {
+		// Giới hạn để không quét vô hạn nếu FCM hỏng cấu hình: payload sai hay
+		// project sai sẽ trả lỗi mãi, không để hàng đợi phình ra.
+		sender.configured = true;
+		sender.failure = "Không gọi được FCM: connection reset";
+		sender.failureStatus = 0;
+		PushRow old = new PushRow(UUID.randomUUID(), BUSINESS, BRANCH, USER, "COMPLAINT", "URGENT",
+				"Có góp ý mới", "Nội dung", "/complaints/x", "COMPLAINT", UUID.randomUUID(), null, null, null,
+				NOW_AT.minusMinutes(11));
+		PushRow saved = repository.insert(old);
+		when(devices.findActive(USER)).thenReturn(List.of(device("tok")));
+
+		service.dispatchPending(10);
+
+		PushRow after = repository.findById(saved.id()).orElseThrow();
+		assertThat(after.pushedAt()).isNotNull();
+		assertThat(after.pushError()).contains("Không gọi được FCM");
 	}
 
 	@Test
