@@ -2,6 +2,7 @@ package com.cxshield.backend.push;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -220,6 +221,37 @@ class PushNotificationServiceTest {
 	}
 
 	@Test
+	void tokenChetThiThuHoiThietBiDeKhongGoiLaiMai() {
+		sender.configured = true;
+		sender.failure = "FCM trả 404: UNREGISTERED";
+		sender.failureStatus = 404;
+		DeviceRow dead = device("tok-da-chet");
+		repository.insert(row(USER, "URGENT", null));
+		when(devices.findActive(USER)).thenReturn(List.of(dead));
+
+		var result = service.dispatchPending(10);
+
+		assertThat(result.failed()).isEqualTo(1);
+		assertThat(result.delivered()).isZero();
+		verify(devices).revokeById(dead.id(), NOW_AT);
+	}
+
+	@Test
+	void loi400KhongPhaiTokenThiKhongThuHoiThietBi() {
+		// Payload sai cũng trả 400. Nếu coi mọi 400 là token chết thì một lỗi của
+		// chính backend sẽ thu hồi thiết bị của toàn bộ người dùng.
+		sender.configured = true;
+		sender.failure = "FCM trả 400: INVALID_ARGUMENT";
+		sender.failureStatus = 400;
+		repository.insert(row(USER, "URGENT", null));
+		when(devices.findActive(USER)).thenReturn(List.of(device("tok")));
+
+		service.dispatchPending(10);
+
+		verify(devices, never()).revokeById(any(), any());
+	}
+
+	@Test
 	void khongCoThietBiThiVanDanhDauDaLay() {
 		sender.configured = true;
 		PushRow saved = repository.insert(row(USER, "NORMAL", null));
@@ -288,6 +320,8 @@ class PushNotificationServiceTest {
 
 		private String failure;
 
+		private int failureStatus;
+
 		private final List<String> sent = new ArrayList<>();
 
 		private final List<PushMessage> messages = new ArrayList<>();
@@ -305,7 +339,7 @@ class PushNotificationServiceTest {
 		@Override
 		public void send(String deviceToken, PushMessage message) {
 			if (failure != null) {
-				throw new PushSendException(failure);
+				throw new PushSendException(failure, failureStatus, null);
 			}
 			sent.add(deviceToken);
 			messages.add(message);
