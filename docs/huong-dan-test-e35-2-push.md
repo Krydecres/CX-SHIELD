@@ -182,6 +182,9 @@ Kiểm theo thứ tự:
    ```
    `pushed_at` trống → job chưa chạy tới (chờ thêm 60 giây).
    `push_error` có chữ → lỗi FCM, đọc nội dung.
+   - Lỗi mạng tạm (không có mã HTTP, 429, 5xx) **không** được coi là đã gửi:
+     dòng vẫn nằm hàng đợi và được thử lại vòng sau, tối đa 10 phút.
+   - Token chết (404) thì bị thu hồi ngay — đây là lỗi vĩnh viễn.
 
 3. **Lỗi hay gặp:**
    - `404 token không còn hiệu lực` → token cũ, app phải đăng ký lại. Gỡ app cài lại.
