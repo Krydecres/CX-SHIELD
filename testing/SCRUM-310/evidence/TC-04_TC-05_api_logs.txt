@@ -1,0 +1,26 @@
+# Real Live API Evidence — SCRUM-310 (E6.1 Functional Testing)
+# Timestamp: 2026-12-09 12:20:54 - 12:21:18 (+07:00)
+# Frontend: http://localhost:3000/?qr=MC-B04 (Flutter Web, origin/dev@70bcfeb)
+# Backend:  http://localhost:8080 (Spring Boot 4.0.0, real Supabase rpfuwnwanlbovozkykee.supabase.co)
+
+--- TC-04 (2-star guest survey -> internal feedback -> expected auto reward) ---
+URL: http://localhost:3000/?qr=MC-B04
+TIME: 2026-12-09T05:20:54.210Z (12:20:54 +07:00)
+1. 401 GET  http://localhost:8080/api/v1/surveys/qr/MC-B04 :: {"code":"UNAUTHORIZED","message":"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."}
+2. 401 POST http://localhost:8080/api/v1/surveys/rate :: {"code":"UNAUTHORIZED","message":"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."}
+3. 200 GET  http://localhost:8080/api/v1/feedbacks/topics :: {"success":true,"message":"Thành công","data":[...]}
+4. 400 POST http://localhost:8080/api/v1/feedbacks :: {"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ."}
+Result: FAIL (Red error snackbar "Yêu cầu không hợp lệ.", no voucher/reward issued).
+
+--- TC-05 (5-star guest survey -> M1-02 Google Maps -> expected auto reward) ---
+URL: http://localhost:3000/?qr=MC-B04
+TIME: 2026-12-09T05:21:15.542Z (12:21:15 +07:00)
+1. 401 GET  http://localhost:8080/api/v1/surveys/qr/MC-B04 :: {"code":"UNAUTHORIZED","message":"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."}
+2. 401 POST http://localhost:8080/api/v1/surveys/rate :: {"code":"UNAUTHORIZED","message":"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."}
+Result: FAIL (M1-02 displayed without any issued reward/voucher).
+
+--- TC-01..TC-03, TC-06..TC-10 (Admin D3-12 /promotions) ---
+URL: http://localhost:3000/#/login
+TIME: 2026-12-09T05:20:14.037Z (12:20:14 +07:00)
+1. 200 POST https://rpfuwnwanlbovozkykee.supabase.co/auth/v1/signup?redirect_to=http%3A%2F%2Flocalhost%3A3000 :: confirmation_sent_at set ("Đã gửi email xác nhận tới ...").
+Result: BLOCKED (No pre-confirmed OWNER/MANAGER/CASHIER credentials available to sign in to D3-12).
