@@ -29,6 +29,7 @@ import com.cxshield.backend.mobile.PushDeviceRepository.DeviceRow;
 import com.cxshield.backend.push.PushNotificationRepository.PushRow;
 import com.cxshield.backend.push.PushNotificationService.CreateRequest;
 import com.cxshield.backend.push.PushNotificationService.InboxView;
+import com.cxshield.backend.push.PushNotificationService.PushView;
 import com.cxshield.backend.push.PushSender.PushMessage;
 
 class PushNotificationServiceTest {
@@ -127,6 +128,54 @@ class PushNotificationServiceTest {
 		assertThat(repository.findById(repository.findForUser(OTHER, List.of(BUSINESS), true, 10).get(0).id())
 			.orElseThrow()
 			.readAt()).isNull();
+	}
+
+	@Test
+	void xoaMotThongBaoThiKhoiHopThuVaGiamSoChuaDoc() {
+		PushRow kept = repository.insert(row(USER, "NORMAL", null));
+		PushRow removed = repository.insert(row(USER, "URGENT", null));
+
+		service.delete(USER, removed.id());
+
+		InboxView inbox = service.inbox(TOKEN, USER, null, 20);
+		assertThat(inbox.items()).extracting(PushView::id).containsExactly(kept.id());
+		assertThat(inbox.unread()).isEqualTo(1);
+		assertThat(service.unreadCount(TOKEN, USER)).isEqualTo(1);
+		assertThat(repository.findById(removed.id())).isEmpty();
+	}
+
+	@Test
+	void khongChoXoaThongBaoCuaNguoiKhac() {
+		PushRow other = repository.insert(row(OTHER, "URGENT", null));
+
+		assertThatThrownBy(() -> service.delete(USER, other.id())).isInstanceOf(ApiException.class)
+			.hasMessageContaining("chính bạn");
+		assertThat(repository.findById(other.id())).isPresent();
+		assertThat(repository.findForUser(OTHER, List.of(BUSINESS), false, 20)).hasSize(1);
+	}
+
+	@Test
+	void khongChoXoaThongBaoPhatChungCuaCaCoSo() {
+		PushRow shared = repository.insert(row(null, "URGENT", null));
+
+		assertThatThrownBy(() -> service.delete(USER, shared.id())).isInstanceOf(ApiException.class)
+			.hasMessageContaining("chính bạn");
+		assertThat(service.inbox(TOKEN, USER, null, 20).items()).hasSize(1);
+	}
+
+	@Test
+	void thongBaoDaXoaKhongBiMirrorTaoLai() {
+		// Xoá mềm phải giữ dấu vết nguồn: nếu xoá thật, mirrorAlerts trong 6 giờ
+		// tới sẽ insert lại đúng sự cố người dùng vừa xoá.
+		UUID sourceId = UUID.randomUUID();
+		PushRow saved = repository.insert(
+				new PushRow(UUID.randomUUID(), BUSINESS, BRANCH, USER, "COMPLAINT", "URGENT", "Có góp ý mới",
+						"Nội dung", "/complaints/x", "ALERT", sourceId, null, null, null, NOW_AT));
+
+		service.delete(USER, saved.id());
+
+		assertThat(repository.existsBySource("ALERT", sourceId, USER)).isTrue();
+		assertThat(repository.findPendingPush(10)).extracting(PushRow::id).doesNotContain(saved.id());
 	}
 
 	// ------------------------------------------------------------- tạo mới

@@ -125,6 +125,9 @@ class PushNotificationApi {
     return (data is Map<String, dynamic> ? (data['changed'] as num?)?.toInt() : null) ?? 0;
   }
 
+  /// Xoá một thông báo khỏi hộp thư của người đang đăng nhập.
+  Future<void> delete(String id) => client.delete('/push/notifications/$id');
+
   /// Gửi thông báo từ màn quản trị (chủ cơ sở / quản lý chi nhánh).
   Future<List<PushNotificationItem>> create({
     required String businessId,

@@ -118,6 +118,21 @@ public class PushNotificationService {
 		return repository.markAllRead(userId, businessIds(token, userId), OffsetDateTime.now(clock));
 	}
 
+	/**
+	 * Xoá một thông báo khỏi hộp thư của người dùng. Chỉ xoá được thông báo riêng
+	 * của chính mình; thông báo phát chung (user_id NULL) thuộc về toàn cơ sở nên
+	 * không một cá nhân nào xoá thay được.
+	 */
+	public void delete(UUID userId, UUID notificationId) {
+		requireAvailable();
+		PushRow row = repository.findById(notificationId)
+			.orElseThrow(() -> ApiException.notFound("PUSH_NOT_FOUND", "Không tìm thấy thông báo."));
+		if (row.userId() == null || !row.userId().equals(userId)) {
+			throw ApiException.forbidden("Chỉ có thể xoá thông báo của chính bạn.");
+		}
+		repository.softDelete(notificationId, OffsetDateTime.now(clock));
+	}
+
 	// --------------------------------------------------------------- tạo mới
 
 	/**
