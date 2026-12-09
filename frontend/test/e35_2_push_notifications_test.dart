@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cx_shield/core/api/api_client.dart';
 import 'package:cx_shield/core/models/account_models.dart';
@@ -6,6 +7,7 @@ import 'package:cx_shield/core/session/session_controller.dart';
 import 'package:cx_shield/core/theme/app_theme.dart';
 import 'package:cx_shield/features/e35_2_push_notifications/notification_inbox_page.dart';
 import 'package:cx_shield/features/e35_2_push_notifications/push_deep_link.dart';
+import 'package:cx_shield/features/e35_2_push_notifications/push_messaging.dart';
 import 'package:cx_shield/features/e35_2_push_notifications/push_notification_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -207,5 +209,58 @@ void main() {
     await pumpPage(tester, session(), FakePushApi(items: []));
 
     expect(find.textContaining('Chưa có thông báo nào'), findsOneWidget);
+  });
+
+  group('thông báo hiện khi app đang mở', () {
+    // Khi app ở foreground, FCM không tự hiện banner mà đẩy vào onMessage; app
+    // phải tự dựng thông báo cục bộ. Lúc người dùng bấm vào banner đó, thứ duy
+    // nhất còn lại là chuỗi payload — nên nó phải tự mang đủ deep link.
+    test('payload có deep link hợp lệ thì mở đúng hồ sơ khiếu nại', () {
+      final payload = jsonEncode({
+        'notificationId': 'd8020c34-e1c9-42d3-9295-cb5b97001d54',
+        'title': 'Khách vừa chấm 2 sao',
+        'body': 'Cần xử lý ngay',
+        'category': 'COMPLAINT',
+        'priority': 'URGENT',
+        'deepLink': '/complaints/11111111-2222-3333-4444-555555555555',
+        'sourceType': 'complaint',
+      });
+
+      expect(
+        PushMessaging.pathFromPayload(payload),
+        '/complaints/11111111-2222-3333-4444-555555555555',
+      );
+    });
+
+    test('không có deep link thì suy ra từ nguồn', () {
+      final payload = jsonEncode({
+        'notificationId': 'n1',
+        'title': 'Đánh giá mới',
+        'priority': 'NORMAL',
+        'sourceType': 'REVIEW',
+        'sourceId': 'abc',
+      });
+
+      expect(PushMessaging.pathFromPayload(payload), '/reviews');
+    });
+
+    test('payload bị sửa để trỏ ra ngoài thì bị bỏ qua', () {
+      for (final evil in [
+        'https://evil.example/steal',
+        '//evil.example/steal',
+        'javascript:alert(1)',
+        '/admin/delete-everything',
+      ]) {
+        final payload = jsonEncode({'deepLink': evil, 'sourceType': 'COMPLAINT'});
+        expect(PushMessaging.pathFromPayload(payload), isNull, reason: evil);
+      }
+    });
+
+    test('payload hỏng hoặc rỗng không làm app văng', () {
+      expect(PushMessaging.pathFromPayload(null), isNull);
+      expect(PushMessaging.pathFromPayload(''), isNull);
+      expect(PushMessaging.pathFromPayload('{khong-phai-json'), isNull);
+      expect(PushMessaging.pathFromPayload('[1,2,3]'), isNull);
+    });
   });
 }

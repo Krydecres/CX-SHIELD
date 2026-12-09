@@ -70,25 +70,40 @@ Thiếu bước này thì Supabase bỏ qua giá trị app gửi lên và vẫn 
 2. Vuốt lên để **thoát hẳn** app (đừng chỉ bấm Home — phải đóng app khỏi
    danh sách ứng dụng gần đây).
 3. **Tắt màn hình**, để điện thoại nằm yên 1–2 phút.
-4. Trên máy tính, tạo một thông báo mới:
+4. Trên máy tính, tạo một thông báo mới.
 
-```bash
-cd backend
-URL=$(grep "^SUPABASE_URL=" .env | cut -d= -f2-)
-SRK=$(grep "^SUPABASE_SERVICE_ROLE_KEY=" .env | cut -d= -f2-)
-BIZ=84aff84d-575a-453a-990a-8a69694fc1db
-UID=$(curl -s -H "apikey: $SRK" -H "Authorization: Bearer $SRK" \
-  "$URL/rest/v1/memberships?select=user_id&business_id=eq.$BIZ&status=eq.ACTIVE&limit=1" \
-  | grep -o '"user_id":"[^"]*"' | cut -d'"' -f4)
+**PowerShell** (dán cả khối, đúng như đang mở):
 
-curl -s -X POST "$URL/rest/v1/push_notifications" \
-  -H "apikey: $SRK" -H "Authorization: Bearer $SRK" \
-  -H "Content-Type: application/json" \
-  -d "[{\"business_id\":\"$BIZ\",\"user_id\":\"$UID\",\"category\":\"COMPLAINT\",
-        \"priority\":\"URGENT\",\"title\":\"Khiếu nại mới cần xử lý\",
-        \"body\":\"Khách báo ly cà phê bị chua\",
-        \"deep_link\":\"/complaints/11111111-2222-3333-4444-555555555555\",
-        \"source_type\":\"complaint\"}]"
+```powershell
+cd D:\CX-SHIELD\backend
+$cfg = @{}
+foreach ($l in Get-Content .env) { if ($l -match '^\s*([A-Za-z0-9_.]+)\s*=\s*(.+)$') { $cfg[$matches[1]] = $matches[2].Trim() } }
+$H = @{ apikey = $cfg['SUPABASE_SERVICE_ROLE_KEY']; Authorization = "Bearer $($cfg['SUPABASE_SERVICE_ROLE_KEY'])" }
+
+$payload = @{
+  business_id = '84aff84d-575a-453a-990a-8a69694fc1db'
+  user_id     = '0e7dbc14-b402-4b86-960f-e78d4815c859'   # đổi thành user_id của bạn
+  category    = 'COMPLAINT'
+  priority    = 'URGENT'
+  title       = 'Khieu nai moi can xu ly'
+  body        = 'Khach bao ly ca phe bi chua'
+  deep_link   = '/complaints/11111111-2222-3333-4444-555555555555'
+  source_type = 'complaint'
+}
+$bytes = [System.Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Compress))
+Invoke-RestMethod -Method Post -Uri "$($cfg['SUPABASE_URL'])/rest/v1/push_notifications" `
+  -Headers ($H + @{ Prefer = 'return=representation' }) -UserAgent 'cx-shield-cli' `
+  -Body $bytes -ContentType 'application/json' | Format-List id, created_at
+```
+
+> `-UserAgent 'cx-shield-cli'` là bắt buộc: mặc định `Invoke-RestMethod` gửi
+> User-Agent giống trình duyệt và Supabase chặn với `Forbidden use of secret API
+> key in browser`.
+
+Lấy `user_id` của mình:
+
+```powershell
+Invoke-RestMethod "$($cfg['SUPABASE_URL'])/rest/v1/push_devices?select=user_id,push_token" -Headers $H -UserAgent 'cx-shield-cli' | Format-List
 ```
 
 5. Trong vòng **60 giây**, điện thoại phải sáng lên và rung, hiện banner
@@ -98,6 +113,27 @@ curl -s -X POST "$URL/rest/v1/push_notifications" \
 Bước 5 chậm tối đa 60 giây vì `PushDeliveryJob` quét hàng đợi mỗi phút một lần
 (`@Scheduled(fixedDelay = 60_000)`). Đây là chủ ý: gom thông báo để không bắn
 từng cái một.
+
+### 2.1 Thử khi app **đang mở**
+
+FCM có một quy tắc dễ gây hiểu lầm: app đang ở trước màn hình thì Android
+**không** tự hiện banner, nó chỉ giao thông báo cho app. Vì vậy app phải tự dựng
+banner bằng `flutter_local_notifications` — nếu không, nhân viên đang thao tác
+trong app sẽ không biết có ca khẩn.
+
+Kịch bản:
+
+1. Mở app, đứng ở màn hình **Hôm nay** hoặc **Hộp thư**, đừng tắt màn hình.
+2. Chạy lại lệnh ở bước 4.
+3. Trong 60 giây banner phải trượt xuống ngay trên app đang mở.
+4. Bấm banner → vẫn mở đúng hồ sơ khiếu nại, không bị mở lại app từ đầu.
+
+Thông báo app tự dựng dùng lại đúng hai kênh `cx_urgent` / `cx_default`, nên âm
+thanh, rung và mức ưu tiên giống hệt lúc app đã đóng.
+
+> Điểm khác duy nhất: banner do app dựng sẽ dùng icon chuông riêng
+> (`res/drawable-*/ic_notification.png`) thay vì icon ứng dụng — Android vẽ icon
+> nhỏ bằng kênh alpha nên icon launcher sẽ thành một ô vuông trắng.
 
 ---
 
@@ -152,6 +188,10 @@ Kiểm theo thứ tự:
    - `401` → service account sai/hết hạn. Kiểm `backend/firebase-service-account.json`.
    - Không có gì trong log → backend chưa bật FCM. Tìm dòng `Đã bật đẩy thông báo
      qua FCM` lúc khởi động.
+   - App **đang mở** mà không có banner → thông báo do app tự dựng, nên kiểm
+     quyền thông báo của app (Cài đặt → Ứng dụng → CX-SHIELD → Thông báo) và
+     xem `flutter logs` có lỗi `invalid_icon` không (thiếu
+     `res/drawable-*/ic_notification.png`).
 
 ### 5.1 App chưa đăng ký được token
 
