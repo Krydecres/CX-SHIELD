@@ -1,0 +1,11 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd frontend; flutter test test/scrum_259_voucher_source_test.dart
+Groups: SRC-259-03 (Clipboard copy PASS), SRC-259-04 (Navigation M1-02 / M1-04 / M1-06 -> M2-02 PASS)
+
+--- Flutter Test Summary ---
+00:01 +9: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-03: Bấm "Sao chép mã voucher" ghi đúng mã vào Clipboard và hiện SnackBar
+00:02 +12: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-02 (5 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen
+00:02 +15: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-04 (2 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen ngay không cần gửi form
+00:02 +16: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-04 (2 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen ngay không cần gửi form
+00:02 +19: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-06 (Màn cảm ơn) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen
+00:03 +33: All tests passed!

@@ -1,0 +1,41 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd frontend; flutter test test/scrum_259_voucher_source_test.dart
+Group: SRC-259-01 (3 tests PASS) & SRC-259-19 (2 tests PASS)
+
+--- Flutter Test Output ---
+00:00 +0: loading D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart
+00:00 +0: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-01: Hiển thị đầy đủ QR, mã voucher, mô tả theo 4 loại quà & điều kiện RewardOffer.description sinh đúng mô tả cho cả 4 loại quà và loại fallback
+00:00 +1: D:/CX-SHIELD/frontend/test/m2_02_voucher_screen_test.dart: M2-02 hiển thị QR, mã voucher và đếm ngược tới khi hết hạn
+00:01 +2: D:/CX-SHIELD/frontend/test/m2_02_voucher_screen_test.dart: M2-02 hiển thị QR, mã voucher và đếm ngược tới khi hết hạn
+00:01 +3: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +4: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +5: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +6: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +7: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +8: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:01 +9: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-03: Bấm "Sao chép mã voucher" ghi đúng mã vào Clipboard và hiện SnackBar
+00:01 +10: D:/CX-SHIELD/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Tương tác từ khóa SEO và sao chép câu nhận xét vào Clipboard
+00:02 +11: D:/CX-SHIELD/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Tương tác từ khóa SEO và sao chép câu nhận xét vào Clipboard
+00:02 +12: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-02 (5 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen
+00:02 +13: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - Bắt buộc nhập nội dung góp ý khi bấm Gửi góp ý riêng
+00:02 +14: D:/CX-SHIELD/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Bấm nút mở Google Maps gọi API ghi nhận redirect_clicked_at và tự động sao chép
+00:02 +15: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-04 (2 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen ngay không cần gửi form
+00:02 +16: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-04 (2 sao) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen ngay không cần gửi form
+00:02 +17: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - SĐT sai định dạng Việt Nam báo lỗi
+00:02 +18: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - SĐT sai định dạng Việt Nam báo lỗi
+00:02 +19: D:/CX-SHIELD/frontend/test/scrum_259_voucher_source_test.dart: SRC-259-04: Điều hướng mở M2-02 từ M1-02 (4-5 sao), M1-04 (1-3 sao) và M1-06 Từ M1-06 (Màn cảm ơn) bấm "Mở voucher (M2-02)" mở đúng M202VoucherScreen
+00:02 +20: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +21: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +22: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +23: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +24: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +25: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +26: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +27: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +28: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:02 +29: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:03 +30: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:03 +31: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E19.3: Backend từ chối CAPTCHA (400) -> không chuyển M1-06, giữ nội dung và cho phép gửi lại
+00:03 +32: D:/CX-SHIELD/frontend/test/m1_04_feedback_screen_test.dart: E19.3: API timeout / mất kết nối -> không giả lập thành công, hiển thị lỗi
+00:03 +33: All tests passed!
+
