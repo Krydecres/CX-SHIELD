@@ -1,0 +1,24 @@
+﻿Timestamp: 2026-12-08 12:33:25 +07:00
+Command: cd backend; .\mvnw.cmd test "-Dtest=RewardE61SourceTest#testPastExpiryAcceptedAndNullRewardTypeThrowsNpe,RewardE61SecurityTest#valueZeroBypassesBeanValidationAndReachesService"
+Result: FAIL — CONFIRMED DEFECT (BUG-SCRUM309-02, BUG-SCRUM309-04)
+1) RewardService.create() chấp nhận và lưu expiresAt = 2020-01-01T00:00:00Z (quá khứ).
+2) value = 0 vượt qua @PositiveOrZero vào tới RewardService rồi trả HTTP 422 thay vì 400.
+3) RewardType.parse(null) ném NullPointerException tại RewardType.java:13.
+
+--- Maven Summary ---
+[INFO] Running com.cxshield.backend.reward.RewardE61SecurityTest
+12:33:31.363 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.cxshield.backend.reward.RewardE61SecurityTest]: RewardE61SecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+12:33:31.694 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.reward.RewardE61SecurityTest
+2026-12-08T12:33:32.213+07:00  INFO 11044 --- [cx-shield-backend] [           main] c.c.b.reward.RewardE61SecurityTest       : Starting RewardE61SecurityTest using Java 25.0.4.1 with PID 11044 (started by DELL in D:\CX-SHIELD\backend)
+2026-12-08T12:33:32.215+07:00  INFO 11044 --- [cx-shield-backend] [           main] c.c.b.reward.RewardE61SecurityTest       : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T12:33:38.034+07:00  INFO 11044 --- [cx-shield-backend] [           main] c.c.b.reward.RewardE61SecurityTest       : Started RewardE61SecurityTest in 6.171 seconds (process running for 7.584)
+	at com.cxshield.backend.reward.RewardE61SecurityTest.createReturns201Conflict409AndDeleteIsNotSupported(RewardE61SecurityTest.java:139) ~[test-classes/:na]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.573 s -- in com.cxshield.backend.reward.RewardE61SecurityTest
+[INFO] Running com.cxshield.backend.reward.RewardE61SourceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.292 s -- in com.cxshield.backend.reward.RewardE61SourceTest
+[INFO] Running com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Running com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.075 s -- in com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

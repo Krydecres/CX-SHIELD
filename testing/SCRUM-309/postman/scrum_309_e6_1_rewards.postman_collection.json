@@ -1,0 +1,131 @@
+{
+  "info": {
+    "_postman_id": "309e6100-1111-4000-8000-000000000309",
+    "name": "CX-SHIELD — SCRUM-309 [E6.1] Reward Config Source Verification",
+    "description": "Postman collection kiểm thử mã nguồn (qa-wb) cho SCRUM-309 (Story cha SCRUM-137 / Task code SCRUM-257) theo Test Plan v2.0 mục 5.2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. GET /rewards không có JWT — Phải trả 401",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"] }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    },
+    {
+      "name": "2. GET /rewards với JWT OWNER — Trả 200 danh sách quà",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+          "const list = pm.response.json();",
+          "pm.test('Trả về mảng quà', () => pm.expect(list).to.be.an('array'));",
+          "if (list.length > 0) pm.environment.set('rewardId', list[0].id);"
+        ] }
+      }],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerJwt}}" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    },
+    {
+      "name": "3. POST /rewards dữ liệu sai (name rỗng, value âm, quantity=0) — Phải trả 400",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+          "pm.test('code = VALIDATION_ERROR', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR'));"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerJwt}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"   \",\n  \"type\": \"\",\n  \"value\": -5,\n  \"quantityLimit\": 0,\n  \"pointsCost\": -1\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    },
+    {
+      "name": "4. POST /rewards hợp lệ (DISCOUNT_PERCENT 15%) — Trả 201 hoặc 409 nếu đã cấu hình",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 201 Created hoặc 409 Conflict (1 quà/cơ sở)', () => pm.expect([201, 409]).to.include(pm.response.code));",
+          "if (pm.response.code === 201) pm.environment.set('rewardId', pm.response.json().id);"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerJwt}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Voucher cảm ơn 15%\",\n  \"type\": \"DISCOUNT_PERCENT\",\n  \"value\": 15,\n  \"quantityLimit\": 100,\n  \"expiresAt\": \"2027-12-31T16:59:59Z\",\n  \"conditions\": \"Áp dụng hóa đơn từ 100.000đ\",\n  \"pointsCost\": 0\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    },
+    {
+      "name": "5. POST /rewards lần 2 cùng cơ sở — Phải trả 409 REWARD_ALREADY_CONFIGURED",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "pm.test('HTTP 409 Conflict', () => pm.response.to.have.status(409));",
+          "pm.test('code = REWARD_ALREADY_CONFIGURED', () => pm.expect(pm.response.json().code).to.eql('REWARD_ALREADY_CONFIGURED'));"
+        ] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerJwt}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Quà thứ 2\",\n  \"type\": \"FREE_ITEM\",\n  \"value\": 1\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    },
+    {
+      "name": "6. PUT /rewards/{id} với expiresAt quá khứ (BUG-SCRUM309-02)",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('Kỳ vọng chặn expiresAt quá khứ (400/422)', () => pm.expect([400, 422]).to.include(pm.response.code));"] }
+      }],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerJwt}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Quà hết hạn\",\n  \"type\": \"FREE_ITEM\",\n  \"value\": 1,\n  \"expiresAt\": \"2020-01-01T00:00:00Z\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards/{{rewardId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards", "{{rewardId}}"] }
+      }
+    },
+    {
+      "name": "7. POST /rewards bằng JWT vai trò không đủ quyền (CASHIER) — Phải trả 403",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 403 Forbidden', () => pm.response.to.have.status(403));"] }
+      }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{cashierJwt}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Quà trái phép\",\n  \"type\": \"GIFT\",\n  \"value\": 1\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards", "host": ["{{baseUrl}}"], "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"] }
+      }
+    }
+  ]
+}

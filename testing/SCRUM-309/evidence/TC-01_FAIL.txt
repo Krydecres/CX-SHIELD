@@ -1,0 +1,6 @@
+﻿Timestamp: 2026-12-08 12:33:25 +07:00
+Branch: origin/dev @ 70bcfeb (baseline) & test/SCRUM-309-e6-1-rewards
+Baseline Findings:
+1) Backend: SurveyRewardIssuerTest.java (tạo bởi SCRUM-257) lỗi biên dịch tại dòng 34 & 52 (incompatible types: int cannot be converted to java.lang.Long) do commit 064d9a8 -> đã ghi nhận SCRUM-546.
+2) Frontend: Toàn bộ D3-12 (rewards_page.dart, reward_api.dart, reward_models.dart — 537 dòng) và RewardController.java có 0 unit/widget test.
+Bug ID: BUG-SCRUM309-01 (và SCRUM-546)
