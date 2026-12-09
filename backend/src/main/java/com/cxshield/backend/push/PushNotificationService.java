@@ -49,6 +49,9 @@ public class PushNotificationService {
 
 	private static final int DEFAULT_DISPATCH_LIMIT = 50;
 
+	/** Lỗi tạm được thử lại trong bao lâu trước khi bỏ cuộc. */
+	private static final int RETRY_WINDOW_MINUTES = 10;
+
 	private static final int LOOKBACK_HOURS = 6;
 
 	private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -162,6 +165,7 @@ public class PushNotificationService {
 			return new DispatchResult(0, 0, 0, sender.name(), "Chưa cấu hình FCM.");
 		}
 		List<PushRow> rows = repository.findPendingPush(limit <= 0 ? DEFAULT_DISPATCH_LIMIT : limit);
+		OffsetDateTime now = OffsetDateTime.now(clock);
 		int delivered = 0;
 		int failed = 0;
 		for (PushRow row : rows) {
@@ -169,6 +173,8 @@ public class PushNotificationService {
 					: repository.findActiveMemberIds(row.businessId());
 			int sent = 0;
 			String error = null;
+			boolean transientFailure = false;
+			boolean permanentFailure = false;
 			for (UUID recipient : recipients) {
 				if (!shouldDeliver(recipient, row)) {
 					continue;
@@ -184,22 +190,46 @@ public class PushNotificationService {
 					catch (PushSendException ex) {
 						error = ex.getMessage();
 						failed++;
-						log.warn("Không đẩy được thông báo {} tới thiết bị {}: {}", row.id(), device.id(),
-								ex.getMessage());
 						if (ex.tokenRejected()) {
 							// Token chết vĩnh viễn (app bị gỡ, dữ liệu bị xoá). Thu hồi để
 							// nhịp đẩy không gọi FCM cho đúng token này mỗi phút một lần.
-							devices.revokeById(device.id(), OffsetDateTime.now(clock));
+							permanentFailure = true;
+							devices.revokeById(device.id(), now);
 						}
+						else if (isTransient(ex)) {
+							transientFailure = true;
+						}
+						else {
+							permanentFailure = true;
+						}
+						log.warn("Không đẩy được thông báo {} tới thiết bị {}: {}", row.id(), device.id(),
+								ex.getMessage());
 					}
 				}
 			}
 			delivered += sent;
-			// Không có thiết bị hoặc đã thử mà lỗi: đánh dấu để không quét lại vô hạn.
-			String note = sent > 0 ? null : (error != null ? error : "Không có thiết bị nhận.");
-			repository.markPushed(row.id(), OffsetDateTime.now(clock), note);
+			if (sent > 0) {
+				repository.markPushed(row.id(), now, null);
+				continue;
+			}
+			String note = error != null ? error : "Không có thiết bị nhận.";
+			// Mạng đứt hoặc FCM trả 5xx/429 là lỗi tạm. Đánh dấu "đã gửi" luôn
+			// thì một cái khẩn sẽ mất im lặng, nên cứ để pushed_at trống cho vòng
+			// sau thử lại. Giới hạn 10 phút để không quét vô hạn nếu FCM hỏng cấu hình.
+			if (error != null && transientFailure && !permanentFailure && row.createdAt() != null
+					&& row.createdAt().isAfter(now.minusMinutes(RETRY_WINDOW_MINUTES))) {
+				log.info("Sẽ thử lại thông báo {} ở vòng sau: {}", row.id(), error);
+				continue;
+			}
+			repository.markPushed(row.id(), now, note);
 		}
 		return new DispatchResult(rows.size(), delivered, failed, sender.name(), null);
+	}
+
+	/** Mạng đứt (status 0) và lỗi máy chủ / quá tải FCM là lỗi có thể hết sau. */
+	private static boolean isTransient(PushSendException ex) {
+		int status = ex.status();
+		return status == 0 || status == 429 || status >= 500;
 	}
 
 	// --------------------------------------------------------------- nội bộ
