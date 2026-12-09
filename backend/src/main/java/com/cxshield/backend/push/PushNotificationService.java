@@ -186,6 +186,11 @@ public class PushNotificationService {
 						failed++;
 						log.warn("Không đẩy được thông báo {} tới thiết bị {}: {}", row.id(), device.id(),
 								ex.getMessage());
+						if (ex.tokenRejected()) {
+							// Token chết vĩnh viễn (app bị gỡ, dữ liệu bị xoá). Thu hồi để
+							// nhịp đẩy không gọi FCM cho đúng token này mỗi phút một lần.
+							devices.revokeById(device.id(), OffsetDateTime.now(clock));
+						}
 					}
 				}
 			}

@@ -68,7 +68,8 @@ public class FcmPushSender implements PushSender {
 		}
 		catch (RestClientResponseException ex) {
 			throw new PushSendException(
-					"FCM trả " + ex.getStatusCode().value() + ": " + shorten(ex.getResponseBodyAsString()), ex);
+					"FCM trả " + ex.getStatusCode().value() + ": " + shorten(ex.getResponseBodyAsString()),
+					ex.getStatusCode().value(), ex);
 		}
 		catch (RuntimeException ex) {
 			throw new PushSendException("Không gọi được FCM: " + ex.getMessage(), ex);

@@ -131,9 +131,49 @@ public class PushDeviceRepository {
 		if (found.isEmpty() || found.get().revokedAt() != null) {
 			return false;
 		}
-		supabase.update("push_devices", Map.of("id", "eq." + found.get().id()),
-				Map.of("revoked_at", now.toString(), "push_token", null));
+		supabase.update("push_devices", Map.of("id", "eq." + found.get().id()), revokedBody(now));
 		return true;
+	}
+
+	/**
+	 * Thu hồi một dòng thiết bị theo khoá chính.
+	 *
+	 * <p>
+	 * Dùng khi FCM báo token không còn hiệu lực: giữ dòng lại để đối soát nhưng
+	 * xoá token, nên nhịp đẩy không thử lại mãi một token đã chết.
+	 */
+	public boolean revokeById(UUID id, OffsetDateTime now) {
+		if (id == null) {
+			return false;
+		}
+		if (smokeMode) {
+			for (Map.Entry<String, DeviceRow> entry : store.entrySet()) {
+				DeviceRow old = entry.getValue();
+				if (id.equals(old.id())) {
+					entry.setValue(new DeviceRow(old.id(), old.userId(), old.deviceId(), old.platform(), null,
+							old.appVersion(), old.lastActiveAt(), now));
+					return true;
+				}
+			}
+			return false;
+		}
+		supabase.update("push_devices", Map.of("id", "eq." + id), revokedBody(now));
+		return true;
+	}
+
+	/**
+	 * Thân PATCH khi thu hồi: đánh dấu thời điểm và xoá token.
+	 *
+	 * <p>
+	 * Phải dùng map cho phép giá trị {@code null} — {@code Map.of} ném
+	 * {@link NullPointerException}, và token cần được đặt về NULL thật sự để
+	 * nhịp đẩy bỏ qua thiết bị này.
+	 */
+	private static Map<String, Object> revokedBody(OffsetDateTime now) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("revoked_at", now.toString());
+		body.put("push_token", null);
+		return body;
 	}
 
 	private static String key(UUID userId, String deviceId) {
