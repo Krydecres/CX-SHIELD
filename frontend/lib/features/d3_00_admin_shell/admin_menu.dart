@@ -184,6 +184,13 @@ const adminMenu = [
     platformOnly: true,
   ),
   AdminMenuItem(
+    label: 'Doanh thu SaaS',
+    path: '/platform/saas-metrics',
+    icon: Icons.insert_chart_outlined,
+    screenCode: 'D6-11',
+    platformOnly: true,
+  ),
+  AdminMenuItem(
     label: 'Cờ tính năng & Hỗ trợ',
     path: '/platform/flags',
     icon: Icons.tune,
