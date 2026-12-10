@@ -58,8 +58,10 @@ class AccountRecoveryServiceTest {
 		RecoveryChannelResponse channel = service.requestCode(email);
 
 		assertThat(channel.accepted()).isTrue();
-		assertThat(channel.channel()).isEqualTo("SMS");
-		assertThat(channel.maskedPhone()).isEqualTo("***567");
+		// Phản hồi không cho biết tài khoản có số điện thoại hay không.
+		assertThat(channel.channel()).isEqualTo("EMAIL");
+		assertThat(channel.maskedPhone()).isNull();
+		assertThat(channel.message()).isEqualTo(AccountRecoveryService.GENERIC_MESSAGE);
 
 		ArgumentCaptor<String> content = ArgumentCaptor.forClass(String.class);
 		verify(smsSender).send(eq("0901234567"), content.capture());
@@ -77,21 +79,43 @@ class AccountRecoveryServiceTest {
 	}
 
 	@Test
-	void fallsBackToEmailWhenUserHasNoPhone() {
+	void responseIsIdenticalForExistingUnknownAndPhoneAccounts() {
 		repository.registerUser(UUID.randomUUID(), "nophone@nhakhoa.vn", null);
+		when(smsSender.isConfigured()).thenReturn(true);
 
-		RecoveryChannelResponse channel = service.requestCode("nophone@nhakhoa.vn");
+		RecoveryChannelResponse withPhone = service.requestCode(email);
+		RecoveryChannelResponse withoutPhone = service.requestCode("nophone@nhakhoa.vn");
+		RecoveryChannelResponse unknown = service.requestCode("missing@nhakhoa.vn");
 
-		assertThat(channel.channel()).isEqualTo("EMAIL");
-		assertThat(channel.maskedPhone()).isNull();
+		assertThat(withoutPhone).isEqualTo(withPhone);
+		assertThat(unknown).isEqualTo(withPhone);
+		assertThat(withPhone.message()).isEqualTo(AccountRecoveryService.GENERIC_MESSAGE);
 	}
 
 	@Test
-	void unknownEmailDoesNotRevealAccountExistence() {
-		RecoveryChannelResponse channel = service.requestCode("missing@nhakhoa.vn");
+	void smsRequestIsSilentlySkippedBeyondAccountQuota() {
+		when(smsSender.isConfigured()).thenReturn(true);
+		doNothing().when(smsSender).send(anyString(), anyString());
 
-		assertThat(channel.accepted()).isTrue();
-		assertThat(channel.channel()).isEqualTo("EMAIL");
+		for (int i = 0; i < 4; i++) {
+			assertThat(service.requestCode(email).accepted()).isTrue();
+		}
+
+		// Quá hạn mức chỉ ngừng gửi SMS, không báo lỗi (báo lỗi sẽ lộ email có thật).
+		verify(smsSender, org.mockito.Mockito.times(3)).send(anyString(), anyString());
+	}
+
+	@Test
+	void throttlesRequestsPerIp() {
+		String ip = "203.0.113.9";
+		for (int i = 0; i < RecoveryRequestThrottle.MAX_REQUESTS_PER_WINDOW; i++) {
+			service.requestCode("missing@nhakhoa.vn", ip);
+		}
+
+		assertThatThrownBy(() -> service.requestCode("missing@nhakhoa.vn", ip)).isInstanceOf(ApiException.class)
+			.hasMessageContaining("quá nhiều lần");
+		// IP khác vẫn gọi được.
+		assertThat(service.requestCode("missing@nhakhoa.vn", "198.51.100.7").accepted()).isTrue();
 	}
 
 	@Test

@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.Locale;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -38,51 +37,68 @@ public class AccountRecoveryService {
 	private static final int MAX_REQUESTS_PER_WINDOW = 3;
 	private static final int REQUEST_WINDOW_MINUTES = 10;
 
+	/**
+	 * Một câu trả lời duy nhất cho mọi email: không cho biết tài khoản có tồn tại hay
+	 * không, cũng không cho biết tài khoản có số điện thoại nhận SMS hay không.
+	 */
+	static final String GENERIC_MESSAGE = "Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký.";
+
 	private final RecoveryCodeRepository repository;
 	private final SupabaseAuthAdminClient authAdmin;
 	private final RecoverySmsSender smsSender;
+	private final RecoveryRequestThrottle throttle;
 	private final SecureRandom secureRandom;
 	private final Clock clock;
 
 	@Autowired
 	public AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
-			RecoverySmsSender smsSender) {
-		this(repository, authAdmin, smsSender, new SecureRandom(), Clock.systemUTC());
+			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle) {
+		this(repository, authAdmin, smsSender, throttle, new SecureRandom(), Clock.systemUTC());
 	}
 
 	AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
 			RecoverySmsSender smsSender, SecureRandom secureRandom, Clock clock) {
+		this(repository, authAdmin, smsSender, new RecoveryRequestThrottle(clock), secureRandom, clock);
+	}
+
+	AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
+			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle, SecureRandom secureRandom, Clock clock) {
 		this.repository = repository;
 		this.authAdmin = authAdmin;
 		this.smsSender = smsSender;
+		this.throttle = throttle;
 		this.secureRandom = secureRandom;
 		this.clock = clock;
 	}
 
 	public RecoveryChannelResponse requestCode(String rawEmail) {
+		return requestCode(rawEmail, null);
+	}
+
+	public RecoveryChannelResponse requestCode(String rawEmail, String clientIp) {
+		throttle.check(clientIp);
 		String email = normalizeEmail(rawEmail);
-		Optional<RecoveryUserRow> found = repository.findUserByEmail(email);
-		if (found.isEmpty()) {
-			// Không tiết lộ email có tồn tại hay không.
-			return new RecoveryChannelResponse(true, "EMAIL", null,
-					"Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký.");
-		}
-		RecoveryUserRow user = found.get();
-		if (user.phone() == null || user.phone().isBlank() || !smsSender.isConfigured()) {
-			return new RecoveryChannelResponse(true, "EMAIL", null,
-					"Tài khoản chưa có số điện thoại nhận SMS. Vui lòng khôi phục qua email.");
-		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
+		repository.findUserByEmail(email).ifPresent(user -> sendSmsIfPossible(user, now));
+		// Luôn trả cùng một câu, cùng một kênh: không lộ email có thật hay không.
+		return new RecoveryChannelResponse(true, "EMAIL", null, GENERIC_MESSAGE);
+	}
+
+	/**
+	 * Gửi OTP qua SMS nếu tài khoản có số điện thoại và nhà cung cấp đã cấu hình.
+	 * Vượt hạn mức thì bỏ qua im lặng: ném lỗi ở đây sẽ gián tiếp xác nhận email có thật.
+	 */
+	private void sendSmsIfPossible(RecoveryUserRow user, OffsetDateTime now) {
+		if (user.phone() == null || user.phone().isBlank() || !smsSender.isConfigured()) {
+			return;
+		}
 		if (repository.countCodesSince(user.id(), now.minusMinutes(REQUEST_WINDOW_MINUTES)) >= MAX_REQUESTS_PER_WINDOW) {
-			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS",
-					"Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau ít phút.");
+			return;
 		}
 		String code = generateCode();
 		repository.insertCode(user.id(), "SMS", hashCode(code), now.plusMinutes(CODE_TTL_MINUTES), now);
 		smsSender.send(user.phone(),
 				"Ma khoi phuc Review Funnel: " + code + ". Ma het han sau " + CODE_TTL_MINUTES + " phut.");
-		return new RecoveryChannelResponse(true, "SMS", maskPhone(user.phone()),
-				"Đã gửi mã xác thực 6 số tới số điện thoại đăng ký.");
 	}
 
 	public RecoveryVerifyResponse verifyAndReset(String rawEmail, String rawCode, String newPassword) {
