@@ -7,8 +7,8 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -42,6 +42,12 @@ public class AccountSecurityService {
 		.compile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$");
 	private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final int RECOVERY_CODE_COUNT = 8;
+
+	/**
+	 * Nhãn thay thế khi không xác định được IP (proxy nội bộ, thiếu header). Đây không phải
+	 * địa chỉ thật nên không được tính vào tập IP khác nhau (SCRUM-589).
+	 */
+	static final String UNKNOWN_IP = "Không rõ";
 
 	private final SecurityRepository securityRepository;
 	private final AccountRepository accountRepository;
@@ -294,10 +300,12 @@ public class AccountSecurityService {
 			.map(row -> toSessionItem(row, currentAuthSessionId))
 			.toList();
 
-		Set<String> distinctIps = new HashSet<>();
+		// SCRUM-589: chỉ đếm địa chỉ IP thật. Nhãn "Không rõ" là fallback khi thiếu header
+		// nên nếu tính vào đây sẽ luôn tạo cảnh báo giả khi vừa có một phiên không rõ IP.
+		Set<String> distinctIps = new LinkedHashSet<>();
 		for (LoginSessionItem item : active) {
-			if (item.ipAddress() != null && !item.ipAddress().isBlank()) {
-				distinctIps.add(item.ipAddress());
+			if (isKnownIp(item.ipAddress())) {
+				distinctIps.add(item.ipAddress().trim());
 			}
 		}
 		String anomalyWarning = distinctIps.size() >= 2
@@ -412,10 +420,21 @@ public class AccountSecurityService {
 
 	private static String sanitizeIp(String ip) {
 		if (ip == null || ip.isBlank()) {
-			return "Không rõ";
+			return UNKNOWN_IP;
 		}
 		int comma = ip.indexOf(',');
 		return (comma > 0 ? ip.substring(0, comma) : ip).trim();
+	}
+
+	/**
+	 * SCRUM-589: IP chỉ được coi là "biết" khi có giá trị thật, khác nhãn fallback
+	 * {@link #UNKNOWN_IP}. Dùng cho cảnh báo đa IP để tránh báo động giả trên UI D6-03.
+	 */
+	static boolean isKnownIp(String ip) {
+		if (ip == null || ip.isBlank()) {
+			return false;
+		}
+		return !UNKNOWN_IP.equalsIgnoreCase(ip.trim());
 	}
 
 	private List<String> generateRecoveryCodes() {

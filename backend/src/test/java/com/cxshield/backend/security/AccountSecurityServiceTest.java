@@ -180,6 +180,40 @@ class AccountSecurityServiceTest {
 			.hasMessageContaining("thu hồi");
 	}
 
+	// SCRUM-589: phiên không xác định được IP phải được coi là "không rõ", không phải
+	// một địa chỉ thứ hai — nếu không sẽ luôn báo động giả trên UI D6-03.
+	@Test
+	void unknownIpIsNotCountedAsSecondAddressForAnomalyWarning() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA",
+				"Mozilla/5.0 (Windows NT 10.0) Chrome/130.0.0.0", "113.161.10.2", null);
+		LoginSessionItem noIp = service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH",
+				"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1", null, null);
+
+		assertThat(noIp.ipAddress()).isEqualTo(AccountSecurityService.UNKNOWN_IP);
+
+		LoginSessionsResponse listed = service.listSessions(token, userId, "auth-1");
+		assertThat(listed.activeSessions()).hasSize(2);
+		assertThat(listed.anomalyWarning()).isNull();
+	}
+
+	@Test
+	void blankIpIsNotCountedAsSecondAddressForAnomalyWarning() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "   ", null);
+
+		assertThat(service.listSessions(token, userId, "auth-1").anomalyWarning()).isNull();
+	}
+
+	@Test
+	void anomalyWarningStillFiresForTwoRealAddresses() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		assertThat(service.listSessions(token, userId, "auth-1").anomalyWarning())
+			.contains("113.161.10.2")
+			.contains("14.187.22.5");
+	}
+
 	@Test
 	void sensitiveActionsRequireAal2WhenTwoFactorEnabled() {
 		service.enableTwoFactor(token, userId, "aal2");
