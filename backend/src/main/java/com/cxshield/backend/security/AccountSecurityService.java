@@ -201,18 +201,35 @@ public class AccountSecurityService {
 		return toDomainDto(updated);
 	}
 
-	public SsoDomainListResponse updateSsoEnforce(String token, UUID userId, UUID businessId, boolean enforce) {
+	public SsoDomainListResponse updateSsoEnforce(String token, UUID userId, UUID businessId, String email,
+			boolean enforce) {
 		requireBusinessOwner(token, userId, businessId);
 		List<SsoDomainRow> rows = securityRepository.findSsoDomainsByBusiness(token, businessId);
 		if (rows.isEmpty()) {
 			throw ApiException.badRequest("NO_DOMAIN", "Cần thêm ít nhất một domain công ty trước khi bật chế độ này.");
 		}
-		if (enforce && rows.stream().noneMatch(r -> "VERIFIED".equals(r.status()))) {
-			throw ApiException.badRequest("NO_VERIFIED_DOMAIN",
-					"Cần xác minh ít nhất một domain (DNS TXT) trước khi bắt buộc đăng nhập Google.");
+		if (enforce) {
+			if (rows.stream().noneMatch(r -> "VERIFIED".equals(r.status()))) {
+				throw ApiException.badRequest("NO_VERIFIED_DOMAIN",
+						"Cần xác minh ít nhất một domain (DNS TXT) trước khi bắt buộc đăng nhập Google.");
+			}
+			String callerDomain = emailDomain(email);
+			boolean callerAllowed = callerDomain != null && rows.stream()
+				.anyMatch(r -> "VERIFIED".equals(r.status()) && callerDomain.equalsIgnoreCase(r.allowedDomain()));
+			if (!callerAllowed) {
+				throw ApiException.badRequest("OWNER_EMAIL_NOT_ALLOWED",
+						"Email của bạn không thuộc domain đã xác minh. Hãy thêm và xác minh domain của chính bạn trước khi bật bắt buộc Google.");
+			}
 		}
 		securityRepository.updateBusinessEnforceSso(token, businessId, enforce, userId, OffsetDateTime.now(clock));
 		return listSsoDomains(token, userId, businessId);
+	}
+
+	private static String emailDomain(String email) {
+		if (email == null || email.isBlank() || !email.contains("@")) {
+			return null;
+		}
+		return email.substring(email.lastIndexOf('@') + 1).trim().toLowerCase(Locale.ROOT);
 	}
 
 	public void deleteSsoDomain(String token, UUID userId, UUID businessId, UUID policyId) {

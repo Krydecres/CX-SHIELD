@@ -123,7 +123,7 @@ class AccountSecurityServiceTest {
 		assertThat(added.verificationToken()).startsWith("cx-shield-verify=");
 
 		// Cannot enforce before any domain is verified
-		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, true))
+		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("xác minh");
 
@@ -139,7 +139,7 @@ class AccountSecurityServiceTest {
 		assertThat(verified.status()).isEqualTo("VERIFIED");
 		assertThat(verified.verifiedBy()).isEqualTo(userId);
 
-		SsoDomainListResponse enforced = service.updateSsoEnforce(token, userId, businessId, true);
+		SsoDomainListResponse enforced = service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true);
 		assertThat(enforced.enforceSso()).isTrue();
 
 		DomainPolicyCheckResponse check = service.checkDomainPolicy("staff@nhakhoa.vn");
@@ -149,12 +149,28 @@ class AccountSecurityServiceTest {
 	}
 
 	@Test
+	void ssoEnforce_rejectsOwnerEmailOutsideVerifiedDomainButStillAllowsDisable() {
+		mockMembership("OWNER");
+		SsoDomainPolicyResponse added = service.addSsoDomain(token, userId, businessId, "nhakhoa.vn");
+		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
+		service.verifySsoDomain(token, userId, businessId, added.id());
+
+		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, "owner@gmail.com", true))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("không thuộc domain");
+
+		// Disable luôn được phép, kể cả khi email owner không thuộc domain.
+		SsoDomainListResponse disabled = service.updateSsoEnforce(token, userId, businessId, "owner@gmail.com", false);
+		assertThat(disabled.enforceSso()).isFalse();
+	}
+
+	@Test
 	void ssoStatus_blocksPasswordAndForeignDomainWhenEnforced() {
 		mockMembership("OWNER");
 		SsoDomainPolicyResponse added = service.addSsoDomain(token, userId, businessId, "nhakhoa.vn");
 		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
 		service.verifySsoDomain(token, userId, businessId, added.id());
-		service.updateSsoEnforce(token, userId, businessId, true);
+		service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true);
 
 		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "google").satisfied()).isTrue();
 		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "email").satisfied()).isFalse();

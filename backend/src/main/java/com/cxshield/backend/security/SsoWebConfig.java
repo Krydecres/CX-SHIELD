@@ -16,7 +16,7 @@ public class SsoWebConfig implements WebMvcConfigurer {
 			"/api/v1/external/**", "/api/v1/payments/vnpay/**" };
 	private static final String[] SSO_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
 			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
-			"/api/v1/security/sso-status" };
+			"/api/v1/security/sso-status", "/api/v1/businesses/*/security/**" };
 	private static final String[] MFA_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
 			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
 			"/api/v1/security/sso-status", "/api/v1/security/2fa", "/api/v1/security/2fa/verify-recovery" };
