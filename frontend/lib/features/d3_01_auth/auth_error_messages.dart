@@ -30,6 +30,17 @@ String authErrorMessage(Object error) {
     if (error.message.toLowerCase().contains('already registered')) {
       return 'Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng "Quên mật khẩu?".';
     }
+    // D6-01 / SCRUM-586: Supabase trả tiếng Anh cho mã TOTP sai hoặc đã dùng.
+    final lower = error.message.toLowerCase();
+    if (lower.contains('totp') || lower.contains('mfa')) {
+      if (lower.contains('expired')) {
+        return 'Mã xác thực đã hết hạn. Vui lòng lấy mã mới từ ứng dụng Authenticator.';
+      }
+      if (lower.contains('rate') || lower.contains('too many')) {
+        return 'Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.';
+      }
+      return 'Mã xác thực không đúng. Vui lòng nhập lại 6 chữ số đang hiển thị trong ứng dụng Authenticator.';
+    }
     return error.message;
   }
   return 'Không kết nối được máy chủ xác thực. Vui lòng thử lại.';
