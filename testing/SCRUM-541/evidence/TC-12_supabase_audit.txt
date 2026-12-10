@@ -1,0 +1,9 @@
+Supabase 2026-12-10 11:56 (UTC+7)
+support_access_grants 9556d70f-…: business eb4daa18 (Krydecres Stores), reason "QA SCRUM-541 TC-12 tai hien loi khach bao",
+  granted_at 04:55:51Z, expires_at 05:25:51Z (đúng 30 phút), ended_at 04:56:07Z (kết thúc sớm)
+audit_logs:
+  04:51:26Z UPDATE FEATURE_FLAG {flag google_review_inbox, enabled false} "QA SCRUM-541 TC-05 tat thu"
+  04:53:39Z UPDATE FEATURE_FLAG {override removed}
+  04:55:52Z CREATE SUPPORT_ACCESS {minutes 30, business Krydecres Stores, expires_at 05:25:51Z} "QA SCRUM-541 TC-12 …"
+  04:56:07Z REVOKE SUPPORT_ACCESS {ended_at 04:56:07Z} "Kết thúc phiên hỗ trợ"
+Ghi chú: ghi đè THEO GÓI (saas_metrics / gói Cơ bản, 04:54) KHÔNG có dòng audit_logs nào (code chỉ ghi khi ghi đè theo cơ sở).

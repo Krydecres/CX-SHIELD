@@ -1,0 +1,7 @@
+Kiểm thử lại SCRUM-588 (audit cờ) — 2026-12-10 19:38 (UTC+7), Supabase audit_logs object_type=FEATURE_FLAG:
+  12:36:31Z UPDATE biz=eb4daa18 {flag google_review_inbox, enabled false} "QA retest SCRUM-584"   (ghi đè theo cơ sở)
+  12:37:52Z UPDATE biz=eb4daa18 {override removed}
+  12:38:29Z UPDATE biz=NULL     {flag saas_metrics, enabled true, plan_id 066d46b4…} "QA retest SCRUM-588 theo goi"   (ghi đè THEO GÓI — trước đây không có)
+  12:38:50Z UPDATE biz=NULL     {override removed, plan_id 066d46b4…}
+feature_flag_overrides còn 0 dòng (đã dọn).
+Ghi chú nhỏ: dòng ghi đè theo gói trên giao diện chỉ hiện "Theo gói · bật", không hiện tên gói (Cơ bản).
