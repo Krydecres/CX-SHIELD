@@ -147,7 +147,8 @@ public class AccountSecurityController {
 	@PutMapping("/businesses/{businessId}/security/sso-enforce")
 	public SsoDomainListResponse updateSsoEnforce(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
 			@RequestBody UpdateSsoEnforceRequest request) {
-		return securityService.updateSsoEnforce(jwt.getTokenValue(), userId(jwt), businessId, request.enforceSso());
+		return securityService.updateSsoEnforce(jwt.getTokenValue(), userId(jwt), businessId,
+				jwt.getClaimAsString("email"), request.enforceSso());
 	}
 
 	@DeleteMapping("/businesses/{businessId}/security/sso-domains/{policyId}")
