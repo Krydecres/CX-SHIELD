@@ -3,6 +3,8 @@ package com.cxshield.backend.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -210,5 +212,38 @@ class FeatureFlagServiceTest {
 						new AccountRepository.RoleRef("OWNER"), null)));
 
 		assertThat(service.effective("token", adminId)).containsEntry("mobile_app", true);
+	}
+
+	// SCRUM-588: mọi thay đổi cấu hình cờ đều phải để lại nhật ký.
+	@Test
+	void createFlagWritesPlatformAudit() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+
+		var flag = service.create(jwt, new CreateRequest("new_checkout", "Thanh toán mới", true));
+
+		verify(auditLogService).recordPlatform(eq(adminId), eq("PLATFORM_ADMIN"), eq("CREATE"), eq("FEATURE_FLAG"),
+				eq(flag.id().toString()), isNull(), any(), isNull());
+	}
+
+	@Test
+	void planOverrideWritesPlatformAudit() {
+		FlagRow flag = seedFlag("saas_metrics", false);
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+
+		service.setOverride(jwt, flag.id(), new OverrideRequest(null, planId, true, "Mở cho gói Cơ bản"));
+
+		verify(auditLogService).recordPlatform(eq(adminId), eq("PLATFORM_ADMIN"), eq("UPDATE"), eq("FEATURE_FLAG"),
+				eq(flag.id().toString()), isNull(), any(), eq("Mở cho gói Cơ bản"));
+	}
+
+	@Test
+	void updatingDefaultValueWritesPlatformAudit() {
+		FlagRow flag = seedFlag("mobile_app", true);
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+
+		service.update(jwt, flag.id(), new FeatureFlagService.UpdateRequest(null, false));
+
+		verify(auditLogService).recordPlatform(eq(adminId), eq("PLATFORM_ADMIN"), eq("UPDATE"), eq("FEATURE_FLAG"),
+				eq(flag.id().toString()), isNull(), any(), isNull());
 	}
 }

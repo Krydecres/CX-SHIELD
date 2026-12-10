@@ -116,6 +116,9 @@ public class FeatureFlagService {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		FlagRow saved = repository.insert(new FlagRow(UUID.randomUUID(), key, description,
 				request.defaultOn() != null && request.defaultOn(), now, now));
+		// SCRUM-588: tạo cờ cũng phải có nhật ký, không chỉ ghi đè theo cơ sở.
+		auditLogService.recordPlatform(userId(jwt), "PLATFORM_ADMIN", "CREATE", "FEATURE_FLAG", saved.id().toString(),
+				null, Map.of("key", key, "default_on", saved.isDefaultOn()), null);
 		return new FlagView(saved.id(), saved.key(), saved.description(), saved.isDefaultOn(), List.of());
 	}
 
@@ -134,6 +137,8 @@ public class FeatureFlagService {
 		}
 		values.put("updated_at", OffsetDateTime.now(clock).toString());
 		repository.update(flag.id(), values);
+		auditLogService.recordPlatform(userId(jwt), "PLATFORM_ADMIN", "UPDATE", "FEATURE_FLAG", flag.id().toString(),
+				null, values, null);
 		return view(flag.id());
 	}
 
@@ -170,6 +175,15 @@ public class FeatureFlagService {
 			auditLogService.record(request.businessId(), actor, "PLATFORM_ADMIN", "UPDATE", "FEATURE_FLAG",
 					flagId.toString(), null, null, after, reason);
 		}
+		else {
+			// SCRUM-588: ghi đè theo gói cũng là thay đổi cấu hình, phải có nhật ký.
+			Map<String, Object> after = new LinkedHashMap<>();
+			after.put("flag", flag.key());
+			after.put("plan_id", request.planId());
+			after.put("enabled", request.enabled());
+			auditLogService.recordPlatform(actor, "PLATFORM_ADMIN", "UPDATE", "FEATURE_FLAG", flagId.toString(), null,
+					after, reason);
+		}
 		return view(flagId);
 	}
 
@@ -181,6 +195,11 @@ public class FeatureFlagService {
 		if (row.businessId() != null) {
 			auditLogService.record(row.businessId(), userId(jwt), "PLATFORM_ADMIN", "UPDATE", "FEATURE_FLAG",
 					row.flagId().toString(), null, null, Map.of("override", "removed"), null);
+		}
+		else {
+			auditLogService.recordPlatform(userId(jwt), "PLATFORM_ADMIN", "UPDATE", "FEATURE_FLAG",
+					row.flagId().toString(), null,
+					Map.of("override", "removed", "plan_id", String.valueOf(row.planId())), null);
 		}
 	}
 
