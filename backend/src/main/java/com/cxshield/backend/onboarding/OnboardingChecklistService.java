@@ -85,6 +85,12 @@ public class OnboardingChecklistService {
 		if (!businessId.equals(row.businessId())) {
 			throw ApiException.notFound("STEP_NOT_FOUND", "Không tìm thấy bước thiết lập.");
 		}
+		// SCRUM-593: bước bắt buộc (Place ID, kênh cảnh báo) là điều kiện để cơ sở vận hành
+		// được. Cho bỏ qua sẽ đẩy tiến độ lên 100% dù thiết lập còn thiếu.
+		if (skipped && row.required()) {
+			throw ApiException.badRequest("REQUIRED_STEP_CANNOT_SKIP",
+					"Bước \"" + row.title() + "\" là bắt buộc, không thể bỏ qua. Vui lòng hoàn thành bước này.");
+		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		repository.updateState(stepId, !skipped, skipped, now);
 		return summarize(repository.findByBusiness(businessId));
@@ -130,7 +136,11 @@ public class OnboardingChecklistService {
 	}
 
 	private static ChecklistResponse summarize(List<ChecklistStepRow> rows) {
-		int done = (int) rows.stream().filter(r -> r.completed() || r.skippedAt() != null).count();
+		// SCRUM-593: dữ liệu cũ có thể đã lưu skipped cho bước bắt buộc trước khi có guard,
+		// nên khi tính tiến độ vẫn phải loại các bước đó ra.
+		int done = (int) rows.stream()
+			.filter(r -> r.completed() || (r.skippedAt() != null && !r.required()))
+			.count();
 		int percent = rows.isEmpty() ? 0 : (int) Math.round(done * 100.0 / rows.size());
 		return new ChecklistResponse(rows, rows.size(), done, percent, percent == 100);
 	}
