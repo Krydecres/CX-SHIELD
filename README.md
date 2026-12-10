@@ -108,6 +108,11 @@ cd frontend
 flutter pub get
 flutter run -d chrome --web-port 3000 --dart-define-from-file=config/app.json
 ```
+# mở hẳn port 3000
+```
+flutter run -d web-server --web-port 3000 --web-hostname localhost --dart-define-from-file=config/app.json
+```
+
 
 Ứng dụng chạy tại `http://localhost:3000` (cổng 3000 phải khớp `CORS_ALLOWED_ORIGINS`
 của backend và Redirect URL của Supabase).
