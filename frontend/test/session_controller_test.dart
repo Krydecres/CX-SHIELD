@@ -300,7 +300,7 @@ void main() {
     expect(session.me, isNull);
   });
 
-  // SCRUM-541 / D6-12: thoát phiên hỗ trợ phải trả lại chi nhánh của cơ sở mình, không
+  // SCRUM-597 / D6-12: thoát phiên hỗ trợ phải trả lại chi nhánh của cơ sở mình, không
   // được giữ chi nhánh của cơ sở vừa hỗ trợ (người dùng sẽ xem nhầm dữ liệu).
   group('phiên hỗ trợ', () {
     const supportBusiness = {'id': 'b2', 'brandName': 'QA Test Branch 01'};
