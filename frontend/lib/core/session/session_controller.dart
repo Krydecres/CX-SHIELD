@@ -67,17 +67,42 @@ class SessionController extends ChangeNotifier {
   /// Đang xem dữ liệu cơ sở khác dưới quyền hỗ trợ (D6-12).
   bool get impersonating => supportBusinessId != null && membership?.business.id == supportBusinessId;
 
+  /// Chi nhánh và danh sách chi nhánh của cơ sở mình, lưu lại lúc bắt đầu phiên hỗ trợ
+  /// để trả đúng chỗ khi thoát (D6-12 / SCRUM-541).
+  Branch? _branchBeforeSupport;
+  List<Branch> _branchesBeforeSupport = const [];
+
   /// Bắt đầu xem một cơ sở dưới quyền hỗ trợ; hồ sơ phải được tải lại để có membership tạm.
   Future<void> enterSupportBusiness(String businessId) async {
+    // Chỉ ghi nhớ ở lần vào đầu tiên: đang ở trong phiên hỗ trợ mà đổi cơ sở thì mốc
+    // quay về vẫn phải là cơ sở của chính mình.
+    if (supportBusinessId == null) {
+      _branchesBeforeSupport = List.of(branches);
+      _branchBeforeSupport = selectedBranch;
+    }
     supportBusinessId = businessId;
     await reloadProfile();
   }
 
   /// Trở lại cơ sở của chính mình.
-  void exitSupportBusiness() {
+  ///
+  /// SCRUM-541: trước đây chỉ xoá [supportBusinessId] rồi báo cho UI, nên `branches` và
+  /// `selectedBranch` vẫn là của cơ sở vừa hỗ trợ. Sidebar hiện đúng tên cơ sở mình nhưng
+  /// ô chọn chi nhánh và mọi lời gọi API vẫn dùng chi nhánh của cơ sở khác — người dùng
+  /// xem nhầm dữ liệu. Vì vậy phải trả lại danh sách chi nhánh của cơ sở mình và tải lại
+  /// hồ sơ (cờ tính năng, thông báo cũng phải theo cơ sở mình).
+  Future<void> exitSupportBusiness() async {
     if (supportBusinessId == null) return;
+    final restoreBranches = _branchesBeforeSupport;
+    final restoreBranch = _branchBeforeSupport;
     supportBusinessId = null;
+    _branchesBeforeSupport = const [];
+    _branchBeforeSupport = null;
+    // Trả dữ liệu cơ sở mình ngay, không để UI kịp dùng chi nhánh của cơ sở vừa hỗ trợ.
+    branches = restoreBranches;
+    selectedBranch = restoreBranch ?? (restoreBranches.isEmpty ? null : restoreBranches.first);
     notifyListeners();
+    await reloadProfile();
   }
 
   Business? get business => membership?.business;
@@ -270,6 +295,8 @@ class SessionController extends ChangeNotifier {
     passwordPolicy = null;
     platformAdmin = false;
     supportBusinessId = null;
+    _branchBeforeSupport = null;
+    _branchesBeforeSupport = const [];
     features = const {};
     unreadNotifications = 0;
     mfaRequired = false;
