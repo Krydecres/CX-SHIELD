@@ -457,12 +457,17 @@ public class SecurityRepository {
 	}
 
 	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId, OffsetDateTime now) {
+		// SCRUM-590: không có mã phiên hiện tại thì không thể phân biệt "phiên khác" với
+		// "phiên đang dùng". Thoát sớm (fail-closed) thay vì thu hồi toàn bộ.
+		if (currentAuthSessionId == null || currentAuthSessionId.isBlank()) {
+			return;
+		}
 		List<LoginSessionRow> sessions = new ArrayList<>(findSessionsByUser(token, userId));
 		for (LoginSessionRow row : sessions) {
 			if (row.revokedAt() != null) {
 				continue;
 			}
-			if (currentAuthSessionId != null && currentAuthSessionId.equals(row.authSessionId())) {
+			if (currentAuthSessionId.equals(row.authSessionId())) {
 				continue;
 			}
 			revokeSession(token, userId, row.id(), row.authSessionId(), now);

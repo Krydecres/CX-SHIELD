@@ -7,19 +7,37 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.common.ExternalUrlValidator;
 import com.cxshield.backend.helpcenter.HelpArticleRepository.HelpArticleRow;
+import com.cxshield.backend.support.PlatformAdminRepository;
 
 /** SCRUM-469 / E33.1 — tìm kiếm bài viết theo ngành, màn hình và danh mục. */
 @Service
 public class HelpCenterService {
 
 	private final HelpArticleRepository repository;
+	private final PlatformAdminRepository adminRepository;
 
-	public HelpCenterService(HelpArticleRepository repository) {
+	public HelpCenterService(HelpArticleRepository repository, PlatformAdminRepository adminRepository) {
 		this.repository = repository;
+		this.adminRepository = adminRepository;
+	}
+
+	/**
+	 * SCRUM-591: nội dung Trung tâm Trợ giúp là tài sản chung của toàn nền tảng. Chỉ nhân sự
+	 * vận hành mới được xem bản nháp và sửa bài; người dùng thường chỉ đọc qua
+	 * {@code /api/v1/public/help/**}.
+	 */
+	public void requireAdmin(Jwt jwt) {
+		if (adminRepository == null || !adminRepository.isPlatformAdmin(jwt)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PLATFORM_ADMIN_REQUIRED",
+					"Chỉ nhân sự vận hành nền tảng mới được quản lý bài viết trợ giúp.");
+		}
 	}
 
 	public List<HelpArticleRow> search(String query, String category, String industry, String screenCode) {
@@ -68,6 +86,7 @@ public class HelpCenterService {
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
+		String safeVideoUrl = ExternalUrlValidator.requireHttpUrl(videoUrl, "Đường dẫn video", "INVALID_VIDEO_URL");
 		String slug = slugify(title);
 		if (repository.findBySlug(slug).isPresent()) {
 			throw ApiException.badRequest("SLUG_EXISTS", "Tiêu đề này đã trùng với một bài viết khác.");
@@ -75,7 +94,7 @@ public class HelpCenterService {
 		OffsetDateTime now = OffsetDateTime.now();
 		return repository.insert(new HelpArticleRow(UUID.randomUUID(), slug, title.trim(),
 				category == null || category.isBlank() ? "Chung" : category.trim(), bodyMarkdown, content, published,
-				industry, screenCode, videoUrl, videoTitle, now, now));
+				industry, screenCode, safeVideoUrl, videoTitle, now, now));
 	}
 
 	public HelpArticleRow update(UUID id, String title, String category, String bodyMarkdown, String content,
@@ -85,8 +104,10 @@ public class HelpCenterService {
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
+		// SCRUM-592: validate trước khi ghi để không lưu scheme nguy hiểm vào bài viết.
+		String safeVideoUrl = ExternalUrlValidator.requireHttpUrl(videoUrl, "Đường dẫn video", "INVALID_VIDEO_URL");
 		repository.update(id, title.trim(), category == null || category.isBlank() ? "Chung" : category.trim(),
-				bodyMarkdown, content, published, industry, screenCode, videoUrl, videoTitle);
+				bodyMarkdown, content, published, industry, screenCode, safeVideoUrl, videoTitle);
 		return repository.findById(id).orElse(old);
 	}
 
