@@ -83,6 +83,24 @@ public class SecurityRepository {
 			.findFirst();
 	}
 
+	/**
+	 * Đọc trạng thái 2FA bằng service role để interceptor không phụ thuộc token người dùng.
+	 * Smoke/test không có admin client thì trả rỗng (coi như chưa bật 2FA).
+	 */
+	public Optional<TwoFactorRow> findTwoFactorForEnforcement(UUID userId) {
+		if (smokeMode) {
+			return Optional.ofNullable(twoFactorStore.get(userId));
+		}
+		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+			return Optional.empty();
+		}
+		return adminSupabase
+			.select("two_factor_settings",
+					Map.of("select", TWO_FACTOR_COLUMNS, "user_id", "eq." + userId), TWO_FACTOR_ROWS)
+			.stream()
+			.findFirst();
+	}
+
 	public TwoFactorRow upsertTwoFactor(String token, UUID userId, String method, List<String> recoveryHashes,
 			OffsetDateTime enabledAt, OffsetDateTime lastVerifiedAt, OffsetDateTime now) {
 		if (smokeMode) {
@@ -102,6 +120,11 @@ public class SecurityRepository {
 		body.put("last_verified_at", lastVerifiedAt != null ? lastVerifiedAt.toString() : null);
 		body.put("updated_at", now.toString());
 		if (existing.isPresent()) {
+			if (adminSupabase != null && adminSupabase.isEnabled()) {
+				adminSupabase.update("two_factor_settings", Map.of("user_id", "eq." + userId), body);
+				return findTwoFactorByUserId(token, userId)
+					.orElseThrow(() -> new IllegalStateException("Không đọc lại được cấu hình 2FA sau khi cập nhật."));
+			}
 			return supabase
 				.update(token, "two_factor_settings", Map.of("user_id", "eq." + userId), body, TWO_FACTOR_ROWS)
 				.getFirst();
@@ -109,6 +132,9 @@ public class SecurityRepository {
 		body.put("id", UUID.randomUUID());
 		body.put("user_id", userId);
 		body.put("created_at", now.toString());
+		if (adminSupabase != null && adminSupabase.isEnabled()) {
+			return adminSupabase.insert("two_factor_settings", body, TWO_FACTOR_ROWS).getFirst();
+		}
 		return supabase.insert(token, "two_factor_settings", body, TWO_FACTOR_ROWS).getFirst();
 	}
 

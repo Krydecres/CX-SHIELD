@@ -17,14 +17,20 @@ public class SsoWebConfig implements WebMvcConfigurer {
 	private static final String[] SSO_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
 			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
 			"/api/v1/security/sso-status" };
+	private static final String[] MFA_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
+			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
+			"/api/v1/security/sso-status", "/api/v1/security/2fa", "/api/v1/security/2fa/verify-recovery" };
 
 	private final SsoEnforcementInterceptor ssoEnforcementInterceptor;
 	private final RevokedSessionInterceptor revokedSessionInterceptor;
+	private final MfaEnforcementInterceptor mfaEnforcementInterceptor;
 
 	public SsoWebConfig(SsoEnforcementInterceptor ssoEnforcementInterceptor,
-			RevokedSessionInterceptor revokedSessionInterceptor) {
+			RevokedSessionInterceptor revokedSessionInterceptor,
+			MfaEnforcementInterceptor mfaEnforcementInterceptor) {
 		this.ssoEnforcementInterceptor = ssoEnforcementInterceptor;
 		this.revokedSessionInterceptor = revokedSessionInterceptor;
+		this.mfaEnforcementInterceptor = mfaEnforcementInterceptor;
 	}
 
 	@Override
@@ -39,6 +45,10 @@ public class SsoWebConfig implements WebMvcConfigurer {
 			.order(1)
 			.addPathPatterns(BUSINESS_API)
 			.excludePathPatterns(SSO_EXCLUDED_API);
+		registry.addInterceptor(mfaEnforcementInterceptor)
+			.order(2)
+			.addPathPatterns(BUSINESS_API)
+			.excludePathPatterns(MFA_EXCLUDED_API);
 	}
 
 }
