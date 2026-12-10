@@ -28,6 +28,17 @@ void main() {
       expect(authErrorMessage(const AuthException('User already registered')), contains('đã được đăng ký'));
     });
 
+    // SCRUM-586: Supabase trả tiếng Anh cho mã TOTP sai, phải hiển thị tiếng Việt.
+    test('mã TOTP sai hoặc hết hạn báo tiếng Việt', () {
+      expect(authErrorMessage(const AuthException('Invalid TOTP code entered')), contains('Mã xác thực không đúng'));
+      expect(authErrorMessage(const AuthException('Invalid TOTP code entered')), isNot(contains('Invalid')));
+      expect(authErrorMessage(const AuthException('TOTP code has expired')), contains('đã hết hạn'));
+      expect(
+        authErrorMessage(const AuthException('Too many MFA verification attempts')),
+        contains('quá nhiều lần'),
+      );
+    });
+
     test('lỗi lạ giữ nguyên nội dung từ Supabase', () {
       expect(authErrorMessage(const AuthException('Lỗi khác')), 'Lỗi khác');
     });
