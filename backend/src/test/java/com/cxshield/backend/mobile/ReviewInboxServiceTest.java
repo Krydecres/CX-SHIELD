@@ -2,6 +2,7 @@ package com.cxshield.backend.mobile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -21,6 +22,7 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReviewRow;
+import com.cxshield.backend.platform.FeatureFlagService;
 
 @ExtendWith(MockitoExtension.class)
 class ReviewInboxServiceTest {
@@ -45,6 +47,30 @@ class ReviewInboxServiceTest {
 	private void mockBranch() {
 		when(accountRepository.findBranch(token, branchId))
 			.thenReturn(Optional.of(new BranchRow(branchId, businessId, "Q1", "Chi nhánh 1", null, null, "ACTIVE", null)));
+	}
+
+	@Test
+	void disabledFlagBlocksReviewApi() {
+		mockBranch();
+		FeatureFlagService flags = mock(FeatureFlagService.class);
+		when(flags.isEnabled(businessId, ReviewInboxService.FLAG_GOOGLE_REVIEW_INBOX)).thenReturn(false);
+		ReviewInboxService gated = new ReviewInboxService(accountRepository, repository, flags,
+				Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC));
+
+		assertThatThrownBy(() -> gated.list(token, branchId, null, null)).isInstanceOf(ApiException.class)
+			.hasMessageContaining("đang tắt cho cơ sở này");
+	}
+
+	@Test
+	void enabledFlagKeepsReviewApiWorking() {
+		mockBranch();
+		FeatureFlagService flags = mock(FeatureFlagService.class);
+		when(flags.isEnabled(businessId, ReviewInboxService.FLAG_GOOGLE_REVIEW_INBOX)).thenReturn(true);
+		ReviewInboxService gated = new ReviewInboxService(accountRepository, repository, flags,
+				Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneOffset.UTC));
+		seed("Lan", 5, "PENDING");
+
+		assertThat(gated.list(token, branchId, null, null).items()).hasSize(1);
 	}
 
 	private ReviewRow seed(String author, int rating, String replyStatus) {

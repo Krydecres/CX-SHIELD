@@ -123,6 +123,7 @@ String? sessionRedirect(
   bool onboarded,
   Uri uri, {
   bool hasProfile = false,
+  Map<String, bool> features = const {},
 }) {
   final path = uri.path;
 
@@ -155,6 +156,8 @@ String? sessionRedirect(
       // Vừa hoàn tất bước 1 onboarding → bước 2 là D3-05.
       if (path == _onboarding) return '$_googlePlace?step=onboarding';
       if (path == _splash || path == _login || path == _mfa) return _dashboard;
+      // D6-12: cờ tính năng tắt thì chặn cả đường dẫn trực tiếp, không chỉ ẩn menu.
+      if (path == _reviews && features['google_review_inbox'] == false) return _dashboard;
       return null;
   }
 }
@@ -168,6 +171,7 @@ GoRouter createRouter(SessionController session) {
       session.isOnboarded,
       state.uri,
       hasProfile: session.me != null,
+      features: session.features,
     ),
     routes: [
       GoRoute(

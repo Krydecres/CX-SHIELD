@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
@@ -14,6 +15,7 @@ import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReplyRow;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReviewRow;
 import com.cxshield.backend.mobile.ReviewInboxRepository.TemplateRow;
+import com.cxshield.backend.platform.FeatureFlagService;
 
 /**
  * E35.1 / M6-02 — hộp thư đánh giá Google trên điện thoại: xem đánh giá mới và
@@ -28,20 +30,33 @@ public class ReviewInboxService {
 
 	private static final int MAX_REPLY = 4000;
 
+	/** D6-12: cờ chi phối toàn bộ hộp thư đánh giá Google. */
+	static final String FLAG_GOOGLE_REVIEW_INBOX = "google_review_inbox";
+
 	private final AccountRepository accountRepository;
 
 	private final ReviewInboxRepository repository;
 
+	/** null ở test cũ: bỏ qua kiểm tra cờ. */
+	private final FeatureFlagService featureFlagService;
+
 	private final Clock clock;
 
 	@Autowired
-	public ReviewInboxService(AccountRepository accountRepository, ReviewInboxRepository repository) {
-		this(accountRepository, repository, Clock.systemUTC());
+	public ReviewInboxService(AccountRepository accountRepository, ReviewInboxRepository repository,
+			FeatureFlagService featureFlagService) {
+		this(accountRepository, repository, featureFlagService, Clock.systemUTC());
 	}
 
 	ReviewInboxService(AccountRepository accountRepository, ReviewInboxRepository repository, Clock clock) {
+		this(accountRepository, repository, null, clock);
+	}
+
+	ReviewInboxService(AccountRepository accountRepository, ReviewInboxRepository repository,
+			FeatureFlagService featureFlagService, Clock clock) {
 		this.accountRepository = accountRepository;
 		this.repository = repository;
+		this.featureFlagService = featureFlagService;
 		this.clock = clock;
 	}
 
@@ -88,9 +103,16 @@ public class ReviewInboxService {
 		if (branchId == null) {
 			throw ApiException.badRequest("BRANCH_REQUIRED", "Vui lòng chọn chi nhánh.");
 		}
-		return accountRepository.findBranch(token, branchId)
+		BranchRow branch = accountRepository.findBranch(token, branchId)
 			.orElseThrow(() -> ApiException.notFound("BRANCH_NOT_FOUND",
 					"Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."));
+		// D6-12: cờ tắt thì API cũng phải tắt, không chỉ ẩn menu trên giao diện.
+		if (featureFlagService != null
+				&& !featureFlagService.isEnabled(branch.businessId(), FLAG_GOOGLE_REVIEW_INBOX)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "FEATURE_DISABLED",
+					"Tính năng Đánh giá Google đang tắt cho cơ sở này.");
+		}
+		return branch;
 	}
 
 	private static ReviewView view(ReviewRow row, ReplyRow reply) {
