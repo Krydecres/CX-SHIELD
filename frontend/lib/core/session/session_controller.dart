@@ -169,11 +169,12 @@ class SessionController extends ChangeNotifier {
         passwordPolicy = null;
       }
       try {
-        // D6-12: endpoint này chỉ dành cho PLATFORM_ADMIN.
+        // D6-12: endpoint này chỉ dành cho PLATFORM_ADMIN. Chỉ 200 mới coi là có quyền:
+        // 404/500/503 (ví dụ chưa chạy migration) không được mở menu quản trị nền tảng.
         await api.get('/platform/support-access');
         platformAdmin = true;
-      } on ApiException catch (e) {
-        platformAdmin = e.statusCode != 403;
+      } on ApiException {
+        platformAdmin = false;
       } catch (_) {
         // Backend cũ hoặc lỗi mạng: coi như không có quyền vận hành nền tảng.
         platformAdmin = false;

@@ -67,7 +67,28 @@ public class AuditLogService {
 	public void record(UUID businessId, UUID actorUserId, String actorRole, String action, String objectType,
 			String objectId, UUID branchId, Map<String, Object> beforeData, Map<String, Object> afterData,
 			String reason) {
-		if (businessId == null || actorUserId == null || action == null || objectType == null) {
+		if (businessId == null) {
+			log.warn("Thiếu businessId khi ghi audit log action={} objectType={}", action, objectType);
+			return;
+		}
+		write(businessId, actorUserId, actorRole, action, objectType, objectId, branchId, beforeData, afterData,
+				reason);
+	}
+
+	/**
+	 * Ghi nhật ký thao tác cấp nền tảng — thao tác không thuộc cơ sở nào (tạo cờ tính năng,
+	 * đổi giá trị mặc định, ghi đè theo gói). Dòng nhật ký có {@code business_id = null};
+	 * RLS của khách hàng không đọc được, chỉ service role và màn vận hành xem được.
+	 */
+	public void recordPlatform(UUID actorUserId, String actorRole, String action, String objectType, String objectId,
+			Map<String, Object> beforeData, Map<String, Object> afterData, String reason) {
+		write(null, actorUserId, actorRole, action, objectType, objectId, null, beforeData, afterData, reason);
+	}
+
+	private void write(UUID businessId, UUID actorUserId, String actorRole, String action, String objectType,
+			String objectId, UUID branchId, Map<String, Object> beforeData, Map<String, Object> afterData,
+			String reason) {
+		if (actorUserId == null || action == null || objectType == null) {
 			log.warn("Thiếu thông tin bắt buộc khi ghi audit log: businessId={}, actorUserId={}, action={}, objectType={}",
 					businessId, actorUserId, action, objectType);
 			return;
