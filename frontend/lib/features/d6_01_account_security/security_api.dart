@@ -100,8 +100,15 @@ class SecurityApi {
     return PasswordPolicy.fromJson(json);
   }
 
-  Future<PasswordPolicy> markPasswordChanged() async {
-    final json = await client.post('/security/password-changed', const {}) as Map<String, dynamic>;
+  /// SCRUM-587: đổi mật khẩu do backend thực hiện; trả về mốc chính sách mới.
+  Future<PasswordPolicy> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final json = await client.post('/security/password/change', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    }) as Map<String, dynamic>;
     return PasswordPolicy.fromJson(json);
   }
 

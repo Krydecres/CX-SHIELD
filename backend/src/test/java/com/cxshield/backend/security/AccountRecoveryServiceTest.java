@@ -141,10 +141,10 @@ class AccountRecoveryServiceTest {
 
 		assertThatThrownBy(() -> service.verifyAndReset(email, "123456", "short"))
 			.isInstanceOf(ApiException.class)
-			.hasMessageContaining("8 đến 72");
+			.hasMessageContaining("10 đến 72");
 		assertThatThrownBy(() -> service.verifyAndReset(email, "123456", "onlyletters"))
 			.isInstanceOf(ApiException.class)
-			.hasMessageContaining("chữ và số");
+			.hasMessageContaining("chữ hoa");
 	}
 
 }

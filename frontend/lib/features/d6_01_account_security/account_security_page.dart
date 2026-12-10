@@ -6,20 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/validators/password_policy.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
 import '../d3_01_auth/auth_error_messages.dart';
 import 'security_api.dart';
 import 'security_models.dart';
-
-String? validateNewPasswordStrong(String? value) {
-  final text = value ?? '';
-  if (text.length < 10) return 'Mật khẩu mới cần tối thiểu 10 ký tự.';
-  if (!RegExp(r'[A-Z]').hasMatch(text)) return 'Mật khẩu mới cần có ít nhất 1 chữ hoa.';
-  if (!RegExp(r'[0-9]').hasMatch(text)) return 'Mật khẩu mới cần có ít nhất 1 chữ số.';
-  return null;
-}
 
 String _formatDateTime(DateTime? dt) {
   if (dt == null) return '—';
@@ -275,10 +268,12 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       _info = null;
     });
     try {
-      // Xác thực mật khẩu hiện tại qua backend (không tạo phiên mới như signInWithPassword).
-      await _api.verifyCurrentPassword(_currentPasswordController.text);
-      await auth.updateUser(UserAttributes(password: _newPasswordController.text));
-      final policy = await _api.markPasswordChanged();
+      // SCRUM-587: backend xác thực mật khẩu hiện tại, tự đặt mật khẩu mới rồi mới ghi
+      // mốc chính sách — không còn gọi thẳng endpoint "đã đổi" để gia hạn chu kỳ.
+      final policy = await _api.changePassword(
+        currentPassword: _currentPasswordController.text,
+        newPassword: _newPasswordController.text,
+      );
       // Mật khẩu đổi thì cắt các phiên cũ; phiên hiện tại vẫn giữ nguyên.
       try {
         await _api.revokeOtherSessions();
