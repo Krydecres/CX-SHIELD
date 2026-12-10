@@ -3,6 +3,7 @@ package com.cxshield.backend.onboarding;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -46,6 +47,9 @@ public class OnboardingChecklistService {
 			"brand", "Lưu thương hiệu", "branch", "Thêm chi nhánh", "staff", "Thêm nhân sự", "funnel", "Lưu từ khoá",
 			"review", "Kết nối");
 
+	/** SCRUM-594: vai trò được phép thay đổi checklist thiết lập của cơ sở. */
+	private static final Set<String> MANAGER_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
+
 	private static final Map<String, String> DEFAULT_DESCRIPTIONS = Map.of(
 			"place", "Mở D3-05, dán Place ID của cơ sở rồi bấm \"Lưu Place ID\".",
 			"qr", "Mở D3-09, thêm bàn rồi bấm \"Tạo mã QR\" và in dán tại bàn.",
@@ -79,7 +83,7 @@ public class OnboardingChecklistService {
 	}
 
 	public ChecklistResponse markStep(String token, UUID userId, UUID businessId, UUID stepId, boolean skipped) {
-		requireMember(token, userId, businessId);
+		requireManager(token, userId, businessId);
 		ChecklistStepRow row = repository.findById(stepId)
 			.orElseThrow(() -> ApiException.notFound("STEP_NOT_FOUND", "Không tìm thấy bước thiết lập."));
 		if (!businessId.equals(row.businessId())) {
@@ -97,7 +101,7 @@ public class OnboardingChecklistService {
 	}
 
 	public ChecklistResponse reset(String token, UUID userId, UUID businessId) {
-		requireMember(token, userId, businessId);
+		requireManager(token, userId, businessId);
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		for (ChecklistStepRow row : repository.findByBusiness(businessId)) {
 			repository.updateState(row.id(), false, false, now);
@@ -151,6 +155,21 @@ public class OnboardingChecklistService {
 			.anyMatch(m -> businessId.equals(m.businessId()));
 		if (!member) {
 			throw ApiException.notFound("BUSINESS_NOT_FOUND", "Không tìm thấy cơ sở.");
+		}
+	}
+
+	/**
+	 * SCRUM-594: checklist thiết lập là cấu hình của cơ sở. Chỉ OWNER và BRANCH_MANAGER được
+	 * đánh dấu/đặt lại; STAFF và CASHIER chỉ được xem tiến độ.
+	 */
+	private void requireManager(String token, UUID userId, UUID businessId) {
+		boolean manager = accountRepository.findActiveMemberships(token, userId)
+			.stream()
+			.anyMatch(m -> businessId.equals(m.businessId())
+					&& MANAGER_ROLES.contains(m.roleName() == null ? "" : m.roleName().toUpperCase(Locale.ROOT)));
+		if (!manager) {
+			throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "FORBIDDEN",
+					"Chỉ chủ cơ sở hoặc quản lý chi nhánh mới được thay đổi checklist thiết lập.");
 		}
 	}
 

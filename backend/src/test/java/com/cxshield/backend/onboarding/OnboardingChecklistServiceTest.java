@@ -117,4 +117,51 @@ class OnboardingChecklistServiceTest {
 		assertThat(skipped.steps().stream().filter(s -> s.id().equals(optionalStep.id())).findFirst()
 			.orElseThrow().skippedAt()).isNotNull();
 	}
+
+	// SCRUM-594: STAFF/CASHIER chỉ được xem tiến độ, không được đánh dấu hay đặt lại.
+	@Test
+	void staffCannotResetChecklist() {
+		mockMembership("OWNER");
+		ChecklistResponse initial = service.getChecklist(token, userId, businessId);
+		service.markStep(token, userId, businessId, initial.steps().getFirst().id(), false);
+
+		mockMembership("STAFF");
+		assertThatThrownBy(() -> service.reset(token, userId, businessId)).isInstanceOf(ApiException.class)
+			.hasMessageContaining("chủ cơ sở hoặc quản lý chi nhánh");
+
+		// Tiến độ của OWNER vẫn còn nguyên.
+		mockMembership("OWNER");
+		assertThat(service.getChecklist(token, userId, businessId).completed()).isEqualTo(1);
+	}
+
+	@Test
+	void staffCannotMarkStep() {
+		mockMembership("OWNER");
+		ChecklistResponse initial = service.getChecklist(token, userId, businessId);
+
+		mockMembership("STAFF");
+		assertThatThrownBy(() -> service.markStep(token, userId, businessId, initial.steps().getFirst().id(), false))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("chủ cơ sở hoặc quản lý chi nhánh");
+	}
+
+	@Test
+	void staffCanStillReadChecklist() {
+		mockMembership("OWNER");
+		service.getChecklist(token, userId, businessId);
+
+		mockMembership("STAFF");
+		assertThat(service.getChecklist(token, userId, businessId).total()).isEqualTo(9);
+	}
+
+	@Test
+	void branchManagerCanMarkAndReset() {
+		mockMembership("OWNER");
+		ChecklistResponse initial = service.getChecklist(token, userId, businessId);
+
+		mockMembership("BRANCH_MANAGER");
+		assertThat(service.markStep(token, userId, businessId, initial.steps().getFirst().id(), false).completed())
+			.isEqualTo(1);
+		assertThat(service.reset(token, userId, businessId).completed()).isZero();
+	}
 }
