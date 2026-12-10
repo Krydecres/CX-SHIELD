@@ -26,6 +26,12 @@ class _ChecklistPageState extends State<ChecklistPage> {
 
   String? get _businessId => widget.session.business?.id;
 
+  /// SCRUM-594: chỉ OWNER/BRANCH_MANAGER được sửa checklist; vai trò khác chỉ xem.
+  bool get _canEdit {
+    final role = (widget.session.membership?.role ?? '').toUpperCase();
+    return role == 'OWNER' || role == 'BRANCH_MANAGER';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,11 +99,13 @@ class _ChecklistPageState extends State<ChecklistPage> {
     return AdminPage(
       title: 'Thiết lập ban đầu',
       subtitle: 'D6-05 · Checklist thiết lập cơ sở và hướng dẫn tương tác trong ứng dụng.',
-      actions: OutlinedButton.icon(
-        onPressed: _reset,
-        icon: const Icon(Icons.restart_alt, size: 18),
-        label: const Text('Đặt lại'),
-      ),
+      actions: _canEdit
+          ? OutlinedButton.icon(
+              onPressed: _reset,
+              icon: const Icon(Icons.restart_alt, size: 18),
+              label: const Text('Đặt lại'),
+            )
+          : null,
       children: [
         if (_error != null) ...[
           NoticeBanner(message: _error!, type: NoticeType.error),
@@ -157,8 +165,10 @@ class _ChecklistPageState extends State<ChecklistPage> {
                                   icon: const Icon(Icons.open_in_new, size: 16),
                                   label: const Text('Mở màn hình'),
                                 ),
-                              TextButton(onPressed: () => _mark(step, skipped: true), child: const Text('Bỏ qua')),
-                              FilledButton(onPressed: () => _mark(step), child: const Text('Xong')),
+                              // SCRUM-593: bước bắt buộc không có nút Bỏ qua vì backend chặn.
+                              if (_canEdit && !step.required)
+                                TextButton(onPressed: () => _mark(step, skipped: true), child: const Text('Bỏ qua')),
+                              if (_canEdit) FilledButton(onPressed: () => _mark(step), child: const Text('Xong')),
                             ],
                           ),
                   ),

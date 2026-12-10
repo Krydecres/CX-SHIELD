@@ -29,7 +29,9 @@ class ChecklistStep {
   final DateTime? completedAt;
   final DateTime? skippedAt;
 
-  bool get done => completed || skippedAt != null;
+  // SCRUM-593: bước bắt buộc không được bỏ qua, nên dữ liệu cũ có skippedAt cũng không
+  // được coi là xong — khớp với cách backend tính tiến độ.
+  bool get done => completed || (skippedAt != null && !required);
 
   factory ChecklistStep.fromJson(Map<String, dynamic> json) {
     return ChecklistStep(
