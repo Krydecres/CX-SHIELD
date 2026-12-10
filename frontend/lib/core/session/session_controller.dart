@@ -84,6 +84,10 @@ class SessionController extends ChangeNotifier {
   bool get isOnboarded => me?.onboarded ?? false;
   User? get user => _auth.currentUser;
 
+  /// D6-12: cờ tính năng có đang bật cho cơ sở hiện tại không. Cờ chưa có trong
+  /// bản đồ (backend cũ hoặc chưa cấu hình) được coi là bật.
+  bool isFeatureEnabled(String? key) => key == null || features[key] != false;
+
   void _onAuthChange(AuthState state) {
     switch (state.event) {
       case AuthChangeEvent.initialSession:

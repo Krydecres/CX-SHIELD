@@ -211,4 +211,19 @@ class FeatureFlagServiceTest {
 
 		assertThat(service.effective("token", adminId)).containsEntry("mobile_app", true);
 	}
+
+	@Test
+	void isEnabledIsTrueForUnknownFlag() {
+		assertThat(service.isEnabled(businessId, "chua_khai_bao")).isTrue();
+	}
+
+	@Test
+	void isEnabledFollowsBusinessOverride() {
+		FlagRow flag = seedFlag("google_review_inbox", true);
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		service.setOverride(jwt, flag.id(), new OverrideRequest(businessId, null, false, "Tắt riêng Maison"));
+
+		assertThat(service.isEnabled(businessId, "google_review_inbox")).isFalse();
+		assertThat(service.isEnabled(UUID.randomUUID(), "google_review_inbox")).isTrue();
+	}
 }

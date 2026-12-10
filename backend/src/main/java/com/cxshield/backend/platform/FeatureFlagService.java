@@ -210,6 +210,22 @@ public class FeatureFlagService {
 		return result;
 	}
 
+	/**
+	 * Cờ có đang bật cho một cơ sở không. Bảng cờ chưa được tạo (chưa chạy
+	 * migration) thì coi như bật, để không chặn tính năng đang chạy bình thường.
+	 */
+	public boolean isEnabled(UUID businessId, String key) {
+		if (businessId == null || key == null || key.isBlank()) {
+			return true;
+		}
+		try {
+			return resolveFor(businessId).getOrDefault(key, true);
+		}
+		catch (SupabaseException ex) {
+			return true;
+		}
+	}
+
 	private static boolean resolve(FlagRow flag, List<OverrideRow> overrides, UUID businessId, UUID planId) {
 		List<OverrideRow> ofFlag = new ArrayList<>();
 		for (OverrideRow row : overrides) {

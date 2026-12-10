@@ -38,9 +38,7 @@ class AdminShell extends StatelessWidget {
                   ? MobileNavBar(
                       location: location,
                       onSelect: (path) => context.go(path),
-                      hiddenPaths: session.features['google_review_inbox'] == false
-                          ? const {'/reviews'}
-                          : const {},
+                      hiddenPaths: disabledFeaturePaths(session),
                     )
                   : null,
               body: Row(
@@ -71,6 +69,12 @@ class AdminShell extends StatelessWidget {
     );
   }
 }
+
+/// D6-12: các đường dẫn bị ẩn vì cờ tính năng đang tắt (dùng cho menu điện thoại).
+Set<String> disabledFeaturePaths(SessionController session) => {
+  for (final item in adminMenu)
+    if (item.flagKey != null && !session.isFeatureEnabled(item.flagKey)) item.path,
+};
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.session, required this.current});
@@ -113,7 +117,8 @@ class _Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
                   for (final item in adminMenu.where(
-                    (item) => !item.platformOnly || session.platformAdmin,
+                    (item) => (!item.platformOnly || session.platformAdmin) &&
+                        session.isFeatureEnabled(item.flagKey),
                   ))
                     _MenuTile(item: item, selected: item == current),
                 ],

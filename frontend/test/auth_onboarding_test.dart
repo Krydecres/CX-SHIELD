@@ -128,6 +128,15 @@ void main() {
       expect(sessionRedirect(SessionStatus.signedOut, false, pathUri), isNull);
       expect(sessionRedirect(SessionStatus.signedOut, false, surveyUri), isNull);
     });
+
+    // D6-12 / SCRUM-584: tắt cờ thì chặn cả URL, không chỉ ẩn menu.
+    test('cờ google_review_inbox tắt thì /reviews quay về tổng quan', () {
+      const off = {'google_review_inbox': false};
+
+      expect(sessionRedirect(SessionStatus.ready, true, u('/reviews'), features: off), '/dashboard');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/reviews')), isNull);
+      expect(sessionRedirect(SessionStatus.ready, true, u('/dashboard'), features: off), isNull);
+    });
   });
 
   group('menu admin', () {
