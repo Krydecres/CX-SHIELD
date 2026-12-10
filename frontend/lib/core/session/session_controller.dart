@@ -50,7 +50,36 @@ class SessionController extends ChangeNotifier {
   /// Lý do phiên bị chặn bởi chính sách SSO, hiển thị ở màn đăng nhập.
   String? authBlockMessage;
 
-  Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
+  /// D6-12: cơ sở đang được xem dưới quyền hỗ trợ (null khi xem cơ sở của chính mình).
+  /// Backend chỉ trả về cơ sở này khi phiên hỗ trợ còn hiệu lực, hết hạn thì mọi
+  /// lời gọi dữ liệu cơ sở tự trả 403/404.
+  String? supportBusinessId;
+
+  Membership? get membership {
+    final list = me?.memberships ?? const <Membership>[];
+    if (supportBusinessId != null) {
+      final match = list.where((m) => m.business.id == supportBusinessId).firstOrNull;
+      if (match != null) return match;
+    }
+    return list.isEmpty ? null : list.first;
+  }
+
+  /// Đang xem dữ liệu cơ sở khác dưới quyền hỗ trợ (D6-12).
+  bool get impersonating => supportBusinessId != null && membership?.business.id == supportBusinessId;
+
+  /// Bắt đầu xem một cơ sở dưới quyền hỗ trợ; hồ sơ phải được tải lại để có membership tạm.
+  Future<void> enterSupportBusiness(String businessId) async {
+    supportBusinessId = businessId;
+    await reloadProfile();
+  }
+
+  /// Trở lại cơ sở của chính mình.
+  void exitSupportBusiness() {
+    if (supportBusinessId == null) return;
+    supportBusinessId = null;
+    notifyListeners();
+  }
+
   Business? get business => membership?.business;
   bool get isOnboarded => me?.onboarded ?? false;
   User? get user => _auth.currentUser;
@@ -108,8 +137,13 @@ class SessionController extends ChangeNotifier {
       mfaRequired = false;
       final loaded = Me.fromJson(await api.get('/me') as Map<String, dynamic>);
       var loadedBranches = const <Branch>[];
-      if (loaded.memberships.isNotEmpty) {
-        final list = await api.get('/businesses/${loaded.memberships.first.business.id}/branches') as List<dynamic>;
+      // D6-12: đang xem dưới quyền hỗ trợ thì tải chi nhánh của cơ sở được hỗ trợ.
+      final effective = supportBusinessId == null
+          ? loaded.memberships.firstOrNull
+          : (loaded.memberships.where((m) => m.business.id == supportBusinessId).firstOrNull ??
+              loaded.memberships.firstOrNull);
+      if (effective != null) {
+        final list = await api.get('/businesses/${effective.business.id}/branches') as List<dynamic>;
         loadedBranches = list.map((b) => Branch.fromJson(b as Map<String, dynamic>)).toList();
       }
       final sso = await api.get('/security/sso-status') as Map<String, dynamic>;
@@ -235,6 +269,7 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     passwordPolicy = null;
     platformAdmin = false;
+    supportBusinessId = null;
     features = const {};
     unreadNotifications = 0;
     mfaRequired = false;

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,8 @@ import org.mockito.ArgumentCaptor;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
+import com.cxshield.backend.platform.SupportAccessRepository;
+import com.cxshield.backend.platform.TenantAdminRepository;
 import com.cxshield.backend.supabase.SupabaseDataClient;
 
 class AccountRepositoryTest {
@@ -132,6 +135,40 @@ class AccountRepositoryTest {
 	void roleNameIsNullWithoutRole() {
 		assertThat(new MembershipRow(ID, ID, "ACTIVE", null, null).roleName()).isNull();
 		assertThat(new MembershipRow(ID, ID, "ACTIVE", new RoleRef("OWNER"), null).roleName()).isEqualTo("OWNER");
+	}
+
+	@Test
+	void activeSupportGrantAddsTemporarySupportMembership() {
+		UUID businessId = UUID.randomUUID();
+		SupportAccessRepository supportAccess = mock(SupportAccessRepository.class);
+		TenantAdminRepository tenants = mock(TenantAdminRepository.class);
+		when(supportAccess.findActiveByAdmin(eq(ID), any())).thenReturn(List.of(new SupportAccessRepository.GrantRow(
+				UUID.randomUUID(), ID, businessId, null, "Hỗ trợ in QR", OffsetDateTime.now().minusMinutes(5),
+				OffsetDateTime.now().plusMinutes(30), null)));
+		when(tenants.findBusiness(businessId))
+			.thenReturn(Optional.of(new TenantAdminRepository.BusinessRow(businessId, "Maison", "Maison Coffee",
+					"F&B", "0901234567", "ACTIVE", null)));
+		AccountRepository withSupport = new AccountRepository(supabase, supportAccess, tenants);
+
+		List<MembershipRow> memberships = withSupport.findActiveMemberships(TOKEN, ID);
+
+		assertThat(memberships).hasSize(1);
+		MembershipRow support = memberships.getFirst();
+		assertThat(support.businessId()).isEqualTo(businessId);
+		assertThat(support.roleName()).isEqualTo(SupportAccessRepository.SUPPORT_ROLE);
+		// Vai trò SUPPORT không phải OWNER/BRANCH_MANAGER nên mọi thao tác ghi vẫn bị chặn.
+		assertThat(support.roleName()).isNotIn("OWNER", "BRANCH_MANAGER");
+	}
+
+	@Test
+	void expiredSupportGrantDoesNotAddMembership() {
+		UUID businessId = UUID.randomUUID();
+		SupportAccessRepository supportAccess = mock(SupportAccessRepository.class);
+		TenantAdminRepository tenants = mock(TenantAdminRepository.class);
+		when(supportAccess.findActiveByAdmin(eq(ID), any())).thenReturn(List.of());
+		AccountRepository withSupport = new AccountRepository(supabase, supportAccess, tenants);
+
+		assertThat(withSupport.findActiveMemberships(TOKEN, ID)).isEmpty();
 	}
 
 	@SuppressWarnings("unchecked")

@@ -1,15 +1,19 @@
 package com.cxshield.backend.account;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
+import com.cxshield.backend.platform.SupportAccessRepository;
+import com.cxshield.backend.platform.TenantAdminRepository;
 import com.cxshield.backend.supabase.SupabaseDataClient;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -33,8 +37,23 @@ public class AccountRepository {
 
 	private final SupabaseDataClient supabase;
 
+	/** Phiên hỗ trợ đang mở (D6-12) — null ở test cũ. */
+	private final SupportAccessRepository supportAccess;
+
+	/** Đọc thông tin cơ sở bằng service role vì nhân sự vận hành không phải thành viên. */
+	private final TenantAdminRepository tenantRepository;
+
 	public AccountRepository(SupabaseDataClient supabase) {
+		this(supabase, null, null);
+	}
+
+	@Autowired
+	public AccountRepository(SupabaseDataClient supabase,
+			@Autowired(required = false) SupportAccessRepository supportAccess,
+			@Autowired(required = false) TenantAdminRepository tenantRepository) {
 		this.supabase = supabase;
+		this.supportAccess = supportAccess;
+		this.tenantRepository = tenantRepository;
 	}
 
 	public Optional<UserRow> findUser(String token, UUID userId) {
@@ -45,12 +64,41 @@ public class AccountRepository {
 	}
 
 	public List<MembershipRow> findActiveMemberships(String token, UUID userId) {
-		return supabase.select(token, "memberships",
+		List<MembershipRow> memberships = new ArrayList<>(supabase.select(token, "memberships",
 				Map.of("select",
 						"id,business_id,status,roles(name),businesses(id,brand_name,display_name,industry,phone,logo_url,primary_color)",
 						"user_id", "eq." + userId, "status", "eq.ACTIVE", "deleted_at", "is.null", "order",
 						"created_at.asc"),
-				MEMBERSHIP_ROWS);
+				MEMBERSHIP_ROWS));
+		memberships.addAll(supportMemberships(userId, memberships));
+		return memberships;
+	}
+
+	/**
+	 * D6-12 — nhân sự vận hành đang có phiên hỗ trợ còn hiệu lực được coi là thành
+	 * viên tạm thời của cơ sở với vai trò {@code SUPPORT}: đọc được dữ liệu, nhưng
+	 * không phải OWNER/BRANCH_MANAGER nên không ghi được. Phiên hết hạn thì quyền
+	 * tự mất vì mỗi lần gọi đều truy vấn lại {@code support_access_grants}.
+	 */
+	private List<MembershipRow> supportMemberships(UUID userId, List<MembershipRow> existing) {
+		if (supportAccess == null || tenantRepository == null) {
+			return List.of();
+		}
+		List<MembershipRow> extra = new ArrayList<>();
+		for (SupportAccessRepository.GrantRow grant : supportAccess.findActiveByAdmin(userId,
+				OffsetDateTime.now())) {
+			boolean alreadyMember = existing.stream()
+				.anyMatch(membership -> grant.businessId().equals(membership.businessId()));
+			if (alreadyMember) {
+				continue;
+			}
+			tenantRepository.findBusiness(grant.businessId())
+				.ifPresent(business -> extra.add(new MembershipRow(grant.id(), business.id(), "ACTIVE",
+						new RoleRef(SupportAccessRepository.SUPPORT_ROLE),
+						new BusinessRow(business.id(), business.brandName(), business.displayName(),
+								business.industry(), business.phone(), null, null))));
+		}
+		return extra;
 	}
 
 	public UUID createBusinessWithOwner(String token, String brandName, String publicSlug, String industry, String phone,

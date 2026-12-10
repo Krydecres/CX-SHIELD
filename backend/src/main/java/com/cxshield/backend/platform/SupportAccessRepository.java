@@ -26,6 +26,12 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class SupportAccessRepository {
 
+	/**
+	 * Vai trò tổng hợp cấp cho nhân sự vận hành khi đang có phiên hỗ trợ. Không phải
+	 * OWNER/BRANCH_MANAGER nên mọi thao tác ghi vẫn bị chặn như trước.
+	 */
+	public static final String SUPPORT_ROLE = "SUPPORT";
+
 	private static final ParameterizedTypeReference<List<GrantRow>> GRANTS = new ParameterizedTypeReference<>() {
 	};
 
@@ -90,6 +96,22 @@ public class SupportAccessRepository {
 					"order", "granted_at.desc", "limit", "1"), GRANTS)
 			.stream()
 			.findFirst();
+	}
+
+	/** Mọi phiên còn hiệu lực của một nhân sự vận hành (dùng để cấp quyền đọc cơ sở). */
+	public List<GrantRow> findActiveByAdmin(UUID adminUserId, OffsetDateTime now) {
+		if (smokeMode) {
+			return store.values()
+				.stream()
+				.filter(row -> adminUserId.equals(row.adminUserId()))
+				.filter(row -> row.endedAt() == null)
+				.filter(row -> row.expiresAt().isAfter(now))
+				.toList();
+		}
+		return supabase.select("support_access_grants",
+				Map.of("select", GRANT_COLUMNS, "admin_user_id", "eq." + adminUserId, "ended_at", "is.null",
+						"expires_at", "gt." + now, "order", "granted_at.desc"),
+				GRANTS);
 	}
 
 	public GrantRow insert(GrantRow row) {

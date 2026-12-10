@@ -84,6 +84,17 @@ class SupportAccessApi {
     final data = _unwrap(await client.post('/platform/support-access/$grantId/end', const {}));
     return SupportGrant.fromJson(data as Map<String, dynamic>);
   }
+
+  /// Vào cơ sở dưới quyền hỗ trợ; backend ghi nhật ký và trả về cơ sở đang mở.
+  Future<({String businessId, String businessName, DateTime? expiresAt})> enter(String grantId) async {
+    final data = _unwrap(await client.post('/platform/support-access/$grantId/enter', const {}))
+        as Map<String, dynamic>;
+    return (
+      businessId: data['businessId'] as String? ?? '',
+      businessName: data['businessName'] as String? ?? '—',
+      expiresAt: _date(data['expiresAt']),
+    );
+  }
 }
 
 DateTime? _date(dynamic value) =>
