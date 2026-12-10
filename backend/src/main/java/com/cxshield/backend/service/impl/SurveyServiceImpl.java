@@ -2,6 +2,7 @@ package com.cxshield.backend.service.impl;
 
 import com.cxshield.backend.brand.BrandSettingsRepository;
 import com.cxshield.backend.brand.BrandSettingsRepository.BrandSettingsRow;
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.*;
 import com.cxshield.backend.repository.*;
@@ -12,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -106,6 +108,11 @@ public class SurveyServiceImpl implements SurveyService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy chi nhánh cho mã QR này"));
         Business business = businessRepository.findById(branch.getBusinessId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cơ sở kinh doanh"));
+
+        if ("SUSPENDED".equalsIgnoreCase(business.getStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_SUSPENDED",
+                    "Cơ sở đang bị tạm khoá. Vui lòng liên hệ quản trị viên.");
+        }
 
         // 3. Tạo survey_session mới ghi nhận lượt quét vào Supabase
         SurveySession session = new SurveySession();
