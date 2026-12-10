@@ -115,8 +115,11 @@ public class AccountSecurityController {
 	// ---- D6-01: khôi phục tài khoản qua SMS OTP (công khai) ----
 
 	@PostMapping("/public/auth/recovery/request")
-	public RecoveryChannelResponse requestRecovery(@Valid @RequestBody RecoveryChannelRequest request) {
-		return recoveryService.requestCode(request.email());
+	public RecoveryChannelResponse requestRecovery(@Valid @RequestBody RecoveryChannelRequest request,
+			@RequestHeader(value = "X-Forwarded-For", required = false) String forwardedFor,
+			HttpServletRequest servletRequest) {
+		// D6-01 / SCRUM-585: giới hạn theo IP để không dò được email hàng loạt.
+		return recoveryService.requestCode(request.email(), clientIpResolver.resolve(servletRequest, forwardedFor));
 	}
 
 	@PostMapping("/public/auth/recovery/verify")
