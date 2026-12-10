@@ -20,6 +20,7 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BusinessRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.support.SupportTicketRepository.TicketRow;
 import com.cxshield.backend.support.SupportTicketService.CreateTicketRequest;
 import com.cxshield.backend.support.SupportTicketService.TicketStats;
@@ -143,5 +144,42 @@ class SupportTicketServiceTest {
 		assertThat(stats.total()).isEqualTo(2);
 		assertThat(stats.open()).isEqualTo(2);
 		assertThat(stats.overdue()).isZero();
+	}
+
+	// SCRUM-596: tệp đính kèm được render thành liên kết nên phải chặn scheme nguy hiểm.
+	@Test
+	void createRejectsJavascriptAttachmentUrl() {
+		mockMembership("OWNER");
+
+		assertThatThrownBy(() -> service.create(token, userId, new CreateTicketRequest(businessId, "TECHNICAL",
+				"NORMAL", "Lỗi QR", "Mô tả", List.of("javascript:alert(1)"))))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("http:// hoặc https://");
+
+		mockMembership("OWNER");
+		assertThat(service.stats(token, userId, businessId).total()).isZero();
+	}
+
+	@Test
+	void createRejectsMixedAttachmentListWithUnsafeUrl() {
+		mockMembership("OWNER");
+
+		assertThatThrownBy(() -> service.create(token, userId, new CreateTicketRequest(businessId, "TECHNICAL",
+				"NORMAL", "Lỗi QR", "Mô tả",
+				List.of("https://cdn.example.com/ok.png", "javascript:alert(1)"))))
+			.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void createAcceptsHttpsAttachmentsAndEmptyList() {
+		mockMembership("OWNER");
+		TicketRow withImage = service.create(token, userId, new CreateTicketRequest(businessId, "TECHNICAL",
+				"NORMAL", "Lỗi QR", "Mô tả", List.of("https://cdn.example.com/ok.png")));
+		assertThat(withImage.attachmentUrls()).containsExactly("https://cdn.example.com/ok.png");
+
+		mockMembership("OWNER");
+		TicketRow noImage = service.create(token, userId, new CreateTicketRequest(businessId, "TECHNICAL",
+				"NORMAL", "Lỗi QR", "Mô tả", null));
+		assertThat(noImage.attachmentUrls()).isEmpty();
 	}
 }

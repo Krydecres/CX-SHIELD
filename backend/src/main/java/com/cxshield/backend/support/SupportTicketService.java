@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.common.ExternalUrlValidator;
 import com.cxshield.backend.support.SupportTicketRepository.MessageRow;
 import com.cxshield.backend.support.SupportTicketRepository.TicketRow;
 
@@ -48,10 +49,13 @@ public class SupportTicketService {
 		}
 		String severity = normalizeSeverity(request.severity());
 		String type = normalizeType(request.ticketType());
+		// SCRUM-596: attachmentUrls được render thành liên kết/ảnh trên D6-06 và console hỗ trợ,
+		// nên chỉ nhận URL http/https giống SCRUM-592.
+		List<String> attachments = ExternalUrlValidator.requireHttpUrls(request.attachmentUrls(),
+				"Đường dẫn tệp đính kèm", "INVALID_ATTACHMENT_URL");
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		TicketRow row = new TicketRow(UUID.randomUUID(), request.businessId(), userId, type, severity,
-				request.title().trim(), request.description().trim(),
-				request.attachmentUrls() == null ? List.of() : request.attachmentUrls(), "OPEN", null, null, null, null,
+				request.title().trim(), request.description().trim(), attachments, "OPEN", null, null, null, null,
 				now.plusHours(SLA_HOURS.get(severity)), now, now);
 		return repository.insert(row);
 	}
