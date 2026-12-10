@@ -276,7 +276,7 @@ public class FeatureFlagService {
 	static ApiException migrationRequired(SupabaseException ex) {
 		if (ex.getStatus() == 404 || "42P01".equals(ex.getCode()) || "PGRST205".equals(ex.getCode())) {
 			return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "D612_MIGRATION_REQUIRED",
-					"Chưa chạy database/n6_e36_3_flags_support_access.sql nên chưa có bảng cờ tính năng.");
+					"Chưa chạy database/n6_e36_3_all.sql nên chưa có bảng cờ tính năng.");
 		}
 		return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "FLAGS_ERROR", ex.getMessage());
 	}
