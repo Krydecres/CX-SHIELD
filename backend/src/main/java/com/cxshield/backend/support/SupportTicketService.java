@@ -88,15 +88,14 @@ public class SupportTicketService {
 			throw ApiException.badRequest("CONTENT_REQUIRED", "Vui lòng nhập nội dung phản hồi.");
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		boolean staff = accountRepository.findActiveMemberships(token, userId)
-			.stream()
-			.anyMatch(m -> businessId.equals(m.businessId())
-					&& List.of("OWNER", "ADMIN", "STAFF").contains(m.roleName().toUpperCase(Locale.ROOT)));
-		String senderType = staff ? "STAFF" : "CUSTOMER";
-		repository.insertMessage(new MessageRow(UUID.randomUUID(), ticketId, userId, senderType, content.trim(), null, now));
-		String nextStatus = "OPEN".equals(ticket.status()) ? "IN_PROGRESS" : ticket.status();
-		OffsetDateTime firstResponse = staff && ticket.firstResponseAt() == null ? now : null;
-		repository.updateStatus(ticketId, nextStatus, firstResponse, null, null, null, now);
+		// SCRUM-595: mọi thành viên của cơ sở thuê bao — kể cả OWNER — đều là khách hàng gửi
+		// yêu cầu. Chỉ đội vận hành CX-SHIELD (PlatformSupportService) mới là STAFF và mới
+		// được chốt mốc SLA first_response_at.
+		repository.insertMessage(new MessageRow(UUID.randomUUID(), ticketId, userId, "CUSTOMER", content.trim(), null, now));
+		// Ticket đang chờ khách trả lời thì quay lại hàng đợi; các trạng thái khác giữ nguyên,
+		// không tự đẩy sang IN_PROGRESS vì việc đó thuộc về đội hỗ trợ.
+		String nextStatus = "WAITING".equals(ticket.status()) ? "IN_PROGRESS" : ticket.status();
+		repository.updateStatus(ticketId, nextStatus, null, null, null, null, now);
 		return repository.findById(ticketId).orElse(ticket);
 	}
 

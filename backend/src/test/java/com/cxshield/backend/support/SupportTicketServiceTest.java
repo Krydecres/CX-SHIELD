@@ -64,17 +64,53 @@ class SupportTicketServiceTest {
 		assertThat(low.slaDueAt().toInstant()).isEqualTo(Instant.parse("2026-12-11T10:00:00Z"));
 	}
 
+	// SCRUM-595: OWNER của cơ sở là khách hàng, không phải nhân sự hỗ trợ. Tin nhắn phải là
+	// CUSTOMER, không được chốt mốc SLA first_response_at và không tự đẩy sang IN_PROGRESS.
 	@Test
-	void replyMovesTicketToInProgressAndRecordsFirstResponse() {
+	void ownerReplyIsCustomerAndDoesNotConsumeSla() {
 		mockMembership("OWNER");
 		TicketRow ticket = create("NORMAL");
 
 		mockMembership("OWNER");
-		TicketRow replied = service.reply(token, userId, businessId, ticket.id(), "Đã tiếp nhận, đang kiểm tra.");
+		TicketRow replied = service.reply(token, userId, businessId, ticket.id(), "Bổ sung: lỗi xảy ra ở chi nhánh 2.");
+
+		assertThat(replied.status()).isEqualTo("OPEN");
+		assertThat(replied.firstResponseAt()).isNull();
+
+		var messages = service.getDetail(token, userId, businessId, ticket.id()).messages();
+		assertThat(messages).hasSize(1);
+		assertThat(messages.getFirst().senderType()).isEqualTo("CUSTOMER");
+
+		mockMembership("OWNER");
+		assertThat(service.stats(token, userId, businessId).responseRate()).isZero();
+	}
+
+	@Test
+	void staffMemberReplyIsAlsoCustomer() {
+		mockMembership("OWNER");
+		TicketRow ticket = create("HIGH");
+
+		mockMembership("STAFF");
+		TicketRow replied = service.reply(token, userId, businessId, ticket.id(), "Tôi gặp lỗi tương tự.");
+
+		assertThat(replied.firstResponseAt()).isNull();
+		assertThat(service.getDetail(token, userId, businessId, ticket.id()).messages().getFirst().senderType())
+			.isEqualTo("CUSTOMER");
+	}
+
+	@Test
+	void customerReplyOnWaitingTicketReturnsToInProgress() {
+		mockMembership("OWNER");
+		TicketRow ticket = create("NORMAL");
+
+		mockMembership("OWNER");
+		service.changeStatus(token, userId, businessId, ticket.id(), "WAITING");
+
+		mockMembership("OWNER");
+		TicketRow replied = service.reply(token, userId, businessId, ticket.id(), "Đã gửi ảnh chụp màn hình.");
 
 		assertThat(replied.status()).isEqualTo("IN_PROGRESS");
-		assertThat(replied.firstResponseAt()).isNotNull();
-		assertThat(service.getDetail(token, userId, businessId, ticket.id()).messages()).hasSize(1);
+		assertThat(replied.firstResponseAt()).isNull();
 	}
 
 	@Test
