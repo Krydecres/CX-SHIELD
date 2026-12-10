@@ -68,7 +68,7 @@ class SessionController extends ChangeNotifier {
   bool get impersonating => supportBusinessId != null && membership?.business.id == supportBusinessId;
 
   /// Chi nhánh và danh sách chi nhánh của cơ sở mình, lưu lại lúc bắt đầu phiên hỗ trợ
-  /// để trả đúng chỗ khi thoát (D6-12 / SCRUM-541).
+  /// để trả đúng chỗ khi thoát (D6-12 / SCRUM-597).
   Branch? _branchBeforeSupport;
   List<Branch> _branchesBeforeSupport = const [];
 
@@ -86,7 +86,7 @@ class SessionController extends ChangeNotifier {
 
   /// Trở lại cơ sở của chính mình.
   ///
-  /// SCRUM-541: trước đây chỉ xoá [supportBusinessId] rồi báo cho UI, nên `branches` và
+  /// SCRUM-597: trước đây chỉ xoá [supportBusinessId] rồi báo cho UI, nên `branches` và
   /// `selectedBranch` vẫn là của cơ sở vừa hỗ trợ. Sidebar hiện đúng tên cơ sở mình nhưng
   /// ô chọn chi nhánh và mọi lời gọi API vẫn dùng chi nhánh của cơ sở khác — người dùng
   /// xem nhầm dữ liệu. Vì vậy phải trả lại danh sách chi nhánh của cơ sở mình và tải lại
