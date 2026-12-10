@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.common.ExternalUrlValidator;
 import com.cxshield.backend.helpcenter.HelpArticleRepository.HelpArticleRow;
 import com.cxshield.backend.support.PlatformAdminRepository;
 
@@ -85,6 +86,7 @@ public class HelpCenterService {
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
+		String safeVideoUrl = ExternalUrlValidator.requireHttpUrl(videoUrl, "Đường dẫn video", "INVALID_VIDEO_URL");
 		String slug = slugify(title);
 		if (repository.findBySlug(slug).isPresent()) {
 			throw ApiException.badRequest("SLUG_EXISTS", "Tiêu đề này đã trùng với một bài viết khác.");
@@ -92,7 +94,7 @@ public class HelpCenterService {
 		OffsetDateTime now = OffsetDateTime.now();
 		return repository.insert(new HelpArticleRow(UUID.randomUUID(), slug, title.trim(),
 				category == null || category.isBlank() ? "Chung" : category.trim(), bodyMarkdown, content, published,
-				industry, screenCode, videoUrl, videoTitle, now, now));
+				industry, screenCode, safeVideoUrl, videoTitle, now, now));
 	}
 
 	public HelpArticleRow update(UUID id, String title, String category, String bodyMarkdown, String content,
@@ -102,8 +104,10 @@ public class HelpCenterService {
 		if (title == null || title.isBlank()) {
 			throw ApiException.badRequest("TITLE_REQUIRED", "Vui lòng nhập tiêu đề bài viết.");
 		}
+		// SCRUM-592: validate trước khi ghi để không lưu scheme nguy hiểm vào bài viết.
+		String safeVideoUrl = ExternalUrlValidator.requireHttpUrl(videoUrl, "Đường dẫn video", "INVALID_VIDEO_URL");
 		repository.update(id, title.trim(), category == null || category.isBlank() ? "Chung" : category.trim(),
-				bodyMarkdown, content, published, industry, screenCode, videoUrl, videoTitle);
+				bodyMarkdown, content, published, industry, screenCode, safeVideoUrl, videoTitle);
 		return repository.findById(id).orElse(old);
 	}
 
