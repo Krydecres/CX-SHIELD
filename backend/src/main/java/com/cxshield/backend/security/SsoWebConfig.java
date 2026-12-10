@@ -6,8 +6,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Đăng ký các bộ chặn dùng chung cho API nghiệp vụ: phiên bị thu hồi, chính sách SSO,
- * cơ sở đang tạm khoá và 2FA (D6-01). Các endpoint công khai và endpoint đọc trạng thái
- * được miễn để frontend xử lý thông báo.
+ * 2FA (D6-01) và cơ sở đang tạm khoá (D6-10). Các endpoint công khai và endpoint đọc
+ * trạng thái được miễn để frontend xử lý thông báo.
  */
 @Configuration
 public class SsoWebConfig implements WebMvcConfigurer {
@@ -38,17 +38,17 @@ public class SsoWebConfig implements WebMvcConfigurer {
 
 	private final RevokedSessionInterceptor revokedSessionInterceptor;
 
-	private final BusinessStatusInterceptor businessStatusInterceptor;
-
 	private final MfaEnforcementInterceptor mfaEnforcementInterceptor;
 
+	private final BusinessStatusInterceptor businessStatusInterceptor;
+
 	public SsoWebConfig(SsoEnforcementInterceptor ssoEnforcementInterceptor,
-			RevokedSessionInterceptor revokedSessionInterceptor, BusinessStatusInterceptor businessStatusInterceptor,
-			MfaEnforcementInterceptor mfaEnforcementInterceptor) {
+			RevokedSessionInterceptor revokedSessionInterceptor, MfaEnforcementInterceptor mfaEnforcementInterceptor,
+			BusinessStatusInterceptor businessStatusInterceptor) {
 		this.ssoEnforcementInterceptor = ssoEnforcementInterceptor;
 		this.revokedSessionInterceptor = revokedSessionInterceptor;
-		this.businessStatusInterceptor = businessStatusInterceptor;
 		this.mfaEnforcementInterceptor = mfaEnforcementInterceptor;
+		this.businessStatusInterceptor = businessStatusInterceptor;
 	}
 
 	@Override

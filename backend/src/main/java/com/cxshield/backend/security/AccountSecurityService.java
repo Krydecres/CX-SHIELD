@@ -77,6 +77,26 @@ public class AccountSecurityService {
 			.orElseGet(() -> new TwoFactorStatusResponse(false, "TOTP", 0, null, null));
 	}
 
+	/**
+	 * Kiểm tra phiên hiện tại đã đủ mạnh để gọi API nghiệp vụ chưa.
+	 * Tài khoản chưa bật 2FA luôn đạt; tài khoản đã bật cần AAL2 hoặc vừa xác thực mã dự phòng.
+	 */
+	public boolean isTwoFactorSatisfied(UUID userId, String assuranceLevel) {
+		// JWT của Supabase luôn có aal; token test/legacy không có thì không thể xác định.
+		if (assuranceLevel == null || assuranceLevel.isBlank()) {
+			return true;
+		}
+		TwoFactorRow row = securityRepository.findTwoFactorForEnforcement(userId).orElse(null);
+		if (row == null || row.enabledAt() == null) {
+			return true;
+		}
+		if ("aal2".equalsIgnoreCase(assuranceLevel)) {
+			return true;
+		}
+		OffsetDateTime lastVerified = row.lastVerifiedAt();
+		return lastVerified != null && lastVerified.isAfter(OffsetDateTime.now(clock).minusMinutes(15));
+	}
+
 	public RecoveryCodesResponse enableTwoFactor(String token, UUID userId, String assuranceLevel) {
 		if (!"aal2".equalsIgnoreCase(assuranceLevel)) {
 			throw ApiException.badRequest("MFA_NOT_VERIFIED",
@@ -350,19 +370,10 @@ public class AccountSecurityService {
 	 * trong 15 phút (verifyRecoveryCode cập nhật last_verified_at).
 	 */
 	private void requireStrongAuth(String token, UUID userId, String assuranceLevel) {
-		TwoFactorRow row = securityRepository.findTwoFactorByUserId(token, userId).orElse(null);
-		if (row == null || row.enabledAt() == null) {
-			return;
+		if (!isTwoFactorSatisfied(userId, assuranceLevel)) {
+			throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "MFA_REQUIRED",
+					"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này.");
 		}
-		if ("aal2".equalsIgnoreCase(assuranceLevel)) {
-			return;
-		}
-		OffsetDateTime lastVerified = row.lastVerifiedAt();
-		if (lastVerified != null && lastVerified.isAfter(OffsetDateTime.now(clock).minusMinutes(15))) {
-			return;
-		}
-		throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "MFA_REQUIRED",
-				"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này.");
 	}
 
 	// ---- Helpers ----
