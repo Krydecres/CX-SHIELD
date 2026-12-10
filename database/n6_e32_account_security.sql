@@ -150,12 +150,12 @@ ALTER TABLE public.login_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.password_recovery_codes ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS two_factor_settings_own ON public.two_factor_settings;
-CREATE POLICY two_factor_settings_own
+DROP POLICY IF EXISTS two_factor_settings_select_own ON public.two_factor_settings;
+CREATE POLICY two_factor_settings_select_own
     ON public.two_factor_settings
-    FOR ALL
+    FOR SELECT
     TO authenticated
-    USING (user_id = (SELECT auth.uid()))
-    WITH CHECK (user_id = (SELECT auth.uid()));
+    USING (user_id = (SELECT auth.uid()));
 
 DROP POLICY IF EXISTS sso_domain_policies_select_member ON public.sso_domain_policies;
 CREATE POLICY sso_domain_policies_select_member

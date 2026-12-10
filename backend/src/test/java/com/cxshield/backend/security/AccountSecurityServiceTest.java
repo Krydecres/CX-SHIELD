@@ -98,6 +98,22 @@ class AccountSecurityServiceTest {
 	}
 
 	@Test
+	void twoFactorSatisfied_onlyAfterAal2OrRecentRecovery() {
+		// Chưa bật 2FA: phiên AAL1 vẫn được dùng bình thường.
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isTrue();
+
+		RecoveryCodesResponse enabled = service.enableTwoFactor(token, userId, "aal2");
+
+		// Đã bật 2FA: AAL1 bị chặn, AAL2 đi qua.
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isFalse();
+		assertThat(service.isTwoFactorSatisfied(userId, "aal2")).isTrue();
+
+		// Vừa xác thực mã dự phòng: AAL1 được dùng trong cửa sổ 15 phút.
+		service.verifyRecoveryCode(token, userId, enabled.codes().getFirst());
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isTrue();
+	}
+
+	@Test
 	void ssoDomainFlow_addVerifyEnforceAndCheckPolicy() {
 		mockMembership("OWNER");
 
