@@ -30,3 +30,18 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story SCRUM-466 [
 ## 5. Kết luận
 
 **Chưa đạt** điều kiện kết thúc (mục 10.2): còn bug đang mở: SCRUM-586; 4 test case BLOCKED (thiếu tài khoản thử / dịch vụ ngoài). Task chuyển sang **Blocked**, chạy lại các ca FAIL / BLOCKED sau khi dev sửa bug và nhóm có tài khoản thử.
+
+## 6. Kiểm thử lại ngày 10/12/2026 (sau khi Hiếu báo đã sửa)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `78bf733` (= `dev` @ `69b1d9a` + 9 nhánh `fix/SCRUM-580…588`). Chỉ bản sửa SCRUM-579 đã merge vào `dev`; các bản sửa còn lại **chưa merge vào `dev`** nên theo mục 9.5 Test Plan chưa chuyển bug sang Done.
+- **Migration:** `n6_e32_1_2fa_hardening.sql`, `n6_e36_3_platform_audit.sql`, `n6_e36_3_support_access_read.sql` đã chạy trên Supabase nhóm (kiểm tra pg_policies / pg_proc).
+- **Unit test:** backend 806/806, Flutter 401/401 (evidence/retest-10-12).
+
+| Test case | Bug | Kết quả lần 2 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-03 | SCRUM-586 | **PASS** | Mã OTP sai: "Mã xác thực không đúng. Vui lòng nhập lại 6 chữ số…" | evidence/retest-10-12/TC-03_PASS.jpg |
+| TC-06 | SCRUM-586 | **PASS** | Lỗi "Mật khẩu hiện tại không đúng." hiện ngay trong form Đổi mật khẩu | evidence/retest-10-12/TC-06_PASS.jpg |
+| TC-07 | SCRUM-586 | **PASS** | Huỷ gỡ factor chưa xác minh (auth.mfa_factors 0 dòng), banner lỗi biến mất | evidence/retest-10-12/TC-07_PASS_a.jpg, TC-07_PASS_b_supabase.txt |
+| TC-08…TC-11 | — | **BLOCKED** | Vẫn thiếu tài khoản thử riêng để bật 2FA thật / nhà cung cấp SMS / hộp thư thử | — |
+
+**Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-586 đạt (chờ merge vào `dev`); 4 ca vẫn BLOCKED. Task giữ trạng thái Blocked.

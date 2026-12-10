@@ -33,3 +33,20 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-466 [E32.1] Xác
 ## 5. Kết luận
 
 **Chưa đạt** điều kiện kết thúc (mục 10.2): còn bug mức High / Highest đang mở: SCRUM-582. Task chuyển sang **Blocked**, chạy lại các ca FAIL / BLOCKED sau khi dev sửa bug và nhóm có tài khoản thử.
+
+## 6. Kiểm thử lại ngày 10/12/2026 (sau khi Hiếu báo đã sửa)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `78bf733` (= `dev` @ `69b1d9a` + 9 nhánh `fix/SCRUM-580…588`). Chỉ bản sửa SCRUM-579 đã merge vào `dev`; các bản sửa còn lại **chưa merge vào `dev`** nên theo mục 9.5 Test Plan chưa chuyển bug sang Done.
+- **Migration:** `n6_e32_1_2fa_hardening.sql`, `n6_e36_3_platform_audit.sql`, `n6_e36_3_support_access_read.sql` đã chạy trên Supabase nhóm (kiểm tra pg_policies / pg_proc).
+- **Unit test:** backend 806/806, Flutter 401/401 (evidence/retest-10-12).
+
+| Test case | Bug | Kết quả lần 2 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **FAIL (một phần)** | Đã thêm test cho MfaEnforcementInterceptor, PasswordChangeService, AccountRecoveryService; vẫn chưa có test controller `AccountSecurityController` và widget test D6-01 | evidence/retest-10-12/mvn-test-summary.txt |
+| TC-08 | SCRUM-582 | **PASS** | `MfaEnforcementInterceptor` chặn API khi tài khoản đã bật 2FA mà phiên chỉ aal1 (fail-closed khi lỗi); 3 unit test đạt. Chưa thử bằng tài khoản thật đã bật 2FA | evidence/retest-10-12/mvn-test-summary.txt |
+| TC-09 | SCRUM-582 | **PASS** | Supabase: `two_factor_settings` chỉ còn policy `two_factor_settings_select_own` (SELECT) | — |
+| TC-10 | SCRUM-585 | **PASS** | Email có thật / không tồn tại cùng câu "Nếu tài khoản tồn tại…"; thêm giới hạn theo IP | evidence/retest-10-12/TC-10_PASS_recovery.txt |
+| TC-11 | SCRUM-587 | **PASS** | `POST /security/password-changed` trả 410; đổi mật khẩu chuyển sang `POST /security/password/change` (backend tự đổi rồi mới ghi mốc) | — |
+| TC-12 | SCRUM-587 | **PASS** | `PasswordPolicyRules` dùng chung: 10–72 ký tự, có chữ hoa và số cho cả đổi và khôi phục | — |
+
+**Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). Còn SCRUM-588 (một phần). Các bản sửa đạt nhưng chưa vào `dev`. Task giữ trạng thái Blocked.

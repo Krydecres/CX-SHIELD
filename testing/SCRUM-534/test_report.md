@@ -32,3 +32,17 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-478 [E36.1] Qu�
 ## 5. Kết luận
 
 **Chưa đạt** điều kiện kết thúc (mục 10.2): còn bug mức High / Highest đang mở: SCRUM-579, SCRUM-580. Task chuyển sang **Blocked**, chạy lại các ca FAIL / BLOCKED sau khi dev sửa bug và nhóm có tài khoản thử.
+
+## 6. Kiểm thử lại ngày 10/12/2026 (sau khi Hiếu báo đã sửa)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `78bf733` (= `dev` @ `69b1d9a` + 9 nhánh `fix/SCRUM-580…588`). Chỉ bản sửa SCRUM-579 đã merge vào `dev`; các bản sửa còn lại **chưa merge vào `dev`** nên theo mục 9.5 Test Plan chưa chuyển bug sang Done.
+- **Migration:** `n6_e32_1_2fa_hardening.sql`, `n6_e36_3_platform_audit.sql`, `n6_e36_3_support_access_read.sql` đã chạy trên Supabase nhóm (kiểm tra pg_policies / pg_proc).
+- **Unit test:** backend 806/806, Flutter 401/401 (evidence/retest-10-12).
+
+| Test case | Bug | Kết quả lần 2 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **PASS** | Đã có PlatformAdminRepositoryTest 3/3, PlatformControllersSecurityTest 8/8 (401/403 cho controller vận hành) | evidence/retest-10-12/mvn-test-summary.txt |
+| TC-07 | SCRUM-579 | **PASS** | `isPlatformAdmin` bỏ nhánh `user_metadata`, chỉ còn claim / app_metadata / allowlist / bảng platform_admins. Đã merge vào `dev` (69b1d9a) | evidence/retest-10-12/mvn-test-summary.txt |
+| TC-08 | SCRUM-580 | **FAIL (một phần)** | `BusinessStatusInterceptor` chỉ đọc `businessId`; API theo `branchId` không bị chặn (xem TC-08 SCRUM-535) | ../SCRUM-535/evidence/retest-10-12/TC-08_FAIL_c_branch-api-van-mo.txt |
+
+**Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-579 đạt → Done; còn SCRUM-580 (sửa chưa đủ). Task giữ trạng thái Blocked.

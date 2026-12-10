@@ -32,3 +32,17 @@ Chạy 3 lần liên tiếp trên backend profile smoke (cùng 4 script E32/E36 
 ## 5. Kết luận
 
 **Chưa đạt** điều kiện kết thúc (mục 10.2): 4 test case BLOCKED (thiếu tài khoản thử / dịch vụ ngoài). Task chuyển sang **Blocked**, chạy lại các ca FAIL / BLOCKED sau khi dev sửa bug và nhóm có tài khoản thử.
+
+## 6. Kiểm thử lại ngày 10/12/2026 (sau khi Hiếu báo đã sửa)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `78bf733` (= `dev` @ `69b1d9a` + 9 nhánh `fix/SCRUM-580…588`). Chỉ bản sửa SCRUM-579 đã merge vào `dev`; các bản sửa còn lại **chưa merge vào `dev`** nên theo mục 9.5 Test Plan chưa chuyển bug sang Done.
+- **Migration:** `n6_e32_1_2fa_hardening.sql`, `n6_e36_3_platform_audit.sql`, `n6_e36_3_support_access_read.sql` đã chạy trên Supabase nhóm (kiểm tra pg_policies / pg_proc).
+- **Unit test:** backend 806/806, Flutter 401/401 (evidence/retest-10-12).
+
+| Test case | Bug | Kết quả lần 2 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-06, TC-07 | SCRUM-587 | **Cập nhật script** | Chính sách mật khẩu mới (≥10 ký tự, chữ hoa, số) làm 2 ca trả VALIDATION_ERROR sớm hơn → đổi dữ liệu thử theo chính sách mới, sinh bằng code | evidence/retest-10-12/playwright-run-1..3.txt |
+| TC-01…TC-07 | — | **PASS** | Chạy lại 3 lần trên backend smoke của nhánh integration: 26 passed / 23 skipped mỗi lần | evidence/retest-10-12/playwright-run-1..3.txt |
+| TC-11 | SCRUM-585 | **Giữ `test.fail`** | Bug đã sửa trên nhánh integration nhưng chưa vào `dev`; bỏ `test.fail` khi bản sửa merge vào `dev` | — |
+
+**Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). Script đã cập nhật theo chính sách mật khẩu mới; nhóm B vẫn BLOCKED (thiếu token tài khoản thử). Task giữ trạng thái Blocked.

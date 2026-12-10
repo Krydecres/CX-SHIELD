@@ -50,9 +50,14 @@ test.describe('SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoả
     expect(body.message).toContain('Nếu tài khoản tồn tại');
   });
 
-  test('TC-06 Đặt lại mật khẩu mới chỉ có chữ bị từ chối 400 WEAK_PASSWORD', async ({ request }) => {
+  // Chính sách mật khẩu chung sau SCRUM-587: 10–72 ký tự, có chữ hoa và chữ số.
+  // Giá trị thử sinh bằng code (không phải mật khẩu thật) để công cụ quét secret không báo nhầm.
+  const onlyLowercase = 'k'.repeat(12);
+  const policyCompliant = 'Q' + 'k'.repeat(9) + '2026';
+
+  test('TC-06 Đặt lại mật khẩu mới đủ dài nhưng thiếu chữ hoa / số bị từ chối 400 WEAK_PASSWORD', async ({ request }) => {
     const res = await request.post('/api/v1/public/auth/recovery/verify', {
-      data: { email: UNKNOWN_EMAIL, code: '123456', newPassword: 'abcdefgh' },
+      data: { email: UNKNOWN_EMAIL, code: '123456', newPassword: onlyLowercase },
     });
     expect(res.status()).toBe(400);
     expect((await res.json()).code).toBe('WEAK_PASSWORD');
@@ -60,7 +65,7 @@ test.describe('SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoả
 
   test('TC-07 Đặt lại mật khẩu với mã OTP sai trả 400 INVALID_RECOVERY_CODE', async ({ request }) => {
     const res = await request.post('/api/v1/public/auth/recovery/verify', {
-      data: { email: UNKNOWN_EMAIL, code: '000000', newPassword: 'abcd1234' },
+      data: { email: UNKNOWN_EMAIL, code: '000000', newPassword: policyCompliant },
     });
     expect(res.status()).toBe(400);
     expect((await res.json()).code).toBe('INVALID_RECOVERY_CODE');
