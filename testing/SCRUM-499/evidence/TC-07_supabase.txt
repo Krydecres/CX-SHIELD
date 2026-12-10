@@ -1,0 +1,5 @@
+2026-12-10 12:01 (UTC+7) — sau khi bấm "Bật 2FA", nhập mã sai rồi bấm "Huỷ"
+auth.mfa_factors của user e9207cad… còn 1 dòng: 4395f152-… totp status=unverified created 05:01:28Z
+=> nút Huỷ chỉ ẩn khung QR, không gọi mfa.unenroll; banner lỗi "Invalid TOTP code entered" vẫn còn.
+Dọn dữ liệu: đã xoá factor unverified 4395f152 bằng SQL (tài khoản trở lại trạng thái chưa có factor).
+Ghi chú: khoá bí mật trong ảnh TC-03_FAIL.jpg thuộc factor đã xoá, không còn giá trị.

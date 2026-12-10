@@ -1,0 +1,6 @@
+== POST /public/auth/recovery/request (email KHÔNG tồn tại)
+{"accepted":true,"channel":"EMAIL","maskedPhone":null,"message":"Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký."}
+HTTP 200
+== POST /public/auth/recovery/request (email CÓ tồn tại: tes***@cxshield.test, chưa có SĐT)
+{"accepted":true,"channel":"EMAIL","maskedPhone":null,"message":"Tài khoản chưa có số điện thoại nhận SMS. Vui lòng khôi phục qua email."}
+HTTP 200

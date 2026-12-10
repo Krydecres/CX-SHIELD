@@ -1,0 +1,6 @@
+2026-12-10 11:53 (UTC+7) DELETE /api/v1/platform/feature-flags/overrides/3ef204f0-… → 200, snackbar "Đã bỏ ghi đè của Krydecres Stores."
+2026-12-10 11:54 (UTC+7) sau khi thêm ghi đè saas_metrics = BẬT cho gói "Cơ bản" (Krydecres Stores đang dùng gói Cơ bản qua thuê bao thử)
+GET /api/v1/feature-flags (phiên OWNER Krydecres Stores) → 200
+{"google_review_inbox":true,"mobile_app":true,"platform_console":true,"saas_metrics":true}
+- google_review_inbox trở lại true sau khi bỏ ghi đè cơ sở (TC-08)
+- saas_metrics mặc định TẮT nhưng = true nhờ ghi đè theo gói (TC-09)
