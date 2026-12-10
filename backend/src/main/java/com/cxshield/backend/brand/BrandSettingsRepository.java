@@ -30,6 +30,10 @@ public class BrandSettingsRepository {
 	}
 
 	public Optional<BrandSettingsRow> findByBusinessId(UUID businessId) {
+		// Smoke test chạy với Supabase giả; không gọi mạng, để luồng QR dùng giá trị mặc định.
+		if (supabaseAdmin == null || !supabaseAdmin.isEnabled()) {
+			return Optional.empty();
+		}
 		return supabaseAdmin
 			.select("brand_settings",
 					Map.of("select", "id,business_id,logo_url,primary_color,thank_you_message", "business_id",

@@ -20,6 +20,10 @@ public class SurveyRewardRepository {
 	}
 
 	public Optional<SurveyRewardResult> issue(UUID sessionId, UUID customerId, UUID voucherId, String voucherCode) {
+		// Smoke test không có Supabase thật: bỏ qua phát quà, luồng đánh giá vẫn tiếp tục.
+		if (supabase == null || !supabase.isEnabled()) {
+			return Optional.empty();
+		}
 		SurveyRewardResult result = supabase.rpc("issue_survey_reward",
 				Map.of("p_session_id", sessionId, "p_customer_id", customerId, "p_voucher_id", voucherId,
 						"p_voucher_code", voucherCode),
