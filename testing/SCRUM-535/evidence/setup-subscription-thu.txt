@@ -1,0 +1,3 @@
+INSERT subscriptions e68dc8ee-a572-4462-bb48-9ef61eab707e: Krydecres Stores, gói Cơ bản, MONTHLY, ACTIVE, 2026-11-15 → 2026-12-15 (dữ liệu thử, xoá sau kiểm thử)
+Dọn dữ liệu 2026-12-10 12:08 (UTC+7): đã DELETE subscriptions e68dc8ee-… ; Krydecres Stores trở lại "Chưa có gói", businesses.status ACTIVE.
+Các dòng audit_logs của lần kiểm thử được giữ lại làm bằng chứng.

@@ -1,0 +1,4 @@
+2026-12-10 12:00 (UTC+7) — Đổi mật khẩu với mật khẩu hiện tại SAI (cố ý), mật khẩu mới hợp lệ, nhập lại khớp
+POST /api/v1/security/password/verify → 400 {"code":"INVALID_PASSWORD","message":"Mật khẩu hiện tại không đúng."}
+Giao diện hiện banner đỏ "Mật khẩu hiện tại không đúng." ở đầu trang (ngoài tầm nhìn khi đang ở form đổi mật khẩu phía dưới).
+Mật khẩu tài khoản KHÔNG bị đổi.

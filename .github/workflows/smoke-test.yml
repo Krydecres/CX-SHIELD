@@ -58,8 +58,14 @@ jobs:
           cat backend.log
           exit 1
 
-      - name: Run Survey QR smoke tests
-        run: npx playwright test e2e/survey_qr_smoke.spec.js
+      - name: Run Survey QR smoke tests and E32 / E36 tests (SCRUM-500, 503, 536, 542)
+        run: >
+          npx playwright test
+          e2e/survey_qr_smoke.spec.js
+          e2e/scrum_482_e32_1_2fa_recovery.spec.js
+          e2e/scrum_483_e32_2_sso_domain.spec.js
+          e2e/scrum_494_e36_1_tenants.spec.js
+          e2e/scrum_496_e36_3_flags_support.spec.js
 
       - name: Upload Playwright report
         if: always()
