@@ -118,14 +118,8 @@ public class AccountRecoveryService {
 	}
 
 	private static void validatePassword(String password) {
-		if (password == null || password.length() < 8 || password.length() > 72) {
-			throw ApiException.badRequest("WEAK_PASSWORD", "Mật khẩu mới phải từ 8 đến 72 ký tự.");
-		}
-		boolean hasLetter = password.chars().anyMatch(Character::isLetter);
-		boolean hasDigit = password.chars().anyMatch(Character::isDigit);
-		if (!hasLetter || !hasDigit) {
-			throw ApiException.badRequest("WEAK_PASSWORD", "Mật khẩu mới cần có cả chữ và số.");
-		}
+		// Cùng chính sách với form đổi mật khẩu (D6-01): 10 ký tự, có chữ hoa và chữ số.
+		PasswordPolicyRules.validate(password);
 	}
 
 	private String generateCode() {

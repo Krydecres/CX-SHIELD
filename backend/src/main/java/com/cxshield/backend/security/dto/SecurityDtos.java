@@ -82,8 +82,14 @@ public final class SecurityDtos {
 	public record RecoveryVerifyRequest(@NotBlank(message = "Vui lòng nhập email.") @Email(
 			message = "Email không hợp lệ.") String email,
 			@NotBlank(message = "Vui lòng nhập mã xác thực.") String code,
-			@NotBlank(message = "Vui lòng nhập mật khẩu mới.") @Size(min = 8, max = 72,
-					message = "Mật khẩu mới phải từ 8 đến 72 ký tự.") String newPassword) {
+			@NotBlank(message = "Vui lòng nhập mật khẩu mới.") @Size(min = 10, max = 72,
+					message = "Mật khẩu mới phải từ 10 đến 72 ký tự.") String newPassword) {
+	}
+
+	/** D6-01 / SCRUM-587: backend tự đổi mật khẩu để chỉ ghi mốc khi mật khẩu thật sự đổi. */
+	public record ChangePasswordRequest(@NotBlank(message = "Vui lòng nhập mật khẩu hiện tại.") String currentPassword,
+			@NotBlank(message = "Vui lòng nhập mật khẩu mới.") @Size(min = 10, max = 72,
+					message = "Mật khẩu mới phải từ 10 đến 72 ký tự.") String newPassword) {
 	}
 
 	public record RecoveryVerifyResponse(boolean reset) {

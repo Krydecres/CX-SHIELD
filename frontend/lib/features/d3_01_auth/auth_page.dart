@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/validators/password_policy.dart';
 import '../../core/widgets/theme_mode_button.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
@@ -395,12 +396,10 @@ class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
 
   Future<void> _submit() async {
     final password = _password.text;
-    if (password.length < 8) {
-      setState(() => _error = 'Mật khẩu mới phải từ 8 ký tự.');
-      return;
-    }
-    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'[0-9]').hasMatch(password)) {
-      setState(() => _error = 'Mật khẩu mới cần có cả chữ và số.');
+    // SCRUM-587: khôi phục dùng đúng chính sách với form đổi mật khẩu.
+    final weak = validateNewPasswordStrong(password);
+    if (weak != null) {
+      setState(() => _error = weak);
       return;
     }
     if (password != _confirm.text) {
