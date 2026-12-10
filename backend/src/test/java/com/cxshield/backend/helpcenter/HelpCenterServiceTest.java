@@ -2,13 +2,27 @@ package com.cxshield.backend.helpcenter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.oauth2.jwt.Jwt;
 
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.helpcenter.HelpArticleRepository.HelpArticleRow;
+import com.cxshield.backend.support.PlatformAdminRepository;
 
+@ExtendWith(MockitoExtension.class)
 class HelpCenterServiceTest {
+
+	@Mock
+	private PlatformAdminRepository adminRepository;
+
+	@Mock
+	private Jwt jwt;
 
 	private HelpArticleRepository repository;
 	private HelpCenterService service;
@@ -16,7 +30,7 @@ class HelpCenterServiceTest {
 	@BeforeEach
 	void setUp() {
 		repository = new HelpArticleRepository(null, true);
-		service = new HelpCenterService(repository);
+		service = new HelpCenterService(repository, adminRepository);
 	}
 
 	@Test
@@ -65,5 +79,28 @@ class HelpCenterServiceTest {
 		assertThat(article.videoUrl()).isEqualTo("https://www.youtube.com/watch?v=example");
 		assertThat(article.videoTitle()).isEqualTo("Xem hướng dẫn 60 giây");
 		assertThat(service.search("60 giây", null, null, null)).containsExactly(article);
+	}
+
+	// SCRUM-591: người dùng thường không được quản lý bài viết trợ giúp của nền tảng.
+	@Test
+	void nonPlatformAdminIsRejected() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.requireAdmin(jwt)).isInstanceOf(ApiException.class)
+			.hasMessageContaining("nhân sự vận hành nền tảng");
+	}
+
+	@Test
+	void platformAdminIsAllowed() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+
+		service.requireAdmin(jwt);
+	}
+
+	@Test
+	void missingJwtIsRejected() {
+		when(adminRepository.isPlatformAdmin(null)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.requireAdmin(null)).isInstanceOf(ApiException.class);
 	}
 }

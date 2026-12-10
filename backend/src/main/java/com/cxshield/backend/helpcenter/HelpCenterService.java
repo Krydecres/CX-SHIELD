@@ -7,19 +7,36 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.helpcenter.HelpArticleRepository.HelpArticleRow;
+import com.cxshield.backend.support.PlatformAdminRepository;
 
 /** SCRUM-469 / E33.1 — tìm kiếm bài viết theo ngành, màn hình và danh mục. */
 @Service
 public class HelpCenterService {
 
 	private final HelpArticleRepository repository;
+	private final PlatformAdminRepository adminRepository;
 
-	public HelpCenterService(HelpArticleRepository repository) {
+	public HelpCenterService(HelpArticleRepository repository, PlatformAdminRepository adminRepository) {
 		this.repository = repository;
+		this.adminRepository = adminRepository;
+	}
+
+	/**
+	 * SCRUM-591: nội dung Trung tâm Trợ giúp là tài sản chung của toàn nền tảng. Chỉ nhân sự
+	 * vận hành mới được xem bản nháp và sửa bài; người dùng thường chỉ đọc qua
+	 * {@code /api/v1/public/help/**}.
+	 */
+	public void requireAdmin(Jwt jwt) {
+		if (adminRepository == null || !adminRepository.isPlatformAdmin(jwt)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PLATFORM_ADMIN_REQUIRED",
+					"Chỉ nhân sự vận hành nền tảng mới được quản lý bài viết trợ giúp.");
+		}
 	}
 
 	public List<HelpArticleRow> search(String query, String category, String industry, String screenCode) {
