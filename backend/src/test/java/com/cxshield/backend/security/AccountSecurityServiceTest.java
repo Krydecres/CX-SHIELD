@@ -214,6 +214,35 @@ class AccountSecurityServiceTest {
 			.contains("14.187.22.5");
 	}
 
+	// SCRUM-590: JWT thiếu claim session_id không được phép thu hồi sạch mọi phiên.
+	@Test
+	void revokeOtherSessionsWithoutSessionIdIsRejectedAndKeepsSessions() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		assertThatThrownBy(() -> service.revokeOtherSessions(token, userId, null, "aal2"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("Không xác định được phiên");
+		assertThatThrownBy(() -> service.revokeOtherSessions(token, userId, "   ", "aal2"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("Không xác định được phiên");
+
+		assertThat(service.listSessions(token, userId, "auth-1").activeSessions()).hasSize(2);
+	}
+
+	@Test
+	void revokeOtherSessionsWithSessionIdRevokesOnlyTheOthers() {
+		LoginSessionItem current = service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "",
+				"113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		service.revokeOtherSessions(token, userId, "auth-1", "aal2");
+
+		List<LoginSessionItem> remaining = service.listSessions(token, userId, "auth-1").activeSessions();
+		assertThat(remaining).hasSize(1);
+		assertThat(remaining.getFirst().id()).isEqualTo(current.id());
+	}
+
 	@Test
 	void sensitiveActionsRequireAal2WhenTwoFactorEnabled() {
 		service.enableTwoFactor(token, userId, "aal2");

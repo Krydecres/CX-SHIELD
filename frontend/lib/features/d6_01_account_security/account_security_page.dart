@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/admin_page.dart';
@@ -365,7 +366,13 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       try {
         await _auth?.signOut(scope: SignOutScope.others);
       } catch (_) {}
-      await _api.revokeOtherSessions();
+      try {
+        await _api.revokeOtherSessions();
+      } on ApiException catch (e) {
+        // SCRUM-590: JWT thiếu claim session_id thì backend từ chối để không thu hồi nhầm
+        // phiên đang dùng. Supabase đã đăng xuất các phiên khác ở trên nên vẫn coi là xong.
+        if (e.code != 'MISSING_SESSION_ID') rethrow;
+      }
       final sessions = await _api.listSessions();
       if (!mounted) return;
       setState(() {

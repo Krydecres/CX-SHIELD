@@ -333,6 +333,13 @@ public class AccountSecurityService {
 	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId,
 			String assuranceLevel) {
 		requireStrongAuth(token, userId, assuranceLevel);
+		// SCRUM-590: thiếu session_id thì không xác định được phiên nào đang dùng. Nếu vẫn
+		// chạy tiếp, repository sẽ coi như "không có phiên hiện tại" và thu hồi sạch 100%
+		// phiên — kể cả phiên đang thao tác. Từ chối giống guard CANNOT_REVOKE_CURRENT.
+		if (currentAuthSessionId == null || currentAuthSessionId.isBlank()) {
+			throw ApiException.badRequest("MISSING_SESSION_ID",
+					"Không xác định được phiên đang dùng nên không thể thu hồi các phiên khác. Vui lòng đăng nhập lại.");
+		}
 		securityRepository.revokeOtherSessions(token, userId, currentAuthSessionId, OffsetDateTime.now(clock));
 	}
 
