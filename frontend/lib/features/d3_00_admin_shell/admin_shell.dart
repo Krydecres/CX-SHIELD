@@ -54,6 +54,8 @@ class AdminShell extends StatelessWidget {
                           title: current?.label ?? (location == '/today' ? 'Hôm nay' : 'Tổng quan'),
                           showMenuButton: !wide && !phone,
                         ),
+                        if (session.impersonating)
+                          _SupportAccessBanner(session: session),
                         if (session.passwordPolicy?.needsAttention == true)
                           _PasswordPolicyBanner(policy: session.passwordPolicy!),
                         Expanded(child: Align(alignment: Alignment.topLeft, child: child)),
@@ -372,6 +374,43 @@ class _BranchSelector extends StatelessWidget {
 }
 
 /// Nhắc đổi mật khẩu định kỳ (D6-01) hiển thị trên mọi màn admin khi sắp/đã quá hạn.
+/// D6-12: nhắc rõ đang xem dữ liệu cơ sở khác dưới quyền hỗ trợ, kèm lối thoát.
+class _SupportAccessBanner extends StatelessWidget {
+  const _SupportAccessBanner({required this.session});
+
+  final SessionController session;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final name = session.business?.displayName ?? session.business?.brandName ?? 'cơ sở đang hỗ trợ';
+    return Container(
+      width: double.infinity,
+      color: colors.warningSoft,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Row(
+        children: [
+          Icon(Icons.vpn_key_outlined, size: 18, color: colors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Đang xem $name dưới quyền hỗ trợ — mọi thao tác đều được ghi nhật ký và phiên tự hết hạn.',
+              style: TextStyle(color: colors.warning),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              session.exitSupportBusiness();
+              context.go('/dashboard');
+            },
+            child: const Text('Thoát'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PasswordPolicyBanner extends StatelessWidget {
   const _PasswordPolicyBanner({required this.policy});
 
