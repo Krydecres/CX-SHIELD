@@ -404,9 +404,11 @@ class _SupportAccessBanner extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () {
-              session.exitSupportBusiness();
-              context.go('/dashboard');
+            // SCRUM-541: thoát phải chờ hồ sơ của cơ sở mình tải xong (chi nhánh, cờ tính
+            // năng) rồi mới điều hướng, nếu không màn đích sẽ dùng chi nhánh của cơ sở vừa hỗ trợ.
+            onPressed: () async {
+              await session.exitSupportBusiness();
+              if (context.mounted) context.go('/dashboard');
             },
             child: const Text('Thoát'),
           ),
