@@ -20,8 +20,9 @@ import com.cxshield.backend.supabase.SupabaseException;
  *
  * <p>
  * Quyền được xác định theo thứ tự: claim {@code platform_role} hoặc
- * {@code app_metadata.role} / {@code user_metadata.role}; danh sách email/user id
- * cấu hình qua biến môi trường; cuối cùng là bảng {@code public.platform_admins}.
+ * {@code app_metadata.role}; danh sách email/user id cấu hình qua biến môi trường;
+ * cuối cùng là bảng {@code public.platform_admins}. Không đọc {@code user_metadata}
+ * vì người dùng có thể tự sửa metadata này bằng publishable key.
  * Danh sách cấu hình giúp bootstrap quyền trước khi migration được apply.
  * </p>
  */
@@ -52,8 +53,7 @@ public class PlatformAdminRepository {
 		if ("PLATFORM_ADMIN".equalsIgnoreCase(jwt.getClaimAsString("platform_role"))) {
 			return true;
 		}
-		if ("PLATFORM_ADMIN".equalsIgnoreCase(roleFromMetadata(jwt, "app_metadata"))
-				|| "PLATFORM_ADMIN".equalsIgnoreCase(roleFromMetadata(jwt, "user_metadata"))) {
+		if ("PLATFORM_ADMIN".equalsIgnoreCase(roleFromMetadata(jwt, "app_metadata"))) {
 			return true;
 		}
 		String email = jwt.getClaimAsString("email");
