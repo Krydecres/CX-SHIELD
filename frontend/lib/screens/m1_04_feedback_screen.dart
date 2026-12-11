@@ -86,11 +86,15 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
   }
 
   Future<void> _loadTopics() async {
-    final loaded = await _apiService.getFeedbackTopics();
-    if (mounted && loaded.isNotEmpty) {
-      setState(() {
-        _topics = loaded;
-      });
+    try {
+      final loaded = await _apiService.getFeedbackTopics();
+      if (mounted && loaded.isNotEmpty) {
+        setState(() {
+          _topics = loaded;
+        });
+      }
+    } catch (_) {
+      // Không lấy được chủ đề gợi ý thì vẫn hiện form trống, không chặn khách gửi góp ý.
     }
   }
 

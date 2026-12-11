@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import 'm1_02_google_review_screen.dart';
@@ -50,11 +51,16 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
   }
 
   Future<void> _loadSurveyData() async {
-    final data = await _apiService.initSurvey(widget.qrCode);
-    if (mounted) {
-      setState(() {
-        _surveyData = data;
-      });
+    try {
+      final data = await _apiService.initSurvey(widget.qrCode);
+      if (mounted) {
+        setState(() {
+          _surveyData = data;
+        });
+      }
+    } catch (_) {
+      // Mạng lỗi không được làm hỏng màn chọn sao: giữ dữ liệu tạm để khách vẫn
+      // đánh giá được ngay (<1s), lần tải sau sẽ cập nhật thông tin thật.
     }
   }
 
@@ -93,6 +99,24 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
       // Chờ khách quay lại M1-01 (nút "← Trở lại khảo sát" hoặc Back) rồi mới mở khóa,
       // tránh treo vòng xoay "Đang chuyển tiếp..." khi chọn sao lần nữa (SCRUM-255).
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => nextScreen));
+    } catch (_) {
+      // SCRUM-255: backend lỗi thì vẫn phân luồng tại chỗ theo số sao, không để khách
+      // kẹt lại ở màn chọn sao mà không biết chuyện gì xảy ra.
+      if (!mounted) return;
+      final localResult = RateResultModel(
+        responseId: '',
+        sessionId: _surveyData.sessionId,
+        starRating: stars,
+        sentimentGroup: stars >= 4 ? 'POSITIVE' : 'NEGATIVE',
+        targetScreen: '',
+        allowUrgentCall: stars <= 1,
+        message: '',
+        hotline: _surveyData.hotline ?? '',
+      );
+      final fallbackScreen = stars >= 4
+          ? M102GoogleReviewScreen(surveyData: _surveyData, rateResult: localResult)
+          : M104FeedbackScreen(surveyData: _surveyData, rateResult: localResult);
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => fallbackScreen));
     } finally {
       if (mounted) {
         setState(() {
