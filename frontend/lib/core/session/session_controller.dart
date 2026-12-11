@@ -72,6 +72,10 @@ class SessionController extends ChangeNotifier {
   Branch? _branchBeforeSupport;
   List<Branch> _branchesBeforeSupport = const [];
 
+  /// Mỗi lần tải hồ sơ tăng một nhịp. Lượt tải cũ đang chờ mạng mà thấy nhịp đã đổi thì
+  /// bỏ kết quả, không ghi đè trạng thái mới hơn (SCRUM-597).
+  int _profileGeneration = 0;
+
   /// Bắt đầu xem một cơ sở dưới quyền hỗ trợ; hồ sơ phải được tải lại để có membership tạm.
   Future<void> enterSupportBusiness(String businessId) async {
     // Chỉ ghi nhớ ở lần vào đầu tiên: đang ở trong phiên hỗ trợ mà đổi cơ sở thì mốc
@@ -93,6 +97,9 @@ class SessionController extends ChangeNotifier {
   /// hồ sơ (cờ tính năng, thông báo cũng phải theo cơ sở mình).
   Future<void> exitSupportBusiness() async {
     if (supportBusinessId == null) return;
+    // Vô hiệu hoá lượt tải đang chạy: nó đã kịp tính `effective` theo cơ sở được hỗ trợ,
+    // nếu để nó ghi kết quả thì chi nhánh của cơ sở kia quay lại sau khi đã thoát.
+    _profileGeneration++;
     final restoreBranches = _branchesBeforeSupport;
     final restoreBranch = _branchBeforeSupport;
     supportBusinessId = null;
@@ -149,6 +156,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> reloadProfile() async {
+    final generation = ++_profileGeneration;
     status = SessionStatus.loadingProfile;
     profileError = null;
     notifyListeners();
@@ -165,6 +173,8 @@ class SessionController extends ChangeNotifier {
       }
       mfaRequired = false;
       final loaded = Me.fromJson(await api.get('/me') as Map<String, dynamic>);
+      // SCRUM-597: đã có lượt tải mới hơn (ví dụ vừa thoát phiên hỗ trợ) thì bỏ lượt này.
+      if (generation != _profileGeneration) return;
       var loadedBranches = const <Branch>[];
       // D6-12: đang xem dưới quyền hỗ trợ thì tải chi nhánh của cơ sở được hỗ trợ.
       final effective = supportBusinessId == null
@@ -173,9 +183,11 @@ class SessionController extends ChangeNotifier {
               loaded.memberships.firstOrNull);
       if (effective != null) {
         final list = await api.get('/businesses/${effective.business.id}/branches') as List<dynamic>;
+        if (generation != _profileGeneration) return;
         loadedBranches = list.map((b) => Branch.fromJson(b as Map<String, dynamic>)).toList();
       }
       final sso = await api.get('/security/sso-status') as Map<String, dynamic>;
+      if (generation != _profileGeneration) return;
       if (sso['satisfied'] == false) {
         final reason = sso['reason'] as String? ?? 'Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở.';
         await _auth.signOut();
@@ -224,6 +236,8 @@ class SessionController extends ChangeNotifier {
         // Backend cũ chưa có D6-12: coi như mọi tính năng đang bật.
         features = const {};
       }
+      // Chốt chặn cuối: chỉ lượt tải mới nhất được ghi trạng thái.
+      if (generation != _profileGeneration) return;
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
