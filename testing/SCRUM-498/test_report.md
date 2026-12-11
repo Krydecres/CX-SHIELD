@@ -50,3 +50,15 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-466 [E32.1] Xác
 | TC-12 | SCRUM-587 | **PASS** | `PasswordPolicyRules` dùng chung: 10–72 ký tự, có chữ hoa và số cho cả đổi và khôi phục | — |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). Còn SCRUM-588 (một phần). Các bản sửa đạt nhưng chưa vào `dev`. Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **PASS** | Đã có test controller `AccountSecurityController` (401/400/403) và test interceptor 2FA chặn AAL1 | evidence/retest-11-12/unit-tests.txt |
+
+**Kết luận lần 3:** SCRUM-588 phần E32.1 đạt. Các bản sửa SCRUM-582, 585, 587, 588 đều đạt nhưng **chưa merge vào `dev`**. Task giữ trạng thái Blocked.

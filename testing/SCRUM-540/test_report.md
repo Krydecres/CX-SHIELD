@@ -50,3 +50,16 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-480 [E36.3] Truy
 | TC-11 | SCRUM-588 | **PASS** | `platformAdmin` chỉ true khi API trả thành công; mọi lỗi khác → false | — |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-583, 584 đạt (chờ merge); còn SCRUM-588 (một phần). Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **PASS** | Đã có widget test D6-01/D6-02/D6-03 và test controller `AccountSecurityController` | evidence/retest-11-12/unit-tests.txt |
+| TC-12 (mới) | SCRUM-597 | **PASS** | `exitSupportBusiness()` ghi nhớ và trả lại chi nhánh của cơ sở mình, tải lại hồ sơ; 5 unit test | evidence/retest-11-12/unit-tests.txt |
+
+**Kết luận lần 3:** SCRUM-583, 584, 588, 597 đạt (chờ merge vào `dev`). Task giữ trạng thái Blocked.

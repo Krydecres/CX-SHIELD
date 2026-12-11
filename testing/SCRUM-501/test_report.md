@@ -46,3 +46,16 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-467 [E32.2] Đă
 | TC-07 | SCRUM-581 | **PASS** | `updateSsoEnforce` kiểm tra domain email người bật; `/businesses/*/security/**` được miễn SSO nên luôn tắt lại được | — |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-581 đạt (chờ merge); còn SCRUM-559 (Châu) và SCRUM-588 (một phần). Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **PASS** | Có test controller SSO (`ssoDomainsRequireAuthentication`) và test service `updateSsoEnforce` | ../SCRUM-498/evidence/retest-11-12/unit-tests.txt |
+| TC-06 | SCRUM-559 | **FAIL** | Thiếu tham số email vẫn trả 500 — bug của Châu, chưa sửa | evidence/retest-10-12/TC-06_FAIL_domain-policy.txt |
+
+**Kết luận lần 3:** SCRUM-581, 588 đạt (chờ merge); còn SCRUM-559 (Châu). Task giữ trạng thái Blocked.
