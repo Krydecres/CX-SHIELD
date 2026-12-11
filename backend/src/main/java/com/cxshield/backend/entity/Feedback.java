@@ -53,10 +53,10 @@ public class Feedback {
     private boolean isUrgentCallback;
 
     @JsonProperty("urgency_level")
-    private int urgencyLevel; // 1 (bình thường), 2 (cao), 3 (khẩn cấp)
+    private int urgencyLevel;
 
     @JsonProperty("status")
-    private String status;    // NEW, IN_PROGRESS, RESOLVED, CLOSED_WITH_NOTE
+    private String status;
 
     @JsonProperty("submitted_at")
     private Instant submittedAt;
@@ -67,11 +67,40 @@ public class Feedback {
     @JsonProperty("updated_at")
     private Instant updatedAt;
 
+    @JsonProperty("establishment_id")
+    private UUID establishmentId;
+
+    @JsonProperty("source")
+    private String source;
+
+    @JsonProperty("rating")
+    private Integer rating;
+
+    @JsonProperty("content_text")
+    private String contentText;
+
+    @JsonProperty("audio_url")
+    private String audioUrl;
+
+    @JsonProperty("audio_transcript")
+    private String audioTranscript;
+
+    @JsonProperty("table_location")
+    private String tableLocation;
+
+    @JsonProperty("google_review_id")
+    private String googleReviewId;
+
+    @JsonProperty("is_replied")
+    private boolean isReplied;
+
     public Feedback() {
         this.id = UUID.randomUUID();
         this.status = "NEW";
         this.sttStatus = "NONE";
         this.urgencyLevel = 1;
+        this.isUrgentCallback = false;
+        this.isReplied = false;
         this.submittedAt = Instant.now();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
@@ -105,7 +134,6 @@ public class Feedback {
     public void setSttStatus(String sttStatus) { this.sttStatus = sttStatus; }
     @JsonProperty("is_urgent_callback")
     public boolean isUrgentCallback() { return isUrgentCallback; }
-
     @JsonProperty("is_urgent_callback")
     public void setUrgentCallback(boolean urgentCallback) { isUrgentCallback = urgentCallback; }
     public int getUrgencyLevel() { return urgencyLevel; }
@@ -118,4 +146,24 @@ public class Feedback {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public UUID getEstablishmentId() { return establishmentId; }
+    public void setEstablishmentId(UUID establishmentId) { this.establishmentId = establishmentId; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+    public String getContentText() { return contentText; }
+    public void setContentText(String contentText) { this.contentText = contentText; }
+    public String getAudioUrl() { return audioUrl; }
+    public void setAudioUrl(String audioUrl) { this.audioUrl = audioUrl; }
+    public String getAudioTranscript() { return audioTranscript; }
+    public void setAudioTranscript(String audioTranscript) { this.audioTranscript = audioTranscript; }
+    public String getTableLocation() { return tableLocation; }
+    public void setTableLocation(String tableLocation) { this.tableLocation = tableLocation; }
+    public String getGoogleReviewId() { return googleReviewId; }
+    public void setGoogleReviewId(String googleReviewId) { this.googleReviewId = googleReviewId; }
+    @JsonProperty("is_replied")
+    public boolean isReplied() { return isReplied; }
+    @JsonProperty("is_replied")
+    public void setReplied(boolean replied) { isReplied = replied; }
 }

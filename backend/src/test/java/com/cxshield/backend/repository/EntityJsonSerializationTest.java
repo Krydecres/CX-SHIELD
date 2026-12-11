@@ -104,7 +104,7 @@ class EntityJsonSerializationTest {
                 "comment_text", "customer_phone", "contact_purpose", "consent_at",
                 "voice_record_url", "voice_duration_seconds", "transcript_text",
                 "stt_status", "is_urgent_callback", "urgency_level", "status",
-                "submitted_at", "created_at", "updated_at"
+                "submitted_at", "created_at", "updated_at", "is_replied"
         );
 
         assertAllKeysSnakeCaseAndValid(jsonMap, dbColumns);
@@ -247,7 +247,7 @@ class EntityJsonSerializationTest {
         Map<String, Object> jsonMap = toMap(business);
 
         Set<String> dbColumns = Set.of(
-                "id", "brand_name", "display_name", "industry", "phone", "logo_url", "primary_color", "tax_code", "public_slug", "status", "created_at", "updated_at"
+                "id", "brand_name", "display_name", "industry", "phone", "logo_url", "primary_color", "tax_code", "public_slug", "status", "created_at", "updated_at", "thank_you_delay_minutes"
         );
 
         assertAllKeysSnakeCaseAndValid(jsonMap, dbColumns);

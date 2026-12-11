@@ -62,7 +62,7 @@ class PrintDesignControllerTest {
     void testGetDesignById() {
         ApiResponse<PrintDesignResponseDto> res = controller.getDesignById(existingDesignId);
         assertTrue(res.isSuccess());
-        assertEquals("TABLE_TENT", res.getData().template());
+        assertEquals("TABLE_TENT_A6", res.getData().template());
         assertEquals("MC-B04", res.getData().qrCodeValue());
     }
 
@@ -72,7 +72,7 @@ class PrintDesignControllerTest {
         PrintDesignRequestDto req = new PrintDesignRequestDto(
                 UUID.randomUUID(),
                 existingQrId,
-                "COUNTER_STAND",
+                "COUNTER_STAND_A5",
                 "Phở Thêu Gia Truyền",
                 "Quét mã phản hồi nhận ngay trà đá",
                 "#B91C1C",
@@ -84,7 +84,7 @@ class PrintDesignControllerTest {
         ApiResponse<PrintDesignResponseDto> res = controller.createOrUpdateDesign(req);
         assertTrue(res.isSuccess());
         assertEquals("Phở Thêu Gia Truyền", res.getData().brandName());
-        assertEquals("COUNTER_STAND", res.getData().template());
+        assertEquals("COUNTER_STAND_A5", res.getData().template());
         assertEquals("A5", res.getData().size());
     }
 

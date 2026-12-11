@@ -5,7 +5,6 @@ import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.NfcOrderRequestDto;
 import com.cxshield.backend.dto.NfcOrderResponseDto;
 import com.cxshield.backend.entity.NfcOrder;
-import com.cxshield.backend.entity.NfcOrderStatus;
 import com.cxshield.backend.entity.PrintDesign;
 import com.cxshield.backend.repository.NfcOrderRepository;
 import com.cxshield.backend.repository.PrintDesignRepository;
@@ -106,19 +105,30 @@ public class NfcOrderController {
                 request.shipName().trim(),
                 request.shipPhone().trim(),
                 request.shipAddress().trim(),
-                unitPrice,
-                totalAmount,
-                NfcOrderStatus.PENDING // Trạng thái mới theo tiêu chí hoàn thành
+                "PENDING"
         );
 
         NfcOrder saved = nfcOrderRepository.save(order);
-        return ApiResponse.success("Đặt hàng phôi thẻ NFC thành công. Cơ sở sẽ nhận hàng sau 2-3 ngày.", toDto(saved));
+        return ApiResponse.success("Đặt hàng phôi thẻ NFC thành công. Cơ sở sẽ nhận hàng sau 2-3 ngày.", toDto(saved, unitPrice, totalAmount));
     }
 
     private NfcOrderResponseDto toDto(NfcOrder order) {
+        return toDto(order, WOOD_PRICE_VND, WOOD_PRICE_VND * order.getQuantity());
+    }
+
+    private NfcOrderResponseDto toDto(NfcOrder order, long unitPrice, long totalAmount) {
         String materialLabel = "WOOD".equalsIgnoreCase(order.getMaterial())
                 ? "Thẻ gỗ Walnut sang trọng"
                 : "Thẻ Mica Acrylic trong suốt";
+
+        String statusLabel = switch (order.getStatus()) {
+            case "PENDING" -> "Mới tiếp nhận";
+            case "PROCESSING" -> "Đang nạp phôi & in ấn";
+            case "SHIPPED" -> "Đang giao hàng";
+            case "DELIVERED" -> "Đã giao thành công";
+            case "CANCELLED" -> "Đã hủy";
+            default -> order.getStatus();
+        };
 
         return new NfcOrderResponseDto(
                 order.getId(),
@@ -127,16 +137,15 @@ public class NfcOrderController {
                 order.getMaterial(),
                 materialLabel,
                 order.getQuantity(),
-                order.getUnitPrice(),
-                order.getTotalAmount(),
+                unitPrice,
+                totalAmount,
                 order.getShipName(),
                 order.getShipPhone(),
                 order.getShipAddress(),
-                order.getStatus().name(),
-                order.getStatus().getDisplayName(),
+                order.getStatus(),
+                statusLabel,
                 "2-3 ngày làm việc",
                 order.getCreatedAt()
         );
     }
 }
-

@@ -5,7 +5,6 @@ import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.PrintDesignRequestDto;
 import com.cxshield.backend.dto.PrintDesignResponseDto;
 import com.cxshield.backend.entity.PrintDesign;
-import com.cxshield.backend.entity.PrintTemplate;
 import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.PrintDesignRepository;
 import com.cxshield.backend.repository.QrCodeRepository;
@@ -74,11 +73,17 @@ public class PrintDesignController {
         QrCode qrCode = qrCodeRepository.findById(request.qrCodeId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "QR_NOT_FOUND", "Mã QR liên kết không tồn tại"));
 
-        PrintTemplate template = PrintTemplate.TABLE_TENT;
+        String template = "TABLE_TENT_A6";
         if (request.template() != null) {
-            try {
-                template = PrintTemplate.valueOf(request.template().toUpperCase());
-            } catch (Exception ignored) {}
+            String t = request.template().toUpperCase();
+            // Map old enum values to new schema values
+            template = switch (t) {
+                case "TABLE_TENT", "TABLE_TENT_A6" -> "TABLE_TENT_A6";
+                case "COUNTER_STAND", "COUNTER_STAND_A5" -> "COUNTER_STAND_A5";
+                case "WINDOW_STICKER" -> "WINDOW_STICKER";
+                case "CARD_NFC" -> "CARD_NFC";
+                default -> t;
+            };
         }
 
         UUID businessId = request.businessId() != null
@@ -172,8 +177,8 @@ public class PrintDesignController {
                 design.getQrCodeId(),
                 code,
                 targetUrl,
-                design.getTemplate().name(),
-                design.getTemplate().getDisplayName(),
+                design.getTemplate(),
+                getTemplateDisplayName(design.getTemplate()),
                 design.getBrandName(),
                 design.getCtaText(),
                 design.getColor(),
@@ -184,5 +189,14 @@ public class PrintDesignController {
                 design.getCreatedAt()
         );
     }
-}
 
+    private String getTemplateDisplayName(String template) {
+        return switch (template) {
+            case "TABLE_TENT_A6" -> "Biển để bàn tam giác (A6)";
+            case "COUNTER_STAND_A5" -> "Đế mica quầy thu ngân (A5)";
+            case "WINDOW_STICKER" -> "Decal dán cửa kính / quầy";
+            case "CARD_NFC" -> "Thẻ chạm NFC để bàn";
+            default -> template;
+        };
+    }
+}

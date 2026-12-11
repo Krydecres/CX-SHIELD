@@ -1,44 +1,69 @@
 package com.cxshield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.Instant;
 import java.util.UUID;
 
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class NfcOrder {
+    @JsonProperty("id")
     private UUID id;
+
+    @JsonProperty("business_id")
     private UUID businessId;
+
+    @JsonProperty("design_id")
     private UUID designId;
-    private String material; // WOOD (Gỗ Walnut), MICA (Mica trong suốt)
+
+    @JsonProperty("material")
+    private String material;
+
+    @JsonProperty("quantity")
     private int quantity;
+
+    @JsonProperty("ship_name")
     private String shipName;
+
+    @JsonProperty("ship_phone")
     private String shipPhone;
+
+    @JsonProperty("ship_address")
     private String shipAddress;
-    private long unitPrice; // VND
-    private long totalAmount; // VND
-    private NfcOrderStatus status;
+
+    @JsonProperty("status")
+    private String status;
+
+    @JsonProperty("created_at")
     private Instant createdAt;
+
+    @JsonProperty("updated_at")
     private Instant updatedAt;
 
     public NfcOrder() {
         this.id = UUID.randomUUID();
-        this.status = NfcOrderStatus.PENDING;
+        this.material = "MICA";
+        this.quantity = 1;
+        this.status = "PENDING";
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
 
     public NfcOrder(UUID id, UUID businessId, UUID designId, String material,
                     int quantity, String shipName, String shipPhone, String shipAddress,
-                    long unitPrice, long totalAmount, NfcOrderStatus status) {
+                    String status) {
         this.id = id != null ? id : UUID.randomUUID();
         this.businessId = businessId;
         this.designId = designId;
-        this.material = material;
+        this.material = material != null ? material : "MICA";
         this.quantity = quantity;
         this.shipName = shipName;
         this.shipPhone = shipPhone;
         this.shipAddress = shipAddress;
-        this.unitPrice = unitPrice;
-        this.totalAmount = totalAmount;
-        this.status = status != null ? status : NfcOrderStatus.PENDING;
+        this.status = status != null ? status : "PENDING";
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
@@ -67,14 +92,8 @@ public class NfcOrder {
     public String getShipAddress() { return shipAddress; }
     public void setShipAddress(String shipAddress) { this.shipAddress = shipAddress; }
 
-    public long getUnitPrice() { return unitPrice; }
-    public void setUnitPrice(long unitPrice) { this.unitPrice = unitPrice; }
-
-    public long getTotalAmount() { return totalAmount; }
-    public void setTotalAmount(long totalAmount) { this.totalAmount = totalAmount; }
-
-    public NfcOrderStatus getStatus() { return status; }
-    public void setStatus(NfcOrderStatus status) { this.status = status; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
@@ -82,4 +101,3 @@ public class NfcOrder {
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }
-

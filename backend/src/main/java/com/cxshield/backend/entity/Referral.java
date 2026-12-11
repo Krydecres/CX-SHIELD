@@ -10,75 +10,108 @@ import java.util.UUID;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class Referral {
-
     @JsonProperty("id")
     private UUID id;
 
-    @JsonProperty("survey_session_id")
-    private UUID surveySessionId;
+    @JsonProperty("referrer_customer_id")
+    private UUID referrerCustomerId;
 
-    @JsonProperty("business_id")
-    private UUID businessId;
+    @JsonProperty("code")
+    private String code;
 
-    @JsonProperty("branch_id")
-    private UUID branchId;
+    @JsonProperty("share_channel")
+    private String shareChannel;
 
-    @JsonProperty("referral_code")
-    private String referralCode;
+    @JsonProperty("referee_customer_id")
+    private UUID refereeCustomerId;
+
+    @JsonProperty("status")
+    private String status;
+
+    @JsonProperty("referrer_voucher_id")
+    private UUID referrerVoucherId;
+
+    @JsonProperty("referee_voucher_id")
+    private UUID refereeVoucherId;
 
     @JsonProperty("created_at")
     private Instant createdAt;
 
+    @JsonProperty("updated_at")
+    private Instant updatedAt;
+
     public Referral() {
         this.id = UUID.randomUUID();
+        this.status = "PENDING";
         this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
-    public UUID getId() {
-        return id;
+    public Referral(UUID id, UUID referrerCustomerId, String code, String shareChannel,
+                    UUID refereeCustomerId, String status, UUID referrerVoucherId, UUID refereeVoucherId) {
+        this.id = id != null ? id : UUID.randomUUID();
+        this.referrerCustomerId = referrerCustomerId;
+        this.code = code;
+        this.shareChannel = shareChannel;
+        this.refereeCustomerId = refereeCustomerId;
+        this.status = status != null ? status : "PENDING";
+        this.referrerVoucherId = referrerVoucherId;
+        this.refereeVoucherId = refereeVoucherId;
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
-    public UUID getSurveySessionId() {
-        return surveySessionId;
-    }
+    public UUID getReferrerCustomerId() { return referrerCustomerId; }
+    public void setReferrerCustomerId(UUID referrerCustomerId) { this.referrerCustomerId = referrerCustomerId; }
 
-    public void setSurveySessionId(UUID surveySessionId) {
-        this.surveySessionId = surveySessionId;
-    }
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
 
-    public UUID getBusinessId() {
-        return businessId;
-    }
+    public String getShareChannel() { return shareChannel; }
+    public void setShareChannel(String shareChannel) { this.shareChannel = shareChannel; }
 
-    public void setBusinessId(UUID businessId) {
-        this.businessId = businessId;
-    }
+    public UUID getRefereeCustomerId() { return refereeCustomerId; }
+    public void setRefereeCustomerId(UUID refereeCustomerId) { this.refereeCustomerId = refereeCustomerId; }
 
-    public UUID getBranchId() {
-        return branchId;
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public void setBranchId(UUID branchId) {
-        this.branchId = branchId;
-    }
+    public UUID getReferrerVoucherId() { return referrerVoucherId; }
+    public void setReferrerVoucherId(UUID referrerVoucherId) { this.referrerVoucherId = referrerVoucherId; }
 
-    public String getReferralCode() {
-        return referralCode;
-    }
+    public UUID getRefereeVoucherId() { return refereeVoucherId; }
+    public void setRefereeVoucherId(UUID refereeVoucherId) { this.refereeVoucherId = refereeVoucherId; }
 
-    public void setReferralCode(String referralCode) {
-        this.referralCode = referralCode;
-    }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
+    @Deprecated
+    public UUID getSurveySessionId() { return null; }
+
+    @Deprecated
+    public void setSurveySessionId(UUID surveySessionId) { }
+
+    @Deprecated
+    public UUID getBusinessId() { return null; }
+
+    @Deprecated
+    public void setBusinessId(UUID businessId) { }
+
+    @Deprecated
+    public UUID getBranchId() { return null; }
+
+    @Deprecated
+    public void setBranchId(UUID branchId) { }
+
+    @Deprecated
+    public String getReferralCode() { return code; }
+
+    @Deprecated
+    public void setReferralCode(String referralCode) { this.code = referralCode; }
 }

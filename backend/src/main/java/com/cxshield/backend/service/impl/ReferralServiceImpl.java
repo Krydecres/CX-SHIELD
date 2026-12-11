@@ -61,23 +61,27 @@ public class ReferralServiceImpl implements ReferralService {
             throw new IllegalStateException("Phiên khảo sát không gắn với mã QR hợp lệ");
         }
 
-        Optional<Referral> existing = referralRepository.findBySurveySessionId(sessionId);
+        UUID referrerCustomerId = session.getCustomerId();
+        if (referrerCustomerId == null) {
+            throw new IllegalStateException("Phiên khảo sát không có thông tin khách hàng để tạo liên kết giới thiệu");
+        }
+
+        Optional<Referral> existing = referralRepository.findByReferrerCustomerId(referrerCustomerId);
         if (existing.isPresent()) {
             return toDto(existing.get(), qrCode.getCode());
         }
 
         Referral referral = new Referral();
-        referral.setSurveySessionId(session.getId());
-        referral.setBusinessId(session.getBusinessId());
-        referral.setBranchId(session.getBranchId());
-        referral.setReferralCode(generateUniqueCode());
+        referral.setReferrerCustomerId(referrerCustomerId);
+        referral.setCode(generateUniqueCode());
+        referral.setShareChannel("QR_SURVEY");
+        referral.setStatus("PENDING");
 
         try {
             Referral saved = referralRepository.save(referral);
             return toDto(saved, qrCode.getCode());
         } catch (RuntimeException ex) {
-            // Xử lý race condition: nếu request song song đã insert trước, đọc lại bản ghi đã tồn tại
-            Optional<Referral> concurrent = referralRepository.findBySurveySessionId(sessionId);
+            Optional<Referral> concurrent = referralRepository.findByReferrerCustomerId(referrerCustomerId);
             if (concurrent.isPresent()) {
                 return toDto(concurrent.get(), qrCode.getCode());
             }
@@ -100,7 +104,7 @@ public class ReferralServiceImpl implements ReferralService {
     }
 
     private ReferralResponseDto toDto(Referral referral, String qrCode) {
-        String url = frontendUrl + "/s/" + qrCode + "?ref=" + referral.getReferralCode();
-        return new ReferralResponseDto(referral.getReferralCode(), url, referral.getCreatedAt());
+        String url = frontendUrl + "/s/" + qrCode + "?ref=" + referral.getCode();
+        return new ReferralResponseDto(referral.getCode(), url, referral.getCreatedAt());
     }
 }

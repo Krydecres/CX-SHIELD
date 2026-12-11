@@ -24,7 +24,7 @@ public class ReferralRepository {
 
     private final SupabaseAdminClient supabase;
     private final boolean smokeMode;
-    private final Map<UUID, Referral> storeBySession = new ConcurrentHashMap<>();
+    private final Map<UUID, Referral> storeByReferrer = new ConcurrentHashMap<>();
     private final Map<String, Referral> storeByCode = new ConcurrentHashMap<>();
 
     public ReferralRepository() {
@@ -45,16 +45,16 @@ public class ReferralRepository {
         this.smokeMode = smokeMode;
     }
 
-    public Optional<Referral> findBySurveySessionId(UUID surveySessionId) {
-        if (surveySessionId == null) {
+    public Optional<Referral> findByReferrerCustomerId(UUID referrerCustomerId) {
+        if (referrerCustomerId == null) {
             return Optional.empty();
         }
         if (supabase != null && !smokeMode) {
-            return supabase.select("referrals", Map.of("survey_session_id", "eq." + surveySessionId), REFERRAL_ROWS)
+            return supabase.select("referrals", Map.of("referrer_customer_id", "eq." + referrerCustomerId), REFERRAL_ROWS)
                     .stream()
                     .findFirst();
         }
-        return Optional.ofNullable(storeBySession.get(surveySessionId));
+        return Optional.ofNullable(storeByReferrer.get(referrerCustomerId));
     }
 
     public Optional<Referral> findByReferralCode(String referralCode) {
@@ -62,7 +62,7 @@ public class ReferralRepository {
             return Optional.empty();
         }
         if (supabase != null && !smokeMode) {
-            return supabase.select("referrals", Map.of("referral_code", "eq." + referralCode), REFERRAL_ROWS)
+            return supabase.select("referrals", Map.of("code", "eq." + referralCode), REFERRAL_ROWS)
                     .stream()
                     .findFirst();
         }
@@ -74,11 +74,15 @@ public class ReferralRepository {
             supabase.upsert("referrals", "id", referral);
             return referral;
         }
-        Referral existing = storeBySession.putIfAbsent(referral.getSurveySessionId(), referral);
-        if (existing != null) {
-            throw new IllegalStateException("Duplicate referral for survey_session_id: " + referral.getSurveySessionId());
+        if (referral.getReferrerCustomerId() != null) {
+            Referral existing = storeByReferrer.putIfAbsent(referral.getReferrerCustomerId(), referral);
+            if (existing != null) {
+                throw new IllegalStateException("Duplicate referral for referrer_customer_id: " + referral.getReferrerCustomerId());
+            }
         }
-        storeByCode.put(referral.getReferralCode(), referral);
+        if (referral.getCode() != null) {
+            storeByCode.put(referral.getCode(), referral);
+        }
         return referral;
     }
 }

@@ -28,6 +28,7 @@ class ReferralServiceImplTest {
     private UUID businessId;
     private UUID branchId;
     private UUID qrCodeId;
+    private UUID customerId;
 
     @BeforeEach
     void setUp() {
@@ -45,6 +46,7 @@ class ReferralServiceImplTest {
         businessId = UUID.randomUUID();
         branchId = UUID.randomUUID();
         qrCodeId = UUID.randomUUID();
+        customerId = UUID.randomUUID();
 
         QrCode qrCode = new QrCode();
         qrCode.setId(qrCodeId);
@@ -53,13 +55,14 @@ class ReferralServiceImplTest {
         when(qrCodeRepository.findById(qrCodeId)).thenReturn(Optional.of(qrCode));
     }
 
-    private SurveySession createSession(UUID id, String status) {
+    private SurveySession createSession(UUID id, String status, UUID customerId) {
         SurveySession session = new SurveySession();
         session.setId(id);
         session.setBusinessId(businessId);
         session.setBranchId(branchId);
         session.setQrCodeId(qrCodeId);
         session.setStatus(status);
+        session.setCustomerId(customerId);
         surveySessionRepository.save(session);
         return session;
     }
@@ -76,7 +79,7 @@ class ReferralServiceImplTest {
 
     @Test
     void getOrCreateReferral_sessionNotCompleted_throwsException() {
-        createSession(sessionId, "STARTED");
+        createSession(sessionId, "STARTED", customerId);
         IllegalStateException ex = assertThrows(
                 IllegalStateException.class,
                 () -> referralService.getOrCreateReferral(sessionId)
@@ -85,8 +88,18 @@ class ReferralServiceImplTest {
     }
 
     @Test
+    void getOrCreateReferral_sessionWithoutCustomer_throwsException() {
+        createSession(sessionId, "COMPLETED", null);
+        IllegalStateException ex = assertThrows(
+                IllegalStateException.class,
+                () -> referralService.getOrCreateReferral(sessionId)
+        );
+        assertTrue(ex.getMessage().contains("không có thông tin khách hàng"));
+    }
+
+    @Test
     void getOrCreateReferral_completedSession_createsReferralSuccessfully() {
-        createSession(sessionId, "COMPLETED");
+        createSession(sessionId, "COMPLETED", customerId);
 
         ReferralResponseDto result = referralService.getOrCreateReferral(sessionId);
 
@@ -102,7 +115,7 @@ class ReferralServiceImplTest {
 
     @Test
     void getOrCreateReferral_calledTwice_returnsSameReferral() {
-        createSession(sessionId, "COMPLETED");
+        createSession(sessionId, "COMPLETED", customerId);
 
         ReferralResponseDto first = referralService.getOrCreateReferral(sessionId);
         ReferralResponseDto second = referralService.getOrCreateReferral(sessionId);
@@ -114,8 +127,9 @@ class ReferralServiceImplTest {
     @Test
     void getOrCreateReferral_differentSessions_generateUniqueCodes() {
         UUID session2 = UUID.randomUUID();
-        createSession(sessionId, "COMPLETED");
-        createSession(session2, "COMPLETED");
+        UUID customerId2 = UUID.randomUUID();
+        createSession(sessionId, "COMPLETED", customerId);
+        createSession(session2, "COMPLETED", customerId2);
 
         ReferralResponseDto first = referralService.getOrCreateReferral(sessionId);
         ReferralResponseDto second = referralService.getOrCreateReferral(session2);
@@ -125,16 +139,14 @@ class ReferralServiceImplTest {
 
     @Test
     void getOrCreateReferral_raceCondition_returnsExistingReferral() {
-        createSession(sessionId, "COMPLETED");
+        createSession(sessionId, "COMPLETED", customerId);
 
         ReferralRepository spiedRepo = mock(ReferralRepository.class);
         Referral existing = new Referral();
-        existing.setSurveySessionId(sessionId);
-        existing.setBusinessId(businessId);
-        existing.setBranchId(branchId);
-        existing.setReferralCode("RACE123456");
+        existing.setReferrerCustomerId(customerId);
+        existing.setCode("RACE123456");
 
-        when(spiedRepo.findBySurveySessionId(sessionId))
+        when(spiedRepo.findByReferrerCustomerId(customerId))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(existing));
         when(spiedRepo.findByReferralCode(any())).thenReturn(Optional.empty());
@@ -150,16 +162,5 @@ class ReferralServiceImplTest {
         ReferralResponseDto result = serviceWithRace.getOrCreateReferral(sessionId);
         assertEquals("RACE123456", result.getReferralCode());
         assertEquals("https://cxshield.app/s/MC-B04?ref=RACE123456", result.getReferralUrl());
-    }
-
-    @Test
-    void getOrCreateReferral_usesSessionBusinessAndBranchFromDatabase() {
-        createSession(sessionId, "COMPLETED");
-        referralService.getOrCreateReferral(sessionId);
-
-        Referral saved = referralRepository.findBySurveySessionId(sessionId).orElseThrow();
-        assertEquals(businessId, saved.getBusinessId());
-        assertEquals(branchId, saved.getBranchId());
-        assertEquals(sessionId, saved.getSurveySessionId());
     }
 }

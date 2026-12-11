@@ -18,24 +18,19 @@ class SurveyApiService {
     final sanitizedCode = qrCode.trim().isEmpty ? 'MC-B04' : qrCode.trim();
     final url = Uri.parse('${ApiConstants.surveyQrEndpoint}/$sanitizedCode');
 
-    try {
-      final response = await _client
-          .get(url, headers: {'Accept': 'application/json'})
-          .timeout(ApiConstants.timeout);
+    final response = await _client
+        .get(url, headers: {'Accept': 'application/json'})
+        .timeout(ApiConstants.timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
-          return SurveyInitModel.fromJson(
-            decoded['data'] as Map<String, dynamic>,
-          );
-        }
+    if (response.statusCode == 200) {
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded['success'] == true && decoded['data'] != null) {
+        return SurveyInitModel.fromJson(
+          decoded['data'] as Map<String, dynamic>,
+        );
       }
-    } catch (_) {
-      // Fallback lập tức để đảm bảo thời gian tải dưới 1 giây ngay cả khi mạng lag
     }
-
-    return SurveyInitModel.fallback(sanitizedCode);
+    throw Exception('Không thể khởi tạo khảo sát: HTTP ${response.statusCode}');
   }
 
   /// Gửi đánh giá 1 - 5 sao và nhận phân luồng cảm xúc
@@ -51,86 +46,44 @@ class SurveyApiService {
       'starRating': starRating,
     });
 
-    try {
-      final response = await _client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: body,
-          )
-          .timeout(ApiConstants.timeout);
+    final response = await _client
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: body,
+        )
+        .timeout(ApiConstants.timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
-          return RateResultModel.fromJson(
-            decoded['data'] as Map<String, dynamic>,
-          );
-        }
+    if (response.statusCode == 200) {
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded['success'] == true && decoded['data'] != null) {
+        return RateResultModel.fromJson(
+          decoded['data'] as Map<String, dynamic>,
+        );
       }
-    } catch (_) {
-      // Local decision fallback nếu backend chưa kết nối
     }
-
-    final isPositive = starRating >= 4;
-    return RateResultModel(
-      responseId: 'local-${DateTime.now().millisecondsSinceEpoch}',
-      sessionId: sessionId,
-      starRating: starRating,
-      sentimentGroup: isPositive ? 'POSITIVE' : 'NEGATIVE',
-      targetScreen: isPositive ? 'M1-02' : 'M1-04',
-      allowUrgentCall: starRating == 1,
-      message: isPositive
-          ? 'Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên Google Maps.'
-          : (starRating == 1
-                ? 'Rất tiếc vì bạn chưa hài lòng. Hãy để lại góp ý hoặc gọi trực tiếp quản lý để được hỗ trợ ngay tại bàn.'
-                : 'Rất tiếc vì trải nghiệm chưa trọn vẹn. Hãy góp ý để chúng tôi cải thiện ngay nhé.'),
-      hotline: '02838221122',
-    );
+    throw Exception('Gửi đánh giá thất bại: HTTP ${response.statusCode}');
   }
 
   /// E1.3: Lấy danh sách chủ đề góp ý gợi ý (Feedback Topics)
   Future<List<Map<String, dynamic>>> getFeedbackTopics() async {
     final url = Uri.parse('${ApiConstants.feedbackEndpoint}/topics');
-    try {
-      final response = await _client
-          .get(url, headers: {'Accept': 'application/json'})
-          .timeout(ApiConstants.timeout);
+    final response = await _client
+        .get(url, headers: {'Accept': 'application/json'})
+        .timeout(ApiConstants.timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] is List) {
-          return (decoded['data'] as List)
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList();
-        }
+    if (response.statusCode == 200) {
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded['success'] == true && decoded['data'] is List) {
+        return (decoded['data'] as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
       }
-    } catch (_) {
-      // Fallback
     }
-
-    return const [
-      {
-        'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380001',
-        'name': 'Món ăn / Đồ uống',
-      },
-      {'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380002', 'name': 'Thái độ phục vụ'},
-      {
-        'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380003',
-        'name': 'Thời gian chờ món',
-      },
-      {
-        'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380004',
-        'name': 'Không gian & Vệ sinh',
-      },
-      {
-        'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380005',
-        'name': 'Giá cả & Hóa đơn',
-      },
-    ];
+    throw Exception('Không thể lấy chủ đề góp ý: HTTP ${response.statusCode}');
   }
 
   /// E1.3: Gửi form góp ý riêng nội bộ tới quản lý
@@ -257,8 +210,6 @@ class SurveyApiService {
 
   /// E1.2: Ghi nhận chuyển hướng khách 4-5 sao sang Google Maps (redirect_clicked_at)
   Future<String> recordGoogleRedirect({required String responseId}) async {
-    const defaultGoogleReviewUrl =
-        'https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef';
     final url = Uri.parse(ApiConstants.googleRedirectEndpoint);
     final body = json.encode({
       'responseId': responseId.isNotEmpty
@@ -266,38 +217,31 @@ class SurveyApiService {
           : '00000000-0000-0000-0000-000000000000',
     });
 
-    try {
-      final response = await _client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: body,
-          )
-          .timeout(ApiConstants.timeout);
+    final response = await _client
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: body,
+        )
+        .timeout(ApiConstants.timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
-          final reviewUrl = decoded['data']['reviewDirectUrl'] as String?;
-          if (reviewUrl != null && reviewUrl.isNotEmpty) {
-            return reviewUrl;
-          }
+    if (response.statusCode == 200) {
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded['success'] == true && decoded['data'] != null) {
+        final reviewUrl = decoded['data']['reviewDirectUrl'] as String?;
+        if (reviewUrl != null && reviewUrl.isNotEmpty) {
+          return reviewUrl;
         }
       }
-    } catch (_) {
-      // Fallback
     }
-
-    return defaultGoogleReviewUrl;
+    throw Exception('Không thể ghi nhận chuyển hướng Google: HTTP ${response.statusCode}');
   }
 
   /// E1.4: Ghi nhận chuyển hướng đánh giá công khai Google Maps (chống review gating)
   Future<String> recordPublicBypass({required String responseId}) async {
-    const defaultGoogleReviewUrl =
-        'https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef';
     final url = Uri.parse(ApiConstants.publicReviewBypassEndpoint);
     final body = json.encode({
       'responseId': responseId.isNotEmpty
@@ -305,38 +249,33 @@ class SurveyApiService {
           : '00000000-0000-0000-0000-000000000000',
     });
 
-    try {
-      final response = await _client
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: body,
-          )
-          .timeout(ApiConstants.timeout);
+    final response = await _client
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: body,
+        )
+        .timeout(ApiConstants.timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded['success'] == true && decoded['data'] != null) {
-          final reviewUrl = decoded['data']['reviewDirectUrl'] as String?;
-          if (reviewUrl != null && reviewUrl.isNotEmpty) {
-            return reviewUrl;
-          }
+    if (response.statusCode == 200) {
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded['success'] == true && decoded['data'] != null) {
+        final reviewUrl = decoded['data']['reviewDirectUrl'] as String?;
+        if (reviewUrl != null && reviewUrl.isNotEmpty) {
+          return reviewUrl;
         }
       }
-    } catch (_) {
-      // Fallback
     }
-
-    return defaultGoogleReviewUrl;
+    throw Exception('Không thể ghi nhận chuyển hướng công khai: HTTP ${response.statusCode}');
   }
 
   /// E25.1: Tạo hoặc lấy link giới thiệu bạn bè sau khi hoàn thành khảo sát (M2-03)
   Future<ReferralModel> getOrCreateReferral({required String sessionId}) async {
     final url = Uri.parse(
-      '${ApiConstants.baseUrl}/api/v1/surveys/$sessionId/referral',
+      '${ApiConstants.baseUrl}/surveys/$sessionId/referral',
     );
     final response = await _client
         .post(

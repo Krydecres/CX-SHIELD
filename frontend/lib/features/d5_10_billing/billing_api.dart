@@ -1,4 +1,5 @@
 import '../../core/api/api_client.dart';
+import '../../core/config/app_config.dart';
 import 'billing_models.dart';
 
 class BillingApi {
@@ -57,8 +58,8 @@ class BillingApi {
       );
 
   String invoicePdfUrl(String businessId, String invoiceId) =>
-      '/api/v1/businesses/$businessId/invoices/$invoiceId/pdf';
+      '${AppConfig.apiBaseUrl}/api/v1/businesses/$businessId/invoices/$invoiceId/pdf';
 
   String invoiceXmlUrl(String businessId, String invoiceId) =>
-      '/api/v1/businesses/$businessId/invoices/$invoiceId/xml';
+      '${AppConfig.apiBaseUrl}/api/v1/businesses/$businessId/invoices/$invoiceId/xml';
 }

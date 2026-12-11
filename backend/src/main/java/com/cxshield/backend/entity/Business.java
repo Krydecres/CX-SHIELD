@@ -46,10 +46,19 @@ public class Business {
     @JsonProperty("updated_at")
     private Instant updatedAt;
 
+    @JsonProperty("deleted_at")
+    private Instant deletedAt;
+
+    @JsonProperty("thank_you_delay_minutes")
+    private Integer thankYouDelayMinutes;
+
     public Business() {
         this.id = UUID.randomUUID();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
+        this.status = "ACTIVE";
+        this.primaryColor = "#1E40AF";
+        this.thankYouDelayMinutes = 0;
     }
 
     public Business(UUID id, String brandName, String displayName, String industry, String phone, String logoUrl, String primaryColor, String taxCode, String publicSlug, String status) {
@@ -65,6 +74,7 @@ public class Business {
         this.status = status;
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
+        this.thankYouDelayMinutes = 0;
     }
 
     public UUID getId() { return id; }
@@ -91,4 +101,8 @@ public class Business {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public Integer getThankYouDelayMinutes() { return thankYouDelayMinutes; }
+    public void setThankYouDelayMinutes(Integer thankYouDelayMinutes) { this.thankYouDelayMinutes = thankYouDelayMinutes; }
 }

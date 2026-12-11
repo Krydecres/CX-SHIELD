@@ -1,7 +1,6 @@
 package com.cxshield.backend.repository;
 
 import com.cxshield.backend.entity.NfcOrder;
-import com.cxshield.backend.entity.NfcOrderStatus;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -30,9 +29,7 @@ public class NfcOrderRepository {
                 "Nguyễn Văn Chủ Quán",
                 "0901234567",
                 "123 Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
-                45000L,
-                450000L,
-                NfcOrderStatus.PENDING
+                "PENDING"
         );
         store.put(defaultOrderId, order);
     }
@@ -60,4 +57,3 @@ public class NfcOrderRepository {
         return order;
     }
 }
-
