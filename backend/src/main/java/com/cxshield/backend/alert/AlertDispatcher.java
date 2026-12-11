@@ -84,7 +84,7 @@ public class AlertDispatcher {
 
 	void dispatch(FeedbackCreatedEvent event) {
 		if (!alertRepository.isEnabled()) {
-			log.warn("Bỏ qua cảnh báo cho góp ý {}: chưa cấu hình SUPABASE_SERVICE_ROLE_KEY", event.getFeedbackId());
+			log.warn("Bỏ qua cảnh báo cho góp ý {}: chưa cấu hình DB_PASSWORD (kết nối JDBC)", event.getFeedbackId());
 			return;
 		}
 		Optional<BranchInfo> branch = alertRepository.findBranch(event.getBranchId());

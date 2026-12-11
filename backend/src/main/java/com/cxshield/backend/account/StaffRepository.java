@@ -67,7 +67,7 @@ public class StaffRepository {
 
 	public Optional<RegisteredUserRow> findRegisteredUserByEmail(String normalizedEmail) {
 		if (!supabaseAdmin.isEnabled()) {
-			throw new IllegalStateException("SUPABASE_SERVICE_ROLE_KEY chưa được cấu hình để tra cứu tài khoản theo email.");
+			throw new IllegalStateException("DB_PASSWORD (kết nối JDBC) chưa được cấu hình để tra cứu tài khoản theo email.");
 		}
 		return supabaseAdmin
 			.select("users",

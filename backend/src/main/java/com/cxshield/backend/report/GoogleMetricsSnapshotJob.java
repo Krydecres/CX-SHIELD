@@ -25,7 +25,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Mỗi ngày lưu số đánh giá và điểm sao Google của từng chi nhánh vào dòng metrics của tuần hiện tại.
- * Cần GOOGLE_PLACES_API_KEY và SUPABASE_SERVICE_ROLE_KEY; thiếu thì bỏ qua và Dashboard hiện "Chưa có dữ liệu".
+ * Cần GOOGLE_PLACES_API_KEY và DB_PASSWORD (kết nối JDBC); thiếu thì bỏ qua và Dashboard hiện "Chưa có dữ liệu".
  */
 @Component
 public class GoogleMetricsSnapshotJob {

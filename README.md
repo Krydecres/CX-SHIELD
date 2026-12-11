@@ -27,9 +27,12 @@ Chức năng đã có:
 | SCRUM-258 (E6.2) | Hiển thị voucher đã cấp bằng mã và QR, kèm thời gian còn hiệu lực | M2-02 | Nhận voucher từ kết quả khảo sát đã hoàn tất |
 | SCRUM-260 (E6.3) | Thu ngân quét/nhập voucher hợp lệ; ghi nhận quà đã gửi tại bàn bằng phương thức POS | M2-08 | `POST /api/v1/businesses/{id}/voucher-redemptions` |
 
-Luồng: Flutter đăng nhập bằng Supabase Auth và gửi access token cho backend. Backend
-kiểm tra token qua JWKS (ES256) của Supabase rồi gọi Supabase Data API bằng chính token
-đó, nên RLS policy trên CSDL vẫn áp dụng theo người đang đăng nhập.
+Luồng: Flutter đăng nhập bằng Supabase Auth (nhận JWT) và gửi access token cho backend.
+Spring Security kiểm tra chữ ký JWT qua JWKS (ES256) của Supabase. Backend đọc/ghi CSDL
+Supabase Postgres trực tiếp bằng **JDBC** (`backend/.../supabase/JdbcPostgrest.java`); mỗi giao dịch
+đặt `role = authenticated` và `request.jwt.claims` lấy từ token, nên RLS policy trên CSDL vẫn áp dụng
+theo người đang đăng nhập. Việc không có người đăng nhập (cảnh báo, thanh toán, job định kỳ) chạy với
+`role = service_role`. Flutter không truy cập CSDL trực tiếp, chỉ gọi API của backend.
 
 Màu giao diện theo quy tắc 60-30-10 (`frontend/lib/core/theme/app_colors.dart`):
 60% nền trung tính, 30% xanh slate cho menu bên / thông báo / khung thông tin,
@@ -60,14 +63,17 @@ Backend: sao chép `backend/.env.example` thành `backend/.env` và điền
 và địa chỉ địa điểm từ Google và trạng thái chuyển thành "Đã kết nối"; khi không có,
 Place ID chỉ được kiểm tra định dạng và lưu với trạng thái "Chưa xác minh".
 
-`SUPABASE_SERVICE_ROLE_KEY` cần cho việc không có người đăng nhập: gửi cảnh báo khi khách góp ý,
-xác nhận thanh toán và cập nhật số liệu Google. Khoá này bỏ qua RLS nên chỉ đặt ở backend.
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` là kết nối JDBC tới Supabase Postgres (Dashboard > Connect >
+Transaction pooler, cổng 6543, cần `prepareThreshold=0`). Host trực tiếp `db.<ref>.supabase.co` chỉ có
+IPv6 nên dùng pooler. Thiếu `DB_PASSWORD` thì các việc không có người đăng nhập (gửi cảnh báo khi khách
+góp ý, xác nhận thanh toán, cập nhật số liệu Google) bị bỏ qua.
+`SUPABASE_SERVICE_ROLE_KEY` chỉ còn dùng cho Supabase Auth Admin (xác minh/đổi mật khẩu), chỉ đặt ở backend.
 `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` lấy từ email sau khi đăng ký merchant test tại
 `https://sandbox.vnpayment.vn/devreg/`. `MAIL_*` là tuỳ chọn cho kênh Email.
 
 Để bật E6.1, chạy `database/n6_e6_1_reward_issuance.sql` trong Supabase SQL Editor.
 Nếu migration báo có nhiều quà cho cùng một cơ sở, hãy xử lý các cấu hình trùng trước
-chạy lại; migration sẽ không xóa dữ liệu. Phát hành quà dùng `SUPABASE_SERVICE_ROLE_KEY`
+chạy lại; migration sẽ không xóa dữ liệu. Phát hành quà chạy qua JDBC với vai trò `service_role`
 ở backend và chỉ cấp quyền gọi hàm phát hành cho `service_role`.
 
 Để bật E6.3, sau khi đã áp dụng E6.1, chạy `database/n6_e6_3_voucher_redemptions.sql`

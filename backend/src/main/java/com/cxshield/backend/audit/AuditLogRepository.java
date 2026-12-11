@@ -97,7 +97,7 @@ public class AuditLogRepository {
 
 	public void insertLog(Map<String, Object> body) {
 		if (!supabaseAdmin.isEnabled()) {
-			log.warn("Bỏ qua ghi audit_logs vì SUPABASE_SERVICE_ROLE_KEY chưa được cấu hình.");
+			log.warn("Bỏ qua ghi audit_logs vì DB_PASSWORD (kết nối JDBC) chưa được cấu hình.");
 			return;
 		}
 		supabaseAdmin.insertWithoutReturn("audit_logs", body);

@@ -12,7 +12,6 @@ class CxShieldPropertiesTest {
 	void buildsSupabaseUrls() {
 		CxShieldProperties.Supabase supabase = TestProperties.create(null).supabase();
 
-		assertThat(supabase.restUrl()).isEqualTo("https://example.supabase.co/rest/v1");
 		assertThat(supabase.publicLogoPrefix())
 			.isEqualTo("https://example.supabase.co/storage/v1/object/public/business-logos/");
 	}

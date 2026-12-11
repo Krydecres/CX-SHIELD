@@ -18,10 +18,6 @@ public record CxShieldProperties(Supabase supabase, Google google, Cors cors, Ma
 
 	public record Supabase(String url, String publishableKey, String logoBucket, String serviceRoleKey) {
 
-		public String restUrl() {
-			return url + "/rest/v1";
-		}
-
 		public String publicLogoPrefix() {
 			return url + "/storage/v1/object/public/" + logoBucket + "/";
 		}

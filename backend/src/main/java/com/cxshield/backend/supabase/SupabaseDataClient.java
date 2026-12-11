@@ -1,74 +1,45 @@
 package com.cxshield.backend.supabase;
 
-import java.io.IOException;
-import java.net.URI;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriBuilder;
 
-import com.cxshield.backend.config.CxShieldProperties;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Gọi Supabase Data API (PostgREST) bằng access token của người dùng,
- * để các RLS policy trên CSDL được áp dụng đúng theo người đang đăng nhập.
+ * Đọc/ghi CSDL Supabase Postgres qua JDBC thay cho người đang đăng nhập.
+ * Access token (JWT do Supabase Auth cấp) được Spring Security xác minh chữ ký rồi đưa vào giao dịch
+ * dưới dạng {@code request.jwt.claims} với vai trò {@code authenticated}, nên các RLS policy trên CSDL
+ * vẫn áp dụng đúng như khi còn gọi Supabase Data API.
  */
 @Component
 public class SupabaseDataClient {
 
-	private final RestClient restClient;
+	private final JdbcPostgrest db;
 	private final JsonMapper jsonMapper;
+	private final JwtDecoder jwtDecoder;
 
-	@Autowired
-	public SupabaseDataClient(CxShieldProperties properties, JsonMapper jsonMapper) {
-		this(properties, jsonMapper, RestClient.builder());
-	}
-
-	SupabaseDataClient(CxShieldProperties properties, JsonMapper jsonMapper, RestClient.Builder builder) {
+	public SupabaseDataClient(JdbcPostgrest db, JsonMapper jsonMapper, JwtDecoder jwtDecoder) {
+		this.db = db;
 		this.jsonMapper = jsonMapper;
-		this.restClient = builder
-			.baseUrl(properties.supabase().restUrl())
-			.defaultHeader("apikey", properties.supabase().publishableKey())
-			.defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
-				PostgrestError error = readError(response);
-				throw new SupabaseException(response.getStatusCode().value(), error.code(), error.message());
-			})
-			.build();
+		this.jwtDecoder = jwtDecoder;
 	}
 
 	public <T> List<T> select(String accessToken, String table, Map<String, String> query,
 			ParameterizedTypeReference<List<T>> type) {
-		List<T> rows = restClient.get()
-			.uri(builder -> withQuery(builder.path("/" + table), query))
-			.headers(headers -> headers.setBearerAuth(accessToken))
-			.retrieve()
-			.body(type);
-		return rows == null ? List.of() : rows;
+		return readList(db.select(context(accessToken), table, query), type.getType());
 	}
 
 	public <T> List<T> insert(String accessToken, String table, Object body, ParameterizedTypeReference<List<T>> type) {
-		List<T> rows = restClient.post()
-			.uri("/" + table)
-			.headers(headers -> {
-				headers.setBearerAuth(accessToken);
-				headers.set("Prefer", "return=representation");
-			})
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(body)
-			.retrieve()
-			.body(type);
-		return rows == null ? List.of() : rows;
+		return readList(db.insert(context(accessToken), table, body, true, null), type.getType());
 	}
 
 	/**
@@ -76,69 +47,53 @@ public class SupabaseDataClient {
 	 * trong cùng câu lệnh (ví dụ branches: policy kiểm tra quyền dựa trên chính bảng branches).
 	 */
 	public void insertWithoutReturn(String accessToken, String table, Object body) {
-		restClient.post()
-			.uri("/" + table)
-			.headers(headers -> {
-				headers.setBearerAuth(accessToken);
-				headers.set("Prefer", "return=minimal");
-			})
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(body)
-			.retrieve()
-			.toBodilessEntity();
+		db.insert(context(accessToken), table, body, false, null);
 	}
 
 	public <T> List<T> update(String accessToken, String table, Map<String, String> filter, Object body,
 			ParameterizedTypeReference<List<T>> type) {
-		List<T> rows = restClient.patch()
-			.uri(builder -> withQuery(builder.path("/" + table), filter))
-			.headers(headers -> {
-				headers.setBearerAuth(accessToken);
-				headers.set("Prefer", "return=representation");
-			})
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(body)
-			.retrieve()
-			.body(type);
-		return rows == null ? List.of() : rows;
+		return readList(db.update(context(accessToken), table, filter, body, true), type.getType());
 	}
 
 	public void delete(String accessToken, String table, Map<String, String> filter) {
-		restClient.delete()
-			.uri(builder -> withQuery(builder.path("/" + table), filter))
-			.headers(headers -> headers.setBearerAuth(accessToken))
-			.retrieve()
-			.toBodilessEntity();
+		db.delete(context(accessToken), table, filter);
 	}
 
 	public <T> T rpc(String accessToken, String function, Object args, Class<T> type) {
-		return restClient.post()
-			.uri("/rpc/" + function)
-			.headers(headers -> headers.setBearerAuth(accessToken))
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(args)
-			.retrieve()
-			.body(type);
+		String json = db.rpc(context(accessToken), function, args);
+		return json == null ? null : jsonMapper.readValue(json, type);
 	}
 
-	// Giá trị lọc của PostgREST (eq.xxx, select=a,b(c)) được truyền qua biến URI để luôn được mã hoá đúng.
-	private static URI withQuery(UriBuilder builder, Map<String, String> query) {
-		query.keySet().forEach(key -> builder.queryParam(key, "{" + key + "}"));
-		return builder.build(query);
+	private <T> List<T> readList(String json, Type type) {
+		if (json == null) {
+			return List.of();
+		}
+		List<T> rows = jsonMapper.readValue(json, jsonMapper.getTypeFactory().constructType(type));
+		return rows == null ? List.of() : rows;
 	}
 
-	private PostgrestError readError(ClientHttpResponse response) {
+	/**
+	 * Xác minh access token rồi dựng vai trò cho giao dịch. Token rỗng hoặc không phải JWT được coi là khách
+	 * ({@code anon}), giống khi gọi Data API chỉ bằng publishable key.
+	 */
+	JdbcPostgrest.RoleContext context(String accessToken) {
+		if (accessToken == null || accessToken.isBlank() || accessToken.chars().filter(c -> c == '.').count() != 2) {
+			return JdbcPostgrest.RoleContext.ANON;
+		}
+		Jwt jwt;
 		try {
-			byte[] body = response.getBody().readAllBytes();
-			return jsonMapper.readValue(body, PostgrestError.class);
+			jwt = jwtDecoder.decode(accessToken);
 		}
-		catch (IOException | JacksonException ex) {
-			return new PostgrestError(null, "Phản hồi lỗi không đọc được từ Supabase");
+		catch (JwtException ex) {
+			throw new SupabaseException(401, "PGRST301", "JWT không hợp lệ: " + ex.getMessage());
 		}
-	}
-
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	record PostgrestError(String code, String message) {
+		String role = jwt.getClaimAsString("role");
+		if (!"authenticated".equals(role) && !"anon".equals(role)) {
+			throw new SupabaseException(401, "PGRST301", "Vai trò trong JWT không được phép: " + role);
+		}
+		String payload = accessToken.split("\\.")[1];
+		String claims = new String(Base64.getUrlDecoder().decode(payload), StandardCharsets.UTF_8);
+		return new JdbcPostgrest.RoleContext(role, claims);
 	}
 
 }

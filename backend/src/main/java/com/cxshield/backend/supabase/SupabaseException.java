@@ -1,7 +1,8 @@
 package com.cxshield.backend.supabase;
 
 /**
- * Lỗi trả về từ Supabase Data API (PostgREST). {@code code} là mã lỗi PostgreSQL / PostgREST.
+ * Lỗi khi đọc/ghi CSDL qua JDBC. {@code code} là mã SQLSTATE của PostgreSQL (hoặc mã PGRSTxxx cho lỗi tham số
+ * truy vấn), {@code status} là mã HTTP tương ứng như PostgREST từng trả về.
  */
 public class SupabaseException extends RuntimeException {
 
