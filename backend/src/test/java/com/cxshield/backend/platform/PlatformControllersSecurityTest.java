@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.entity.Branch;
+import com.cxshield.backend.repository.BranchRepository;
 import com.cxshield.backend.security.AccountRecoveryService;
 import com.cxshield.backend.security.AccountSecurityService;
 import com.cxshield.backend.security.PasswordChangeService;
@@ -70,6 +74,12 @@ class PlatformControllersSecurityTest {
 
 	@MockitoBean
 	private PlatformAdminRepository platformAdminRepository;
+
+	@MockitoBean
+	private TenantAdminRepository tenantAdminRepository;
+
+	@MockitoBean
+	private BranchRepository branchRepository;
 
 	private static final UUID TENANT_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
@@ -231,6 +241,34 @@ class PlatformControllersSecurityTest {
 			.perform(get("/api/v1/security/sessions").with(jwt().jwt(token -> token.subject(TENANT_ID.toString()))))
 			.andExpect(status().isForbidden())
 			.andExpect(content().string(containsString("trước khi tiếp tục")));
+	}
+
+	// ---- SCRUM-580: cơ sở tạm khoá phải chặn cả API chỉ có branchId trên path ----
+
+	@Test
+	@DisplayName("SCRUM-580: API /branches/{id}/complaints của cơ sở tạm khoá trả 403")
+	void suspendedBusinessBlocksBranchScopedApi() throws Exception {
+		UUID branchId = UUID.fromString("44444444-4444-4444-4444-444444444444");
+		when(branchRepository.findById(branchId)).thenReturn(Optional.of(branchOf(branchId, TENANT_ID)));
+		when(tenantAdminRepository.findBusiness(TENANT_ID)).thenReturn(Optional.of(suspendedBusiness()));
+
+		mockMvc
+			.perform(get("/api/v1/branches/" + branchId + "/complaints")
+				.with(jwt().jwt(token -> token.subject(TENANT_ID.toString()))))
+			.andExpect(status().isForbidden())
+			.andExpect(content().string(containsString("BUSINESS_SUSPENDED")));
+	}
+
+	private static Branch branchOf(UUID branchId, UUID ownerBusinessId) {
+		Branch branch = new Branch();
+		branch.setId(branchId);
+		branch.setBusinessId(ownerBusinessId);
+		return branch;
+	}
+
+	private static TenantAdminRepository.BusinessRow suspendedBusiness() {
+		return new TenantAdminRepository.BusinessRow(TENANT_ID, "Krydecres", "Krydecres Stores", "F&B", null,
+				"SUSPENDED", OffsetDateTime.now());
 	}
 
 }
