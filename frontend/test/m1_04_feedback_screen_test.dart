@@ -111,6 +111,19 @@ void main() {
               200,
             );
           }
+          // Lối đi công khai trả link Google Maps riêng, không phải payload của form góp ý.
+          if (request.url.path.endsWith('/api/v1/surveys/public-review')) {
+            return http.Response.bytes(
+              utf8.encode(
+                jsonEncode({
+                  'success': true,
+                  'data': {'reviewDirectUrl': 'https://maps.google.com/?cid=public'},
+                }),
+              ),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }
           return http.Response.bytes(
             utf8.encode(
               jsonEncode({
