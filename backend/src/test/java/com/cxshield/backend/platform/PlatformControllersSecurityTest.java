@@ -1,6 +1,8 @@
 package com.cxshield.backend.platform;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,6 +68,21 @@ class PlatformControllersSecurityTest {
 	private PlatformAdminRepository platformAdminRepository;
 
 	private static final UUID TENANT_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
+
+	/**
+	 * SsoEnforcementInterceptor chạy trước controller. Mock trả false mặc định nên mọi request
+	 * đều 403 vì SSO_REQUIRED — test sẽ "pass" mà không hề kiểm tra tầng phân quyền thật.
+	 * Cho qua mặc định, test nào cần chặn thì tự stub lại.
+	 *
+	 * <p>
+	 * Chưa stub 2FA ở đây vì {@code isTwoFactorSatisfied} thuộc SCRUM-582; khi nhánh đó được
+	 * merge thì thêm dòng stub tương ứng (xem integration/all-security-fixes).
+	 * </p>
+	 */
+	@BeforeEach
+	void assumeSsoSatisfied() {
+		lenient().when(accountSecurityService.isSsoSatisfied(any(), any(), any(), any())).thenReturn(true);
+	}
 
 	@Test
 	@DisplayName("D6-10: chưa đăng nhập không xem được danh sách cơ sở")
@@ -137,6 +155,55 @@ class PlatformControllersSecurityTest {
 		mockMvc
 			.perform(get("/api/v1/platform/support-access").with(jwt().jwt(token -> token.subject(TENANT_ID.toString()))))
 			.andExpect(status().isForbidden());
+	}
+
+	// ---- D6-01 / AccountSecurityController (SCRUM-534) ----
+
+	@Test
+	@DisplayName("D6-03: chưa đăng nhập không xem được danh sách phiên")
+	void sessionsRequireAuthentication() throws Exception {
+		mockMvc.perform(get("/api/v1/security/sessions")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@DisplayName("D6-03: chưa đăng nhập không thu hồi được phiên khác")
+	void revokeOthersRequiresAuthentication() throws Exception {
+		mockMvc.perform(post("/api/v1/security/sessions/revoke-others")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	@DisplayName("D6-03: thu hồi phiên khác khi thiếu 2FA trả 403 MFA_REQUIRED")
+	void revokeOthersWithoutStrongAuthIsForbidden() throws Exception {
+		doThrow(new ApiException(HttpStatus.FORBIDDEN, "MFA_REQUIRED",
+				"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này."))
+			.when(accountSecurityService)
+			.revokeOtherSessions(any(), any(), any(), any());
+
+		mockMvc
+			.perform(post("/api/v1/security/sessions/revoke-others")
+				.with(jwt().jwt(token -> token.subject(TENANT_ID.toString()))))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@DisplayName("SCRUM-590: thu hồi phiên khác khi JWT thiếu session_id trả 400")
+	void revokeOthersWithoutSessionIdIsBadRequest() throws Exception {
+		doThrow(new ApiException(HttpStatus.BAD_REQUEST, "MISSING_SESSION_ID",
+				"Không xác định được phiên đang dùng nên không thể thu hồi các phiên khác."))
+			.when(accountSecurityService)
+			.revokeOtherSessions(any(), any(), any(), any());
+
+		mockMvc
+			.perform(post("/api/v1/security/sessions/revoke-others")
+				.with(jwt().jwt(token -> token.subject(TENANT_ID.toString()))))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("D6-02: chưa đăng nhập không xem được chính sách SSO của cơ sở")
+	void ssoDomainsRequireAuthentication() throws Exception {
+		mockMvc.perform(get("/api/v1/businesses/" + TENANT_ID + "/security/sso-domains"))
+			.andExpect(status().isUnauthorized());
 	}
 
 }
