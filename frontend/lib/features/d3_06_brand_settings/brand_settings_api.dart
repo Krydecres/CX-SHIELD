@@ -12,7 +12,7 @@ class BrandSettingsApi {
   final ApiClient _api;
 
   Future<BrandSettingsModel> getBrandSettings(String businessId) async {
-    final data = await _api.get('/api/v1/businesses/$businessId/brand-settings') as Map<String, dynamic>;
+    final data = await _api.get('/businesses/$businessId/brand-settings') as Map<String, dynamic>;
     return BrandSettingsModel.fromJson(data);
   }
 
@@ -22,7 +22,7 @@ class BrandSettingsApi {
     required String primaryColor,
     String? thankYouMessage,
   }) async {
-    final data = await _api.put('/api/v1/businesses/$businessId/brand-settings', {
+    final data = await _api.put('/businesses/$businessId/brand-settings', {
       'logoUrl': logoUrl,
       'primaryColor': primaryColor,
       'thankYouMessage': thankYouMessage,

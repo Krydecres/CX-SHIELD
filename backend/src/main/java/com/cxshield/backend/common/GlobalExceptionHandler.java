@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.cxshield.backend.supabase.SupabaseException;
 
@@ -20,6 +21,16 @@ import com.cxshield.backend.supabase.SupabaseException;
 public class GlobalExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+
+
+	// 1. THÊM HÀM NÀY VÀO ĐÂY (đặt trước handler tổng quát Exception.class)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<?> handleNotFound(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "Endpoint không tồn tại: /" + ex.getResourcePath()));
+    }
+
 
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ApiErrorResponse> handleApi(ApiException ex) {
@@ -67,5 +78,6 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 			.body(ApiResponse.error("Đã xảy ra lỗi máy chủ: " + ex.getMessage()));
 	}
+
 
 }
