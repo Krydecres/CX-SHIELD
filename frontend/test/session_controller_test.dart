@@ -404,5 +404,45 @@ void main() {
       expect(session.business?.id, 'b1');
       expect(session.selectedBranch?.id, 'c2');
     });
+
+    // SCRUM-597 (retest 11/12): một lượt tải hồ sơ chậm phát sinh trong lúc đang hỗ trợ có thể
+    // về sau khi đã thoát và ghi đè chi nhánh của cơ sở mình bằng chi nhánh của cơ sở vừa hỗ trợ.
+    test('lượt tải cũ không ghi đè chi nhánh sau khi đã thoát phiên hỗ trợ', () async {
+      final gate = Completer<void>();
+      var supportBranchCalls = 0;
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/v1/me') return ok(meWithSupport);
+        if (path == '/api/v1/businesses/b1/branches') return ok(branches);
+        if (path == '/api/v1/businesses/b2/branches') {
+          supportBranchCalls++;
+          // Lượt thứ hai là của lần tải chậm: đã chọn xong cơ sở b2 rồi mới kẹt mạng.
+          if (supportBranchCalls == 2) await gate.future;
+          return ok(supportBranches);
+        }
+        if (path == '/api/v1/security/sso-status') return ok({'satisfied': true});
+        return http.Response('{}', 404);
+      });
+      final slowApi = ApiClient(baseUrl: 'http://api.test', accessToken: () => 'token', httpClient: client);
+      final slowSession = SessionController(api: slowApi, auth: FakeAuth());
+      addTearDown(slowSession.dispose);
+
+      await slowSession.reloadProfile();
+      slowSession.selectBranch(slowSession.branches.last); // c2
+      await slowSession.enterSupportBusiness('b2');
+      expect(slowSession.selectedBranch?.businessId, 'b2');
+
+      final stale = slowSession.reloadProfile();
+      await pumpEventQueue();
+
+      await slowSession.exitSupportBusiness();
+      gate.complete();
+      await stale;
+
+      expect(slowSession.branches, hasLength(2));
+      expect(slowSession.branches.every((b) => b.businessId == 'b1'), isTrue);
+      expect(slowSession.selectedBranch?.businessId, 'b1');
+      expect(slowSession.selectedBranch?.id, 'c2');
+    });
   });
 }
