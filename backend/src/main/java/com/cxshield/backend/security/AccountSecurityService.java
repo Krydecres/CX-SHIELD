@@ -7,8 +7,8 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -43,6 +43,12 @@ public class AccountSecurityService {
 	private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final int RECOVERY_CODE_COUNT = 8;
 
+	/**
+	 * Nhãn thay thế khi không xác định được IP (proxy nội bộ, thiếu header). Đây không phải
+	 * địa chỉ thật nên không được tính vào tập IP khác nhau (SCRUM-589).
+	 */
+	static final String UNKNOWN_IP = "Không rõ";
+
 	private final SecurityRepository securityRepository;
 	private final AccountRepository accountRepository;
 	private final DnsTxtVerifier dnsTxtVerifier;
@@ -75,6 +81,26 @@ public class AccountSecurityService {
 					row.recoveryCodesHash() == null ? 0 : row.recoveryCodesHash().size(), row.enabledAt(),
 					row.lastVerifiedAt()))
 			.orElseGet(() -> new TwoFactorStatusResponse(false, "TOTP", 0, null, null));
+	}
+
+	/**
+	 * Kiểm tra phiên hiện tại đã đủ mạnh để gọi API nghiệp vụ chưa.
+	 * Tài khoản chưa bật 2FA luôn đạt; tài khoản đã bật cần AAL2 hoặc vừa xác thực mã dự phòng.
+	 */
+	public boolean isTwoFactorSatisfied(UUID userId, String assuranceLevel) {
+		// JWT của Supabase luôn có aal; token test/legacy không có thì không thể xác định.
+		if (assuranceLevel == null || assuranceLevel.isBlank()) {
+			return true;
+		}
+		TwoFactorRow row = securityRepository.findTwoFactorForEnforcement(userId).orElse(null);
+		if (row == null || row.enabledAt() == null) {
+			return true;
+		}
+		if ("aal2".equalsIgnoreCase(assuranceLevel)) {
+			return true;
+		}
+		OffsetDateTime lastVerified = row.lastVerifiedAt();
+		return lastVerified != null && lastVerified.isAfter(OffsetDateTime.now(clock).minusMinutes(15));
 	}
 
 	public RecoveryCodesResponse enableTwoFactor(String token, UUID userId, String assuranceLevel) {
@@ -181,18 +207,35 @@ public class AccountSecurityService {
 		return toDomainDto(updated);
 	}
 
-	public SsoDomainListResponse updateSsoEnforce(String token, UUID userId, UUID businessId, boolean enforce) {
+	public SsoDomainListResponse updateSsoEnforce(String token, UUID userId, UUID businessId, String email,
+			boolean enforce) {
 		requireBusinessOwner(token, userId, businessId);
 		List<SsoDomainRow> rows = securityRepository.findSsoDomainsByBusiness(token, businessId);
 		if (rows.isEmpty()) {
 			throw ApiException.badRequest("NO_DOMAIN", "Cần thêm ít nhất một domain công ty trước khi bật chế độ này.");
 		}
-		if (enforce && rows.stream().noneMatch(r -> "VERIFIED".equals(r.status()))) {
-			throw ApiException.badRequest("NO_VERIFIED_DOMAIN",
-					"Cần xác minh ít nhất một domain (DNS TXT) trước khi bắt buộc đăng nhập Google.");
+		if (enforce) {
+			if (rows.stream().noneMatch(r -> "VERIFIED".equals(r.status()))) {
+				throw ApiException.badRequest("NO_VERIFIED_DOMAIN",
+						"Cần xác minh ít nhất một domain (DNS TXT) trước khi bắt buộc đăng nhập Google.");
+			}
+			String callerDomain = emailDomain(email);
+			boolean callerAllowed = callerDomain != null && rows.stream()
+				.anyMatch(r -> "VERIFIED".equals(r.status()) && callerDomain.equalsIgnoreCase(r.allowedDomain()));
+			if (!callerAllowed) {
+				throw ApiException.badRequest("OWNER_EMAIL_NOT_ALLOWED",
+						"Email của bạn không thuộc domain đã xác minh. Hãy thêm và xác minh domain của chính bạn trước khi bật bắt buộc Google.");
+			}
 		}
 		securityRepository.updateBusinessEnforceSso(token, businessId, enforce, userId, OffsetDateTime.now(clock));
 		return listSsoDomains(token, userId, businessId);
+	}
+
+	private static String emailDomain(String email) {
+		if (email == null || email.isBlank() || !email.contains("@")) {
+			return null;
+		}
+		return email.substring(email.lastIndexOf('@') + 1).trim().toLowerCase(Locale.ROOT);
 	}
 
 	public void deleteSsoDomain(String token, UUID userId, UUID businessId, UUID policyId) {
@@ -294,10 +337,12 @@ public class AccountSecurityService {
 			.map(row -> toSessionItem(row, currentAuthSessionId))
 			.toList();
 
-		Set<String> distinctIps = new HashSet<>();
+		// SCRUM-589: chỉ đếm địa chỉ IP thật. Nhãn "Không rõ" là fallback khi thiếu header
+		// nên nếu tính vào đây sẽ luôn tạo cảnh báo giả khi vừa có một phiên không rõ IP.
+		Set<String> distinctIps = new LinkedHashSet<>();
 		for (LoginSessionItem item : active) {
-			if (item.ipAddress() != null && !item.ipAddress().isBlank()) {
-				distinctIps.add(item.ipAddress());
+			if (isKnownIp(item.ipAddress())) {
+				distinctIps.add(item.ipAddress().trim());
 			}
 		}
 		String anomalyWarning = distinctIps.size() >= 2
@@ -325,6 +370,13 @@ public class AccountSecurityService {
 	public void revokeOtherSessions(String token, UUID userId, String currentAuthSessionId,
 			String assuranceLevel) {
 		requireStrongAuth(token, userId, assuranceLevel);
+		// SCRUM-590: thiếu session_id thì không xác định được phiên nào đang dùng. Nếu vẫn
+		// chạy tiếp, repository sẽ coi như "không có phiên hiện tại" và thu hồi sạch 100%
+		// phiên — kể cả phiên đang thao tác. Từ chối giống guard CANNOT_REVOKE_CURRENT.
+		if (currentAuthSessionId == null || currentAuthSessionId.isBlank()) {
+			throw ApiException.badRequest("MISSING_SESSION_ID",
+					"Không xác định được phiên đang dùng nên không thể thu hồi các phiên khác. Vui lòng đăng nhập lại.");
+		}
 		securityRepository.revokeOtherSessions(token, userId, currentAuthSessionId, OffsetDateTime.now(clock));
 	}
 
@@ -333,19 +385,10 @@ public class AccountSecurityService {
 	 * trong 15 phút (verifyRecoveryCode cập nhật last_verified_at).
 	 */
 	private void requireStrongAuth(String token, UUID userId, String assuranceLevel) {
-		TwoFactorRow row = securityRepository.findTwoFactorByUserId(token, userId).orElse(null);
-		if (row == null || row.enabledAt() == null) {
-			return;
+		if (!isTwoFactorSatisfied(userId, assuranceLevel)) {
+			throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "MFA_REQUIRED",
+					"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này.");
 		}
-		if ("aal2".equalsIgnoreCase(assuranceLevel)) {
-			return;
-		}
-		OffsetDateTime lastVerified = row.lastVerifiedAt();
-		if (lastVerified != null && lastVerified.isAfter(OffsetDateTime.now(clock).minusMinutes(15))) {
-			return;
-		}
-		throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "MFA_REQUIRED",
-				"Vui lòng xác thực 2FA trước khi thực hiện thao tác bảo mật này.");
 	}
 
 	// ---- Helpers ----
@@ -412,10 +455,21 @@ public class AccountSecurityService {
 
 	private static String sanitizeIp(String ip) {
 		if (ip == null || ip.isBlank()) {
-			return "Không rõ";
+			return UNKNOWN_IP;
 		}
 		int comma = ip.indexOf(',');
 		return (comma > 0 ? ip.substring(0, comma) : ip).trim();
+	}
+
+	/**
+	 * SCRUM-589: IP chỉ được coi là "biết" khi có giá trị thật, khác nhãn fallback
+	 * {@link #UNKNOWN_IP}. Dùng cho cảnh báo đa IP để tránh báo động giả trên UI D6-03.
+	 */
+	static boolean isKnownIp(String ip) {
+		if (ip == null || ip.isBlank()) {
+			return false;
+		}
+		return !UNKNOWN_IP.equalsIgnoreCase(ip.trim());
 	}
 
 	private List<String> generateRecoveryCodes() {

@@ -50,10 +50,75 @@ class SessionController extends ChangeNotifier {
   /// Lý do phiên bị chặn bởi chính sách SSO, hiển thị ở màn đăng nhập.
   String? authBlockMessage;
 
-  Membership? get membership => me == null || me!.memberships.isEmpty ? null : me!.memberships.first;
+  /// D6-12: cơ sở đang được xem dưới quyền hỗ trợ (null khi xem cơ sở của chính mình).
+  /// Backend chỉ trả về cơ sở này khi phiên hỗ trợ còn hiệu lực, hết hạn thì mọi
+  /// lời gọi dữ liệu cơ sở tự trả 403/404.
+  String? supportBusinessId;
+
+  Membership? get membership {
+    final list = me?.memberships ?? const <Membership>[];
+    if (supportBusinessId != null) {
+      final match = list.where((m) => m.business.id == supportBusinessId).firstOrNull;
+      if (match != null) return match;
+    }
+    return list.isEmpty ? null : list.first;
+  }
+
+  /// Đang xem dữ liệu cơ sở khác dưới quyền hỗ trợ (D6-12).
+  bool get impersonating => supportBusinessId != null && membership?.business.id == supportBusinessId;
+
+  /// Chi nhánh và danh sách chi nhánh của cơ sở mình, lưu lại lúc bắt đầu phiên hỗ trợ
+  /// để trả đúng chỗ khi thoát (D6-12 / SCRUM-597).
+  Branch? _branchBeforeSupport;
+  List<Branch> _branchesBeforeSupport = const [];
+
+  /// Mỗi lần tải hồ sơ tăng một nhịp. Lượt tải cũ đang chờ mạng mà thấy nhịp đã đổi thì
+  /// bỏ kết quả, không ghi đè trạng thái mới hơn (SCRUM-597).
+  int _profileGeneration = 0;
+
+  /// Bắt đầu xem một cơ sở dưới quyền hỗ trợ; hồ sơ phải được tải lại để có membership tạm.
+  Future<void> enterSupportBusiness(String businessId) async {
+    // Chỉ ghi nhớ ở lần vào đầu tiên: đang ở trong phiên hỗ trợ mà đổi cơ sở thì mốc
+    // quay về vẫn phải là cơ sở của chính mình.
+    if (supportBusinessId == null) {
+      _branchesBeforeSupport = List.of(branches);
+      _branchBeforeSupport = selectedBranch;
+    }
+    supportBusinessId = businessId;
+    await reloadProfile();
+  }
+
+  /// Trở lại cơ sở của chính mình.
+  ///
+  /// SCRUM-597: trước đây chỉ xoá [supportBusinessId] rồi báo cho UI, nên `branches` và
+  /// `selectedBranch` vẫn là của cơ sở vừa hỗ trợ. Sidebar hiện đúng tên cơ sở mình nhưng
+  /// ô chọn chi nhánh và mọi lời gọi API vẫn dùng chi nhánh của cơ sở khác — người dùng
+  /// xem nhầm dữ liệu. Vì vậy phải trả lại danh sách chi nhánh của cơ sở mình và tải lại
+  /// hồ sơ (cờ tính năng, thông báo cũng phải theo cơ sở mình).
+  Future<void> exitSupportBusiness() async {
+    if (supportBusinessId == null) return;
+    // Vô hiệu hoá lượt tải đang chạy: nó đã kịp tính `effective` theo cơ sở được hỗ trợ,
+    // nếu để nó ghi kết quả thì chi nhánh của cơ sở kia quay lại sau khi đã thoát.
+    _profileGeneration++;
+    final restoreBranches = _branchesBeforeSupport;
+    final restoreBranch = _branchBeforeSupport;
+    supportBusinessId = null;
+    _branchesBeforeSupport = const [];
+    _branchBeforeSupport = null;
+    // Trả dữ liệu cơ sở mình ngay, không để UI kịp dùng chi nhánh của cơ sở vừa hỗ trợ.
+    branches = restoreBranches;
+    selectedBranch = restoreBranch ?? (restoreBranches.isEmpty ? null : restoreBranches.first);
+    notifyListeners();
+    await reloadProfile();
+  }
+
   Business? get business => membership?.business;
   bool get isOnboarded => me?.onboarded ?? false;
   User? get user => _auth.currentUser;
+
+  /// D6-12: cờ tính năng có đang bật cho cơ sở hiện tại không. Cờ chưa có trong
+  /// bản đồ (backend cũ hoặc chưa cấu hình) được coi là bật.
+  bool isFeatureEnabled(String? key) => key == null || features[key] != false;
 
   void _onAuthChange(AuthState state) {
     switch (state.event) {
@@ -91,6 +156,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> reloadProfile() async {
+    final generation = ++_profileGeneration;
     status = SessionStatus.loadingProfile;
     profileError = null;
     notifyListeners();
@@ -107,12 +173,21 @@ class SessionController extends ChangeNotifier {
       }
       mfaRequired = false;
       final loaded = Me.fromJson(await api.get('/me') as Map<String, dynamic>);
+      // SCRUM-597: đã có lượt tải mới hơn (ví dụ vừa thoát phiên hỗ trợ) thì bỏ lượt này.
+      if (generation != _profileGeneration) return;
       var loadedBranches = const <Branch>[];
-      if (loaded.memberships.isNotEmpty) {
-        final list = await api.get('/businesses/${loaded.memberships.first.business.id}/branches') as List<dynamic>;
+      // D6-12: đang xem dưới quyền hỗ trợ thì tải chi nhánh của cơ sở được hỗ trợ.
+      final effective = supportBusinessId == null
+          ? loaded.memberships.firstOrNull
+          : (loaded.memberships.where((m) => m.business.id == supportBusinessId).firstOrNull ??
+              loaded.memberships.firstOrNull);
+      if (effective != null) {
+        final list = await api.get('/businesses/${effective.business.id}/branches') as List<dynamic>;
+        if (generation != _profileGeneration) return;
         loadedBranches = list.map((b) => Branch.fromJson(b as Map<String, dynamic>)).toList();
       }
       final sso = await api.get('/security/sso-status') as Map<String, dynamic>;
+      if (generation != _profileGeneration) return;
       if (sso['satisfied'] == false) {
         final reason = sso['reason'] as String? ?? 'Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở.';
         await _auth.signOut();
@@ -131,11 +206,12 @@ class SessionController extends ChangeNotifier {
         passwordPolicy = null;
       }
       try {
-        // D6-12: endpoint này chỉ dành cho PLATFORM_ADMIN.
+        // D6-12: endpoint này chỉ dành cho PLATFORM_ADMIN. Chỉ 200 mới coi là có quyền:
+        // 404/500/503 (ví dụ chưa chạy migration) không được mở menu quản trị nền tảng.
         await api.get('/platform/support-access');
         platformAdmin = true;
-      } on ApiException catch (e) {
-        platformAdmin = e.statusCode != 403;
+      } on ApiException {
+        platformAdmin = false;
       } catch (_) {
         // Backend cũ hoặc lỗi mạng: coi như không có quyền vận hành nền tảng.
         platformAdmin = false;
@@ -160,6 +236,8 @@ class SessionController extends ChangeNotifier {
         // Backend cũ chưa có D6-12: coi như mọi tính năng đang bật.
         features = const {};
       }
+      // Chốt chặn cuối: chỉ lượt tải mới nhất được ghi trạng thái.
+      if (generation != _profileGeneration) return;
       me = loaded;
       branches = loadedBranches;
       selectedBranch = loadedBranches.where((b) => b.id == selectedBranch?.id).firstOrNull ?? loadedBranches.firstOrNull;
@@ -235,6 +313,9 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     passwordPolicy = null;
     platformAdmin = false;
+    supportBusinessId = null;
+    _branchBeforeSupport = null;
+    _branchesBeforeSupport = const [];
     features = const {};
     unreadNotifications = 0;
     mfaRequired = false;

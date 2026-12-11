@@ -299,4 +299,150 @@ void main() {
     expect(session.status, SessionStatus.signedOut);
     expect(session.me, isNull);
   });
+
+  // SCRUM-597 / D6-12: thoát phiên hỗ trợ phải trả lại chi nhánh của cơ sở mình, không
+  // được giữ chi nhánh của cơ sở vừa hỗ trợ (người dùng sẽ xem nhầm dữ liệu).
+  group('phiên hỗ trợ', () {
+    const supportBusiness = {'id': 'b2', 'brandName': 'QA Test Branch 01'};
+    const meWithSupport = {
+      'userId': 'u1',
+      'email': 'chu@example.com',
+      'onboarded': true,
+      'memberships': [
+        {'membershipId': 'm1', 'role': 'OWNER', 'business': business},
+        {'membershipId': 'm2', 'role': 'SUPPORT', 'business': supportBusiness},
+      ],
+    };
+    const supportBranches = [
+      {'id': 's1', 'businessId': 'b2', 'code': 'QA01', 'name': 'QA Test Br 01'},
+      {'id': 's2', 'businessId': 'b2', 'code': 'QA02', 'name': 'QA Test Br 02'},
+    ];
+
+    void useSupportGrant() {
+      routes['/api/v1/me'] = () => ok(meWithSupport);
+      routes['/api/v1/businesses/b2/branches'] = () => ok(supportBranches);
+    }
+
+    test('vào phiên hỗ trợ thì chuyển sang chi nhánh của cơ sở được hỗ trợ', () async {
+      useSupportGrant();
+      await session.reloadProfile();
+
+      await session.enterSupportBusiness('b2');
+
+      expect(session.impersonating, isTrue);
+      expect(session.business?.id, 'b2');
+      expect(session.branches, hasLength(2));
+      expect(session.branches.every((b) => b.businessId == 'b2'), isTrue);
+      expect(session.selectedBranch?.id, 's1');
+    });
+
+    test('thoát phiên hỗ trợ trả lại chi nhánh đang chọn của cơ sở mình', () async {
+      useSupportGrant();
+      await session.reloadProfile();
+      session.selectBranch(session.branches.last); // c2 — chi nhánh riêng đang xem
+
+      await session.enterSupportBusiness('b2');
+      expect(session.selectedBranch?.businessId, 'b2');
+
+      await session.exitSupportBusiness();
+
+      expect(session.impersonating, isFalse);
+      expect(session.business?.id, 'b1');
+      expect(session.business?.brandName, 'Maison');
+      expect(session.branches, hasLength(2));
+      expect(session.branches.every((b) => b.businessId == 'b1'), isTrue);
+      expect(session.selectedBranch?.businessId, 'b1');
+      expect(session.selectedBranch?.id, 'c2');
+    });
+
+    test('thoát ngay sau khi vào (chưa đổi chi nhánh) vẫn về chi nhánh cũ', () async {
+      useSupportGrant();
+      await session.reloadProfile();
+      session.selectBranch(session.branches.first); // c1
+
+      await session.enterSupportBusiness('b2');
+      await session.exitSupportBusiness();
+
+      expect(session.selectedBranch?.id, 'c1');
+      expect(session.selectedBranch?.businessId, 'b1');
+    });
+
+    test('thoát khi không ở trong phiên hỗ trợ thì không tải lại hồ sơ', () async {
+      useSupportGrant();
+      await session.reloadProfile();
+      var meCalls = 0;
+      routes['/api/v1/me'] = () {
+        meCalls++;
+        return ok(meWithSupport);
+      };
+
+      await session.exitSupportBusiness();
+
+      expect(meCalls, 0);
+      expect(session.selectedBranch?.id, 'c1');
+    });
+
+    test('đổi cơ sở hỗ trợ lần hai không ghi đè mốc quay về', () async {
+      useSupportGrant();
+      routes['/api/v1/businesses/b3/branches'] = () => ok(supportBranches);
+      routes['/api/v1/me'] = () => ok({
+            'userId': 'u1',
+            'onboarded': true,
+            'memberships': [
+              {'membershipId': 'm1', 'role': 'OWNER', 'business': business},
+              {'membershipId': 'm2', 'role': 'SUPPORT', 'business': supportBusiness},
+              {'membershipId': 'm3', 'role': 'SUPPORT', 'business': const {'id': 'b3', 'brandName': 'Cơ sở 3'}},
+            ],
+          });
+      await session.reloadProfile();
+      session.selectBranch(session.branches.last); // c2
+
+      await session.enterSupportBusiness('b2');
+      await session.enterSupportBusiness('b3');
+      await session.exitSupportBusiness();
+
+      expect(session.business?.id, 'b1');
+      expect(session.selectedBranch?.id, 'c2');
+    });
+
+    // SCRUM-597 (retest 11/12): một lượt tải hồ sơ chậm phát sinh trong lúc đang hỗ trợ có thể
+    // về sau khi đã thoát và ghi đè chi nhánh của cơ sở mình bằng chi nhánh của cơ sở vừa hỗ trợ.
+    test('lượt tải cũ không ghi đè chi nhánh sau khi đã thoát phiên hỗ trợ', () async {
+      final gate = Completer<void>();
+      var supportBranchCalls = 0;
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/v1/me') return ok(meWithSupport);
+        if (path == '/api/v1/businesses/b1/branches') return ok(branches);
+        if (path == '/api/v1/businesses/b2/branches') {
+          supportBranchCalls++;
+          // Lượt thứ hai là của lần tải chậm: đã chọn xong cơ sở b2 rồi mới kẹt mạng.
+          if (supportBranchCalls == 2) await gate.future;
+          return ok(supportBranches);
+        }
+        if (path == '/api/v1/security/sso-status') return ok({'satisfied': true});
+        return http.Response('{}', 404);
+      });
+      final slowApi = ApiClient(baseUrl: 'http://api.test', accessToken: () => 'token', httpClient: client);
+      final slowSession = SessionController(api: slowApi, auth: FakeAuth());
+      addTearDown(slowSession.dispose);
+
+      await slowSession.reloadProfile();
+      slowSession.selectBranch(slowSession.branches.last); // c2
+      await slowSession.enterSupportBusiness('b2');
+      expect(slowSession.selectedBranch?.businessId, 'b2');
+
+      final stale = slowSession.reloadProfile();
+      await pumpEventQueue();
+
+      await slowSession.exitSupportBusiness();
+      gate.complete();
+      await stale;
+
+      expect(slowSession.branches, hasLength(2));
+      expect(slowSession.branches.every((b) => b.businessId == 'b1'), isTrue);
+      expect(slowSession.selectedBranch?.businessId, 'b1');
+      expect(slowSession.selectedBranch?.id, 'c2');
+    });
+  });
 }

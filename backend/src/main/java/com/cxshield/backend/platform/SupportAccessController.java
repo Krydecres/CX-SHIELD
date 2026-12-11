@@ -51,4 +51,13 @@ public class SupportAccessController {
 	public ApiResponse<GrantView> end(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID grantId) {
 		return ApiResponse.success("Đã kết thúc phiên hỗ trợ.", service.end(jwt, grantId));
 	}
+
+	/**
+	 * Vào cơ sở dưới quyền hỗ trợ. Trả về cơ sở đang mở để giao diện chuyển sang;
+	 * quyền đọc dữ liệu chỉ tồn tại trong thời hạn của phiên.
+	 */
+	@PostMapping("/{grantId}/enter")
+	public ApiResponse<Map<String, Object>> enter(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID grantId) {
+		return ApiResponse.success("Đang mở cơ sở dưới quyền hỗ trợ.", service.enter(jwt, grantId));
+	}
 }

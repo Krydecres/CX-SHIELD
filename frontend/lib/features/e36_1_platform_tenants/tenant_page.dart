@@ -592,7 +592,11 @@ class _ExtendDialogState extends State<_ExtendDialog> {
                   ChoiceChip(
                     label: Text('$days ngày'),
                     selected: _daysController.text == '$days',
-                    onSelected: (_) => setState(() => _daysController.text = '$days'),
+                    // Chọn nhanh một mốc thì xoá luôn lỗi cũ để không còn dòng đỏ vô nghĩa.
+                    onSelected: (_) => setState(() {
+                      _daysController.text = '$days';
+                      _error = null;
+                    }),
                   ),
               ],
             ),

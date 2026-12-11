@@ -147,6 +147,39 @@ public class SupportAccessService {
 		return view(row, businessNames(), now);
 	}
 
+	/**
+	 * Vào cơ sở dưới quyền hỗ trợ: chỉ chấp nhận phiên còn hiệu lực của chính người
+	 * gọi, ghi nhật ký một lần rồi trả về cơ sở để giao diện chuyển sang.
+	 */
+	public Map<String, Object> enter(Jwt jwt, UUID grantId) {
+		requireAccess(jwt);
+		if (grantId == null) {
+			throw ApiException.badRequest("GRANT_REQUIRED", "Vui lòng chọn phiên hỗ trợ.");
+		}
+		GrantRow row = repository.findById(grantId)
+			.orElseThrow(() -> ApiException.notFound("GRANT_NOT_FOUND", "Không tìm thấy phiên hỗ trợ."));
+		if (!row.adminUserId().equals(userId(jwt))) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "NOT_GRANT_OWNER",
+					"Chỉ người đã mở phiên này mới được vào cơ sở.");
+		}
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		if (row.endedAt() != null || !row.expiresAt().isAfter(now)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "GRANT_NOT_ACTIVE",
+					"Phiên hỗ trợ đã kết thúc hoặc hết hạn, vui lòng mở phiên mới.");
+		}
+		BusinessRow business = tenantRepository.findBusiness(row.businessId())
+			.orElseThrow(() -> ApiException.notFound("TENANT_NOT_FOUND", "Không tìm thấy cơ sở."));
+		auditLogService.record(row.businessId(), userId(jwt), "PLATFORM_ADMIN", "LOGIN", "SUPPORT_ACCESS",
+				row.id().toString(), null, null, Map.of("expires_at", row.expiresAt().toString()), row.reason());
+		Map<String, Object> result = new LinkedHashMap<>();
+		result.put("grantId", row.id());
+		result.put("businessId", row.businessId());
+		result.put("businessName", business.label());
+		result.put("expiresAt", row.expiresAt());
+		result.put("role", SupportAccessRepository.SUPPORT_ROLE);
+		return result;
+	}
+
 	/** Trạng thái phiên đang mở của chính người gọi cho một cơ sở. */
 	public Map<String, Object> active(Jwt jwt, UUID businessId) {
 		requireAccess(jwt);

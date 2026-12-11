@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.common.ExternalUrlValidator;
 import com.cxshield.backend.support.SupportTicketRepository.MessageRow;
 import com.cxshield.backend.support.SupportTicketRepository.TicketRow;
 
@@ -48,10 +49,13 @@ public class SupportTicketService {
 		}
 		String severity = normalizeSeverity(request.severity());
 		String type = normalizeType(request.ticketType());
+		// SCRUM-596: attachmentUrls được render thành liên kết/ảnh trên D6-06 và console hỗ trợ,
+		// nên chỉ nhận URL http/https giống SCRUM-592.
+		List<String> attachments = ExternalUrlValidator.requireHttpUrls(request.attachmentUrls(),
+				"Đường dẫn tệp đính kèm", "INVALID_ATTACHMENT_URL");
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		TicketRow row = new TicketRow(UUID.randomUUID(), request.businessId(), userId, type, severity,
-				request.title().trim(), request.description().trim(),
-				request.attachmentUrls() == null ? List.of() : request.attachmentUrls(), "OPEN", null, null, null, null,
+				request.title().trim(), request.description().trim(), attachments, "OPEN", null, null, null, null,
 				now.plusHours(SLA_HOURS.get(severity)), now, now);
 		return repository.insert(row);
 	}
@@ -88,15 +92,14 @@ public class SupportTicketService {
 			throw ApiException.badRequest("CONTENT_REQUIRED", "Vui lòng nhập nội dung phản hồi.");
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		boolean staff = accountRepository.findActiveMemberships(token, userId)
-			.stream()
-			.anyMatch(m -> businessId.equals(m.businessId())
-					&& List.of("OWNER", "ADMIN", "STAFF").contains(m.roleName().toUpperCase(Locale.ROOT)));
-		String senderType = staff ? "STAFF" : "CUSTOMER";
-		repository.insertMessage(new MessageRow(UUID.randomUUID(), ticketId, userId, senderType, content.trim(), null, now));
-		String nextStatus = "OPEN".equals(ticket.status()) ? "IN_PROGRESS" : ticket.status();
-		OffsetDateTime firstResponse = staff && ticket.firstResponseAt() == null ? now : null;
-		repository.updateStatus(ticketId, nextStatus, firstResponse, null, null, null, now);
+		// SCRUM-595: mọi thành viên của cơ sở thuê bao — kể cả OWNER — đều là khách hàng gửi
+		// yêu cầu. Chỉ đội vận hành CX-SHIELD (PlatformSupportService) mới là STAFF và mới
+		// được chốt mốc SLA first_response_at.
+		repository.insertMessage(new MessageRow(UUID.randomUUID(), ticketId, userId, "CUSTOMER", content.trim(), null, now));
+		// Ticket đang chờ khách trả lời thì quay lại hàng đợi; các trạng thái khác giữ nguyên,
+		// không tự đẩy sang IN_PROGRESS vì việc đó thuộc về đội hỗ trợ.
+		String nextStatus = "WAITING".equals(ticket.status()) ? "IN_PROGRESS" : ticket.status();
+		repository.updateStatus(ticketId, nextStatus, null, null, null, null, now);
 		return repository.findById(ticketId).orElse(ticket);
 	}
 

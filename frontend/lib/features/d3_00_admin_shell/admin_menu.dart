@@ -7,6 +7,7 @@ class AdminMenuItem {
     required this.icon,
     this.screenCode,
     this.platformOnly = false,
+    this.flagKey,
   });
 
   final String label;
@@ -18,6 +19,9 @@ class AdminMenuItem {
 
   /// Chỉ hiển thị cho tài khoản PLATFORM_ADMIN (dùng chung D6-10 / D6-11 / D6-12).
   final bool platformOnly;
+
+  /// D6-12: cờ tính năng chi phối mục menu này; tắt cờ thì ẩn ở mọi khổ màn hình.
+  final String? flagKey;
 }
 
 /// Menu bên của khung admin dùng chung D3-00 (theo wireframe D3-03 / D3-05).
@@ -75,6 +79,7 @@ const adminMenu = [
     path: '/reviews',
     icon: Icons.star_outline,
     screenCode: 'D4-07',
+    flagKey: 'google_review_inbox',
   ),
   AdminMenuItem(
     label: 'Ngưỡng cảnh báo khủng hoảng',

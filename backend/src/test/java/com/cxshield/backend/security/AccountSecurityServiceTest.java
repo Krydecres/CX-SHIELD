@@ -98,6 +98,22 @@ class AccountSecurityServiceTest {
 	}
 
 	@Test
+	void twoFactorSatisfied_onlyAfterAal2OrRecentRecovery() {
+		// Chưa bật 2FA: phiên AAL1 vẫn được dùng bình thường.
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isTrue();
+
+		RecoveryCodesResponse enabled = service.enableTwoFactor(token, userId, "aal2");
+
+		// Đã bật 2FA: AAL1 bị chặn, AAL2 đi qua.
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isFalse();
+		assertThat(service.isTwoFactorSatisfied(userId, "aal2")).isTrue();
+
+		// Vừa xác thực mã dự phòng: AAL1 được dùng trong cửa sổ 15 phút.
+		service.verifyRecoveryCode(token, userId, enabled.codes().getFirst());
+		assertThat(service.isTwoFactorSatisfied(userId, "aal1")).isTrue();
+	}
+
+	@Test
 	void ssoDomainFlow_addVerifyEnforceAndCheckPolicy() {
 		mockMembership("OWNER");
 
@@ -107,7 +123,7 @@ class AccountSecurityServiceTest {
 		assertThat(added.verificationToken()).startsWith("cx-shield-verify=");
 
 		// Cannot enforce before any domain is verified
-		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, true))
+		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("xác minh");
 
@@ -123,7 +139,7 @@ class AccountSecurityServiceTest {
 		assertThat(verified.status()).isEqualTo("VERIFIED");
 		assertThat(verified.verifiedBy()).isEqualTo(userId);
 
-		SsoDomainListResponse enforced = service.updateSsoEnforce(token, userId, businessId, true);
+		SsoDomainListResponse enforced = service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true);
 		assertThat(enforced.enforceSso()).isTrue();
 
 		DomainPolicyCheckResponse check = service.checkDomainPolicy("staff@nhakhoa.vn");
@@ -133,12 +149,28 @@ class AccountSecurityServiceTest {
 	}
 
 	@Test
+	void ssoEnforce_rejectsOwnerEmailOutsideVerifiedDomainButStillAllowsDisable() {
+		mockMembership("OWNER");
+		SsoDomainPolicyResponse added = service.addSsoDomain(token, userId, businessId, "nhakhoa.vn");
+		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
+		service.verifySsoDomain(token, userId, businessId, added.id());
+
+		assertThatThrownBy(() -> service.updateSsoEnforce(token, userId, businessId, "owner@gmail.com", true))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("không thuộc domain");
+
+		// Disable luôn được phép, kể cả khi email owner không thuộc domain.
+		SsoDomainListResponse disabled = service.updateSsoEnforce(token, userId, businessId, "owner@gmail.com", false);
+		assertThat(disabled.enforceSso()).isFalse();
+	}
+
+	@Test
 	void ssoStatus_blocksPasswordAndForeignDomainWhenEnforced() {
 		mockMembership("OWNER");
 		SsoDomainPolicyResponse added = service.addSsoDomain(token, userId, businessId, "nhakhoa.vn");
 		when(dnsTxtVerifier.lookupTxtRecords("nhakhoa.vn")).thenReturn(List.of(added.verificationToken()));
 		service.verifySsoDomain(token, userId, businessId, added.id());
-		service.updateSsoEnforce(token, userId, businessId, true);
+		service.updateSsoEnforce(token, userId, businessId, "owner@nhakhoa.vn", true);
 
 		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "google").satisfied()).isTrue();
 		assertThat(service.getSsoStatus(token, userId, "staff@nhakhoa.vn", "email").satisfied()).isFalse();
@@ -178,6 +210,69 @@ class AccountSecurityServiceTest {
 		assertThatThrownBy(() -> service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("thu hồi");
+	}
+
+	// SCRUM-589: phiên không xác định được IP phải được coi là "không rõ", không phải
+	// một địa chỉ thứ hai — nếu không sẽ luôn báo động giả trên UI D6-03.
+	@Test
+	void unknownIpIsNotCountedAsSecondAddressForAnomalyWarning() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA",
+				"Mozilla/5.0 (Windows NT 10.0) Chrome/130.0.0.0", "113.161.10.2", null);
+		LoginSessionItem noIp = service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH",
+				"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1", null, null);
+
+		assertThat(noIp.ipAddress()).isEqualTo(AccountSecurityService.UNKNOWN_IP);
+
+		LoginSessionsResponse listed = service.listSessions(token, userId, "auth-1");
+		assertThat(listed.activeSessions()).hasSize(2);
+		assertThat(listed.anomalyWarning()).isNull();
+	}
+
+	@Test
+	void blankIpIsNotCountedAsSecondAddressForAnomalyWarning() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "   ", null);
+
+		assertThat(service.listSessions(token, userId, "auth-1").anomalyWarning()).isNull();
+	}
+
+	@Test
+	void anomalyWarningStillFiresForTwoRealAddresses() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		assertThat(service.listSessions(token, userId, "auth-1").anomalyWarning())
+			.contains("113.161.10.2")
+			.contains("14.187.22.5");
+	}
+
+	// SCRUM-590: JWT thiếu claim session_id không được phép thu hồi sạch mọi phiên.
+	@Test
+	void revokeOtherSessionsWithoutSessionIdIsRejectedAndKeepsSessions() {
+		service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "", "113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		assertThatThrownBy(() -> service.revokeOtherSessions(token, userId, null, "aal2"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("Không xác định được phiên");
+		assertThatThrownBy(() -> service.revokeOtherSessions(token, userId, "   ", "aal2"))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("Không xác định được phiên");
+
+		assertThat(service.listSessions(token, userId, "auth-1").activeSessions()).hasSize(2);
+	}
+
+	@Test
+	void revokeOtherSessionsWithSessionIdRevokesOnlyTheOthers() {
+		LoginSessionItem current = service.registerCurrentSession(token, userId, "auth-1", "PASSWORD_2FA", "",
+				"113.161.10.2", null);
+		service.registerCurrentSession(token, userId, "auth-2", "GOOGLE_OAUTH", "", "14.187.22.5", null);
+
+		service.revokeOtherSessions(token, userId, "auth-1", "aal2");
+
+		List<LoginSessionItem> remaining = service.listSessions(token, userId, "auth-1").activeSessions();
+		assertThat(remaining).hasSize(1);
+		assertThat(remaining.getFirst().id()).isEqualTo(current.id());
 	}
 
 	@Test

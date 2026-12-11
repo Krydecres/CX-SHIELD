@@ -1,5 +1,6 @@
 package com.cxshield.backend;
 
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.controller.SurveyController;
 import com.cxshield.backend.dto.*;
@@ -165,6 +166,21 @@ class SurveyControllerTest {
         assertEquals(BRANCH_ID, saved.getBranchId());
         assertEquals(QR_ID, saved.getQrCodeId());
         assertEquals("STARTED", saved.getStatus());
+    }
+
+    @Test
+    @DisplayName("D6-10: Cơ sở SUSPENDED không được khởi tạo phiên khảo sát QR")
+    void testScanQrCodeForSuspendedBusinessIsBlocked() {
+        Business suspended = new Business(BUSINESS_ID, "Maison Coffee & Bistro", "Maison Coffee & Bistro",
+                "F&B", "0901234567", null, "#2C1810", null, "maison-coffee", "SUSPENDED");
+        when(supabase.select(eq("businesses"), argThat(m -> ("eq." + BUSINESS_ID).equals(m.get("id"))), any()))
+                .thenReturn(List.of(suspended));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Safari"));
+
+        assertEquals(403, ex.getStatus().value());
+        assertEquals("BUSINESS_SUSPENDED", ex.getCode());
     }
 
     @Test

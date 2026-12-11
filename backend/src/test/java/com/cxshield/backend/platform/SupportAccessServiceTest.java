@@ -3,6 +3,7 @@ package com.cxshield.backend.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -177,5 +178,48 @@ class SupportAccessServiceTest {
 		assertThatThrownBy(() -> service.grant(jwt, new GrantRequest(null, "Kiểm tra lỗi QR", 60, null)))
 			.hasMessageContaining("chọn cơ sở");
 		verify(auditLogService, never()).record(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void enterActiveSessionReturnsBusinessAndWritesAudit() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		var grant = service.grant(jwt, new GrantRequest(businessId, "Kiểm tra dữ liệu cơ sở", 60, null));
+
+		var entered = service.enter(jwt, grant.id());
+
+		assertThat(entered).containsEntry("businessId", businessId)
+			.containsEntry("businessName", "Maison Coffee")
+			.containsEntry("role", SupportAccessRepository.SUPPORT_ROLE);
+		verify(auditLogService, atLeast(2)).record(any(), any(), any(), any(), any(), any(), any(), any(), any(),
+				any());
+	}
+
+	@Test
+	void enterEndedSessionIsRejected() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		var grant = service.grant(jwt, new GrantRequest(businessId, "Kiểm tra dữ liệu cơ sở", 60, null));
+		service.end(jwt, grant.id());
+
+		assertThatThrownBy(() -> service.enter(jwt, grant.id())).hasMessageContaining("đã kết thúc hoặc hết hạn");
+	}
+
+	@Test
+	void enterExpiredSessionIsRejected() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		GrantRow expired = new GrantRow(UUID.randomUUID(), adminId, businessId, null, "Phiên cũ",
+				OffsetDateTime.parse("2026-12-08T01:00:00Z"), OffsetDateTime.parse("2026-12-08T02:00:00Z"), null);
+		repository.seed(expired);
+
+		assertThatThrownBy(() -> service.enter(jwt, expired.id())).hasMessageContaining("đã kết thúc hoặc hết hạn");
+	}
+
+	@Test
+	void onlyGrantOwnerCanEnterSession() {
+		when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		GrantRow row = new GrantRow(UUID.randomUUID(), otherAdminId, businessId, null, "Người khác mở",
+				OffsetDateTime.parse("2026-12-08T03:00:00Z"), OffsetDateTime.parse("2026-12-08T04:00:00Z"), null);
+		repository.seed(row);
+
+		assertThatThrownBy(() -> service.enter(jwt, row.id())).hasMessageContaining("Chỉ người đã mở phiên");
 	}
 }

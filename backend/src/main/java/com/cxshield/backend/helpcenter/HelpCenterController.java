@@ -3,6 +3,8 @@ package com.cxshield.backend.helpcenter;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,12 +44,15 @@ public class HelpCenterController {
 	}
 
 	@GetMapping("/api/v1/help/articles")
-	public ApiResponse<List<HelpArticleRow>> listAll() {
+	public ApiResponse<List<HelpArticleRow>> listAll(@AuthenticationPrincipal Jwt jwt) {
+		service.requireAdmin(jwt);
 		return ApiResponse.success(service.listAllForAdmin());
 	}
 
 	@PostMapping("/api/v1/help/articles")
-	public ApiResponse<HelpArticleRow> create(@RequestBody CreateArticleRequest request) {
+	public ApiResponse<HelpArticleRow> create(@AuthenticationPrincipal Jwt jwt,
+			@RequestBody CreateArticleRequest request) {
+		service.requireAdmin(jwt);
 		return ApiResponse.success("Đã tạo bài viết.",
 				service.create(request.title(), request.category(), request.bodyMarkdown(), request.content(),
 						request.industry(), request.screenCode(), request.published(),
@@ -55,7 +60,9 @@ public class HelpCenterController {
 	}
 
 	@PutMapping("/api/v1/help/articles/{id}")
-	public ApiResponse<HelpArticleRow> update(@PathVariable UUID id, @RequestBody CreateArticleRequest request) {
+	public ApiResponse<HelpArticleRow> update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+			@RequestBody CreateArticleRequest request) {
+		service.requireAdmin(jwt);
 		return ApiResponse.success("Đã cập nhật bài viết.",
 				service.update(id, request.title(), request.category(), request.bodyMarkdown(), request.content(),
 						request.published(), request.industry(), request.screenCode(),

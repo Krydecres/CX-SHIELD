@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.security.dto.SecurityDtos.ChangePasswordRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.CreateSsoDomainRequest;
 import com.cxshield.backend.security.dto.SecurityDtos.DomainPolicyCheckResponse;
 import com.cxshield.backend.security.dto.SecurityDtos.LoginSessionItem;
@@ -106,17 +108,35 @@ public class AccountSecurityController {
 		return new VerifyPasswordResponse(true);
 	}
 
+	/**
+	 * Đổi mật khẩu: backend xác thực mật khẩu hiện tại, tự đặt mật khẩu mới rồi mới ghi
+	 * mốc chính sách (D6-01 · SCRUM-587).
+	 */
+	@PostMapping("/security/password/change")
+	public com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse changePassword(
+			@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
+		return passwordChangeService.changePassword(jwt.getClaimAsString("email"), userId(jwt),
+				request.currentPassword(), request.newPassword());
+	}
+
+	/**
+	 * Endpoint cũ chỉ ghi mốc mà không kiểm tra mật khẩu có đổi thật hay không — đã bỏ.
+	 * Giữ lại để client cũ nhận thông báo rõ ràng thay vì 404 khó hiểu.
+	 */
 	@PostMapping("/security/password-changed")
-	public com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse markPasswordChanged(
-			@AuthenticationPrincipal Jwt jwt) {
-		return passwordPolicyService.markChanged(userId(jwt));
+	public com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse markPasswordChanged() {
+		throw new ApiException(HttpStatus.GONE, "PASSWORD_CHANGE_ENDPOINT_REPLACED",
+				"Endpoint này đã ngừng dùng. Hãy đổi mật khẩu qua POST /api/v1/security/password/change.");
 	}
 
 	// ---- D6-01: khôi phục tài khoản qua SMS OTP (công khai) ----
 
 	@PostMapping("/public/auth/recovery/request")
-	public RecoveryChannelResponse requestRecovery(@Valid @RequestBody RecoveryChannelRequest request) {
-		return recoveryService.requestCode(request.email());
+	public RecoveryChannelResponse requestRecovery(@Valid @RequestBody RecoveryChannelRequest request,
+			@RequestHeader(value = "X-Forwarded-For", required = false) String forwardedFor,
+			HttpServletRequest servletRequest) {
+		// D6-01 / SCRUM-585: giới hạn theo IP để không dò được email hàng loạt.
+		return recoveryService.requestCode(request.email(), clientIpResolver.resolve(servletRequest, forwardedFor));
 	}
 
 	@PostMapping("/public/auth/recovery/verify")
@@ -147,7 +167,8 @@ public class AccountSecurityController {
 	@PutMapping("/businesses/{businessId}/security/sso-enforce")
 	public SsoDomainListResponse updateSsoEnforce(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
 			@RequestBody UpdateSsoEnforceRequest request) {
-		return securityService.updateSsoEnforce(jwt.getTokenValue(), userId(jwt), businessId, request.enforceSso());
+		return securityService.updateSsoEnforce(jwt.getTokenValue(), userId(jwt), businessId,
+				jwt.getClaimAsString("email"), request.enforceSso());
 	}
 
 	@DeleteMapping("/businesses/{businessId}/security/sso-domains/{policyId}")

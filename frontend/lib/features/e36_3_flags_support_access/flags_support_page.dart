@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
@@ -42,6 +43,9 @@ class _PlatformFlagsPageState extends State<PlatformFlagsPage> {
   List<PlatformTenant> _businesses = const [];
   List<PlanOption> _plans = const [];
   bool _loading = true;
+
+  /// SCRUM-597: đang mở phiên hỗ trợ — chặn bấm lặp trong lúc tải hồ sơ.
+  bool _entering = false;
   String? _error;
 
   @override
@@ -167,6 +171,29 @@ class _PlatformFlagsPageState extends State<PlatformFlagsPage> {
     'Đã kết thúc phiên hỗ trợ ${grant.businessName}.',
   );
 
+  /// D6-12: vào cơ sở dưới quyền hỗ trợ. Backend ghi nhật ký rồi trả về cơ sở;
+  /// hồ sơ được tải lại để có membership tạm thời hạn theo phiên.
+  Future<void> _enterSession(SupportGrant grant) async {
+    // SCRUM-597: reloadProfile gọi 7 API tuần tự (20–30 giây ở môi trường kiểm thử).
+    // Bấm lặp sẽ tạo nhiều lượt tải chồng nhau và tranh chấp chi nhánh đang chọn.
+    if (_entering) return;
+    setState(() => _entering = true);
+    try {
+      final entered = await _accessApi.enter(grant.id);
+      await widget.session.enterSupportBusiness(entered.businessId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Đang xem ${entered.businessName} dưới quyền hỗ trợ.')),
+      );
+      context.go('/dashboard');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _entering = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminPage(
@@ -261,7 +288,13 @@ class _PlatformFlagsPageState extends State<PlatformFlagsPage> {
         if (_grants.isEmpty)
           const NoticeBanner(message: 'Chưa có phiên hỗ trợ nào được mở.')
         else
-          for (final grant in _grants) _GrantCard(grant: grant, onEnd: () => _endSession(grant)),
+          for (final grant in _grants)
+            _GrantCard(
+              grant: grant,
+              entering: _entering,
+              onEnter: () => _enterSession(grant),
+              onEnd: () => _endSession(grant),
+            ),
       ],
     );
   }
@@ -366,9 +399,13 @@ class _FlagCard extends StatelessWidget {
 }
 
 class _GrantCard extends StatelessWidget {
-  const _GrantCard({required this.grant, required this.onEnd});
+  const _GrantCard({required this.grant, required this.entering, required this.onEnter, required this.onEnd});
 
   final SupportGrant grant;
+
+  /// Đang mở phiên: khoá nút để không tạo nhiều lượt tải hồ sơ chồng nhau (SCRUM-597).
+  final bool entering;
+  final VoidCallback onEnter;
   final VoidCallback onEnd;
 
   @override
@@ -425,10 +462,22 @@ class _GrantCard extends StatelessWidget {
               ),
             ),
             if (grant.active)
-              TextButton(
-                onPressed: onEnd,
-                style: TextButton.styleFrom(foregroundColor: colors.error),
-                child: const Text('Kết thúc'),
+              Wrap(
+                spacing: AppSpace.sm,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: entering ? null : onEnter,
+                    icon: entering
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.open_in_new, size: 16),
+                    label: Text(entering ? 'Đang mở…' : 'Vào cơ sở'),
+                  ),
+                  TextButton(
+                    onPressed: onEnd,
+                    style: TextButton.styleFrom(foregroundColor: colors.error),
+                    child: const Text('Kết thúc'),
+                  ),
+                ],
               ),
           ],
         ),

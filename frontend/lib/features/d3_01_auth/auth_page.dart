@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/validators/password_policy.dart';
 import '../../core/widgets/theme_mode_button.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
@@ -32,6 +33,9 @@ class _AuthPageState extends State<AuthPage> {
   bool _busy = false;
   String? _error;
   String? _info;
+
+  /// Email vừa yêu cầu khôi phục, dùng cho hộp thoại nhập mã SMS.
+  String? _recoveryEmail;
 
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
@@ -143,22 +147,16 @@ class _AuthPageState extends State<AuthPage> {
       await _run(() async {
         final channel = await api.requestRecovery(email);
         if (!mounted) return;
-        if (channel.usesSms) {
-          final reset = await showDialog<bool>(
-            context: context,
-            builder: (_) => _SmsRecoveryDialog(email: email, api: api, maskedPhone: channel.maskedPhone),
-          );
-          if (reset == true && mounted) {
-            setState(() => _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
-          }
-          return;
-        }
+        // Backend luôn trả cùng một câu cho mọi email; luồng email của Supabase vẫn chạy
+        // song song, còn SMS (nếu tài khoản có số điện thoại) là kênh phụ người dùng tự chọn.
         await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
-        if (mounted) {
-          setState(() => _info = channel.message.isNotEmpty
+        if (!mounted) return;
+        setState(() {
+          _recoveryEmail = email;
+          _info = channel.message.isNotEmpty
               ? channel.message
-              : 'Đã gửi hướng dẫn đặt lại mật khẩu tới $email.');
-        }
+              : 'Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký.';
+        });
       });
       return;
     }
@@ -166,6 +164,20 @@ class _AuthPageState extends State<AuthPage> {
       await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
       if (mounted) setState(() => _info = 'Đã gửi hướng dẫn đặt lại mật khẩu tới $email.');
     });
+  }
+
+  /// D6-01: người dùng có thể nhận mã 6 số qua SMS và tự mở ô nhập mã.
+  Future<void> _openSmsRecovery() async {
+    final api = widget.securityApi;
+    final email = _recoveryEmail ?? _email.text.trim();
+    if (api == null || email.isEmpty) return;
+    final reset = await showDialog<bool>(
+      context: context,
+      builder: (_) => _SmsRecoveryDialog(email: email, api: api, maskedPhone: null),
+    );
+    if (reset == true && mounted) {
+      setState(() => _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+    }
   }
 
   void _toggleMode() {
@@ -224,6 +236,14 @@ class _AuthPageState extends State<AuthPage> {
                             ],
                             if (_info != null) ...[
                               NoticeBanner(message: _info!),
+                              if (widget.securityApi != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: _busy ? null : _openSmsRecovery,
+                                    child: const Text('Tôi nhận được mã 6 số qua SMS'),
+                                  ),
+                                ),
                               const SizedBox(height: 16),
                             ],
                             const FormLabel('Email'),
@@ -395,12 +415,10 @@ class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
 
   Future<void> _submit() async {
     final password = _password.text;
-    if (password.length < 8) {
-      setState(() => _error = 'Mật khẩu mới phải từ 8 ký tự.');
-      return;
-    }
-    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'[0-9]').hasMatch(password)) {
-      setState(() => _error = 'Mật khẩu mới cần có cả chữ và số.');
+    // SCRUM-587: khôi phục dùng đúng chính sách với form đổi mật khẩu.
+    final weak = validateNewPasswordStrong(password);
+    if (weak != null) {
+      setState(() => _error = weak);
       return;
     }
     if (password != _confirm.text) {

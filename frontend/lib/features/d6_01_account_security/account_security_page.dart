@@ -3,22 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/validators/password_policy.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
 import '../d3_01_auth/auth_error_messages.dart';
 import 'security_api.dart';
 import 'security_models.dart';
-
-String? validateNewPasswordStrong(String? value) {
-  final text = value ?? '';
-  if (text.length < 10) return 'Mật khẩu mới cần tối thiểu 10 ký tự.';
-  if (!RegExp(r'[A-Z]').hasMatch(text)) return 'Mật khẩu mới cần có ít nhất 1 chữ hoa.';
-  if (!RegExp(r'[0-9]').hasMatch(text)) return 'Mật khẩu mới cần có ít nhất 1 chữ số.';
-  return null;
-}
 
 String _formatDateTime(DateTime? dt) {
   if (dt == null) return '—';
@@ -60,6 +54,9 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
   bool _busy = false;
   String? _error;
   String? _info;
+
+  /// Lỗi của riêng form đổi mật khẩu, hiển thị ngay trong thẻ thay vì đầu trang.
+  String? _passwordError;
 
   TwoFactorStatus? _twoFactor;
   AuthMFAEnrollResponse? _pendingEnroll;
@@ -138,6 +135,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       _busy = true;
       _error = null;
       _info = null;
+      _passwordError = null;
     });
     try {
       await action();
@@ -201,6 +199,25 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     });
   }
 
+  /// Huỷ bước bật 2FA: gỡ luôn factor chưa xác minh để lần sau không bị trùng
+  /// (Supabase giữ factor unverified nếu chỉ đóng hộp thoại) và xoá banner lỗi cũ.
+  Future<void> _cancelEnroll2fa() async {
+    final enrolled = _pendingEnroll;
+    _totpVerifyController.clear();
+    setState(() {
+      _pendingEnroll = null;
+      _error = null;
+      _info = null;
+    });
+    final auth = _auth;
+    if (auth == null || enrolled == null) return;
+    try {
+      await auth.mfa.unenroll(enrolled.id);
+    } catch (_) {
+      // Factor có thể đã bị gỡ ở nơi khác; không chặn người dùng quay lại.
+    }
+  }
+
   Future<void> _regenerateRecoveryCodes() async {
     await _runAction(() async {
       final codes = await _api.regenerateRecoveryCodes();
@@ -240,14 +257,23 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     if (auth == null) return;
     final email = widget.session.me?.email ?? auth.currentUser?.email ?? '';
     if (email.isEmpty) {
-      setState(() => _error = 'Không xác định được email tài khoản để xác nhận mật khẩu hiện tại.');
+      setState(() => _passwordError = 'Không xác định được email tài khoản để xác nhận mật khẩu hiện tại.');
       return;
     }
-    await _runAction(() async {
-      // Xác thực mật khẩu hiện tại qua backend (không tạo phiên mới như signInWithPassword).
-      await _api.verifyCurrentPassword(_currentPasswordController.text);
-      await auth.updateUser(UserAttributes(password: _newPasswordController.text));
-      final policy = await _api.markPasswordChanged();
+    // D6-01 / SCRUM-586: lỗi hiển thị ngay trong thẻ đổi mật khẩu, không đẩy lên đầu trang.
+    setState(() {
+      _busy = true;
+      _passwordError = null;
+      _error = null;
+      _info = null;
+    });
+    try {
+      // SCRUM-587: backend xác thực mật khẩu hiện tại, tự đặt mật khẩu mới rồi mới ghi
+      // mốc chính sách — không còn gọi thẳng endpoint "đã đổi" để gia hạn chu kỳ.
+      final policy = await _api.changePassword(
+        currentPassword: _currentPasswordController.text,
+        newPassword: _newPasswordController.text,
+      );
       // Mật khẩu đổi thì cắt các phiên cũ; phiên hiện tại vẫn giữ nguyên.
       try {
         await _api.revokeOtherSessions();
@@ -263,7 +289,19 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
         _passwordPolicy = policy;
         _info = 'Đã cập nhật mật khẩu mới và đăng xuất các thiết bị khác.';
       });
-    });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _passwordError = _message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Câu lỗi thân thiện: ưu tiên thông báo backend, sau đó tới lỗi Supabase Auth.
+  String _message(Object error) {
+    if (error is ApiException) return error.message;
+    if (error is AuthException) return authErrorMessage(error);
+    return error.toString();
   }
 
   Future<void> _updateRecoveryEmail() async {
@@ -365,7 +403,13 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       try {
         await _auth?.signOut(scope: SignOutScope.others);
       } catch (_) {}
-      await _api.revokeOtherSessions();
+      try {
+        await _api.revokeOtherSessions();
+      } on ApiException catch (e) {
+        // SCRUM-590: JWT thiếu claim session_id thì backend từ chối để không thu hồi nhầm
+        // phiên đang dùng. Supabase đã đăng xuất các phiên khác ở trên nên vẫn coi là xong.
+        if (e.code != 'MISSING_SESSION_ID') rethrow;
+      }
       final sessions = await _api.listSessions();
       if (!mounted) return;
       setState(() {
@@ -506,7 +550,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                                 child: const Text('Xác nhận bật'),
                               ),
                               OutlinedButton(
-                                onPressed: _busy ? null : () => setState(() => _pendingEnroll = null),
+                                onPressed: _busy ? null : _cancelEnroll2fa,
                                 child: const Text('Huỷ'),
                               ),
                             ],
@@ -596,6 +640,10 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_passwordError != null) ...[
+                      NoticeBanner(message: _passwordError!, type: NoticeType.error),
+                      const SizedBox(height: AppSpace.md),
+                    ],
                     const FormLabel('Mật khẩu hiện tại'),
                     TextFormField(
                       controller: _currentPasswordController,

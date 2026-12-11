@@ -28,6 +28,17 @@ void main() {
       expect(authErrorMessage(const AuthException('User already registered')), contains('đã được đăng ký'));
     });
 
+    // SCRUM-586: Supabase trả tiếng Anh cho mã TOTP sai, phải hiển thị tiếng Việt.
+    test('mã TOTP sai hoặc hết hạn báo tiếng Việt', () {
+      expect(authErrorMessage(const AuthException('Invalid TOTP code entered')), contains('Mã xác thực không đúng'));
+      expect(authErrorMessage(const AuthException('Invalid TOTP code entered')), isNot(contains('Invalid')));
+      expect(authErrorMessage(const AuthException('TOTP code has expired')), contains('đã hết hạn'));
+      expect(
+        authErrorMessage(const AuthException('Too many MFA verification attempts')),
+        contains('quá nhiều lần'),
+      );
+    });
+
     test('lỗi lạ giữ nguyên nội dung từ Supabase', () {
       expect(authErrorMessage(const AuthException('Lỗi khác')), 'Lỗi khác');
     });
@@ -127,6 +138,15 @@ void main() {
 
       expect(sessionRedirect(SessionStatus.signedOut, false, pathUri), isNull);
       expect(sessionRedirect(SessionStatus.signedOut, false, surveyUri), isNull);
+    });
+
+    // D6-12 / SCRUM-584: tắt cờ thì chặn cả URL, không chỉ ẩn menu.
+    test('cờ google_review_inbox tắt thì /reviews quay về tổng quan', () {
+      const off = {'google_review_inbox': false};
+
+      expect(sessionRedirect(SessionStatus.ready, true, u('/reviews'), features: off), '/dashboard');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/reviews')), isNull);
+      expect(sessionRedirect(SessionStatus.ready, true, u('/dashboard'), features: off), isNull);
     });
   });
 
