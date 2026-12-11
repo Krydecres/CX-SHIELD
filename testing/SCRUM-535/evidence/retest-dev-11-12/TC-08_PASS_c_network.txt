@@ -1,0 +1,9 @@
+TC-08 (SCRUM-580) — dev @ b682641 — 11/12/2026 19:16
+POST /platform/tenants/eb4daa18-…/suspend                       → 200 (businesses.status = SUSPENDED)
+GET  /branches/97618787-…/complaints                             → 403 BUSINESS_SUSPENDED
+GET  /reviews?branchId=97618787-…                                → 403
+GET  /branches/97618787-…/google-place                           → 403
+GET  /businesses/eb4daa18-…/dashboard, /subscription             → 403
+GET  /surveys/qr/QR-976187 (không đăng nhập)                     → 403 BUSINESS_SUSPENDED
+"Mở lại" → status = ACTIVE.
+Ghi chú (không phải bug): khi cơ sở bị khoá, thẻ "Kết nối Google Place ID" ở Tổng quan hiện "Lỗi Place ID" vì google-place trả 403.

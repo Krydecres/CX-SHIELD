@@ -1,0 +1,30 @@
+== Kiểm thử API không cần đăng nhập — dev @ b682641 — 11/12/2026 19:15
+-- TC-04 SCRUM-382: key không tồn tại
+{"code":"UPSTREAM_ERROR","message":"Không kết nối được cơ sở dữ liệu, vui lòng thử lại."}
+HTTP 502
+   log backend: Supabase error status=400 code=42703: column t0.created_by does not exist (SCRUM-553)
+-- TC-05 SCRUM-382: branchId sai định dạng
+{"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ."}
+HTTP 400
+-- SCRUM-559: thiếu tham số email (GET /public/auth/domain-policy)
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Required request parameter 'email' for method parameter type String is not present","data":null,"timestamp":"2026-12-11T12:13:15.720604500Z"}
+HTTP 500
+-- SCRUM-559: sai phương thức (DELETE /public/auth/domain-policy)
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Request method 'DELETE' is not supported","data":null,"timestamp":"2026-12-11T12:13:15.798663700Z"}
+HTTP 500
+-- SCRUM-559: sai phương thức (PATCH /external/reviews)
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Request method 'PATCH' is not supported","data":null,"timestamp":"2026-12-11T12:13:15.850330100Z"}
+HTTP 500
+-- SCRUM-559: đường dẫn public không tồn tại
+{"error":"Endpoint không tồn tại: /api/v1/public/khong-ton-tai-xyz"}
+HTTP 404
+
+Log backend khi mở trang /#/api-keys (19:18–19:19):
+  Supabase error status=400 code=42703: column t0.created_by does not exist          (GET .../api-keys → 502)
+  Supabase error status=400 code=42703: column t0.branch_id does not exist           (GET .../api-keys/logs → 502)
+  Supabase error status=400 code=42703: column "created_by" of relation "api_keys" does not exist  (POST .../api-keys → 502)
+Cột thực tế trên Supabase:
+  api_keys:         id,business_id,branch_id,name,permissions,key_prefix,key_hash,expires_at,ip_allowlist,daily_limit,
+                    last_used_at,status,revoked_at,rotated_from_id,created_at,updated_at   (không có created_by)
+  api_request_logs: id,business_id,api_key_id,endpoint,status_code,latency_ms,requested_at,created_at,updated_at
+                    (code dùng branch_id, http_method, http_status, ip_address, is_success, error_message)

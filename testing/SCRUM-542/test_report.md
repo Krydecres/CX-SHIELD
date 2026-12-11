@@ -56,3 +56,15 @@ Chạy 3 lần liên tiếp trên backend profile smoke (cùng 4 script E32/E36 
 | TC-01…TC-05 | — | **PASS** | 3 lần chạy ổn định | evidence/retest-11-12/playwright-run-1..3.txt |
 
 **Kết luận lần 3:** Không đổi; nhóm B vẫn BLOCKED. Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-01…TC-05 | — | **PASS** | 3 lần chạy ổn định | evidence/retest-dev-11-12/playwright-run-1..3.txt |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).

@@ -1,0 +1,5 @@
+TC-15 (SCRUM-597) — dev @ b682641 — 11/12/2026 19:17
+Bấm "Vào cơ sở": nút đổi thành "Đang mở…" và bị khoá; bấm lần 2 không tạo thêm request → chỉ 1 POST /support-access/66d73447-…/enter 200.
+Trong phiên: GET /branches/243d5e75-…/google-place 200 (QA Test Branch 01).
+Thoát:       GET /branches/97618787-…/google-place 200, GET /branches/97618787-…/complaints 200 — không còn lời gọi tới 243d5e75.
+Kết thúc phiên: POST /support-access/66d73447-…/end 200.

@@ -1,0 +1,17 @@
+# 2026-12-08 12:44:53 +0700
+$ curl -H X-API-Key:     http://localhost:8080/api/v1/external/reviews
+HTTP/1.1 401 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 05:44:54 GMT
+
+{"code":"MISSING_API_KEY","message":"Thiếu header X-API-Key."}

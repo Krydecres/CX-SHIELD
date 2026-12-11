@@ -1,0 +1,6 @@
+Kiểm thử lại trên dev — 11/12/2026 — dev @ b682641 (đã gồm chuyển backend sang JDBC)
+
+Backend: ./mvnw test → Tests run 836, Failures 0, Errors 0, Skipped 0
+  BusinessStatusInterceptorTest   9/9   (SCRUM-580: chặn API theo branchId của cơ sở SUSPENDED)
+  ApiKeyServiceTest               6/6   (không đổi từ 08/12 — SCRUM-558)
+Frontend: flutter test → +414: All tests passed!

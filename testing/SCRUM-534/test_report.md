@@ -59,3 +59,16 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-478 [E36.1] Qu�
 | TC-08 | SCRUM-580 | **FAIL** | Không có thay đổi code: `BusinessStatusInterceptor` vẫn không chặn API theo `branchId` | ../SCRUM-535/evidence/retest-11-12/TC-08_FAIL_d_network.txt |
 
 **Kết luận lần 3:** SCRUM-588 đạt (chờ merge); **SCRUM-580 (High) vẫn lỗi** dù đã chuyển In Review. Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02 | SCRUM-588 | **PASS** | Test đã có trên dev | evidence/retest-dev-11-12/unit-tests.txt |
+| TC-08 | SCRUM-580 | **PASS** | BusinessStatusInterceptor tra ngược branchId → cơ sở; 9 unit test + test HTTP | ../SCRUM-535/evidence/retest-dev-11-12/ |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).
