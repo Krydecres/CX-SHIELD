@@ -46,3 +46,15 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story SCRUM-480 [
 | TC-15 (mới) | SCRUM-597 | **FAIL** | Thoát phiên hỗ trợ không trả lại chi nhánh đang chọn; màn Khiếu nại của Krydecres Stores gọi API chi nhánh của QA Test Branch 01 | evidence/retest-10-12/TC-15_FAIL_a…c |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-583, 584 đạt (chờ merge); phát sinh bug mới SCRUM-597. Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-15 | SCRUM-597 | **PASS** | Vào phiên hỗ trợ QA Test Branch 01 → Thoát: sidebar và ô chi nhánh về Krydecres Stores sau 3 giây, mọi API sau khi thoát dùng chi nhánh của mình, màn Khiếu nại đúng dữ liệu. Phiên đã kết thúc | evidence/retest-11-12/TC-15_PASS_a…f |
+
+**Kết luận lần 3:** SCRUM-597 đạt (chờ merge vào `dev`). Story E36.3 vẫn chưa đạt điều kiện kết thúc vì bản sửa chưa vào `dev`. Task giữ trạng thái Blocked.

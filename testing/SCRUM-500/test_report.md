@@ -46,3 +46,15 @@ Chạy 3 lần liên tiếp trên backend profile smoke (cùng 4 script E32/E36 
 | TC-11 | SCRUM-585 | **Giữ `test.fail`** | Bug đã sửa trên nhánh integration nhưng chưa vào `dev`; bỏ `test.fail` khi bản sửa merge vào `dev` | — |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). Script đã cập nhật theo chính sách mật khẩu mới; nhóm B vẫn BLOCKED (thiếu token tài khoản thử). Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-01…TC-07 | — | **PASS** | 3 lần chạy ổn định; TC-11 vẫn `test.fail` vì bản sửa SCRUM-585 chưa vào `dev` | evidence/retest-11-12/playwright-run-1..3.txt |
+
+**Kết luận lần 3:** Script ổn định; nhóm B vẫn BLOCKED. Task giữ trạng thái Blocked.

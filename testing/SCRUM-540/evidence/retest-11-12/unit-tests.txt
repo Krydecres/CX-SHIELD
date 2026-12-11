@@ -1,0 +1,15 @@
+Kiểm thử lại lần 3 — 11/12/2026 — integration/all-security-fixes @ 8b3426c
+
+Backend: ./mvnw test → Tests run 825, Failures 0, Errors 0, Skipped 0 (BUILD SUCCESS)
+  PlatformAdminRepositoryTest        15/15  (claim platform_role, app_metadata, allowlist email/user id,
+                                            bảng platform_admins có/không dòng, 42P01, PGRST205, JWT null, Supabase tắt)
+  PlatformControllersSecurityTest    15/15  (thêm AccountSecurityController: sessionsRequireAuthentication,
+                                            ssoDomainsRequireAuthentication, revokeOthersRequiresAuthentication,
+                                            revokeOthersWithoutSessionIdIsBadRequest, revokeOthersWithoutStrongAuthIsForbidden)
+  MfaEnforcementInterceptorTest       3/3
+
+Frontend: flutter test → +413: All tests passed!
+  test/d6_01_account_security_page_test.dart  7 ca (D6-01 2FA bật/tắt, tải đủ 4 endpoint, API lỗi;
+                                              D6-02 danh sách domain SSO, trạng thái rỗng; D6-03 phiên đăng nhập)
+  test/session_controller_test.dart           5 ca phiên hỗ trợ (vào phiên, thoát trả đúng chi nhánh,
+                                              thoát ngay sau khi vào, thoát khi không ở phiên, đổi cơ sở hỗ trợ 2 lần)

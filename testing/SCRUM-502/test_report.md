@@ -43,3 +43,16 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story SCRUM-467 [
 | TC-11 | — | **BLOCKED** | Vẫn chưa có domain Google Workspace thật | — |
 
 **Kết luận lần 2:** vẫn **chưa đạt** điều kiện kết thúc (mục 10.2). SCRUM-581 đạt (chờ merge); TC-11 vẫn BLOCKED. Task giữ trạng thái Blocked.
+
+## 7. Kiểm thử lại ngày 11/12/2026 (lần 3, sau khi Hiếu báo đã sửa SCRUM-580, 588, 597)
+
+- **Mã nguồn kiểm thử lại:** nhánh `integration/all-security-fixes` @ `8b3426c` (thêm so với lần 2: `dcf795c` sửa SCRUM-597, `27764f9` bổ sung test SCRUM-588, `11fe4de` gộp migration E36.3). **Vẫn chưa nhánh `fix/SCRUM-580…597` nào được merge vào `dev`** (dev @ `85c028d`), nên theo mục 9.5 Test Plan chưa chuyển bug nào sang Done.
+- **Unit test:** backend 825/825, Flutter 413/413 (máy kiểm thử, không lỗi).
+- **Script Playwright:** 3 lần chạy trên backend smoke: 26 passed / 23 skipped mỗi lần.
+
+| Test case | Bug | Kết quả lần 3 | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-01…TC-10 | — | **Không đổi** | Không có thay đổi code D6-02 kể từ lần 2; có thêm widget test D6-02 (2 ca) | ../SCRUM-498/evidence/retest-11-12/unit-tests.txt |
+| TC-11 | — | **BLOCKED** | Vẫn chưa có domain Google Workspace thật | — |
+
+**Kết luận lần 3:** SCRUM-581 đạt (chờ merge); TC-11 vẫn BLOCKED. Task giữ trạng thái Blocked.
