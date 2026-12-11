@@ -11,7 +11,7 @@ class WebhooksApi {
     required String branchId,
   }) async {
     final data = await _api.get(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks',
+      '/businesses/$businessId/branches/$branchId/webhooks',
     );
     final list = data as List<dynamic>;
     return list
@@ -31,7 +31,7 @@ class WebhooksApi {
     bool isActive = true,
   }) async {
     final data = await _api.post(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks',
+      '/businesses/$businessId/branches/$branchId/webhooks',
       {
         'name': name,
         'targetType': targetType,
@@ -60,7 +60,7 @@ class WebhooksApi {
     required bool isActive,
   }) async {
     final data = await _api.put(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks/$webhookId',
+      '/businesses/$businessId/branches/$branchId/webhooks/$webhookId',
       {
         'name': name,
         'targetType': targetType,
@@ -83,7 +83,7 @@ class WebhooksApi {
     required bool isActive,
   }) async {
     final data = await _api.post(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks/$webhookId/toggle',
+      '/businesses/$businessId/branches/$branchId/webhooks/$webhookId/toggle',
       {'isActive': isActive},
     );
     return WebhookItem.fromJson(data as Map<String, dynamic>);
@@ -95,7 +95,7 @@ class WebhooksApi {
     required String webhookId,
   }) async {
     await _api.delete(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks/$webhookId',
+      '/businesses/$businessId/branches/$branchId/webhooks/$webhookId',
     );
   }
 
@@ -105,7 +105,7 @@ class WebhooksApi {
     int limit = 50,
   }) async {
     final data = await _api.get(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks/deliveries?limit=$limit',
+      '/businesses/$businessId/branches/$branchId/webhooks/deliveries?limit=$limit',
     );
     final list = data as List<dynamic>;
     return list
@@ -119,7 +119,7 @@ class WebhooksApi {
     required String webhookId,
   }) async {
     final data = await _api.post(
-      '/api/v1/businesses/$businessId/branches/$branchId/webhooks/$webhookId/test',
+      '/businesses/$businessId/branches/$branchId/webhooks/$webhookId/test',
       const {},
     );
     return WebhookDeliveryItem.fromJson(data as Map<String, dynamic>);

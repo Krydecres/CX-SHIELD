@@ -17,6 +17,21 @@ CREATE TABLE IF NOT EXISTS webhooks (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Bổ sung cột còn thiếu nếu bảng webhooks đã tồn tại từ schema cũ (SCRUM-556)
+ALTER TABLE webhooks
+    ADD COLUMN IF NOT EXISTS business_id UUID,
+    ADD COLUMN IF NOT EXISTS branch_id UUID,
+    ADD COLUMN IF NOT EXISTS name TEXT,
+    ADD COLUMN IF NOT EXISTS target_type TEXT,
+    ADD COLUMN IF NOT EXISTS endpoint_url TEXT,
+    ADD COLUMN IF NOT EXISTS auth_header_name TEXT,
+    ADD COLUMN IF NOT EXISTS secret_ciphertext TEXT,
+    ADD COLUMN IF NOT EXISTS events TEXT[] NOT NULL DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS created_by UUID,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
 CREATE INDEX IF NOT EXISTS idx_webhooks_business_branch
     ON webhooks (business_id, branch_id, created_at DESC);
 
@@ -39,6 +54,21 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
     delivered_at TIMESTAMPTZ,
     CONSTRAINT uq_webhook_deliveries_webhook_event UNIQUE (webhook_id, event_type, event_id)
 );
+
+-- Bổ sung cột còn thiếu nếu bảng webhook_deliveries đã tồn tại từ schema cũ (SCRUM-556)
+ALTER TABLE webhook_deliveries
+    ADD COLUMN IF NOT EXISTS webhook_id UUID,
+    ADD COLUMN IF NOT EXISTS business_id UUID,
+    ADD COLUMN IF NOT EXISTS branch_id UUID,
+    ADD COLUMN IF NOT EXISTS event_type TEXT,
+    ADD COLUMN IF NOT EXISTS event_id TEXT,
+    ADD COLUMN IF NOT EXISTS payload JSONB,
+    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'PENDING',
+    ADD COLUMN IF NOT EXISTS http_status INTEGER,
+    ADD COLUMN IF NOT EXISTS attempt_count INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS error_message TEXT,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_business_branch_time
     ON webhook_deliveries (business_id, branch_id, created_at DESC);

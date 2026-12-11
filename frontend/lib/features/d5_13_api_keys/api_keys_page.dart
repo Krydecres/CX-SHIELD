@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/session/session_controller.dart';
-import '../d3_00_admin_shell/admin_shell.dart';
 import 'api_keys_api.dart';
 import 'api_keys_models.dart';
 import 'webhooks_api.dart';
@@ -244,12 +243,9 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
   @override
   Widget build(BuildContext context) {
     final branches = widget.session.branches;
-    return AdminShell(
-      session: widget.session,
-      location: '/api-keys',
-      child: DefaultTabController(
-        length: 2,
-        child: Column(
+    return DefaultTabController(
+      length: 2,
+      child: Column(
           children: [
             const TabBar(
               tabs: [
@@ -400,7 +396,6 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }

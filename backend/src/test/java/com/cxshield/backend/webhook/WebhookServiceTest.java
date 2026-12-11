@@ -94,6 +94,83 @@ class WebhookServiceTest {
 		assertTrue(res.endpointUrlMasked().startsWith("https://hooks.slack.com"));
 	}
 
+	@Test
+	void updateToggleDeleteAndTest_coverSuccessAndNotFoundBranches() {
+		mockValidAccess();
+		UUID webhookId = UUID.randomUUID();
+		WebhookRow existing = new WebhookRow(webhookId, businessId, branchId, "CC", "CALL_CENTER",
+				"https://hooks.slack.com/services/T000/B000/HOOK", "X-Auth-Token", "existing-cipher",
+				List.of("new_review"), true, userId, now, now);
+
+		when(webhookRepository.findById(businessId, branchId, webhookId)).thenReturn(Optional.of(existing));
+		when(webhookRepository.updateWebhook(eq(webhookId), eq("CC Updated"), eq(WebhookTargetType.CALL_CENTER),
+				eq("https://hooks.slack.com/services/T000/B000/HOOK"), eq("X-Auth-Token"), eq("existing-cipher"),
+				eq(List.of("voucher_used")), eq(false), eq(now)))
+				.thenReturn(new WebhookRow(webhookId, businessId, branchId, "CC Updated", "CALL_CENTER",
+						"https://hooks.slack.com/services/T000/B000/HOOK", "X-Auth-Token", "existing-cipher",
+						List.of("voucher_used"), false, userId, now, now));
+
+		WebhookResponse updated = service.updateWebhook("tok", businessId, branchId, webhookId,
+				new WebhookRequest("CC Updated", WebhookTargetType.CALL_CENTER,
+						"https://hooks.slack.com/services/T000/B000/HOOK", "X-Auth-Token", "   ",
+						List.of("voucher_used"), false));
+		assertEquals("CC Updated", updated.name());
+		assertTrue(updated.hasAuthSecret());
+		assertFalse(updated.isActive());
+
+		when(webhookRepository.updateActive(webhookId, true, now)).thenReturn(existing);
+		WebhookResponse toggled = service.toggleWebhook("tok", businessId, branchId, webhookId, true);
+		assertTrue(toggled.isActive());
+
+		service.deleteWebhook("tok", businessId, branchId, webhookId);
+		org.mockito.Mockito.verify(webhookRepository).deleteWebhook(businessId, branchId, webhookId);
+
+		when(dispatcher.deliverSingle(eq(existing), eq("new_review"), any(), any())).thenReturn(
+				new WebhookRepository.WebhookDeliveryRow(UUID.randomUUID(), webhookId, businessId, branchId,
+						"new_review", "test-1", java.util.Map.of(), "SUCCESS", 200, 1, null, now, now));
+		var testDelivery = service.sendTestDelivery("tok", businessId, branchId, webhookId);
+		assertEquals("SUCCESS", testDelivery.status());
+
+		UUID missingId = UUID.randomUUID();
+		when(webhookRepository.findById(businessId, branchId, missingId)).thenReturn(Optional.empty());
+		assertThrows(ApiException.class, () -> service.updateWebhook("tok", businessId, branchId, missingId,
+				new WebhookRequest("N", WebhookTargetType.SLACK, "https://hooks.slack.com/a", null, null,
+						List.of("new_review"), true)));
+		assertThrows(ApiException.class, () -> service.toggleWebhook("tok", businessId, branchId, missingId, false));
+		assertThrows(ApiException.class, () -> service.deleteWebhook("tok", businessId, branchId, missingId));
+		assertThrows(ApiException.class, () -> service.sendTestDelivery("tok", businessId, branchId, missingId));
+	}
+
+	@Test
+	void createWebhook_rejectsInvalidOrBlockedAuthHeaders() {
+		mockValidAccess();
+		WebhookRequest badChars = new WebhookRequest("CC", WebhookTargetType.CALL_CENTER,
+				"https://hooks.slack.com/services/T000/B000/HOOK", "Bad Header!", null, List.of("new_review"), true);
+		assertThrows(ApiException.class, () -> service.createWebhook("tok", userId, businessId, branchId, badChars));
+
+		WebhookRequest blockedHeader = new WebhookRequest("CC", WebhookTargetType.CALL_CENTER,
+				"https://hooks.slack.com/services/T000/B000/HOOK", "Host", null, List.of("new_review"), true);
+		assertThrows(ApiException.class,
+				() -> service.createWebhook("tok", userId, businessId, branchId, blockedHeader));
+	}
+
+	@Test
+	void secretCipher_validatesKeyAndRoundTrips() {
+		WebhookSecretCipher emptyCipher = new WebhookSecretCipher("");
+		assertThrows(ApiException.class, () -> emptyCipher.encrypt("secret"));
+
+		String shortKey = java.util.Base64.getEncoder().encodeToString(new byte[16]);
+		assertThrows(IllegalArgumentException.class, () -> new WebhookSecretCipher(shortKey));
+
+		byte[] raw32 = new byte[32];
+		for (int i = 0; i < 32; i++) {
+			raw32[i] = (byte) (i + 1);
+		}
+		WebhookSecretCipher validCipher = new WebhookSecretCipher(java.util.Base64.getEncoder().encodeToString(raw32));
+		String encrypted = validCipher.encrypt("my-webhook-secret");
+		assertEquals("my-webhook-secret", validCipher.decrypt(encrypted));
+	}
+
 	private void mockValidAccess() {
 		when(accountRepository.findBranches("tok", businessId))
 				.thenReturn(List.of(new BranchRow(branchId, businessId, "Branch", null, null, null, null, null)));
