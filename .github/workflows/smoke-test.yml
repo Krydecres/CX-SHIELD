@@ -1,4 +1,4 @@
-name: Survey QR Smoke Test
+name: CI
 
 on:
   push:
@@ -8,6 +8,67 @@ on:
   workflow_dispatch:
 
 jobs:
+  backend-unit-test:
+    name: backend-unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run backend unit tests (JUnit 5)
+        run: |
+          chmod +x backend/mvnw
+          ./backend/mvnw -f backend/pom.xml -B test
+
+      - name: Upload backend unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-unit-test-report
+          path: backend/target/surefire-reports/
+          retention-days: 14
+
+  frontend-unit-test:
+    name: frontend-unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.3'
+          cache: true
+
+      - name: Install Flutter dependencies
+        working-directory: frontend
+        run: flutter pub get
+
+      - name: Run Flutter unit and widget tests
+        working-directory: frontend
+        run: flutter test --reporter expanded --file-reporter json:flutter-test-report.json
+
+      - name: Upload Flutter test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-unit-test-report
+          path: frontend/flutter-test-report.json
+          retention-days: 14
+
   smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,8 +119,14 @@ jobs:
           cat backend.log
           exit 1
 
-      - name: Run Survey QR smoke tests
-        run: npx playwright test e2e/survey_qr_smoke.spec.js
+      - name: Run Survey QR smoke tests and E32 / E36 tests (SCRUM-500, 503, 536, 542)
+        run: >
+          npx playwright test
+          e2e/survey_qr_smoke.spec.js
+          e2e/scrum_482_e32_1_2fa_recovery.spec.js
+          e2e/scrum_483_e32_2_sso_domain.spec.js
+          e2e/scrum_494_e36_1_tenants.spec.js
+          e2e/scrum_496_e36_3_flags_support.spec.js
 
       - name: Upload Playwright report
         if: always()

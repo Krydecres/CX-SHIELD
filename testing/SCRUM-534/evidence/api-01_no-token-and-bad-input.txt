@@ -1,0 +1,87 @@
+== GET /security/2fa 
+HTTP 401
+
+== POST /security/2fa/enable 
+HTTP 401
+
+== DELETE /security/2fa 
+HTTP 401
+
+== POST /security/password-changed 
+HTTP 401
+
+== GET /security/password-policy 
+HTTP 401
+
+== POST /public/auth/recovery/request {}
+HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"email":"Vui lòng nhập email."}}
+== POST /public/auth/recovery/request {"email":"khong-phai-email"}
+HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"email":"Email không hợp lệ."}}
+== POST /public/auth/recovery/request {"email":"khongtontai-xyz-123@example.com"}
+HTTP 200
+{"accepted":true,"channel":"EMAIL","maskedPhone":null,"message":"Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký."}
+== POST /public/auth/recovery/verify {"email":"khongtontai-xyz-123@example.com","code":"123456","newPassword":"abc"}
+HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"newPassword":"Mật khẩu mới phải từ 8 đến 72 ký tự."}}
+== POST /public/auth/recovery/verify {"email":"khongtontai-xyz-123@example.com","code":"123456","newPassword":"abcdefgh"}
+HTTP 400
+{"code":"WEAK_PASSWORD","message":"Mật khẩu mới cần có cả chữ và số."}
+== POST /public/auth/recovery/verify {"email":"khongtontai-xyz-123@example.com","code":"123456","newPassword":"abcd1234"}
+HTTP 400
+{"code":"INVALID_RECOVERY_CODE","message":"Mã xác thực không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới."}
+== GET /public/auth/domain-policy?email=nv@gmail.com 
+HTTP 200
+{"hasPolicy":false,"googleRequired":false,"allowedDomain":null}
+== GET /public/auth/domain-policy?email=xx 
+HTTP 200
+{"hasPolicy":false,"googleRequired":false,"allowedDomain":null}
+== GET /public/auth/domain-policy 
+HTTP 500
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Required request parameter 'email' for method parameter type String is not present","data":null,"timestamp":"2026-12-10T04:34:09.676476300Z"}
+== GET /businesses/00000000-0000-0000-0000-000000000001/security/sso-domains 
+HTTP 401
+
+== POST /businesses/00000000-0000-0000-0000-000000000001/security/sso-domains {"allowedDomain":"nhakhoa.vn"}
+HTTP 401
+
+== PUT /businesses/00000000-0000-0000-0000-000000000001/security/sso-enforce {"enforceSso":true}
+HTTP 401
+
+== GET /security/sso-status 
+HTTP 401
+
+== GET /platform/tenants 
+HTTP 401
+
+== GET /platform/tenants/stats 
+HTTP 401
+
+== POST /platform/tenants/00000000-0000-0000-0000-000000000001/suspend {"reason":"test"}
+HTTP 401
+
+== POST /platform/tenants/00000000-0000-0000-0000-000000000001/extend {"days":30}
+HTTP 401
+
+== GET /platform/feature-flags 
+HTTP 401
+
+== POST /platform/feature-flags {"key":"x"}
+HTTP 401
+
+== GET /platform/support-access 
+HTTP 401
+
+== POST /platform/support-access {"businessId":"00000000-0000-0000-0000-000000000001","reason":"test"}
+HTTP 401
+
+== GET /feature-flags 
+HTTP 401
+
+== PATCH /public/auth/recovery/request {}
+HTTP 500
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Request method 'PATCH' is not supported","data":null,"timestamp":"2026-12-10T04:34:11.509412700Z"}
+== GET /public/auth/khong-ton-tai 
+HTTP 500
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: No static resource api/v1/public/auth/khong-ton-tai for request '/api/v1/public/auth/khong-ton-tai'.","data":null,"timestamp":"2026-12-10T04:34:11.706924700Z"}

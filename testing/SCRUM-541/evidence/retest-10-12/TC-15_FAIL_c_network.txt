@@ -1,0 +1,6 @@
+2026-12-10 19:43 (UTC+7), integration/all-security-fixes @ 78bf733
+Sau khi "Vào cơ sở" QA Test Branch 01 rồi bấm "Thoát" trên banner hỗ trợ:
+- Sidebar trở về "Krydecres Stores", nhưng ô chọn chi nhánh vẫn ghi "Chi nhánh: QA Test Br…".
+- Mở Khiếu nại nội bộ: GET /api/v1/branches/243d5e75…/complaints → 200 (chi nhánh của QA Test Branch 01, KHÔNG phải 97618787… của Krydecres Stores)
+  → màn hiện "Chưa có phản ánh 1-3 sao tại chi nhánh này." thay vì 2 khiếu nại thật của Krydecres Stores.
+Mong đợi: Thoát thì chi nhánh đang chọn trở về chi nhánh của cơ sở mình; không còn gọi API chi nhánh của cơ sở đang hỗ trợ.

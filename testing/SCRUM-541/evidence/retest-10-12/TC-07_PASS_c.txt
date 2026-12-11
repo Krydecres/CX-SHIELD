@@ -1,0 +1,6 @@
+Kiểm thử lại SCRUM-584 — 2026-12-10 19:41 (UTC+7), integration/all-security-fixes @ 78bf733
+Ghi đè google_review_inbox = TẮT cho Krydecres Stores (POST …/feature-flags/ef17b0b5…/overrides → 200).
+- Web desktop 1440×900: sidebar không còn mục "Đánh giá Google" (ảnh TC-07_PASS_a).
+- Mở thẳng http://localhost:3000/#/reviews → bị chuyển về #/dashboard, không có request GET /api/v1/reviews (ảnh TC-07_PASS_b).
+- Backend: ReviewInboxService kiểm tra FeatureFlagService.isEnabled(businessId,"google_review_inbox") → 403 FEATURE_DISABLED
+  (đọc code; không gọi trực tiếp được vì không lấy token ra khỏi trình duyệt).

@@ -1,0 +1,5 @@
+2026-12-10 19:38 (UTC+7), backend integration/all-security-fixes @ 78bf733
+Domain thử qa-retest581.example.com đặt VERIFIED bằng SQL (thay bản ghi DNS TXT).
+PUT /api/v1/businesses/eb4daa18…/security/sso-enforce {enforceSso:true} → 400 OWNER_EMAIL_NOT_ALLOWED
+"Email của bạn không thuộc domain đã xác minh. Hãy thêm và xác minh domain của chính bạn trước khi bật bắt buộc Google."
+Công tắc vẫn tắt, OWNER không bị khoá. Domain thử đã xoá bằng nút Xoá ngay sau đó.
