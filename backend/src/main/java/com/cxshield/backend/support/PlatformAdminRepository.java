@@ -8,12 +8,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
+import com.cxshield.backend.db.Db;
 
 /**
  * Hạ tầng quyền vận hành nền tảng — dùng chung E36.1 / E36.2 / E36.3.
@@ -29,17 +28,14 @@ import com.cxshield.backend.supabase.SupabaseException;
 @Repository
 public class PlatformAdminRepository {
 
-	private static final ParameterizedTypeReference<List<Map<String, Object>>> ROWS = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final Set<String> allowedEmails;
 	private final Set<String> allowedUserIds;
 
-	public PlatformAdminRepository(SupabaseAdminClient supabase,
+	public PlatformAdminRepository(Db db,
 			@Value("${cxshield.platform.admin-emails:}") String adminEmails,
 			@Value("${cxshield.platform.admin-user-ids:}") String adminUserIds) {
-		this.supabase = supabase;
+		this.db = db;
 		this.allowedEmails = split(adminEmails).stream()
 			.map(value -> value.toLowerCase(Locale.ROOT))
 			.collect(Collectors.toUnmodifiableSet());
@@ -64,15 +60,14 @@ public class PlatformAdminRepository {
 		if (userId != null && allowedUserIds.contains(userId)) {
 			return true;
 		}
-		if (userId == null || !supabase.isEnabled()) {
+		if (userId == null || !db.isEnabled()) {
 			return false;
 		}
 		try {
-			return !supabase
-				.select("platform_admins", Map.of("select", "user_id", "user_id", "eq." + userId), ROWS)
-				.isEmpty();
+			return db.one(db.service(), Map.class, "select user_id from platform_admins where user_id = ?::uuid", userId)
+				.isPresent();
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			// Migration chưa apply: vẫn cho phép bootstrap bằng claim/allowlist.
 			if (ex.getStatus() == 404 || "42P01".equals(ex.getCode()) || "42703".equals(ex.getCode())
 					|| "PGRST205".equals(ex.getCode())) {

@@ -37,7 +37,7 @@ import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
 import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 class StaffServiceTest {
 
@@ -286,7 +286,7 @@ class StaffServiceTest {
 		when(staffRepository.findStaffMemberships(TOKEN, BUSINESS_ID)).thenReturn(List.of(owner1, owner2));
 		when(staffRepository.upsertStaffMembership(TOKEN, BUSINESS_ID, OWNER_MEMBERSHIP_ID, OWNER_USER_ID,
 				ROLE_MANAGER_ID, "ACTIVE", null, List.of(BRANCH_1), true))
-			.thenThrow(new SupabaseException(400, "P0001", "LAST_OWNER_REQUIRED: Không thể vô hiệu hóa."));
+			.thenThrow(new DatabaseException(400, "P0001", "LAST_OWNER_REQUIRED: Không thể vô hiệu hóa."));
 
 		assertThatThrownBy(() -> staffService.updateStaff(TOKEN, OWNER_USER_ID, BUSINESS_ID, OWNER_MEMBERSHIP_ID,
 				new UpdateStaffRequest("BRANCH_MANAGER", "ACTIVE", List.of(BRANCH_1), null)))

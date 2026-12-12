@@ -1,5 +1,7 @@
 package com.cxshield.backend.security;
 
+import com.cxshield.backend.auth.AuthService;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -33,7 +35,7 @@ class AccountRecoveryServiceTest {
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-08T00:00:00Z"), ZoneOffset.UTC);
 
 	@Mock
-	private SupabaseAuthAdminClient authAdmin;
+	private AuthService authAdmin;
 
 	@Mock
 	private RecoverySmsSender smsSender;

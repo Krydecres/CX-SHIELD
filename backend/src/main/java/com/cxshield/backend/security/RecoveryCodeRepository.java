@@ -10,11 +10,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -25,13 +24,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class RecoveryCodeRepository {
 
-	private static final ParameterizedTypeReference<List<RecoveryCodeRow>> CODE_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<RecoveryUserRow>> USER_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final String CODE_COLUMNS = "id,user_id,channel,code_hash,expires_at,consumed_at,attempts,created_at";
+	private static final String CODE_SELECT = "select id, user_id, channel, code_hash, expires_at, consumed_at, attempts, "
+			+ "created_at from password_recovery_codes";
 
-	private final SupabaseAdminClient admin;
+	private final Db db;
 	private final boolean smokeMode;
 	private final Map<UUID, RecoveryCodeRow> codeStore = new ConcurrentHashMap<>();
 	private final Map<String, RecoveryUserRow> userStore = new ConcurrentHashMap<>();
@@ -41,14 +37,14 @@ public class RecoveryCodeRepository {
 	}
 
 	@Autowired
-	public RecoveryCodeRepository(SupabaseAdminClient admin,
+	public RecoveryCodeRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(admin, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	RecoveryCodeRepository(SupabaseAdminClient admin, boolean smokeMode) {
-		this.admin = admin;
-		this.smokeMode = smokeMode || admin == null || !admin.isEnabled();
+	RecoveryCodeRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public Optional<RecoveryUserRow> findUserByEmail(String email) {
@@ -56,11 +52,8 @@ public class RecoveryCodeRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(userStore.get(normalized));
 		}
-		return admin
-			.select("users", Map.of("select", "id,email,phone", "email", "ilike." + normalized, "limit", "1"),
-					USER_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), RecoveryUserRow.class,
+				"select id, email, phone from users where lower(email) = ? limit 1", normalized);
 	}
 
 	public int countCodesSince(UUID userId, OffsetDateTime since) {
@@ -70,9 +63,8 @@ public class RecoveryCodeRepository {
 				.filter(c -> userId.equals(c.userId()) && c.createdAt() != null && !c.createdAt().isBefore(since))
 				.count();
 		}
-		return admin
-			.select("password_recovery_codes", Map.of("select", "id", "user_id", "eq." + userId, "created_at",
-					"gte." + since, "limit", "20"), CODE_ROWS)
+		return db.list(db.service(), RecoveryCodeRow.class,
+				"select id from password_recovery_codes where user_id = ? and created_at >= ? limit 20", userId, since)
 			.size();
 	}
 
@@ -92,7 +84,7 @@ public class RecoveryCodeRepository {
 		body.put("expires_at", expiresAt.toString());
 		body.put("attempts", 0);
 		body.put("created_at", now.toString());
-		return admin.insert("password_recovery_codes", body, CODE_ROWS).getFirst();
+		return db.insertReturning(db.service(), RecoveryCodeRow.class, "password_recovery_codes", body).orElseThrow();
 	}
 
 	public Optional<RecoveryCodeRow> findLatestActive(UUID userId) {
@@ -103,11 +95,8 @@ public class RecoveryCodeRepository {
 				.sorted(Comparator.comparing(RecoveryCodeRow::createdAt).reversed())
 				.findFirst();
 		}
-		return admin
-			.select("password_recovery_codes", Map.of("select", CODE_COLUMNS, "user_id", "eq." + userId,
-					"consumed_at", "is.null", "order", "created_at.desc", "limit", "1"), CODE_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), RecoveryCodeRow.class,
+				CODE_SELECT + " where user_id = ? and consumed_at is null order by created_at desc limit 1", userId);
 	}
 
 	public void updateAttempts(UUID codeId, int attempts) {
@@ -119,7 +108,7 @@ public class RecoveryCodeRepository {
 			}
 			return;
 		}
-		admin.update("password_recovery_codes", Map.of("id", "eq." + codeId), Map.of("attempts", attempts));
+		db.update(db.service(), "update password_recovery_codes set attempts = ? where id = ?", attempts, codeId);
 	}
 
 	public void markConsumed(UUID codeId, OffsetDateTime now) {
@@ -131,16 +120,17 @@ public class RecoveryCodeRepository {
 			}
 			return;
 		}
-		admin.update("password_recovery_codes", Map.of("id", "eq." + codeId),
-				Map.of("consumed_at", now.toString()));
+		db.update(db.service(), "update password_recovery_codes set consumed_at = ? where id = ?", now, codeId);
 	}
 
 	public void revokeAllSessions(UUID userId, OffsetDateTime now) {
 		if (smokeMode) {
 			return;
 		}
-		admin.update("login_sessions", Map.of("user_id", "eq." + userId, "revoked_at", "is.null"),
-				Map.of("revoked_at", now.toString(), "revoked_by", userId.toString()));
+		db.update(db.service(), """
+				update login_sessions set revoked_at = ?, revoked_by = ?
+				where user_id = ? and revoked_at is null
+				""", now, userId, userId);
 	}
 
 	public void markPasswordChanged(UUID userId, OffsetDateTime now) {
@@ -156,8 +146,7 @@ public class RecoveryCodeRepository {
 			}
 			return;
 		}
-		admin.update("users", Map.of("id", "eq." + userId),
-				Map.of("password_changed_at", now.toString(), "updated_at", now.toString()));
+		db.update(db.service(), "update users set password_changed_at = ?, updated_at = ? where id = ?", now, now, userId);
 	}
 
 	/** Chỉ dùng trong test smoke. */

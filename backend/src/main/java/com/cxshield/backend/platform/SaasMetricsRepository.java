@@ -10,12 +10,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -32,22 +31,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class SaasMetricsRepository {
 
-	private static final ParameterizedTypeReference<List<BusinessRow>> BUSINESSES = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<SubscriptionRow>> SUBSCRIPTIONS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<PaymentRow>> PAYMENTS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<PlanRow>> PLANS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<ChannelRow>> CHANNELS = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -66,54 +50,58 @@ public class SaasMetricsRepository {
 	}
 
 	@Autowired
-	public SaasMetricsRepository(SupabaseAdminClient supabase,
+	public SaasMetricsRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	SaasMetricsRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	SaasMetricsRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public List<BusinessRow> findBusinesses() {
 		if (smokeMode) {
 			return List.copyOf(businessStore);
 		}
-		return select("businesses", "id,brand_name,display_name,industry,status,created_at,updated_at,deleted_at",
-				"created_at.desc", 500, BUSINESSES);
+		return select(BusinessRow.class, """
+				select id, brand_name, display_name, industry, status, created_at, updated_at, deleted_at
+				from businesses order by created_at desc limit 500
+				""");
 	}
 
 	public List<SubscriptionRow> findSubscriptions() {
 		if (smokeMode) {
 			return List.copyOf(subscriptionStore);
 		}
-		return select("subscriptions",
-				"id,business_id,plan_id,billing_cycle,status,start_date,end_date,created_at",
-				"created_at.desc", 2000, SUBSCRIPTIONS);
+		return select(SubscriptionRow.class, """
+				select id, business_id, plan_id, billing_cycle, status, start_date, end_date, created_at
+				from subscriptions order by created_at desc limit 2000
+				""");
 	}
 
 	public List<PaymentRow> findPayments() {
 		if (smokeMode) {
 			return List.copyOf(paymentStore);
 		}
-		return select("payments",
-				"id,business_id,plan_id,amount,status,billing_cycle,paid_at,created_at",
-				"created_at.desc", 5000, PAYMENTS);
+		return select(PaymentRow.class, """
+				select id, business_id, plan_id, amount, status, billing_cycle, paid_at, created_at
+				from payments order by created_at desc limit 5000
+				""");
 	}
 
 	public List<PlanRow> findPlans() {
 		if (smokeMode) {
 			return List.copyOf(planStore);
 		}
-		return select("plans", "id,name,is_active", "name.asc", 100, PLANS);
+		return select(PlanRow.class, "select id, name, is_active from plans order by name limit 100");
 	}
 
 	public List<ChannelRow> findChannels() {
 		if (smokeMode) {
 			return List.copyOf(channelStore);
 		}
-		return select("platform_sales_channels", "business_id,channel,note,updated_at", null, 500, CHANNELS);
+		return select(ChannelRow.class, "select business_id, channel, note, updated_at from platform_sales_channels limit 500");
 	}
 
 	/** Gán hoặc đổi kênh bán của một cơ sở. */
@@ -128,25 +116,18 @@ public class SaasMetricsRepository {
 		body.put("channel", channel);
 		body.put("note", note);
 		body.put("updated_at", now);
-		supabase.upsert("platform_sales_channels", "business_id", body);
+		db.upsert(db.service(), "platform_sales_channels", "business_id", body);
 	}
 
 	public Optional<BusinessRow> findBusiness(UUID businessId) {
 		return findBusinesses().stream().filter(row -> businessId.equals(row.id())).findFirst();
 	}
 
-	private <T> List<T> select(String table, String columns, String order, int limit,
-			ParameterizedTypeReference<List<T>> type) {
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", columns);
-		if (order != null) {
-			query.put("order", order);
-		}
-		query.put("limit", String.valueOf(limit));
+	private <T> List<T> select(Class<T> type, String sql) {
 		try {
-			return supabase.select(table, query, type);
+			return db.list(db.service(), type, sql);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			// Bảng của N5 chưa có trên môi trường smoke/local: báo cáo rỗng thay vì
 			// làm sập console. Lỗi cấu hình/quyền thật vẫn được ném tiếp.
 			if (ex.getStatus() == 404 || "42P01".equals(ex.getCode()) || "42703".equals(ex.getCode())

@@ -2,9 +2,8 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.Referral;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,14 +14,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Lưu trữ và truy vấn bảng public.referrals trên Supabase (E25.1).
- * Fallback in-memory khi chạy smoke/unit test (supabase == null || smokeMode).
+ * Fallback in-memory khi chạy smoke/unit test (db == null || smokeMode).
  */
 @Repository
 public class ReferralRepository {
 
-    private static final ParameterizedTypeReference<List<Referral>> REFERRAL_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, Referral> storeByReferrer = new ConcurrentHashMap<>();
     private final Map<String, Referral> storeByCode = new ConcurrentHashMap<>();
@@ -31,17 +28,17 @@ public class ReferralRepository {
         this(null, false);
     }
 
-    public ReferralRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public ReferralRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public ReferralRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public ReferralRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public ReferralRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public ReferralRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
     }
 
@@ -49,10 +46,9 @@ public class ReferralRepository {
         if (referrerCustomerId == null) {
             return Optional.empty();
         }
-        if (supabase != null && !smokeMode) {
-            return supabase.select("referrals", Map.of("referrer_customer_id", "eq." + referrerCustomerId), REFERRAL_ROWS)
-                    .stream()
-                    .findFirst();
+        if (db != null && !smokeMode) {
+            return db.one(db.service(), Referral.class,
+                    "select * from referrals where referrer_customer_id = ? limit 1", referrerCustomerId);
         }
         return Optional.ofNullable(storeByReferrer.get(referrerCustomerId));
     }
@@ -61,17 +57,15 @@ public class ReferralRepository {
         if (referralCode == null || referralCode.isBlank()) {
             return Optional.empty();
         }
-        if (supabase != null && !smokeMode) {
-            return supabase.select("referrals", Map.of("code", "eq." + referralCode), REFERRAL_ROWS)
-                    .stream()
-                    .findFirst();
+        if (db != null && !smokeMode) {
+            return db.one(db.service(), Referral.class, "select * from referrals where code = ? limit 1", referralCode);
         }
         return Optional.ofNullable(storeByCode.get(referralCode));
     }
 
     public Referral save(Referral referral) {
-        if (supabase != null && !smokeMode) {
-            supabase.upsert("referrals", "id", referral);
+        if (db != null && !smokeMode) {
+            db.upsert(db.service(), "referrals", "id", db.columns(referral));
             return referral;
         }
         if (referral.getReferrerCustomerId() != null) {

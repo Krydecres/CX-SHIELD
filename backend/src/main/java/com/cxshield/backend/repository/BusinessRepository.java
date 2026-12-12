@@ -2,12 +2,10 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.Business;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class BusinessRepository {
 
-    private static final ParameterizedTypeReference<List<Business>> BUSINESS_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, Business> store = new ConcurrentHashMap<>();
 
@@ -35,17 +31,17 @@ public class BusinessRepository {
     /**
      * Chế độ chạy thật qua Supabase.
      */
-    public BusinessRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public BusinessRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public BusinessRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public BusinessRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public BusinessRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public BusinessRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
         if (shouldUseStore()) {
             initSmokeData();
@@ -53,7 +49,7 @@ public class BusinessRepository {
     }
 
     private boolean shouldUseStore() {
-        return supabase == null || smokeMode;
+        return db == null || smokeMode;
     }
 
     private void initSmokeData() {
@@ -80,9 +76,7 @@ public class BusinessRepository {
         if (shouldUseStore()) {
             return Optional.ofNullable(store.get(id));
         }
-        return supabase.select("businesses", Map.of("id", "eq." + id), BUSINESS_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), Business.class, "select * from businesses where id = ?", id);
     }
 
     public Business save(Business business) {
@@ -93,7 +87,7 @@ public class BusinessRepository {
             store.put(business.getId(), business);
             return business;
         }
-        supabase.upsert("businesses", "id", business);
+        db.upsert(db.service(), "businesses", "id", db.columns(business));
         return business;
     }
 }

@@ -11,7 +11,7 @@ import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.reward.RewardRepository.RewardRow;
 import com.cxshield.backend.reward.dto.RewardDtos.RewardResponse;
 import com.cxshield.backend.reward.dto.RewardDtos.SaveRewardRequest;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 @Service
 public class RewardService {
@@ -37,7 +37,7 @@ public class RewardService {
 			created = rewardRepository.insert(token, values)
 				.orElseThrow(() -> ApiException.forbidden("Bạn không có quyền cấu hình quà cho cơ sở này."));
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			if (ex.isUniqueViolation()) {
 				throw alreadyConfigured();
 			}

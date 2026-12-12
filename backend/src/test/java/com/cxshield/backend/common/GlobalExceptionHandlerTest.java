@@ -10,7 +10,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 class GlobalExceptionHandlerTest {
 
@@ -53,7 +53,7 @@ class GlobalExceptionHandlerTest {
 
 	@Test
 	void rlsErrorBecomesForbidden() {
-		ResponseEntity<ApiErrorResponse> response = handler.handleSupabase(new SupabaseException(401, "42501", "rls"));
+		ResponseEntity<ApiErrorResponse> response = handler.handleSupabase(new DatabaseException(401, "42501", "rls"));
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
 		assertThat(response.getBody().code()).isEqualTo("FORBIDDEN");
@@ -61,7 +61,7 @@ class GlobalExceptionHandlerTest {
 
 	@Test
 	void expiredTokenBecomesUnauthorized() {
-		ResponseEntity<ApiErrorResponse> response = handler.handleSupabase(new SupabaseException(401, "PGRST301", "jwt"));
+		ResponseEntity<ApiErrorResponse> response = handler.handleSupabase(new DatabaseException(401, "PGRST301", "jwt"));
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 		assertThat(response.getBody().code()).isEqualTo("UNAUTHORIZED");
@@ -70,7 +70,7 @@ class GlobalExceptionHandlerTest {
 	@Test
 	void otherSupabaseErrorDoesNotLeakDetails() {
 		ResponseEntity<ApiErrorResponse> response = handler
-			.handleSupabase(new SupabaseException(500, "XX000", "internal detail"));
+			.handleSupabase(new DatabaseException(500, "XX000", "internal detail"));
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
 		assertThat(response.getBody().code()).isEqualTo("UPSTREAM_ERROR");

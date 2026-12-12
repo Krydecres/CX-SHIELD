@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -20,60 +19,53 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class AlertChannelRepository {
 
-	static final String CHANNEL_COLUMNS = "id,business_id,branch_id,type,bot_token,chat_id,webhook_url,email,is_enabled,"
-			+ "last_tested_at";
+	static final String CHANNEL_SELECT = "select id, business_id, branch_id, type, bot_token, chat_id, webhook_url, "
+			+ "email, is_enabled, last_tested_at from alert_channels";
 
-	private static final ParameterizedTypeReference<List<AlertChannelRow>> CHANNEL_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<AlertRuleRow>> RULE_ROWS = new ParameterizedTypeReference<>() {
-	};
+	static final String RULE_SELECT = "select id, business_id, branch_id, threshold_star, threshold_count, "
+			+ "time_window_minutes, satisfaction_threshold, is_enabled from alert_rules";
 
-	private final SupabaseDataClient supabase;
+	private final Db db;
 
-	public AlertChannelRepository(SupabaseDataClient supabase) {
-		this.supabase = supabase;
+	public AlertChannelRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<AlertChannelRow> findChannels(String token, UUID branchId) {
-		return supabase.select(token, "alert_channels", Map.of("select", CHANNEL_COLUMNS, "branch_id", "eq." + branchId),
-				CHANNEL_ROWS);
+		return db.list(db.user(token), AlertChannelRow.class, CHANNEL_SELECT + " where branch_id = ?", branchId);
 	}
 
 	public Optional<AlertChannelRow> findChannel(String token, UUID branchId, AlertChannelType type) {
-		return supabase
-			.select(token, "alert_channels",
-					Map.of("select", CHANNEL_COLUMNS, "branch_id", "eq." + branchId, "type", "eq." + type.name()),
-					CHANNEL_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), AlertChannelRow.class, CHANNEL_SELECT + " where branch_id = ? and type = ?",
+				branchId, type.name());
 	}
 
 	public Optional<AlertChannelRow> insertChannel(String token, Map<String, Object> values) {
-		return supabase.insert(token, "alert_channels", values, CHANNEL_ROWS).stream().findFirst();
+		return db.insertReturning(db.user(token), AlertChannelRow.class, "alert_channels", values);
 	}
 
 	/**
-	 * Trả về rỗng khi RLS không cho cập nhật (PostgREST không báo lỗi mà chỉ trả 0 dòng).
+	 * Trả về rỗng khi RLS không cho cập nhật (UPDATE không báo lỗi mà chỉ sửa 0 dòng).
 	 */
 	public Optional<AlertChannelRow> updateChannel(String token, UUID id, Map<String, Object> values) {
-		return supabase.update(token, "alert_channels", Map.of("id", "eq." + id), values, CHANNEL_ROWS).stream().findFirst();
-	}
-
-	public Optional<AlertRuleRow> findLowRatingRule(String token, UUID branchId) {
-		return supabase
-			.select(token, "alert_rules", Map.of("select",
-					"id,business_id,branch_id,threshold_star,threshold_count,time_window_minutes,satisfaction_threshold,is_enabled",
-					"branch_id", "eq." + branchId, "rule_type", "eq.LOW_RATING"), RULE_ROWS)
+		return db.updateColumnsReturning(db.user(token), AlertChannelRow.class, "alert_channels", values, "id = ?", id)
 			.stream()
 			.findFirst();
 	}
 
+	public Optional<AlertRuleRow> findLowRatingRule(String token, UUID branchId) {
+		return db.one(db.user(token), AlertRuleRow.class,
+				RULE_SELECT + " where branch_id = ? and rule_type = 'LOW_RATING' limit 1", branchId);
+	}
+
 	public Optional<AlertRuleRow> insertAlertRule(String token, Map<String, Object> values) {
-		return supabase.insert(token, "alert_rules", values, RULE_ROWS).stream().findFirst();
+		return db.insertReturning(db.user(token), AlertRuleRow.class, "alert_rules", values);
 	}
 
 	public Optional<AlertRuleRow> updateAlertRule(String token, UUID id, Map<String, Object> values) {
-		return supabase.update(token, "alert_rules", Map.of("id", "eq." + id), values, RULE_ROWS).stream().findFirst();
+		return db.updateColumnsReturning(db.user(token), AlertRuleRow.class, "alert_rules", values, "id = ?", id)
+			.stream()
+			.findFirst();
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

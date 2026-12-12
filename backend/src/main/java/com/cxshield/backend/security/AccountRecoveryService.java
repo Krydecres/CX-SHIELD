@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import com.cxshield.backend.auth.AuthService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.security.RecoveryCodeRepository.RecoveryCodeRow;
 import com.cxshield.backend.security.RecoveryCodeRepository.RecoveryUserRow;
@@ -44,27 +45,27 @@ public class AccountRecoveryService {
 	static final String GENERIC_MESSAGE = "Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký.";
 
 	private final RecoveryCodeRepository repository;
-	private final SupabaseAuthAdminClient authAdmin;
+	private final AuthService authService;
 	private final RecoverySmsSender smsSender;
 	private final RecoveryRequestThrottle throttle;
 	private final SecureRandom secureRandom;
 	private final Clock clock;
 
 	@Autowired
-	public AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
+	public AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
 			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle) {
-		this(repository, authAdmin, smsSender, throttle, new SecureRandom(), Clock.systemUTC());
+		this(repository, authService, smsSender, throttle, new SecureRandom(), Clock.systemUTC());
 	}
 
-	AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
+	AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
 			RecoverySmsSender smsSender, SecureRandom secureRandom, Clock clock) {
-		this(repository, authAdmin, smsSender, new RecoveryRequestThrottle(clock), secureRandom, clock);
+		this(repository, authService, smsSender, new RecoveryRequestThrottle(clock), secureRandom, clock);
 	}
 
-	AccountRecoveryService(RecoveryCodeRepository repository, SupabaseAuthAdminClient authAdmin,
+	AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
 			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle, SecureRandom secureRandom, Clock clock) {
 		this.repository = repository;
-		this.authAdmin = authAdmin;
+		this.authService = authService;
 		this.smsSender = smsSender;
 		this.throttle = throttle;
 		this.secureRandom = secureRandom;
@@ -122,7 +123,7 @@ public class AccountRecoveryService {
 			throw invalidCode();
 		}
 		repository.markConsumed(codeRow.id(), now);
-		authAdmin.updatePassword(user.id(), newPassword);
+		authService.updatePassword(user.id(), newPassword);
 		repository.revokeAllSessions(user.id(), now);
 		repository.markPasswordChanged(user.id(), now);
 		return new RecoveryVerifyResponse(true);

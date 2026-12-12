@@ -12,11 +12,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -24,14 +23,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class SupportTicketRepository {
 
-	private static final ParameterizedTypeReference<List<TicketRow>> TICKETS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<MessageRow>> MESSAGES = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<BusinessRow>> BUSINESSES = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final boolean smokeMode;
 	private final Map<UUID, TicketRow> ticketStore = new ConcurrentHashMap<>();
 	private final Map<UUID, MessageRow> messageStore = new ConcurrentHashMap<>();
@@ -41,13 +33,13 @@ public class SupportTicketRepository {
 	}
 
 	@Autowired
-	public SupportTicketRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+	public SupportTicketRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	SupportTicketRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	SupportTicketRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	/** Jira/E33.3 dùng support_ticket_messages; fallback tên cũ trước khi migrate. */
@@ -56,8 +48,7 @@ public class SupportTicketRepository {
 			return "support_ticket_messages";
 		}
 		try {
-			supabase.select("support_ticket_messages", Map.of("select", "id", "limit", "1"),
-					new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+			db.update(db.service(), "select id from support_ticket_messages limit 1");
 			return "support_ticket_messages";
 		}
 		catch (Exception e) {
@@ -73,8 +64,8 @@ public class SupportTicketRepository {
 				.sorted(Comparator.comparing(TicketRow::createdAt).reversed())
 				.toList();
 		}
-		return supabase.select("support_tickets",
-				Map.of("select", "*", "business_id", "eq." + businessId, "order", "created_at.desc"), TICKETS);
+		return db.list(db.service(), TicketRow.class,
+				"select * from support_tickets where business_id = ? order by created_at desc", businessId);
 	}
 
 	/** D6-13: toàn bộ ticket của mọi cơ sở, lọc theo trạng thái/mức khẩn cấp. */
@@ -87,16 +78,15 @@ public class SupportTicketRepository {
 				.sorted(Comparator.comparing(TicketRow::createdAt).reversed())
 				.toList();
 		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "*");
-		query.put("order", "created_at.desc");
-		if (status != null && !status.isBlank()) {
-			query.put("status", "eq." + status.toUpperCase(java.util.Locale.ROOT));
-		}
-		if (severity != null && !severity.isBlank()) {
-			query.put("severity", "eq." + severity.toUpperCase(java.util.Locale.ROOT));
-		}
-		return supabase.select("support_tickets", query, TICKETS);
+		String statusFilter = status == null || status.isBlank() ? null : status.toUpperCase(java.util.Locale.ROOT);
+		String severityFilter = severity == null || severity.isBlank() ? null
+				: severity.toUpperCase(java.util.Locale.ROOT);
+		return db.list(db.service(), TicketRow.class, """
+				select * from support_tickets
+				where (?::text is null or status::text = ?::text)
+				  and (?::text is null or severity::text = ?::text)
+				order by created_at desc
+				""", statusFilter, statusFilter, severityFilter, severityFilter);
 	}
 
 	/** Tên cơ sở để hiển thị trong console vận hành. */
@@ -110,11 +100,8 @@ public class SupportTicketRepository {
 				names.put(businessId, "Cơ sở demo");
 				continue;
 			}
-			supabase
-				.select("businesses", Map.of("select", "id,brand_name,display_name", "id", "eq." + businessId),
-						BUSINESSES)
-				.stream()
-				.findFirst()
+			db.one(db.service(), BusinessRow.class, "select id, brand_name, display_name from businesses where id = ?",
+					businessId)
 				.ifPresent(row -> names.put(businessId, row.label()));
 		}
 		return names;
@@ -124,9 +111,7 @@ public class SupportTicketRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(ticketStore.get(id));
 		}
-		return supabase.select("support_tickets", Map.of("select", "*", "id", "eq." + id), TICKETS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), TicketRow.class, "select * from support_tickets where id = ?", id);
 	}
 
 	public TicketRow insert(TicketRow row) {
@@ -147,7 +132,7 @@ public class SupportTicketRepository {
 		body.put("sla_due_at", row.slaDueAt().toString());
 		body.put("created_at", row.createdAt().toString());
 		body.put("updated_at", row.updatedAt().toString());
-		return supabase.insert("support_tickets", body, TICKETS).getFirst();
+		return db.insertReturning(db.service(), TicketRow.class, "support_tickets", body).orElseThrow();
 	}
 
 	public void updateStatus(UUID id, String status, OffsetDateTime firstResponseAt, OffsetDateTime resolvedAt,
@@ -172,7 +157,7 @@ public class SupportTicketRepository {
 		if (firstResponseAt != null) body.put("first_response_at", firstResponseAt.toString());
 		if (resolvedAt != null) body.put("resolved_at", resolvedAt.toString());
 		if (closedAt != null) body.put("closed_at", closedAt.toString());
-		supabase.update("support_tickets", Map.of("id", "eq." + id), body);
+		db.updateColumns(db.service(), "support_tickets", body, "id = ?", id);
 	}
 
 	public List<MessageRow> findMessages(UUID ticketId) {
@@ -183,8 +168,8 @@ public class SupportTicketRepository {
 				.sorted(Comparator.comparing(MessageRow::sentAt))
 				.toList();
 		}
-		return supabase.select(messageTable(),
-				Map.of("select", "*", "ticket_id", "eq." + ticketId, "order", "sent_at.asc"), MESSAGES);
+		return db.list(db.service(), MessageRow.class,
+				"select * from " + messageTable() + " where ticket_id = ? order by sent_at", ticketId);
 	}
 
 	public MessageRow insertMessage(MessageRow row) {
@@ -200,7 +185,7 @@ public class SupportTicketRepository {
 		body.put("content", row.content());
 		body.put("attachment_url", row.attachmentUrl());
 		body.put("sent_at", row.sentAt() == null ? null : row.sentAt().toString());
-		return supabase.insert(messageTable(), body, MESSAGES).getFirst();
+		return db.insertReturning(db.service(), MessageRow.class, messageTable(), body).orElseThrow();
 	}
 
 	public List<TicketRow> findOverdue(UUID businessId, OffsetDateTime now) {

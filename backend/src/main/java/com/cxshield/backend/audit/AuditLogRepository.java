@@ -1,6 +1,7 @@
 package com.cxshield.backend.audit;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,12 +11,10 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.audit.dto.AuditDtos.AuditLogFilter;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -27,18 +26,19 @@ public class AuditLogRepository {
 
 	private static final Logger log = LoggerFactory.getLogger(AuditLogRepository.class);
 
-	private static final ParameterizedTypeReference<List<AuditLogRow>> AUDIT_LOG_ROWS = new ParameterizedTypeReference<>() {
-	};
+	private static final String AUDIT_LOG_SELECT = """
+			select a.id, a.business_id, a.actor_user_id, a.actor_role, a.action, a.object_type, a.object_id,
+			       a.before_data, a.after_data, a.branch_id, a.reason, a.created_at,
+			       (select json_build_object('email', u.email, 'full_name', u.full_name)
+			          from users u where u.id = a.actor_user_id) as users,
+			       (select json_build_object('name', b.name) from branches b where b.id = a.branch_id) as branches
+			from audit_logs a
+			""";
 
-	private static final String AUDIT_LOG_COLUMNS = "id,business_id,actor_user_id,actor_role,action,object_type,"
-			+ "object_id,before_data,after_data,branch_id,reason,created_at,users(email,full_name),branches(name)";
+	private final Db db;
 
-	private final SupabaseDataClient supabase;
-	private final SupabaseAdminClient supabaseAdmin;
-
-	public AuditLogRepository(SupabaseDataClient supabase, SupabaseAdminClient supabaseAdmin) {
-		this.supabase = supabase;
-		this.supabaseAdmin = supabaseAdmin;
+	public AuditLogRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<AuditLogRow> findLogs(String token, UUID businessId, AuditLogFilter filter, Set<UUID> allowedBranchIds,
@@ -47,64 +47,62 @@ public class AuditLogRepository {
 			return List.of();
 		}
 
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", AUDIT_LOG_COLUMNS);
-		query.put("business_id", "eq." + businessId);
-		query.put("order", "created_at.desc");
-		query.put("limit", String.valueOf(limit));
-		query.put("offset", String.valueOf(offset));
+		StringBuilder sql = new StringBuilder(AUDIT_LOG_SELECT).append(" where a.business_id = ?");
+		List<Object> args = new ArrayList<>();
+		args.add(businessId);
 
 		if (!ownerAccess) {
-			String joinedIds = allowedBranchIds.stream().map(UUID::toString).collect(Collectors.joining(","));
-			query.put("branch_id", "in.(" + joinedIds + ")");
+			sql.append(" and a.branch_id = any(?::uuid[])");
+			args.add(allowedBranchIds);
 		}
-		else if (filter.branchId() != null) {
-			query.put("branch_id", "eq." + filter.branchId());
-		}
-
-		if (filter.branchId() != null && !ownerAccess) {
-			query.put("branch_id", "eq." + filter.branchId());
+		if (filter.branchId() != null) {
+			sql.append(" and a.branch_id = ?");
+			args.add(filter.branchId());
 		}
 		if (filter.action() != null && !filter.action().isBlank()) {
-			query.put("action", "eq." + filter.action().trim().toUpperCase());
+			sql.append(" and a.action = ?");
+			args.add(filter.action().trim().toUpperCase());
 		}
 		if (filter.objectType() != null && !filter.objectType().isBlank()) {
-			query.put("object_type", "eq." + filter.objectType().trim().toUpperCase());
+			sql.append(" and a.object_type = ?");
+			args.add(filter.objectType().trim().toUpperCase());
 		}
 		if (filter.actorUserId() != null) {
-			query.put("actor_user_id", "eq." + filter.actorUserId());
+			sql.append(" and a.actor_user_id = ?");
+			args.add(filter.actorUserId());
 		}
-		if (filter.from() != null && filter.to() != null) {
-			query.put("and", "(created_at.gte." + filter.from() + ",created_at.lte." + filter.to() + ")");
+		if (filter.from() != null) {
+			sql.append(" and a.created_at >= ?::timestamptz");
+			args.add(filter.from());
 		}
-		else if (filter.from() != null) {
-			query.put("created_at", "gte." + filter.from());
+		if (filter.to() != null) {
+			sql.append(" and a.created_at <= ?::timestamptz");
+			args.add(filter.to());
 		}
-		else if (filter.to() != null) {
-			query.put("created_at", "lte." + filter.to());
-		}
-
 		if (filter.q() != null && !filter.q().isBlank()) {
-			String sanitized = sanitizePostgrestSearch(filter.q());
-			if (!sanitized.isEmpty()) {
-				query.put("or", "(object_id.ilike.*" + sanitized + "*,reason.ilike.*" + sanitized
-						+ "*,object_type.ilike.*" + sanitized + "*)");
-			}
+			String pattern = "%" + escapeLike(filter.q().trim()) + "%";
+			sql.append(" and (a.object_id ilike ? or a.reason ilike ? or a.object_type ilike ?)");
+			args.add(pattern);
+			args.add(pattern);
+			args.add(pattern);
 		}
-
-		return supabase.select(token, "audit_logs", query, AUDIT_LOG_ROWS);
+		sql.append(" order by a.created_at desc limit ? offset ?");
+		args.add(limit);
+		args.add(offset);
+		return db.list(db.user(token), AuditLogRow.class, sql.toString(), args.toArray());
 	}
 
 	public void insertLog(Map<String, Object> body) {
-		if (!supabaseAdmin.isEnabled()) {
+		if (!db.isEnabled()) {
 			log.warn("Bỏ qua ghi audit_logs vì DB_PASSWORD (kết nối JDBC) chưa được cấu hình.");
 			return;
 		}
-		supabaseAdmin.insertWithoutReturn("audit_logs", body);
+		db.insert(db.service(), "audit_logs", body);
 	}
 
-	private static String sanitizePostgrestSearch(String raw) {
-		return raw.trim().replaceAll("[*,()]", "");
+	/** Thoát ký tự đặc biệt của LIKE để chuỗi tìm kiếm được so khớp nguyên văn. */
+	private static String escapeLike(String raw) {
+		return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

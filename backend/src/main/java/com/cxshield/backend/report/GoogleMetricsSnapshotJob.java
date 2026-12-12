@@ -13,13 +13,12 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.funnel.GooglePlacesClient;
 import com.cxshield.backend.funnel.GooglePlacesClient.PlaceStats;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -32,33 +31,33 @@ public class GoogleMetricsSnapshotJob {
 
 	private static final Logger log = LoggerFactory.getLogger(GoogleMetricsSnapshotJob.class);
 	private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-	private static final ParameterizedTypeReference<List<PlatformRow>> PLATFORM_ROWS = new ParameterizedTypeReference<>() {
-	};
 
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final GooglePlacesClient placesClient;
 	private final Clock clock;
 
 	@Autowired
-	public GoogleMetricsSnapshotJob(SupabaseAdminClient supabase, GooglePlacesClient placesClient) {
-		this(supabase, placesClient, Clock.system(VIETNAM));
+	public GoogleMetricsSnapshotJob(Db db, GooglePlacesClient placesClient) {
+		this(db, placesClient, Clock.system(VIETNAM));
 	}
 
-	GoogleMetricsSnapshotJob(SupabaseAdminClient supabase, GooglePlacesClient placesClient, Clock clock) {
-		this.supabase = supabase;
+	GoogleMetricsSnapshotJob(Db db, GooglePlacesClient placesClient, Clock clock) {
+		this.db = db;
 		this.placesClient = placesClient;
 		this.clock = clock;
 	}
 
 	@Scheduled(cron = "0 0 1 * * *", zone = "Asia/Ho_Chi_Minh")
 	public void snapshot() {
-		if (!supabase.isEnabled() || !placesClient.isEnabled()) {
+		if (!db.isEnabled() || !placesClient.isEnabled()) {
 			return;
 		}
 		LocalDate today = LocalDate.now(clock);
 		LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-		List<PlatformRow> platforms = supabase.select("review_platforms", Map.of("select", "branch_id,google_place_id",
-				"platform_name", "eq.GOOGLE", "is_active", "eq.true", "google_place_id", "not.is.null"), PLATFORM_ROWS);
+		List<PlatformRow> platforms = db.list(db.service(), PlatformRow.class, """
+				select branch_id, google_place_id from review_platforms
+				where platform_name = 'GOOGLE' and is_active = true and google_place_id is not null
+				""");
 		for (PlatformRow platform : platforms) {
 			placesClient.lookupStats(platform.googlePlaceId())
 				.ifPresent(stats -> save(platform.branchId(), weekStart, stats));
@@ -67,13 +66,13 @@ public class GoogleMetricsSnapshotJob {
 	}
 
 	private void save(UUID branchId, LocalDate weekStart, PlaceStats stats) {
-		Map<String, Object> values = new LinkedHashMap<>();
-		values.put("branch_id", branchId);
-		values.put("period_start", weekStart.toString());
-		values.put("period_end", weekStart.plusDays(6).toString());
-		values.put("google_review_count", stats.reviewCount());
-		values.put("google_avg_rating", stats.rating());
-		supabase.upsert("metrics", "branch_id,period_start,period_end", values);
+		db.update(db.service(), """
+				insert into metrics (branch_id, period_start, period_end, google_review_count, google_avg_rating)
+				values (?, ?, ?, ?, ?)
+				on conflict (branch_id, period_start, period_end)
+				do update set google_review_count = excluded.google_review_count,
+				              google_avg_rating = excluded.google_avg_rating
+				""", branchId, weekStart, weekStart.plusDays(6), stats.reviewCount(), stats.rating());
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

@@ -5,74 +5,72 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.cxshield.backend.supabase.SupabaseDataClient;
 
 @Repository
 public class ComplaintRepository {
 
-	private static final String COMPLAINT_COLUMNS = "id,branch_id,response_id,customer_phone,comment_text,transcript_text,"
-			+ "stt_status,is_urgent_callback,urgency_level,status,submitted_at,"
-			+ "survey_responses!inner(star_rating,rated_at,survey_sessions!inner(table_or_area_code))";
-	private static final ParameterizedTypeReference<List<ComplaintRow>> COMPLAINT_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<IncidentTicketRow>> TICKET_ROWS = new ParameterizedTypeReference<>() {
-	};
+	/** Góp ý (feedbacks) kèm số sao, thời điểm đánh giá và mã bàn của phiên khảo sát; chỉ lấy đánh giá 1–3 sao. */
+	private static final String COMPLAINT_SELECT = """
+			select f.id, f.branch_id, f.response_id, f.customer_phone, f.comment_text, f.transcript_text, f.stt_status,
+			       f.is_urgent_callback, f.urgency_level, f.status, f.submitted_at,
+			       json_build_object('star_rating', r.star_rating, 'rated_at', r.rated_at,
+			                         'survey_sessions', json_build_object('table_or_area_code', s.table_or_area_code))
+			           as survey_responses
+			from feedbacks f
+			join survey_responses r on r.id = f.response_id
+			join survey_sessions s on s.id = r.session_id
+			where r.star_rating <= 3
+			""";
 
-	private final SupabaseDataClient supabase;
+	private final Db db;
 
-	public ComplaintRepository(SupabaseDataClient supabase) {
-		this.supabase = supabase;
+	public ComplaintRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<ComplaintRow> findByBranch(String token, UUID businessId, UUID branchId) {
-		return supabase.select(token, "feedbacks", Map.of(
-				"select", COMPLAINT_COLUMNS,
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"survey_responses.star_rating", "lte.3",
-				"order", "submitted_at.desc",
-				"limit", "100"), COMPLAINT_ROWS);
+		return db.list(db.user(token), ComplaintRow.class,
+				COMPLAINT_SELECT + " and f.business_id = ? and f.branch_id = ? order by f.submitted_at desc limit 100",
+				businessId, branchId);
 	}
 
 	public Optional<ComplaintRow> findById(String token, UUID businessId, UUID branchId, UUID feedbackId) {
-		return supabase.select(token, "feedbacks", Map.of(
-				"select", COMPLAINT_COLUMNS,
-				"id", "eq." + feedbackId,
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"survey_responses.star_rating", "lte.3"), COMPLAINT_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), ComplaintRow.class,
+				COMPLAINT_SELECT + " and f.id = ? and f.business_id = ? and f.branch_id = ?", feedbackId, businessId,
+				branchId);
 	}
 
 	public List<IncidentTicketRow> findTickets(String token, List<UUID> feedbackIds) {
 		if (feedbackIds.isEmpty()) {
 			return List.of();
 		}
-		String ids = feedbackIds.stream().map(UUID::toString).collect(java.util.stream.Collectors.joining(",", "in.(", ")"));
-		return supabase.select(token, "incident_tickets", Map.of(
-				"select", "id,feedback_id,assigned_to_user_id,status,priority,resolution_note,compensation_voucher_id,updated_at",
-				"feedback_id", ids,
-				"order", "updated_at.desc"), TICKET_ROWS);
+		return db.list(db.user(token), IncidentTicketRow.class, """
+				select id, feedback_id, assigned_to_user_id, status, priority, resolution_note, compensation_voucher_id,
+				       updated_at
+				from incident_tickets
+				where feedback_id = any(?::uuid[])
+				order by updated_at desc
+				""", feedbackIds);
 	}
 
 	public Optional<IncidentTicketRow> insertTicket(String token, Map<String, Object> values) {
-		return supabase.insert(token, "incident_tickets", values, TICKET_ROWS).stream().findFirst();
+		return db.insertReturning(db.user(token), IncidentTicketRow.class, "incident_tickets", values);
 	}
 
 	public Optional<IncidentTicketRow> updateTicket(String token, UUID ticketId, Map<String, Object> values) {
-		return supabase.update(token, "incident_tickets", Map.of("id", "eq." + ticketId), values, TICKET_ROWS)
+		return db.updateColumnsReturning(db.user(token), IncidentTicketRow.class, "incident_tickets", values, "id = ?",
+				ticketId)
 			.stream()
 			.findFirst();
 	}
 
 	public void insertLog(String token, Map<String, Object> values) {
-		supabase.insertWithoutReturn(token, "ticket_logs", values);
+		db.insert(db.user(token), "ticket_logs", values);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

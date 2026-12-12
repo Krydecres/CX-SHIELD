@@ -2,12 +2,10 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.SurveyResponse;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class SurveyResponseRepository {
 
-    private static final ParameterizedTypeReference<List<SurveyResponse>> RESPONSE_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, SurveyResponse> store = new ConcurrentHashMap<>();
 
@@ -31,22 +27,22 @@ public class SurveyResponseRepository {
         this(null, false);
     }
 
-    public SurveyResponseRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public SurveyResponseRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public SurveyResponseRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public SurveyResponseRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public SurveyResponseRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public SurveyResponseRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
     }
 
     private boolean shouldUseStore() {
-        return supabase == null || smokeMode;
+        return db == null || smokeMode;
     }
 
     public Optional<SurveyResponse> findById(UUID id) {
@@ -56,9 +52,7 @@ public class SurveyResponseRepository {
         if (shouldUseStore()) {
             return Optional.ofNullable(store.get(id));
         }
-        return supabase.select("survey_responses", Map.of("id", "eq." + id), RESPONSE_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), SurveyResponse.class, "select * from survey_responses where id = ?", id);
     }
 
     public SurveyResponse save(SurveyResponse response) {
@@ -69,7 +63,7 @@ public class SurveyResponseRepository {
             store.put(response.getId(), response);
             return response;
         }
-        supabase.upsert("survey_responses", "id", response);
+        db.upsert(db.service(), "survey_responses", "id", db.columns(response));
         return response;
     }
 }

@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -20,111 +19,89 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class BillingRepository {
 
-	private static final String PLAN_COLUMNS = "id,name,monthly_price,yearly_price,lifetime_price,max_branches,max_qr_codes,"
-			+ "features,included_print_items";
-	private static final String PROFILE_COLUMNS = "id,business_id,company_name,company_address,tax_code,billing_email,buyer_name";
+	private static final String PLAN_SELECT = "select id, name, monthly_price, yearly_price, lifetime_price, max_branches, "
+			+ "max_qr_codes, features, included_print_items from plans";
+	private static final String PROFILE_SELECT = "select id, business_id, company_name, company_address, tax_code, "
+			+ "billing_email, buyer_name from billing_profiles";
 
-	private static final ParameterizedTypeReference<List<PlanRow>> PLAN_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<SubscriptionRow>> SUBSCRIPTION_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<BillingProfileRow>> PROFILE_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<PaymentRow>> PAYMENT_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<InvoiceRow>> INVOICE_ROWS = new ParameterizedTypeReference<>() {
-	};
+	private static final String INVOICE_SELECT = "select id, business_id, payment_id, invoice_number, company_name, "
+			+ "company_address, tax_code, buyer_name, billing_email, subtotal, vat_rate, vat_amount, total_amount, "
+			+ "issued_at, pdf_url, xml_url from invoices";
 
-	private static final String INVOICE_COLUMNS = "id,business_id,payment_id,invoice_number,company_name,company_address,"
-			+ "tax_code,buyer_name,billing_email,subtotal,vat_rate,vat_amount,total_amount,issued_at,pdf_url,xml_url";
+	private final Db db;
 
-	private final SupabaseDataClient supabase;
-
-	public BillingRepository(SupabaseDataClient supabase) {
-		this.supabase = supabase;
+	public BillingRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<PlanRow> findActivePlans(String token) {
-		return supabase.select(token, "plans", Map.of("select", PLAN_COLUMNS, "is_active", "eq.true", "order", "monthly_price.asc"),
-				PLAN_ROWS);
+		return db.list(db.user(token), PlanRow.class, PLAN_SELECT + " where is_active = true order by monthly_price");
 	}
 
 	public Optional<PlanRow> findPlan(String token, UUID planId) {
-		return supabase
-			.select(token, "plans", Map.of("select", PLAN_COLUMNS, "id", "eq." + planId, "is_active", "eq.true"), PLAN_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), PlanRow.class, PLAN_SELECT + " where id = ? and is_active = true", planId);
 	}
 
 	public Optional<SubscriptionRow> findCurrentSubscription(String token, UUID businessId) {
-		return supabase
-			.select(token, "subscriptions",
-					Map.of("select", "id,plan_id,billing_cycle,status,start_date,end_date,auto_renew,trial_end_date,grace_until,plans(name)", "business_id",
-							"eq." + businessId, "status", "neq.CANCELLED", "order", "created_at.desc", "limit", "1"),
-					SUBSCRIPTION_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), SubscriptionRow.class, """
+				select s.id, s.plan_id, s.billing_cycle, s.status, s.start_date, s.end_date, s.auto_renew,
+				       s.trial_end_date, s.grace_until,
+				       (select json_build_object('name', p.name) from plans p where p.id = s.plan_id) as plans
+				from subscriptions s
+				where s.business_id = ? and s.status <> 'CANCELLED'
+				order by s.created_at desc
+				limit 1
+				""", businessId);
 	}
 
 	public Optional<SubscriptionRow> updateSubscriptionAutoRenew(String token, UUID subscriptionId, boolean autoRenew) {
-		return supabase
-			.update(token, "subscriptions", Map.of("id", "eq." + subscriptionId), Map.of("auto_renew", autoRenew), SUBSCRIPTION_ROWS)
+		return db.list(db.user(token), SubscriptionRow.class, """
+				update subscriptions set auto_renew = ? where id = ?
+				returning id, plan_id, billing_cycle, status, start_date, end_date, auto_renew, trial_end_date, grace_until
+				""", autoRenew, subscriptionId)
 			.stream()
 			.findFirst();
 	}
 
 	public List<PaymentRow> findPaymentsByBusiness(String token, UUID businessId) {
-		return supabase.select(token, "payments",
-				Map.of("select", PaymentAdminRepository.PAYMENT_COLUMNS + ",created_at,method", "business_id", "eq." + businessId,
-						"order", "created_at.desc"),
-				PAYMENT_ROWS);
+		return db.list(db.user(token), PaymentRow.class, "select " + PaymentAdminRepository.PAYMENT_COLUMNS
+				+ ", created_at, method from payments where business_id = ? order by created_at desc", businessId);
 	}
 
 	public List<InvoiceRow> findInvoicesByBusiness(String token, UUID businessId) {
-		return supabase.select(token, "invoices",
-				Map.of("select", INVOICE_COLUMNS, "business_id", "eq." + businessId, "order", "issued_at.desc"),
-				INVOICE_ROWS);
+		return db.list(db.user(token), InvoiceRow.class, INVOICE_SELECT + " where business_id = ? order by issued_at desc",
+				businessId);
 	}
 
 	public Optional<InvoiceRow> findInvoiceById(String token, UUID invoiceId) {
-		return supabase
-			.select(token, "invoices", Map.of("select", INVOICE_COLUMNS, "id", "eq." + invoiceId), INVOICE_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), InvoiceRow.class, INVOICE_SELECT + " where id = ?", invoiceId);
 	}
 
 	public Optional<InvoiceRow> findInvoiceByPaymentId(String token, UUID paymentId) {
-		return supabase
-			.select(token, "invoices", Map.of("select", INVOICE_COLUMNS, "payment_id", "eq." + paymentId), INVOICE_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), InvoiceRow.class, INVOICE_SELECT + " where payment_id = ? limit 1", paymentId);
 	}
 
 	public Optional<InvoiceRow> insertInvoice(String token, Map<String, Object> values) {
-		return supabase.insert(token, "invoices", values, INVOICE_ROWS).stream().findFirst();
+		return db.insertReturning(db.user(token), InvoiceRow.class, "invoices", values);
 	}
 
 	public Optional<BillingProfileRow> findBillingProfile(String token, UUID businessId) {
-		return supabase
-			.select(token, "billing_profiles", Map.of("select", PROFILE_COLUMNS, "business_id", "eq." + businessId), PROFILE_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), BillingProfileRow.class, PROFILE_SELECT + " where business_id = ? limit 1", businessId);
 	}
 
 	public Optional<BillingProfileRow> insertBillingProfile(String token, Map<String, Object> values) {
-		return supabase.insert(token, "billing_profiles", values, PROFILE_ROWS).stream().findFirst();
+		return db.insertReturning(db.user(token), BillingProfileRow.class, "billing_profiles", values);
 	}
 
 	public Optional<BillingProfileRow> updateBillingProfile(String token, UUID id, Map<String, Object> values) {
-		return supabase.update(token, "billing_profiles", Map.of("id", "eq." + id), values, PROFILE_ROWS).stream().findFirst();
+		return db.updateColumnsReturning(db.user(token), BillingProfileRow.class, "billing_profiles", values, "id = ?", id)
+			.stream()
+			.findFirst();
 	}
 
 	public Optional<PaymentRow> findPayment(String token, UUID businessId, String transactionCode) {
-		return supabase
-			.select(token, "payments", Map.of("select", PaymentAdminRepository.PAYMENT_COLUMNS, "business_id", "eq." + businessId,
-					"transaction_code", "eq." + transactionCode), PAYMENT_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), PaymentRow.class, "select " + PaymentAdminRepository.PAYMENT_COLUMNS
+				+ " from payments where business_id = ? and transaction_code = ?", businessId, transactionCode);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

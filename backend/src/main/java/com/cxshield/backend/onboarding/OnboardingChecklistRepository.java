@@ -10,11 +10,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -22,13 +21,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class OnboardingChecklistRepository {
 
-	private static final ParameterizedTypeReference<List<ChecklistStepRow>> ROWS = new ParameterizedTypeReference<>() {
-	};
-
 	private static final List<String> DEFAULT_STEPS = List.of("place", "qr", "alert", "print", "brand", "branch",
 			"staff", "funnel", "review");
 
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final boolean smokeMode;
 	private final Map<UUID, ChecklistStepRow> store = new ConcurrentHashMap<>();
 
@@ -37,14 +33,14 @@ public class OnboardingChecklistRepository {
 	}
 
 	@Autowired
-	public OnboardingChecklistRepository(SupabaseAdminClient supabase,
+	public OnboardingChecklistRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	OnboardingChecklistRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	OnboardingChecklistRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	/**
@@ -56,8 +52,7 @@ public class OnboardingChecklistRepository {
 			return "onboarding_checklist_items";
 		}
 		try {
-			supabase.select("onboarding_checklist_items", Map.of("select", "id", "limit", "1"),
-					new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+			db.update(db.service(), "select id from onboarding_checklist_items limit 1");
 			return "onboarding_checklist_items";
 		}
 		catch (Exception e) {
@@ -73,8 +68,8 @@ public class OnboardingChecklistRepository {
 				.sorted(Comparator.comparingInt(ChecklistStepRow::position))
 				.toList();
 		}
-		return supabase.select(table(),
-				Map.of("select", "*", "business_id", "eq." + businessId, "order", "position.asc"), ROWS);
+		return db.list(db.service(), ChecklistStepRow.class,
+				"select * from " + table() + " where business_id = ? order by position", businessId);
 	}
 
 	public ChecklistStepRow insert(ChecklistStepRow row) {
@@ -94,16 +89,16 @@ public class OnboardingChecklistRepository {
 		body.put("position", row.position());
 		body.put("required", row.required());
 		try {
-			return supabase.insert(table(), body, ROWS).getFirst();
+			return db.insertReturning(db.service(), ChecklistStepRow.class, table(), body).orElseThrow();
 		}
-		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+		catch (com.cxshield.backend.db.DatabaseException ex) {
 			// Chưa chạy migration target_path/target_label: vẫn tạo được bước.
 			if (!"42703".equals(ex.getCode())) {
 				throw ex;
 			}
 			body.remove("target_path");
 			body.remove("target_label");
-			return supabase.insert(table(), body, ROWS).getFirst();
+			return db.insertReturning(db.service(), ChecklistStepRow.class, table(), body).orElseThrow();
 		}
 	}
 
@@ -111,9 +106,7 @@ public class OnboardingChecklistRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(store.get(id));
 		}
-		return supabase.select(table(), Map.of("select", "*", "id", "eq." + id), ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), ChecklistStepRow.class, "select * from " + table() + " where id = ?", id);
 	}
 
 	public void updateState(UUID id, boolean completed, boolean skipped, OffsetDateTime now) {
@@ -131,7 +124,7 @@ public class OnboardingChecklistRepository {
 		body.put("completed_at", completed ? now.toString() : null);
 		body.put("skipped_at", skipped ? now.toString() : null);
 		body.put("updated_at", now.toString());
-		supabase.update(table(), Map.of("id", "eq." + id), body);
+		db.updateColumns(db.service(), table(), body, "id = ?", id);
 	}
 
 	/** Điền hướng dẫn tương tác cho các bước đã có từ trước khi bổ sung cột mới. */
@@ -150,9 +143,9 @@ public class OnboardingChecklistRepository {
 		body.put("target_label", targetLabel);
 		body.put("updated_at", now.toString());
 		try {
-			supabase.update(table(), Map.of("id", "eq." + id), body);
+			db.updateColumns(db.service(), table(), body, "id = ?", id);
 		}
-		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+		catch (com.cxshield.backend.db.DatabaseException ex) {
 			if (!"42703".equals(ex.getCode())) {
 				throw ex;
 			}

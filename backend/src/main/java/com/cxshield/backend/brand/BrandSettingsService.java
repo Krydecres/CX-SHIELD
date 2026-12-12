@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
@@ -15,6 +16,7 @@ import com.cxshield.backend.brand.dto.BrandDtos.BrandSettingsResponse;
 import com.cxshield.backend.brand.dto.BrandDtos.UpdateBrandSettingsRequest;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.config.CxShieldProperties;
+import com.cxshield.backend.files.StoredFileRepository;
 
 /**
  * Nghiệp vụ cấu hình thương hiệu trang khảo sát (SCRUM-276 / D3-06).
@@ -30,11 +32,21 @@ public class BrandSettingsService {
 	private final BrandSettingsRepository brandSettingsRepository;
 	private final CxShieldProperties properties;
 
+	/** File tải lên qua backend (JDBC); null ở test cũ. */
+	private final StoredFileRepository storedFiles;
+
 	public BrandSettingsService(AccountRepository accountRepository, BrandSettingsRepository brandSettingsRepository,
 			CxShieldProperties properties) {
+		this(accountRepository, brandSettingsRepository, properties, null);
+	}
+
+	@Autowired
+	public BrandSettingsService(AccountRepository accountRepository, BrandSettingsRepository brandSettingsRepository,
+			CxShieldProperties properties, @Autowired(required = false) StoredFileRepository storedFiles) {
 		this.accountRepository = accountRepository;
 		this.brandSettingsRepository = brandSettingsRepository;
 		this.properties = properties;
+		this.storedFiles = storedFiles;
 	}
 
 	public BrandSettingsResponse getBrandSettings(String token, UUID userId, UUID businessId) {
@@ -64,7 +76,9 @@ public class BrandSettingsService {
 		}
 
 		String logoUrl = blankToNull(request.logoUrl());
-		if (logoUrl != null && !logoUrl.startsWith(properties.supabase().publicLogoPrefix())) {
+		boolean legacyStorageUrl = logoUrl != null && logoUrl.startsWith(properties.supabase().publicLogoPrefix());
+		boolean storedFile = storedFiles != null && storedFiles.isStoredFileUrl(logoUrl);
+		if (logoUrl != null && !legacyStorageUrl && !storedFile) {
 			throw ApiException.badRequest("INVALID_LOGO_URL", "Logo phải được tải lên qua hệ thống.");
 		}
 

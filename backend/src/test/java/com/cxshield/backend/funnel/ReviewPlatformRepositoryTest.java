@@ -2,7 +2,8 @@ package com.cxshield.backend.funnel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -10,48 +11,49 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
+import com.cxshield.backend.funnel.ReviewPlatformRepository.ReviewPlatformRow;
 
 class ReviewPlatformRepositoryTest {
 
 	private static final String TOKEN = "token";
 	private static final UUID ID = UUID.randomUUID();
+	private static final Db.Session USER = new Db.Session("authenticated", "{}");
 
-	private SupabaseDataClient supabase;
+	private Db db;
 	private ReviewPlatformRepository repository;
 
 	@BeforeEach
 	void setUp() {
-		supabase = mock(SupabaseDataClient.class);
-		repository = new ReviewPlatformRepository(supabase);
+		db = mock(Db.class);
+		when(db.user(TOKEN)).thenReturn(USER);
+		repository = new ReviewPlatformRepository(db);
 	}
 
 	@Test
-	@SuppressWarnings("unchecked")
 	void findsOnlyGooglePlatformOfBranch() {
-		when(supabase.select(eq(TOKEN), eq("review_platforms"), anyMap(), any())).thenReturn(List.of());
+		when(db.one(eq(USER), eq(ReviewPlatformRow.class), anyString(), any(), any())).thenReturn(Optional.empty());
 
 		assertThat(repository.findGoogle(TOKEN, ID)).isEmpty();
 
-		ArgumentCaptor<Map<String, String>> query = ArgumentCaptor.forClass(Map.class);
-		verify(supabase).select(eq(TOKEN), eq("review_platforms"), query.capture(), any());
-		assertThat(query.getValue()).containsEntry("branch_id", "eq." + ID)
-			.containsEntry("platform_name", "eq.GOOGLE")
-			.containsEntry("limit", "1");
+		verify(db).one(eq(USER), eq(ReviewPlatformRow.class),
+				contains("where branch_id = ? and platform_name = ? order by created_at limit 1"), eq(ID),
+				eq(ReviewPlatformRepository.GOOGLE));
 	}
 
 	@Test
 	void updateIsEmptyWhenRlsBlocksIt() {
-		when(supabase.update(eq(TOKEN), eq("review_platforms"), eq(Map.of("id", "eq." + ID)), any(), any()))
+		Map<String, Object> values = Map.of("is_active", true);
+		when(db.updateColumnsReturning(USER, ReviewPlatformRow.class, "review_platforms", values, "id = ?", ID))
 			.thenReturn(List.of());
 
-		assertThat(repository.update(TOKEN, ID, Map.of("is_active", true))).isEmpty();
+		assertThat(repository.update(TOKEN, ID, values)).isEmpty();
 	}
 
 }

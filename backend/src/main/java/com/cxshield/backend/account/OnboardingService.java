@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository.BranchRow;
@@ -14,7 +15,8 @@ import com.cxshield.backend.account.dto.AccountDtos.OnboardingRequest;
 import com.cxshield.backend.account.dto.AccountDtos.OnboardingResponse;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.config.CxShieldProperties;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.files.StoredFileRepository;
+import com.cxshield.backend.db.DatabaseException;
 
 /**
  * Onboarding (E7.1 · D3-02): tạo cơ sở, vai trò OWNER, membership và chi nhánh đầu tiên.
@@ -29,9 +31,19 @@ public class OnboardingService {
 	private final AccountRepository accountRepository;
 	private final CxShieldProperties properties;
 
+	/** File tải lên qua backend (JDBC); null ở test cũ. */
+	private final StoredFileRepository storedFiles;
+
 	public OnboardingService(AccountRepository accountRepository, CxShieldProperties properties) {
+		this(accountRepository, properties, null);
+	}
+
+	@Autowired
+	public OnboardingService(AccountRepository accountRepository, CxShieldProperties properties,
+			@Autowired(required = false) StoredFileRepository storedFiles) {
 		this.accountRepository = accountRepository;
 		this.properties = properties;
+		this.storedFiles = storedFiles;
 	}
 
 	public OnboardingResponse onboard(String token, UUID userId, OnboardingRequest request) {
@@ -40,7 +52,10 @@ public class OnboardingService {
 		String phone = blankToNull(request.phone());
 		String color = isBlank(request.primaryColor()) ? DEFAULT_PRIMARY_COLOR : request.primaryColor().toUpperCase();
 		String logoUrl = blankToNull(request.logoUrl());
-		if (logoUrl != null && !logoUrl.startsWith(properties.supabase().publicLogoPrefix() + userId + "/")) {
+		boolean legacyStorageUrl = logoUrl != null
+				&& logoUrl.startsWith(properties.supabase().publicLogoPrefix() + userId + "/");
+		boolean ownStoredFile = storedFiles != null && storedFiles.isOwnFileUrl(logoUrl, userId);
+		if (logoUrl != null && !legacyStorageUrl && !ownStoredFile) {
 			throw ApiException.badRequest("INVALID_LOGO_URL", "Logo phải được tải lên qua hệ thống.");
 		}
 
@@ -85,7 +100,7 @@ public class OnboardingService {
 				return accountRepository.createBusinessWithOwner(token, brandName, SlugGenerator.generate(brandName),
 						industry, phone, color);
 			}
-			catch (SupabaseException ex) {
+			catch (DatabaseException ex) {
 				if (!ex.isUniqueViolation() || attempt >= MAX_SLUG_ATTEMPTS) {
 					throw ex;
 				}

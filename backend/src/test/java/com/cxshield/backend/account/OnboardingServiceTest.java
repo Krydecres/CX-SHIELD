@@ -30,7 +30,7 @@ import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.account.dto.AccountDtos.OnboardingRequest;
 import com.cxshield.backend.account.dto.AccountDtos.OnboardingResponse;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 class OnboardingServiceTest {
 
@@ -86,7 +86,7 @@ class OnboardingServiceTest {
 	void retriesWhenPublicSlugAlreadyExists() {
 		when(repository.findActiveMemberships(TOKEN, USER_ID)).thenReturn(List.of());
 		when(repository.createBusinessWithOwner(any(), any(), any(), any(), any(), any()))
-			.thenThrow(new SupabaseException(409, SupabaseException.UNIQUE_VIOLATION, "duplicate"))
+			.thenThrow(new DatabaseException(409, DatabaseException.UNIQUE_VIOLATION, "duplicate"))
 			.thenReturn(BUSINESS_ID);
 
 		service.onboard(TOKEN, USER_ID, new OnboardingRequest("Maison", null, "Khác", null, null, null));

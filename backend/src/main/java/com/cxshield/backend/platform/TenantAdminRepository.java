@@ -10,11 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -29,29 +28,15 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class TenantAdminRepository {
 
-	private static final ParameterizedTypeReference<List<BusinessRow>> BUSINESSES = new ParameterizedTypeReference<>() {
-	};
+	private static final String BUSINESS_SELECT = "select id, brand_name, display_name, industry, phone, status, created_at "
+			+ "from businesses";
 
-	private static final ParameterizedTypeReference<List<SubscriptionRow>> SUBSCRIPTIONS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<PlanRow>> PLANS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<BranchRow>> BRANCHES = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<QrRow>> QR_CODES = new ParameterizedTypeReference<>() {
-	};
-
-	private static final String BUSINESS_COLUMNS = "id,brand_name,display_name,industry,phone,status,created_at";
-
-	private static final String SUBSCRIPTION_COLUMNS = "id,business_id,plan_id,billing_cycle,status,start_date,end_date,"
-			+ "auto_renew,trial_end_date,grace_until,created_at";
+	private static final String SUBSCRIPTION_SELECT = "select id, business_id, plan_id, billing_cycle, status, start_date, "
+			+ "end_date, auto_renew, trial_end_date, grace_until, created_at from subscriptions";
 
 	private static final int MAX_BUSINESSES = 500;
 
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -70,33 +55,29 @@ public class TenantAdminRepository {
 	}
 
 	@Autowired
-	public TenantAdminRepository(SupabaseAdminClient supabase,
+	public TenantAdminRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	TenantAdminRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	TenantAdminRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public List<BusinessRow> findAllBusinesses() {
 		if (smokeMode) {
 			return List.copyOf(businessStore.values());
 		}
-		return supabase.select("businesses",
-				Map.of("select", BUSINESS_COLUMNS, "order", "created_at.desc", "limit", String.valueOf(MAX_BUSINESSES)),
-				BUSINESSES);
+		return db.list(db.service(), BusinessRow.class, BUSINESS_SELECT + " order by created_at desc limit ?",
+				MAX_BUSINESSES);
 	}
 
 	public Optional<BusinessRow> findBusiness(UUID businessId) {
 		if (smokeMode) {
 			return Optional.ofNullable(businessStore.get(businessId));
 		}
-		return supabase
-			.select("businesses", Map.of("select", BUSINESS_COLUMNS, "id", "eq." + businessId), BUSINESSES)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), BusinessRow.class, BUSINESS_SELECT + " where id = ?", businessId);
 	}
 
 	/** Toàn bộ thuê bao, mới nhất trước; service giữ lại dòng mới nhất cho mỗi cơ sở. */
@@ -104,8 +85,7 @@ public class TenantAdminRepository {
 		if (smokeMode) {
 			return List.copyOf(subscriptionStore);
 		}
-		return supabase.select("subscriptions", Map.of("select", SUBSCRIPTION_COLUMNS, "order", "created_at.desc",
-				"limit", "2000"), SUBSCRIPTIONS);
+		return db.list(db.service(), SubscriptionRow.class, SUBSCRIPTION_SELECT + " order by created_at desc limit 2000");
 	}
 
 	public Optional<SubscriptionRow> findLatestSubscription(UUID businessId) {
@@ -114,34 +94,32 @@ public class TenantAdminRepository {
 				.filter(row -> businessId.equals(row.businessId()))
 				.max((a, b) -> a.createdAt().compareTo(b.createdAt()));
 		}
-		return supabase
-			.select("subscriptions", Map.of("select", SUBSCRIPTION_COLUMNS, "business_id", "eq." + businessId,
-					"order", "created_at.desc", "limit", "1"), SUBSCRIPTIONS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), SubscriptionRow.class,
+				SUBSCRIPTION_SELECT + " where business_id = ? order by created_at desc limit 1", businessId);
 	}
 
 	public List<PlanRow> findAllPlans() {
 		if (smokeMode) {
 			return List.copyOf(planStore.values());
 		}
-		return supabase.select("plans", Map.of("select",
-				"id,name,max_branches,max_qr_codes,monthly_price,yearly_price,lifetime_price,is_active", "limit", "100"),
-				PLANS);
+		return db.list(db.service(), PlanRow.class, """
+				select id, name, max_branches, max_qr_codes, monthly_price, yearly_price, lifetime_price, is_active
+				from plans limit 100
+				""");
 	}
 
 	public List<BranchRow> findAllBranches() {
 		if (smokeMode) {
 			return List.copyOf(branchStore.values());
 		}
-		return supabase.select("branches", Map.of("select", "id,business_id,status", "limit", "5000"), BRANCHES);
+		return db.list(db.service(), BranchRow.class, "select id, business_id, status from branches limit 5000");
 	}
 
 	public List<QrRow> findAllQrCodes() {
 		if (smokeMode) {
 			return List.copyOf(qrStore.values());
 		}
-		return supabase.select("qr_codes", Map.of("select", "id,branch_id", "limit", "20000"), QR_CODES);
+		return db.list(db.service(), QrRow.class, "select id, branch_id from qr_codes limit 20000");
 	}
 
 	public void updateBusinessStatus(UUID businessId, String status, OffsetDateTime now) {
@@ -156,7 +134,7 @@ public class TenantAdminRepository {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("status", status);
 		body.put("updated_at", now.toString());
-		supabase.update("businesses", Map.of("id", "eq." + businessId), body);
+		db.updateColumns(db.service(), "businesses", body, "id = ?", businessId);
 	}
 
 	public void updateSubscription(UUID subscriptionId, Map<String, Object> values) {
@@ -174,7 +152,7 @@ public class TenantAdminRepository {
 			}
 			return;
 		}
-		supabase.update("subscriptions", Map.of("id", "eq." + subscriptionId), values);
+		db.updateColumns(db.service(), "subscriptions", values, "id = ?", subscriptionId);
 	}
 
 	/** Chỉ dùng cho test/smoke: nạp sẵn dữ liệu. */

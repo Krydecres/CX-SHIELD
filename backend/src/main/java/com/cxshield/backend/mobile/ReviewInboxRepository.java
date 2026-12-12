@@ -8,11 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -28,16 +27,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class ReviewInboxRepository {
 
-	private static final ParameterizedTypeReference<List<ReviewRow>> REVIEWS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<ReplyRow>> REPLIES = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<TemplateRow>> TEMPLATES = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -52,14 +42,14 @@ public class ReviewInboxRepository {
 	}
 
 	@Autowired
-	public ReviewInboxRepository(SupabaseAdminClient supabase,
+	public ReviewInboxRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	ReviewInboxRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	ReviewInboxRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public boolean isAvailable() {
@@ -68,7 +58,7 @@ public class ReviewInboxRepository {
 		}
 		if (available == null) {
 			try {
-				supabase.select("google_reviews", Map.of("select", "id", "limit", "1"), REVIEWS);
+				db.list(db.service(), ReviewRow.class, "select id from google_reviews limit 1");
 				available = Boolean.TRUE;
 			}
 			catch (Exception e) {
@@ -90,15 +80,14 @@ public class ReviewInboxRepository {
 				.limit(limit)
 				.toList();
 		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "*");
-		query.put("branch_id", "eq." + branchId);
-		query.put("order", "review_time.desc");
-		query.put("limit", String.valueOf(limit));
-		if (replyStatus != null && !replyStatus.isBlank()) {
-			query.put("reply_status", "eq." + replyStatus.toUpperCase(java.util.Locale.ROOT));
-		}
-		return supabase.select("google_reviews", query, REVIEWS);
+		String status = replyStatus == null || replyStatus.isBlank() ? null
+				: replyStatus.toUpperCase(java.util.Locale.ROOT);
+		return db.list(db.service(), ReviewRow.class, """
+				select * from google_reviews
+				where branch_id = ? and (?::text is null or reply_status::text = ?::text)
+				order by review_time desc
+				limit ?
+				""", branchId, status, status, limit);
 	}
 
 	public Optional<ReviewRow> findById(UUID branchId, UUID reviewId) {
@@ -109,11 +98,8 @@ public class ReviewInboxRepository {
 			return Optional.ofNullable(reviewStore.get(reviewId))
 				.filter(r -> branchId.equals(r.branchId()));
 		}
-		return supabase
-			.select("google_reviews", Map.of("select", "*", "id", "eq." + reviewId, "branch_id", "eq." + branchId),
-					REVIEWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), ReviewRow.class, "select * from google_reviews where id = ? and branch_id = ?",
+				reviewId, branchId);
 	}
 
 	/** Phản hồi mới nhất cho từng đánh giá; mỗi đánh giá chỉ trả lời một lần. */
@@ -130,8 +116,8 @@ public class ReviewInboxRepository {
 			}
 			return replies;
 		}
-		String inList = reviewIds.stream().map(UUID::toString).reduce((a, b) -> a + "," + b).orElse("");
-		supabase.select("review_replies", Map.of("select", "*", "google_review_id", "in.(" + inList + ")"), REPLIES)
+		db.list(db.service(), ReplyRow.class, "select * from review_replies where google_review_id = any(?::uuid[])",
+				reviewIds)
 			.forEach(reply -> replies.putIfAbsent(reply.googleReviewId(), reply));
 		return replies;
 	}
@@ -148,9 +134,8 @@ public class ReviewInboxRepository {
 		body.put("content", reply.content());
 		body.put("replied_by", reply.repliedBy());
 		body.put("replied_at", reply.repliedAt().toString());
-		supabase.insertWithoutReturn("review_replies", body);
-		supabase.update("google_reviews", Map.of("id", "eq." + reply.googleReviewId()),
-				Map.of("reply_status", "REPLIED"));
+		db.insert(db.service(), "review_replies", body);
+		db.update(db.service(), "update google_reviews set reply_status = 'REPLIED' where id = ?", reply.googleReviewId());
 		return reply;
 	}
 
@@ -161,8 +146,8 @@ public class ReviewInboxRepository {
 		if (smokeMode) {
 			return List.of();
 		}
-		return supabase.select("reply_templates",
-				Map.of("select", "*", "business_id", "eq." + businessId, "order", "usage.desc"), TEMPLATES);
+		return db.list(db.service(), TemplateRow.class,
+				"select * from reply_templates where business_id = ? order by usage desc", businessId);
 	}
 
 	/** Chỉ dùng cho test/smoke: mô phỏng trạng thái E12.1 chưa được triển khai. */

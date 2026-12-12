@@ -10,11 +10,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -22,10 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class PushDeviceRepository {
 
-	private static final ParameterizedTypeReference<List<DeviceRow>> DEVICES = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final boolean smokeMode;
 	private final Map<String, DeviceRow> store = new ConcurrentHashMap<>();
 	private Boolean deviceIdSupported;
@@ -35,14 +31,14 @@ public class PushDeviceRepository {
 	}
 
 	@Autowired
-	public PushDeviceRepository(SupabaseAdminClient supabase,
+	public PushDeviceRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	PushDeviceRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	PushDeviceRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	/**
@@ -55,7 +51,7 @@ public class PushDeviceRepository {
 		}
 		if (deviceIdSupported == null) {
 			try {
-				supabase.select("push_devices", Map.of("select", "id,device_id", "limit", "1"), DEVICES);
+				db.list(db.service(), DeviceRow.class, "select id, device_id from push_devices limit 1");
 				deviceIdSupported = Boolean.TRUE;
 			}
 			catch (Exception e) {
@@ -74,25 +70,17 @@ public class PushDeviceRepository {
 				.sorted(Comparator.comparing(DeviceRow::lastActiveAt, Comparator.nullsLast(Comparator.reverseOrder())))
 				.toList();
 		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "*");
-		query.put("user_id", "eq." + userId);
-		query.put("order", "last_active_at.desc");
-		if (supportsDeviceId()) {
-			query.put("revoked_at", "is.null");
-		}
-		return supabase.select("push_devices", query, DEVICES);
+		String activeOnly = supportsDeviceId() ? " and revoked_at is null" : "";
+		return db.list(db.service(), DeviceRow.class,
+				"select * from push_devices where user_id = ?" + activeOnly + " order by last_active_at desc", userId);
 	}
 
 	public Optional<DeviceRow> findByDeviceId(UUID userId, String deviceId) {
 		if (smokeMode) {
 			return Optional.ofNullable(store.get(key(userId, deviceId)));
 		}
-		return supabase
-			.select("push_devices", Map.of("select", "*", "user_id", "eq." + userId, "device_id", "eq." + deviceId),
-					DEVICES)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), DeviceRow.class, "select * from push_devices where user_id = ? and device_id = ?",
+				userId, deviceId);
 	}
 
 	/** Ghi nhận thiết bị: cập nhật dòng cũ của cùng máy, hoặc thêm dòng mới. */
@@ -108,13 +96,13 @@ public class PushDeviceRepository {
 		body.put("last_active_at", row.lastActiveAt().toString());
 		body.put("revoked_at", null);
 		if (row.id() != null) {
-			supabase.update("push_devices", Map.of("id", "eq." + row.id()), body);
+			db.updateColumns(db.service(), "push_devices", body, "id = ?", row.id());
 			return row;
 		}
 		body.put("id", UUID.randomUUID());
 		body.put("user_id", row.userId());
 		body.put("device_id", row.deviceId());
-		return supabase.insert("push_devices", body, DEVICES).getFirst();
+		return db.insertReturning(db.service(), DeviceRow.class, "push_devices", body).orElseThrow();
 	}
 
 	public boolean revoke(UUID userId, String deviceId, OffsetDateTime now) {
@@ -131,7 +119,7 @@ public class PushDeviceRepository {
 		if (found.isEmpty() || found.get().revokedAt() != null) {
 			return false;
 		}
-		supabase.update("push_devices", Map.of("id", "eq." + found.get().id()), revokedBody(now));
+		db.updateColumns(db.service(), "push_devices", revokedBody(now), "id = ?", found.get().id());
 		return true;
 	}
 
@@ -157,12 +145,12 @@ public class PushDeviceRepository {
 			}
 			return false;
 		}
-		supabase.update("push_devices", Map.of("id", "eq." + id), revokedBody(now));
+		db.updateColumns(db.service(), "push_devices", revokedBody(now), "id = ?", id);
 		return true;
 	}
 
 	/**
-	 * Thân PATCH khi thu hồi: đánh dấu thời điểm và xoá token.
+	 * Các cột cập nhật khi thu hồi: đánh dấu thời điểm và xoá token.
 	 *
 	 * <p>
 	 * Phải dùng map cho phép giá trị {@code null} — {@code Map.of} ném

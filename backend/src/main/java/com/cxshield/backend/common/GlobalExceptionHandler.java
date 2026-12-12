@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -57,8 +57,8 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.badRequest().body(new ApiErrorResponse("BAD_REQUEST", "Yêu cầu không hợp lệ."));
 	}
 
-	@ExceptionHandler(SupabaseException.class)
-	ResponseEntity<ApiErrorResponse> handleSupabase(SupabaseException ex) {
+	@ExceptionHandler(DatabaseException.class)
+	ResponseEntity<ApiErrorResponse> handleSupabase(DatabaseException ex) {
 		if (ex.isPermissionDenied()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(new ApiErrorResponse("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này."));

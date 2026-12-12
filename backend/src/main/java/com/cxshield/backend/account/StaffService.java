@@ -24,7 +24,7 @@ import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
 import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 /**
  * Quản lý vai trò và nhân sự thuộc cơ sở kinh doanh (E7.3 · D3-04).
@@ -167,7 +167,7 @@ public class StaffService {
 			}
 			return savedId;
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			String msg = ex.getMessage() == null ? "" : ex.getMessage();
 			if (ex.isUniqueViolation()) {
 				throw ApiException.conflict("STAFF_ALREADY_EXISTS", "Nhân sự này đã tồn tại trong cơ sở.");

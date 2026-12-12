@@ -9,11 +9,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -21,10 +20,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class HelpArticleRepository {
 
-	private static final ParameterizedTypeReference<List<HelpArticleRow>> ROWS = new ParameterizedTypeReference<>() {
-	};
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 	private final boolean smokeMode;
 	private final Map<UUID, HelpArticleRow> store = new ConcurrentHashMap<>();
 
@@ -33,38 +29,34 @@ public class HelpArticleRepository {
 	}
 
 	@Autowired
-	public HelpArticleRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+	public HelpArticleRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	HelpArticleRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	HelpArticleRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public List<HelpArticleRow> findAll() {
 		if (smokeMode) {
 			return List.copyOf(store.values());
 		}
-		return supabase.select("help_articles", Map.of("select", "*"), ROWS);
+		return db.list(db.service(), HelpArticleRow.class, "select * from help_articles");
 	}
 
 	public Optional<HelpArticleRow> findBySlug(String slug) {
 		if (smokeMode) {
 			return store.values().stream().filter(a -> slug.equals(a.slug())).findFirst();
 		}
-		return supabase.select("help_articles", Map.of("select", "*", "slug", "eq." + slug), ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), HelpArticleRow.class, "select * from help_articles where slug = ?", slug);
 	}
 
 	public Optional<HelpArticleRow> findById(UUID id) {
 		if (smokeMode) {
 			return Optional.ofNullable(store.get(id));
 		}
-		return supabase.select("help_articles", Map.of("select", "*", "id", "eq." + id), ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), HelpArticleRow.class, "select * from help_articles where id = ?", id);
 	}
 
 	public HelpArticleRow insert(HelpArticleRow row) {
@@ -84,7 +76,7 @@ public class HelpArticleRepository {
 		body.put("screen_code", row.screenCode());
 		body.put("video_url", row.videoUrl());
 		body.put("video_title", row.videoTitle());
-		return supabase.insert("help_articles", body, ROWS).getFirst();
+		return db.insertReturning(db.service(), HelpArticleRow.class, "help_articles", body).orElseThrow();
 	}
 
 	public void update(UUID id, String title, String category, String bodyMarkdown, String content,
@@ -108,12 +100,12 @@ public class HelpArticleRepository {
 		body.put("video_url", videoUrl);
 		body.put("video_title", videoTitle);
 		body.put("updated_at", OffsetDateTime.now().toString());
-		supabase.update("help_articles", Map.of("id", "eq." + id), body);
+		db.updateColumns(db.service(), "help_articles", body, "id = ?", id);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	/**
-	 * Đọc từ PostgREST dạng snake_case nhưng trả về API dạng camelCase để Flutter
+	 * Đọc từ CSDL dạng snake_case nhưng trả về API dạng camelCase để Flutter
 	 * model (bodyMarkdown / screenCode / published / videoUrl) parse được.
 	 */
 	public record HelpArticleRow(UUID id, String slug, String title, String category,

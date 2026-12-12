@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import com.cxshield.backend.entity.SurveySession;
 import com.cxshield.backend.reward.SurveyRewardRepository.SurveyRewardResult;
 import com.cxshield.backend.reward.dto.RewardAwardDto;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 @Service
 public class SurveyRewardIssuer {
@@ -38,7 +38,7 @@ public class SurveyRewardIssuer {
 				Optional<SurveyRewardResult> result = repository.issue(session.getId(), customerId, voucherId, newCode());
 				return result.filter(SurveyRewardResult::issued).map(SurveyRewardIssuer::toDto);
 			}
-			catch (SupabaseException ex) {
+			catch (DatabaseException ex) {
 				if (!ex.isUniqueViolation() || attempt == MAX_CODE_ATTEMPTS - 1) {
 					throw ex;
 				}

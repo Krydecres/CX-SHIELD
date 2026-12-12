@@ -8,16 +8,16 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Service
 public class VoucherRedemptionService {
 
-	private final SupabaseDataClient supabase;
+	private final Db db;
 
-	public VoucherRedemptionService(SupabaseDataClient supabase) {
-		this.supabase = supabase;
+	public VoucherRedemptionService(Db db) {
+		this.db = db;
 	}
 
 	public RedemptionResponse redeem(String token, UUID businessId, RedemptionRequest request) {
@@ -31,14 +31,11 @@ public class VoucherRedemptionService {
 			throw ApiException.badRequest("VOUCHER_CODE_REQUIRED", "Vui lòng nhập hoặc quét mã voucher.");
 		}
 
-		Map<String, Object> args = new LinkedHashMap<>();
-		args.put("p_business_id", businessId);
-		args.put("p_branch_id", request.branchId());
-		args.put("p_voucher_code", request.voucherCode().trim());
-		args.put("p_table_gift", request.method() == RedeemMethod.POS);
-		args.put("p_method", request.method().name());
-
-		RedemptionResult result = supabase.rpc(token, "redeem_voucher", args, RedemptionResult.class);
+		RedemptionResult result = db.value(db.user(token), RedemptionResult.class, """
+				select to_json(redeem_voucher(p_business_id => ?, p_branch_id => ?, p_voucher_code => ?::text,
+				                              p_table_gift => ?, p_method => ?::text))::text
+				""", businessId, request.branchId(), request.voucherCode().trim(), request.method() == RedeemMethod.POS,
+				request.method().name());
 		if (result.errorCode() != null) {
 			throw switch (result.errorCode()) {
 				case "VOUCHER_NOT_FOUND" -> ApiException.notFound(result.errorCode(), result.message());

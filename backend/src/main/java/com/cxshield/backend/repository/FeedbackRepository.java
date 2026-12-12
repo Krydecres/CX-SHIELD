@@ -1,12 +1,9 @@
 package com.cxshield.backend.repository;
 
 import com.cxshield.backend.entity.Feedback;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import org.springframework.core.ParameterizedTypeReference;
+import com.cxshield.backend.db.Db;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,37 +14,31 @@ import java.util.UUID;
 @Repository
 public class FeedbackRepository {
 
-    private static final ParameterizedTypeReference<List<Feedback>> FEEDBACK_ROWS = new ParameterizedTypeReference<>() {};
+    private final Db db;
 
-    private final SupabaseAdminClient supabase;
-
-    public FeedbackRepository(SupabaseAdminClient supabase) {
-        this.supabase = supabase;
+    public FeedbackRepository(Db db) {
+        this.db = db;
     }
 
     public Optional<Feedback> findById(UUID id) {
         if (id == null) {
             return Optional.empty();
         }
-        return supabase.select("feedbacks", Map.of("id", "eq." + id), FEEDBACK_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), Feedback.class, "select * from feedbacks where id = ?", id);
     }
 
     public Optional<Feedback> findByResponseId(UUID responseId) {
         if (responseId == null) {
             return Optional.empty();
         }
-        return supabase.select("feedbacks", Map.of("response_id", "eq." + responseId), FEEDBACK_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), Feedback.class, "select * from feedbacks where response_id = ? limit 1", responseId);
     }
 
     public Feedback save(Feedback feedback) {
         if (feedback.getId() == null) {
             feedback.setId(UUID.randomUUID());
         }
-        supabase.upsert("feedbacks", "id", feedback);
+        db.upsert(db.service(), "feedbacks", "id", db.columns(feedback));
         return feedback;
     }
 }

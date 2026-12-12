@@ -7,10 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -20,40 +19,21 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class ThankYouRewardRepository {
 
-	private static final ParameterizedTypeReference<List<CustomerRow>> CUSTOMER_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<VoucherRow>> VOUCHER_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<RewardRow>> REWARD_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<BusinessDelayRow>> BUSINESS_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<OutboundMessageRow>> MESSAGE_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<DueMessageRow>> DUE_MESSAGE_ROWS = new ParameterizedTypeReference<>() {
-	};
+	private final Db db;
 
-	private final SupabaseAdminClient supabaseAdmin;
-
-	public ThankYouRewardRepository(SupabaseAdminClient supabaseAdmin) {
-		this.supabaseAdmin = supabaseAdmin;
+	public ThankYouRewardRepository(Db db) {
+		this.db = db;
 	}
 
 	public Optional<BusinessDelayRow> findBusiness(UUID businessId) {
-		return supabaseAdmin
-			.select("businesses",
-					Map.of("select", "id,brand_name,thank_you_delay_minutes", "id", "eq." + businessId),
-					BUSINESS_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), BusinessDelayRow.class,
+				"select id, brand_name, thank_you_delay_minutes from businesses where id = ?", businessId);
 	}
 
 	public Optional<CustomerRow> findCustomerByPhone(UUID businessId, String phone) {
-		return supabaseAdmin
-			.select("customers", Map.of("select", "id,business_id,phone", "business_id", "eq." + businessId,
-					"phone", "eq." + phone), CUSTOMER_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), CustomerRow.class,
+				"select id, business_id, phone from customers where business_id = ? and phone = ? limit 1", businessId,
+				phone);
 	}
 
 	public CustomerRow createCustomer(UUID businessId, String phone) {
@@ -62,30 +42,24 @@ public class ThankYouRewardRepository {
 		body.put("phone", phone);
 		body.put("source", "M2_01_REWARD");
 		body.put("consent_at", OffsetDateTime.now().toString());
-		return supabaseAdmin.insert("customers", body, CUSTOMER_ROWS).getFirst();
+		return db.insertReturning(db.service(), CustomerRow.class, "customers", body).orElseThrow();
 	}
 
 	public void touchCustomerVisit(UUID customerId) {
-		supabaseAdmin.update("customers", Map.of("id", "eq." + customerId),
-				Map.of("last_visit_at", OffsetDateTime.now().toString()));
+		db.update(db.service(), "update customers set last_visit_at = now() where id = ?", customerId);
 	}
 
 	public Optional<RewardRow> findDefaultReward(UUID businessId) {
-		return supabaseAdmin
-			.select("rewards", Map.of("select", "id,name", "business_id", "eq." + businessId, "limit", "1"),
-					REWARD_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), RewardRow.class, "select id, name from rewards where business_id = ? limit 1",
+				businessId);
 	}
 
 	public Optional<VoucherRow> findActiveVoucher(UUID customerId, UUID rewardId) {
-		return supabaseAdmin
-			.select("vouchers",
-					Map.of("select", "id,code,reward_id,customer_id,status", "customer_id", "eq." + customerId,
-							"reward_id", "eq." + rewardId, "status", "eq.ACTIVE", "limit", "1"),
-					VOUCHER_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), VoucherRow.class, """
+				select id, code, reward_id, customer_id, status from vouchers
+				where customer_id = ? and reward_id = ? and status = 'ACTIVE'
+				limit 1
+				""", customerId, rewardId);
 	}
 
 	public VoucherRow createVoucher(UUID customerId, UUID rewardId, String code) {
@@ -95,18 +69,17 @@ public class ThankYouRewardRepository {
 		body.put("customer_id", customerId);
 		body.put("source", "REVIEW_REWARD");
 		body.put("status", "ACTIVE");
-		return supabaseAdmin.insert("vouchers", body, VOUCHER_ROWS).getFirst();
+		return db.insertReturning(db.service(), VoucherRow.class, "vouchers", body).orElseThrow();
 	}
 
 	public Optional<OutboundMessageRow> findExistingMessage(UUID customerId, String channel, String content) {
-		return supabaseAdmin
-			.select("outbound_messages",
-					Map.of("select", "id,customer_id,channel,content,status,scheduled_at,sent_at,provider_msg_id",
-							"customer_id", "eq." + customerId, "channel", "eq." + channel, "content", "eq." + content,
-							"order", "created_at.desc", "limit", "1"),
-					MESSAGE_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), OutboundMessageRow.class, """
+				select id, customer_id, channel, content, status, scheduled_at, sent_at, provider_msg_id
+				from outbound_messages
+				where customer_id = ? and channel = ? and content = ?
+				order by created_at desc
+				limit 1
+				""", customerId, channel, content);
 	}
 
 	public OutboundMessageRow createOutboundMessage(UUID customerId, String channel, String content, String status,
@@ -127,18 +100,21 @@ public class ThankYouRewardRepository {
 		if (errorMessage != null) {
 			body.put("error_message", errorMessage);
 		}
-		return supabaseAdmin.insert("outbound_messages", body, MESSAGE_ROWS).getFirst();
+		return db.insertReturning(db.service(), OutboundMessageRow.class, "outbound_messages", body).orElseThrow();
 	}
 
 	public List<DueMessageRow> findDuePendingMessages(OffsetDateTime now, int limit) {
-		if (!supabaseAdmin.isEnabled()) {
+		if (!db.isEnabled()) {
 			return List.of();
 		}
-		return supabaseAdmin.select("outbound_messages",
-				Map.of("select", "id,customer_id,channel,content,status,scheduled_at,customers(phone)", "status",
-						"eq.PENDING", "error_message", "is.null", "scheduled_at", "lte." + now.toString(), "order",
-						"scheduled_at.asc", "limit", String.valueOf(limit)),
-				DUE_MESSAGE_ROWS);
+		return db.list(db.service(), DueMessageRow.class, """
+				select o.id, o.customer_id, o.channel, o.content, o.status, o.scheduled_at,
+				       (select json_build_object('phone', c.phone) from customers c where c.id = o.customer_id) as customers
+				from outbound_messages o
+				where o.status = 'PENDING' and o.error_message is null and o.scheduled_at <= ?
+				order by o.scheduled_at
+				limit ?
+				""", now, limit);
 	}
 
 	public void updateOutboundMessageStatus(UUID messageId, String status, OffsetDateTime sentAt, String providerMsgId,
@@ -152,7 +128,7 @@ public class ThankYouRewardRepository {
 			changes.put("provider_msg_id", providerMsgId);
 		}
 		changes.put("error_message", errorMessage);
-		supabaseAdmin.update("outbound_messages", Map.of("id", "eq." + messageId, "status", "eq.PENDING"), changes);
+		db.updateColumns(db.service(), "outbound_messages", changes, "id = ? and status = 'PENDING'", messageId);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
