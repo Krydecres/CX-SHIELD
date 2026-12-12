@@ -60,10 +60,11 @@ void main() {
       expect(validatePassword(null, isRegister: true), 'Vui lòng nhập mật khẩu.');
     });
 
-    test('mật khẩu đăng ký cần cả chữ và số', () {
-      expect(validatePassword('12345678', isRegister: true), 'Mật khẩu cần có cả chữ và số.');
-      expect(validatePassword('abcdefgh', isRegister: true), 'Mật khẩu cần có cả chữ và số.');
-      expect(validatePassword('abc123', isRegister: true), 'Mật khẩu tối thiểu 8 ký tự.');
+    test('mật khẩu đăng ký theo chính sách của backend: 10 ký tự, có chữ hoa và chữ số', () {
+      expect(validatePassword('abc123', isRegister: true), 'Mật khẩu tối thiểu 10 ký tự.');
+      expect(validatePassword('matkhau1234', isRegister: true), 'Mật khẩu cần có ít nhất 1 chữ hoa.');
+      expect(validatePassword('MatKhauDai', isRegister: true), 'Mật khẩu cần có ít nhất 1 chữ số.');
+      expect(validatePassword('MatKhau1234', isRegister: true), isNull);
     });
   });
 

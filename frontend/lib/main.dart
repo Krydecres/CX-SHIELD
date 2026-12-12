@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/router.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/backend_auth.dart';
 import 'core/config/app_config.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -63,6 +64,8 @@ Future<void> main() async {
     publishableKey: AppConfig.supabasePublishableKey,
   );
   final theme = await ThemeController.load();
+  // Phiên email/mật khẩu do backend cấp được lưu ở máy; khôi phục trước khi dựng app.
+  await BackendAuth.instance.restore();
   final session = SessionController(api: ApiClient());
   // E35.1: bản Android/iOS tự đăng ký thiết bị sau khi đăng nhập; web và desktop bỏ qua.
   // E35.2: token FCM được lấy lúc mở app (chưa đăng nhập) nên phải đọc lại khi đăng ký.

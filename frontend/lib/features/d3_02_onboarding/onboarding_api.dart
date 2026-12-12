@@ -1,22 +1,19 @@
 import 'dart:typed_data';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../core/api/api_client.dart';
-import '../../core/config/app_config.dart';
 
 class OnboardingApi {
   OnboardingApi(this._api);
 
   final ApiClient _api;
 
-  /// Tải logo lên Supabase Storage vào thư mục riêng của người dùng, trả về URL công khai.
-  Future<String> uploadLogo({required Uint8List bytes, required String extension, required String contentType}) async {
-    final client = Supabase.instance.client;
-    final path = '${client.auth.currentUser!.id}/logo-${DateTime.now().millisecondsSinceEpoch}.$extension';
-    final bucket = client.storage.from(AppConfig.logoBucket);
-    await bucket.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: contentType));
-    return bucket.getPublicUrl(path);
+  /// Tải logo lên backend (lưu trong CSDL), trả về URL công khai.
+  Future<String> uploadLogo({required Uint8List bytes, required String extension, required String contentType}) {
+    return _api.uploadFile(
+      bytes: bytes,
+      fileName: 'logo-${DateTime.now().millisecondsSinceEpoch}.$extension',
+      contentType: contentType,
+    );
   }
 
   Future<void> submit({

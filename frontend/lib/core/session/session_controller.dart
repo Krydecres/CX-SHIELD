@@ -6,18 +6,28 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/d6_01_account_security/security_models.dart';
 import '../../features/e35_1_mobile_app/push_device_registrar.dart';
 import '../api/api_client.dart';
+import '../auth/backend_auth.dart';
 import '../models/account_models.dart';
 
 enum SessionStatus { initializing, signedOut, loadingProfile, mfaRequired, ready, profileError }
 
 /// Trạng thái đăng nhập + hồ sơ (cơ sở, chi nhánh đang chọn) dùng chung cho router và khung admin.
 class SessionController extends ChangeNotifier {
-  SessionController({required this.api, GoTrueClient? auth}) : _auth = auth ?? Supabase.instance.client.auth {
+  SessionController({required this.api, GoTrueClient? auth, BackendAuth? backendAuth})
+      : _auth = auth ?? Supabase.instance.client.auth,
+        _backend = backendAuth ?? BackendAuth.instance {
     _subscription = _auth.onAuthStateChange.listen(_onAuthChange, onError: _onAuthError);
+    _backend.addListener(_onBackendChange);
   }
 
   final ApiClient api;
   final GoTrueClient _auth;
+
+  /// Phiên đăng nhập email/mật khẩu do backend cấp (JDBC + JWT). Google vẫn dùng Supabase.
+  final BackendAuth _backend;
+
+  /// Đang đăng nhập bằng email/mật khẩu qua backend.
+  bool get backendSession => _backend.signedIn;
   late final StreamSubscription<AuthState> _subscription;
 
   SessionStatus status = SessionStatus.initializing;
@@ -125,12 +135,17 @@ class SessionController extends ChangeNotifier {
       case AuthChangeEvent.initialSession:
       case AuthChangeEvent.signedIn:
         if (state.session == null) {
-          _clear();
+          // Không có phiên Google nhưng có phiên email/mật khẩu của backend thì vẫn vào app.
+          if (_backend.signedIn) {
+            if (status != SessionStatus.ready) unawaited(reloadProfile());
+          } else {
+            _clear();
+          }
         } else if (status != SessionStatus.ready || me?.userId != state.session!.user.id) {
           unawaited(reloadProfile());
         }
       case AuthChangeEvent.signedOut:
-        _clear();
+        if (!_backend.signedIn) _clear();
       default:
         break;
     }
@@ -138,9 +153,17 @@ class SessionController extends ChangeNotifier {
 
   /// Link đăng nhập đã dùng hoặc hết hạn (ví dụ tải lại trang còn `?code=`): Supabase chỉ phát lỗi,
   /// không phát initialSession, nên tự quyết định trạng thái để app không đứng ở màn chờ.
+  void _onBackendChange() {
+    if (_backend.signedIn) {
+      if (status != SessionStatus.ready && status != SessionStatus.loadingProfile) unawaited(reloadProfile());
+    } else if (_auth.currentSession == null && status != SessionStatus.signedOut) {
+      _clear();
+    }
+  }
+
   void _onAuthError(Object error) {
     if (status != SessionStatus.initializing) return;
-    if (_auth.currentSession == null) {
+    if (_auth.currentSession == null && !_backend.signedIn) {
       _clear();
     } else {
       unawaited(reloadProfile());
@@ -161,8 +184,10 @@ class SessionController extends ChangeNotifier {
     profileError = null;
     notifyListeners();
     try {
+      // 2FA TOTP chỉ có ở phiên Supabase (đăng nhập Google); phiên backend không có mức aal2.
       final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
-      final needsMfa = !_mfaSatisfiedByRecovery &&
+      final needsMfa = !_backend.signedIn &&
+          !_mfaSatisfiedByRecovery &&
           assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
           assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
       if (needsMfa) {
@@ -190,6 +215,7 @@ class SessionController extends ChangeNotifier {
       if (generation != _profileGeneration) return;
       if (sso['satisfied'] == false) {
         final reason = sso['reason'] as String? ?? 'Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở.';
+        await _backend.signOut();
         await _auth.signOut();
         _clear();
         authBlockMessage = reason;
@@ -301,6 +327,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await _backend.signOut();
     await _auth.signOut();
     _clear();
   }
@@ -328,6 +355,7 @@ class SessionController extends ChangeNotifier {
   @override
   void dispose() {
     _subscription.cancel();
+    _backend.removeListener(_onBackendChange);
     super.dispose();
   }
 }

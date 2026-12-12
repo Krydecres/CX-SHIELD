@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/backend_auth.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/validators/password_policy.dart';
@@ -13,10 +14,13 @@ import 'auth_error_messages.dart';
 
 /// D3-01 · Đăng ký / đăng nhập (E7.1).
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, this.session, this.securityApi});
+  const AuthPage({super.key, this.session, this.securityApi, this.backendAuth});
 
   final SessionController? session;
   final SecurityApi? securityApi;
+
+  /// Đăng nhập email/mật khẩu qua backend; mặc định [BackendAuth.instance], test truyền bản giả.
+  final BackendAuth? backendAuth;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -38,6 +42,8 @@ class _AuthPageState extends State<AuthPage> {
   String? _recoveryEmail;
 
   GoTrueClient get _auth => Supabase.instance.client.auth;
+
+  BackendAuth get _backend => widget.backendAuth ?? BackendAuth.instance;
 
   // Trên web quay lại đúng origin đang chạy (ví dụ http://localhost:3000) sau khi xác thực.
   //
@@ -107,22 +113,14 @@ class _AuthPageState extends State<AuthPage> {
         // Không chặn đăng nhập nếu endpoint chính sách tạm lỗi; backend vẫn kiểm tra lại.
       }
     }
+    // Email/mật khẩu do backend tự xử lý (kiểm tra bằng JDBC, cấp JWT); đăng nhập xong
+    // SessionController tự tải hồ sơ và router chuyển trang.
     await _run(() async {
       if (!_isRegister) {
-        await _auth.signInWithPassword(email: email, password: _password.text);
+        await _backend.login(email, _password.text);
         return;
       }
-      final response = await _auth.signUp(email: email, password: _password.text, emailRedirectTo: _redirectUrl);
-      // Khi bật xác nhận email, Supabase không báo lỗi với email đã tồn tại mà trả user không có identity.
-      if (response.user != null && (response.user!.identities?.isEmpty ?? false)) {
-        throw const AuthException('User already registered', code: 'user_already_exists');
-      }
-      if (response.session == null && mounted) {
-        setState(() {
-          _isRegister = false;
-          _info = 'Đã gửi email xác nhận tới $email. Vui lòng mở hộp thư, bấm liên kết xác nhận rồi đăng nhập.';
-        });
-      }
+      await _backend.register(email, _password.text);
     });
   }
 

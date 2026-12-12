@@ -1,7 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/validators/password_policy.dart';
+
 /// Đổi lỗi Supabase Auth thành thông báo tiếng Việt rõ ràng (E7.1).
 String authErrorMessage(Object error) {
+  // Lỗi từ API đăng nhập của backend đã là tiếng Việt.
+  if (error is ApiException) return error.message;
   if (error is AuthException) {
     switch (error.code) {
       case 'invalid_credentials':
@@ -59,10 +64,11 @@ String? validatePassword(String? value, {required bool isRegister}) {
   final password = value ?? '';
   if (password.isEmpty) return 'Vui lòng nhập mật khẩu.';
   if (isRegister) {
-    if (password.length < 8) return 'Mật khẩu tối thiểu 8 ký tự.';
-    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'[0-9]').hasMatch(password)) {
-      return 'Mật khẩu cần có cả chữ và số.';
-    }
+    // Cùng chính sách mật khẩu với backend (PasswordPolicyRules): tối thiểu 10 ký tự, có chữ hoa và chữ số.
+    if (password.length < kPasswordMinLength) return 'Mật khẩu tối thiểu $kPasswordMinLength ký tự.';
+    if (password.length > kPasswordMaxLength) return 'Mật khẩu không được vượt quá $kPasswordMaxLength ký tự.';
+    if (!RegExp(r'[A-Z]').hasMatch(password)) return 'Mật khẩu cần có ít nhất 1 chữ hoa.';
+    if (!RegExp(r'[0-9]').hasMatch(password)) return 'Mật khẩu cần có ít nhất 1 chữ số.';
   }
   return null;
 }
