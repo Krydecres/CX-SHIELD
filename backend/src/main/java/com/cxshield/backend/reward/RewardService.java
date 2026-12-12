@@ -60,6 +60,10 @@ public class RewardService {
 		values.put("type", type.name());
 		values.put("value", request.value());
 		values.put("quantity_limit", request.quantityLimit());
+		if (request.expiresAt() != null && request.expiresAt().isBefore(java.time.OffsetDateTime.now())) {
+			throw com.cxshield.backend.common.ApiException.badRequest("VALIDATION_ERROR",
+					"Ngày hết hạn không được ở trong quá khứ.");
+		}
 		values.put("expires_at", request.expiresAt());
 		values.put("conditions", trimmedOrNull(request.conditions()));
 		values.put("points_cost", request.pointsCost() == null ? 0 : request.pointsCost());

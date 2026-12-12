@@ -344,6 +344,27 @@ class _ComplaintSummary extends StatelessWidget {
                 ? item.commentText!
                 : 'Khách chưa nhập nội dung.',
           ),
+          if (item.sttStatus?.isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Trạng thái STT:', style: Theme.of(context).textTheme.bodySmall),
+                Chip(label: Text(item.sttStatus!)),
+              ],
+            ),
+          ],
+          if (item.voiceRecordUrl?.isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.audiotrack_rounded, size: 18),
+                const SizedBox(width: 6),
+                Expanded(child: SelectableText('Ghi âm: ${item.voiceRecordUrl!}')),
+              ],
+            ),
+          ],
           if (item.transcriptText?.isNotEmpty == true) ...[
             const SizedBox(height: 12),
             Text(

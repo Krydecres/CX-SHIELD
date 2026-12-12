@@ -36,6 +36,9 @@ public class VoucherRedemptionService {
 				                              p_table_gift => ?, p_method => ?::text))::text
 				""", businessId, request.branchId(), request.voucherCode().trim(), request.method() == RedeemMethod.POS,
 				request.method().name());
+		if (result == null) {
+			throw ApiException.badRequest("REDEEM_FAILED", "Không nhận được kết quả đổi voucher");
+		}
 		if (result.errorCode() != null) {
 			throw switch (result.errorCode()) {
 				case "VOUCHER_NOT_FOUND" -> ApiException.notFound(result.errorCode(), result.message());

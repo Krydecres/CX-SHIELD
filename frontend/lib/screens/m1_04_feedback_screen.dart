@@ -82,6 +82,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     super.initState();
     _apiService = widget.apiService ?? SurveyApiService();
     _voiceService = widget.voiceService ?? VoiceRecognitionService();
+    _commentController.addListener(() {
+      if (_hasVoiceTranscript && _commentController.text.trim().isEmpty && mounted) {
+        setState(() => _hasVoiceTranscript = false);
+      }
+    });
     _loadTopics();
   }
 
@@ -120,12 +125,13 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       );
     } else {
       setState(() => _isRecording = true);
+      final baseText = _commentController.text.trim();
       try {
         final started = await _voiceService.startListening(
           onResult: (text) {
             if (mounted) {
               setState(() {
-                _commentController.text = text;
+                _commentController.text = baseText.isEmpty ? text : '$baseText $text';
                 _hasVoiceTranscript = true;
               });
             }

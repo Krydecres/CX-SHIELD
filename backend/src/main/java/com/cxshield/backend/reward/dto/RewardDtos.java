@@ -26,7 +26,7 @@ public final class RewardDtos {
 	}
 
 	public record SaveRewardRequest(@NotBlank @Size(max = 255) String name, @NotBlank @Size(max = 80) String type,
-			@NotNull @PositiveOrZero Long value, @Positive Integer quantityLimit, OffsetDateTime expiresAt,
+			@NotNull @Positive Long value, @Positive Integer quantityLimit, OffsetDateTime expiresAt,
 			@Size(max = 2000) String conditions, @PositiveOrZero Integer pointsCost) {
 	}
 

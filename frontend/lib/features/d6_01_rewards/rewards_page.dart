@@ -54,7 +54,9 @@ class _RewardsPageState extends State<RewardsPage> {
     }
     if (businessId != _loadedBusinessId) {
       _loadedBusinessId = businessId;
-      _load();
+      if (_canEdit) {
+        _load();
+      }
     } else if (mounted) {
       setState(() {});
     }
@@ -193,6 +195,8 @@ class _RewardListTile extends StatelessWidget {
       'Giá trị: ${rewardValueLabel(reward)}',
       if (reward.quantityLimit != null) 'Số lượng: ${reward.quantityLimit}',
       if (reward.expiresAt != null) 'Hạn dùng: ${_formatDate(reward.expiresAt!)}',
+      if (reward.conditions != null && reward.conditions!.trim().isNotEmpty)
+        'Điều kiện: ${reward.conditions!.trim()}',
     ];
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -259,10 +263,11 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
 
   Future<void> _pickExpiryDate() async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final selected = await showDatePicker(
       context: context,
-      initialDate: _expiresAt ?? now,
-      firstDate: DateTime(2000),
+      initialDate: _expiresAt != null && !_expiresAt!.isBefore(today) ? _expiresAt! : today,
+      firstDate: today,
       lastDate: DateTime(2100),
     );
     if (selected != null && mounted) {
@@ -291,8 +296,8 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
           ? await widget.api.create(widget.businessId, input)
           : await widget.api.update(widget.businessId, widget.reward!.id, input);
       if (mounted) Navigator.of(context).pop(reward);
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Không thể lưu quà tri ân. Vui lòng kiểm tra lại thông tin và thử lại.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -318,12 +323,14 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(labelText: 'Tên quà'),
+                  maxLength: 255,
                   textCapitalization: TextCapitalization.sentences,
                   validator: (value) => value == null || value.trim().isEmpty ? 'Vui lòng nhập tên quà.' : null,
                 ),
                 const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedType,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Loại quà'),
                   items: [
                     for (final (value, label) in rewardTypeOptions)
@@ -383,6 +390,7 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                 TextFormField(
                   controller: _conditionsController,
                   decoration: const InputDecoration(labelText: 'Điều kiện áp dụng (không bắt buộc)'),
+                  maxLength: 2000,
                   minLines: 2,
                   maxLines: 4,
                 ),

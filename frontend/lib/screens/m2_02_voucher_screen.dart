@@ -112,13 +112,25 @@ class _M202VoucherScreenState extends State<M202VoucherScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           color: Colors.white,
-                          child: QrImageView(
-                            data: widget.offer.voucherCode,
-                            version: QrVersions.auto,
-                            size: 220,
-                            semanticsLabel:
-                                'Mã QR voucher ${widget.offer.voucherCode}',
-                          ),
+                          child: (widget.offer.voucherCode.trim().isEmpty || expired || _expiryInvalid)
+                              ? const SizedBox(
+                                  width: 220,
+                                  height: 220,
+                                  child: Center(
+                                    child: Text(
+                                      'Mã voucher không khả dụng',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                )
+                              : QrImageView(
+                                  data: widget.offer.voucherCode,
+                                  version: QrVersions.auto,
+                                  size: 220,
+                                  semanticsLabel:
+                                      'Mã QR voucher ${widget.offer.voucherCode}',
+                                ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -132,7 +144,9 @@ class _M202VoucherScreenState extends State<M202VoucherScreen> {
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
-                        onPressed: _copyVoucherCode,
+                        onPressed: (widget.offer.voucherCode.trim().isEmpty || expired || _expiryInvalid)
+                            ? null
+                            : _copyVoucherCode,
                         icon: const Icon(Icons.copy_rounded),
                         label: const Text('Sao chép mã voucher'),
                       ),
@@ -140,7 +154,7 @@ class _M202VoucherScreenState extends State<M202VoucherScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: expired
+                          color: (expired || _expiryInvalid)
                               ? const Color(0xFFFEF2F2)
                               : const Color(0xFFFFFBEB),
                           borderRadius: BorderRadius.circular(12),
@@ -150,7 +164,7 @@ class _M202VoucherScreenState extends State<M202VoucherScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: expired
+                            color: (expired || _expiryInvalid)
                                 ? const Color(0xFFB91C1C)
                                 : const Color(0xFF92400E),
                           ),

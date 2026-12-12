@@ -44,6 +44,7 @@ class ComplaintItem {
     this.commentText,
     this.transcriptText,
     this.sttStatus,
+    this.voiceRecordUrl,
     this.urgencyLevel,
     this.ticket,
   });
@@ -62,6 +63,7 @@ class ComplaintItem {
       commentText: json['commentText'] as String?,
       transcriptText: json['transcriptText'] as String?,
       sttStatus: json['sttStatus'] as String?,
+      voiceRecordUrl: json['voiceRecordUrl'] as String?,
       urgentCallback: json['urgentCallback'] as bool? ?? false,
       urgencyLevel: json['urgencyLevel'] as int?,
       status: json['status'] as String? ?? 'NEW',
@@ -80,6 +82,7 @@ class ComplaintItem {
   final String? commentText;
   final String? transcriptText;
   final String? sttStatus;
+  final String? voiceRecordUrl;
   final bool urgentCallback;
   final int? urgencyLevel;
   final String status;

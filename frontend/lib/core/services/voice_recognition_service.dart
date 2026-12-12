@@ -106,12 +106,12 @@ class VoiceRecognitionService {
   }
 
   void _finishListening() {
-    if (!_isListening && !_onEnd_has_value()) return;
+    if (!_isListening && _onEnd == null) return;
     _isListening = false;
     final onEnd = _onEnd;
     _onEnd = null;
+    _onResult = null;
+    _onError = null;
     onEnd?.call();
   }
-
-  bool _onEnd_has_value() => _onEnd != null;
 }

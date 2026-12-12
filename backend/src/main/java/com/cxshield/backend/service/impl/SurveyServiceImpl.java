@@ -245,8 +245,12 @@ public class SurveyServiceImpl implements SurveyService {
         result.setReviewDirectUrl(platform.getReviewDirectUrl());
         result.setPlaceName(platform.getPlaceName());
         if (surveyRewardIssuer != null) {
-    		surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
-	}
+            try {
+                surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
+            } catch (Exception ex) {
+                log.warn("Không thể phát hành voucher cho session {}: {}", session.getId(), ex.getMessage());
+            }
+        }
 
         if (isPositive) {
             result.setTargetScreen("M1-02");

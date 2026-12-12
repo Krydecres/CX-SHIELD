@@ -28,6 +28,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
   late final SurveyApiService _apiService;
   late SurveyInitModel _surveyData;
   late final Future<void> _initFuture;
+  String? _loadError;
   bool _isSubmitting = false;
   int? _hoveredStar;
   int? _selectedStar;
@@ -56,11 +57,15 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
       if (mounted) {
         setState(() {
           _surveyData = data;
+          _loadError = null;
         });
       }
     } catch (_) {
-      // Mạng lỗi không được làm hỏng màn chọn sao: giữ dữ liệu tạm để khách vẫn
-      // đánh giá được ngay (<1s), lần tải sau sẽ cập nhật thông tin thật.
+      if (mounted) {
+        setState(() {
+          _loadError = 'Mã QR không hợp lệ hoặc không tồn tại.';
+        });
+      }
     }
   }
 
@@ -138,6 +143,30 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF9FAFB),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.qr_code_2_rounded, size: 56, color: Colors.redAccent),
+                  const SizedBox(height: 16),
+                  Text(
+                    _loadError!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final primaryColor = _parsePrimaryColor(_surveyData.primaryColor);
     final activeStar = _hoveredStar ?? _selectedStar ?? 0;
 
