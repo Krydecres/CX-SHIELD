@@ -72,6 +72,20 @@ public class ThankYouRewardRepository {
 		return db.insertReturning(db.service(), VoucherRow.class, "vouchers", body).orElseThrow();
 	}
 
+	public Optional<VoucherRow> findVoucherByCode(String code) {
+		return db.one(db.service(), VoucherRow.class,
+				"select id, code, reward_id, customer_id, status from vouchers where code = ? limit 1", code);
+	}
+
+	public VoucherRow markVoucherUsed(UUID voucherId) {
+		// Chỉ đổi voucher còn ACTIVE; voucher đã dùng thì không có dòng nào được trả về.
+		return db.one(db.service(), VoucherRow.class, """
+				update vouchers set status = 'USED', used_at = now()
+				where id = ? and status = 'ACTIVE'
+				returning id, code, reward_id, customer_id, status
+				""", voucherId).orElse(null);
+	}
+
 	public Optional<OutboundMessageRow> findExistingMessage(UUID customerId, String channel, String content) {
 		return db.one(db.service(), OutboundMessageRow.class, """
 				select id, customer_id, channel, content, status, scheduled_at, sent_at, provider_msg_id
