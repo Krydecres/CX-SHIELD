@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/auth/backend_auth.dart';
@@ -126,7 +127,17 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _signInWithGoogle() async {
     await _run(() async {
-      await _auth.signInWithOAuth(OAuthProvider.google, redirectTo: _redirectUrl);
+      final account = await GoogleSignIn(scopes: ['email', 'profile']).signIn();
+      if (account == null) return;
+      final auth = await account.authentication;
+      if ((auth.idToken == null || auth.idToken!.isEmpty) &&
+          (auth.accessToken == null || auth.accessToken!.isEmpty)) {
+        throw Exception('Không lấy được Google token');
+      }
+      await BackendAuth.instance.loginWithGoogle(
+        idToken: auth.idToken,
+        accessToken: auth.accessToken,
+      );
     });
   }
 

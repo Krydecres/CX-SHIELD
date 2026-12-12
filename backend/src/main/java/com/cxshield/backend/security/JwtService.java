@@ -42,7 +42,7 @@ public class JwtService {
 		JWTClaimsSet claims = new JWTClaimsSet.Builder()
 				.subject(user.id().toString())
 				.claim("email", user.email())
-				.claim("role", user.role())
+				.claim("role", "authenticated")
 				.issueTime(Date.from(now))
 				.expirationTime(Date.from(now.plusSeconds(expirationSeconds)))
 				.build();

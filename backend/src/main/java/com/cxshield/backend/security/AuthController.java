@@ -36,6 +36,8 @@ public class AuthController {
 
 	public record LoginRequest(String email, String password) {}
 
+	public record GoogleLoginRequest(String idToken, String accessToken) {}
+
 	public record AuthResponse(String accessToken, String tokenType, UUID userId, String email, String fullName, String role) {}
 
 	@PostMapping("/register")
@@ -63,6 +65,41 @@ public class AuthController {
 		if (!user.active() || !passwordEncoder.matches(request.password(), user.passwordHash())) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai email hoặc mật khẩu");
 		}
+		String token = jwtService.generateToken(user);
+		return ResponseEntity.ok(new AuthResponse(token, "Bearer", user.id(), user.email(), user.fullName(), user.role()));
+	}
+
+	@PostMapping("/google")
+	public ResponseEntity<AuthResponse> googleLogin(@RequestBody GoogleLoginRequest request) {
+		Map<String, Object> userInfo;
+		if (request.idToken() != null && !request.idToken().isBlank()) {
+			@SuppressWarnings("unchecked")
+			Map<String, Object> tokenInfo = org.springframework.web.client.RestClient.create().get()
+					.uri("https://oauth2.googleapis.com/tokeninfo?id_token={idToken}", request.idToken())
+					.retrieve()
+					.body(Map.class);
+			if (tokenInfo == null || tokenInfo.get("email") == null) {
+				throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google token không hợp lệ");
+			}
+			userInfo = tokenInfo;
+		} else if (request.accessToken() != null && !request.accessToken().isBlank()) {
+			@SuppressWarnings("unchecked")
+			Map<String, Object> info = org.springframework.web.client.RestClient.create().get()
+					.uri("https://www.googleapis.com/oauth2/v3/userinfo")
+					.header("Authorization", "Bearer " + request.accessToken())
+					.retrieve()
+					.body(Map.class);
+			if (info == null || info.get("email") == null) {
+				throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google accessToken không hợp lệ");
+			}
+			userInfo = info;
+		} else {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu Google idToken hoặc accessToken");
+		}
+		String email = String.valueOf(userInfo.get("email"));
+		String fullName = userInfo.get("name") != null ? String.valueOf(userInfo.get("name")) : null;
+		AppUser user = userRepository.findByEmail(email)
+				.orElseGet(() -> userRepository.createGoogleUser(email, fullName));
 		String token = jwtService.generateToken(user);
 		return ResponseEntity.ok(new AuthResponse(token, "Bearer", user.id(), user.email(), user.fullName(), user.role()));
 	}

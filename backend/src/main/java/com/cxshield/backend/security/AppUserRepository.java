@@ -57,6 +57,20 @@ public class AppUserRepository {
 				fullName);
 	}
 
+	public AppUser createGoogleUser(String email, String fullName) {
+		UUID id = UUID.randomUUID();
+		return jdbcTemplate.queryForObject(
+				"""
+				INSERT INTO public.users (id, email, password_hash, auth_provider, full_name)
+				VALUES (?, ?, NULL, 'GOOGLE'::auth_provider, ?)
+				RETURNING id, email, password_hash, full_name, created_at, updated_at, deleted_at
+				""",
+				(rs, rowNum) -> mapRow(rs),
+				id,
+				email.trim().toLowerCase(),
+				fullName);
+	}
+
 	private static AppUser mapRow(ResultSet rs) throws SQLException {
 		return new AppUser(
 				rs.getObject("id", UUID.class),
