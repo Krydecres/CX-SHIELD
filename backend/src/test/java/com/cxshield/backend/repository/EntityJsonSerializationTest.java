@@ -259,5 +259,36 @@ class EntityJsonSerializationTest {
         assertThat(jsonMap).doesNotContainKey("taxCode");
         assertThat(jsonMap).doesNotContainKey("publicSlug");
     }
+
+    @Test
+    @DisplayName("Referral: JSON gửi đi chỉ chứa cột code và snake_case CSDL, không chứa referralCode")
+    void referralJsonKeysMatchDatabaseColumns() throws Exception {
+        Referral referral = new Referral(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "ABC123XYZ9",
+                "QR_SURVEY",
+                null,
+                "PENDING",
+                null,
+                null
+        );
+
+        Map<String, Object> jsonMap = toMap(referral);
+
+        Set<String> dbColumns = Set.of(
+                "id", "referrer_customer_id", "code", "share_channel",
+                "referee_customer_id", "status", "referrer_voucher_id",
+                "referee_voucher_id", "created_at", "updated_at"
+        );
+
+        assertAllKeysSnakeCaseAndValid(jsonMap, dbColumns);
+
+        assertThat(jsonMap).containsEntry("code", "ABC123XYZ9");
+        assertThat(jsonMap).doesNotContainKey("referralCode");
+        assertThat(jsonMap).doesNotContainKey("surveySessionId");
+        assertThat(jsonMap).doesNotContainKey("businessId");
+        assertThat(jsonMap).doesNotContainKey("branchId");
+    }
 }
 

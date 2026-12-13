@@ -17,8 +17,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,14 +68,21 @@ public class QrCodeService {
     }
 
     public List<QrCodeResponseDto> getQrCodes(Jwt jwt, UUID branchId, String type, String status, String keyword) {
+        List<QrCode> list;
         if (branchId != null) {
             authorizeBranchAccess(jwt, branchId);
-        } else if (jwt != null && accountRepository != null) {
-            // Require at least manager role if querying without branchId
-            requireAnyManagerMembership(jwt);
+            list = qrCodeRepository.findByBranchIdAndType(branchId, type);
+        } else if (accountRepository == null) {
+            list = qrCodeRepository.findByBranchIdAndType(null, type);
+        } else {
+            Set<UUID> allowedBranchIds = resolveAccessibleBranchIds(jwt);
+            if (allowedBranchIds.isEmpty()) {
+                return List.of();
+            }
+            list = allowedBranchIds.stream()
+                    .flatMap(bid -> qrCodeRepository.findByBranchIdAndType(bid, type).stream())
+                    .toList();
         }
-
-        List<QrCode> list = qrCodeRepository.findByBranchIdAndType(branchId, type);
         return list.stream()
                 .filter(q -> status == null || status.isBlank() || status.equalsIgnoreCase(q.getStatus()))
                 .filter(q -> {
@@ -397,14 +406,49 @@ public class QrCodeService {
         }
     }
 
-    private void requireAnyManagerMembership(Jwt jwt) {
+    private Set<UUID> resolveAccessibleBranchIds(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Yêu cầu đăng nhập");
+        }
         UUID userId = UUID.fromString(jwt.getSubject());
-        boolean allowed = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId).stream()
-                .anyMatch(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()));
-        if (!allowed) {
+        List<MembershipRow> managerMemberships = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId)
+                .stream()
+                .filter(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()))
+                .toList();
+        if (managerMemberships.isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                     "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới có quyền quản lý mã QR");
         }
+        Set<UUID> branchIds = new LinkedHashSet<>();
+        for (MembershipRow membership : managerMemberships) {
+            if (membership.businessId() == null) {
+                continue;
+            }
+            List<UUID> businessBranchIds = accountRepository.findBranches(jwt.getTokenValue(), membership.businessId())
+                    .stream()
+                    .map(AccountRepository.BranchRow::id)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if ("BRANCH_MANAGER".equalsIgnoreCase(membership.roleName()) && supabase != null) {
+                Set<UUID> businessBranchSet = Set.copyOf(businessBranchIds);
+                List<Map<String, Object>> accessRows = supabase.select(
+                        "branch_access",
+                        Map.of("membership_id", "eq." + membership.id()),
+                        MAP_LIST);
+                for (Map<String, Object> row : accessRows) {
+                    Object rawBranchId = row.get("branch_id");
+                    if (rawBranchId != null) {
+                        UUID assignedId = UUID.fromString(String.valueOf(rawBranchId));
+                        if (businessBranchSet.isEmpty() || businessBranchSet.contains(assignedId)) {
+                            branchIds.add(assignedId);
+                        }
+                    }
+                }
+            } else {
+                branchIds.addAll(businessBranchIds);
+            }
+        }
+        return branchIds;
     }
 
     private String generateUniqueCode(UUID branchId, String type) {

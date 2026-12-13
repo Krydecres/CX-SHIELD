@@ -12,8 +12,11 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.mock.env.MockEnvironment;
 
+import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.supabase.SupabaseException;
 
 class BrandSettingsRepositoryTest {
 
@@ -26,5 +29,29 @@ class BrandSettingsRepositoryTest {
 
 		assertThat(repository.findByBusinessId(UUID.randomUUID())).isEmpty();
 		verify(supabase, never()).select(anyString(), anyMap(), any());
+	}
+
+	@Test
+	void khongGoiSupabaseKhiSmokeTestModeBat() {
+		SupabaseAdminClient supabase = Mockito.mock(SupabaseAdminClient.class);
+		when(supabase.isEnabled()).thenReturn(true);
+		SmokeTestMode smokeMode = new SmokeTestMode(new MockEnvironment().withProperty("cxshield.smoke-mode", "true"));
+
+		BrandSettingsRepository repository = new BrandSettingsRepository(supabase, smokeMode);
+
+		assertThat(repository.findByBusinessId(UUID.randomUUID())).isEmpty();
+		verify(supabase, never()).select(anyString(), anyMap(), any());
+	}
+
+	@Test
+	void fallbackOptionalEmptyKhiDocBrandSettingsLoi() {
+		SupabaseAdminClient supabase = Mockito.mock(SupabaseAdminClient.class);
+		when(supabase.isEnabled()).thenReturn(true);
+		when(supabase.select(anyString(), anyMap(), any()))
+			.thenThrow(new SupabaseException(502, "PGRST000", "Upstream error"));
+
+		BrandSettingsRepository repository = new BrandSettingsRepository(supabase);
+
+		assertThat(repository.findByBusinessId(UUID.randomUUID())).isEmpty();
 	}
 }

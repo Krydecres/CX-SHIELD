@@ -72,6 +72,21 @@ class CustomerSegmentServiceTest {
     }
 
     @Test
+    void listSegments_handlesHugePageWithoutIntegerOverflow() {
+        CustomerSegment s1 = segment("Nguyễn Văn A", "0901111111", CustomerSegmentType.PROMOTERS, 5, 0);
+        when(segmentRepository.findBySegment(businessId, branchId, null))
+                .thenReturn(List.of(s1));
+
+        CustomerSegmentPageResponse result = service.listSegments(
+                "token", branchId, null, null, Integer.MAX_VALUE, 20);
+
+        assertTrue(result.items().isEmpty());
+        assertEquals(1, result.totalElements());
+        assertEquals(1, result.totalPages());
+        assertEquals(Integer.MAX_VALUE, result.page());
+    }
+
+    @Test
     void listSegments_throwsForbiddenWhenBranchNotAccessible() {
         UUID otherBranch = UUID.randomUUID();
         when(accountRepository.findBranch("token", otherBranch)).thenReturn(Optional.empty());
