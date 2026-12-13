@@ -2,7 +2,9 @@ package com.cxshield.backend.reward;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -20,7 +22,7 @@ import com.cxshield.backend.reward.VoucherRedemptionService.RedeemMethod;
 import com.cxshield.backend.reward.VoucherRedemptionService.RedemptionRequest;
 import com.cxshield.backend.reward.VoucherRedemptionService.RedemptionResponse;
 import com.cxshield.backend.reward.VoucherRedemptionService.RedemptionResult;
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 
 class VoucherRedemptionServiceTest {
 
@@ -30,18 +32,21 @@ class VoucherRedemptionServiceTest {
 	private static final UUID REDEMPTION_ID = UUID.randomUUID();
 	private static final OffsetDateTime REDEEMED_AT = OffsetDateTime.parse("2026-12-06T10:00:00Z");
 
-	private SupabaseDataClient supabase;
+	private static final Db.Session USER = new Db.Session("authenticated", "{}");
+
+	private Db db;
 	private VoucherRedemptionService service;
 
 	@BeforeEach
 	void setUp() {
-		supabase = mock(SupabaseDataClient.class);
-		service = new VoucherRedemptionService(supabase);
+		db = mock(Db.class);
+		when(db.user(TOKEN)).thenReturn(USER);
+		service = new VoucherRedemptionService(db);
 	}
 
 	@Test
 	void redeemsVoucherAndSendsNormalizedRequestToDatabase() {
-		when(supabase.rpc(eq(TOKEN), eq("redeem_voucher"), anyMap(), eq(RedemptionResult.class)))
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
 			.thenReturn(new RedemptionResult(REDEMPTION_ID, "MANUAL_CODE", "CX-ABC123", "Voucher", "DISCOUNT_PERCENT",
 					20L, REDEEMED_AT, null, null));
 
@@ -53,19 +58,12 @@ class VoucherRedemptionServiceTest {
 		assertThat(response.rewardName()).isEqualTo("Voucher");
 		assertThat(response.redeemedAt()).isEqualTo(REDEEMED_AT);
 
-		@SuppressWarnings("unchecked")
-		org.mockito.ArgumentCaptor<Map<String, Object>> args = org.mockito.ArgumentCaptor.forClass(Map.class);
-		verify(supabase).rpc(eq(TOKEN), eq("redeem_voucher"), args.capture(), eq(RedemptionResult.class));
-		assertThat(args.getValue()).containsEntry("p_business_id", BUSINESS_ID)
-			.containsEntry("p_branch_id", BRANCH_ID)
-			.containsEntry("p_voucher_code", "cx-abc123")
-			.containsEntry("p_table_gift", false)
-			.containsEntry("p_method", "MANUAL_CODE");
+		verify(db).value(eq(USER), eq(RedemptionResult.class), contains("redeem_voucher("), eq(BUSINESS_ID), eq(BRANCH_ID), eq("cx-abc123"), eq(false), eq("MANUAL_CODE"));
 	}
 
 	@Test
 	void recordsGiftAtTableAsPosAndStillRequiresVoucherCode() {
-		when(supabase.rpc(eq(TOKEN), eq("redeem_voucher"), anyMap(), eq(RedemptionResult.class)))
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
 			.thenReturn(new RedemptionResult(REDEMPTION_ID, "POS", "CX-ABC123", "Voucher", "GIFT", 1L,
 					REDEEMED_AT, null, null));
 
@@ -75,27 +73,19 @@ class VoucherRedemptionServiceTest {
 		assertThat(response.method()).isEqualTo("POS");
 		assertThat(response.voucherCode()).isEqualTo("CX-ABC123");
 
-		@SuppressWarnings("unchecked")
-		org.mockito.ArgumentCaptor<Map<String, Object>> args = org.mockito.ArgumentCaptor.forClass(Map.class);
-		verify(supabase).rpc(eq(TOKEN), eq("redeem_voucher"), args.capture(), eq(RedemptionResult.class));
-		assertThat(args.getValue()).containsEntry("p_table_gift", true)
-			.containsEntry("p_method", "POS");
+		verify(db).value(eq(USER), eq(RedemptionResult.class), contains("redeem_voucher("), any(), any(), any(), eq(true), eq("POS"));
 	}
 
 	@Test
 	void sendsQrScanMethodWithoutSettingTableGiftFlag() {
-		when(supabase.rpc(eq(TOKEN), eq("redeem_voucher"), anyMap(), eq(RedemptionResult.class)))
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
 			.thenReturn(new RedemptionResult(REDEMPTION_ID, "QR_SCAN", "CX-ABC123", "Voucher", "FREE_ITEM", 1L,
 					REDEEMED_AT, null, null));
 
 		service.redeem(TOKEN, BUSINESS_ID,
 				new RedemptionRequest(BRANCH_ID, "CX-ABC123", RedeemMethod.QR_SCAN));
 
-		@SuppressWarnings("unchecked")
-		org.mockito.ArgumentCaptor<Map<String, Object>> args = org.mockito.ArgumentCaptor.forClass(Map.class);
-		verify(supabase).rpc(eq(TOKEN), eq("redeem_voucher"), args.capture(), eq(RedemptionResult.class));
-		assertThat(args.getValue()).containsEntry("p_table_gift", false)
-			.containsEntry("p_method", "QR_SCAN");
+		verify(db).value(eq(USER), eq(RedemptionResult.class), contains("redeem_voucher("), any(), any(), any(), eq(false), eq("QR_SCAN"));
 	}
 
 	@Test
@@ -114,7 +104,7 @@ class VoucherRedemptionServiceTest {
 
 	@Test
 	void reportsPreviouslyRedeemedVoucherAsConflict() {
-		when(supabase.rpc(eq(TOKEN), eq("redeem_voucher"), anyMap(), eq(RedemptionResult.class)))
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
 			.thenReturn(new RedemptionResult(null, null, null, null, null, null, null, "VOUCHER_ALREADY_REDEEMED",
 					"Voucher này đã được đổi trước đó."));
 
@@ -128,7 +118,7 @@ class VoucherRedemptionServiceTest {
 
 	@Test
 	void reportsExpiredVoucherAsConflict() {
-		when(supabase.rpc(eq(TOKEN), eq("redeem_voucher"), anyMap(), eq(RedemptionResult.class)))
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
 			.thenReturn(new RedemptionResult(null, null, null, null, null, null, null, "VOUCHER_EXPIRED",
 					"Voucher đã hết hạn sử dụng."));
 

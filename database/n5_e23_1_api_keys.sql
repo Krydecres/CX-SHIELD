@@ -16,6 +16,19 @@ CREATE TABLE IF NOT EXISTS api_keys (
     CONSTRAINT uq_api_keys_key_hash UNIQUE (key_hash)
 );
 
+-- Bổ sung cột còn thiếu nếu bảng api_keys đã tồn tại từ schema cũ (SCRUM-553)
+ALTER TABLE api_keys
+    ADD COLUMN IF NOT EXISTS business_id UUID,
+    ADD COLUMN IF NOT EXISTS branch_id UUID,
+    ADD COLUMN IF NOT EXISTS name TEXT,
+    ADD COLUMN IF NOT EXISTS key_prefix TEXT,
+    ADD COLUMN IF NOT EXISTS key_hash TEXT,
+    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE',
+    ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS created_by UUID,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS revoked_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_api_keys_business_branch
     ON api_keys (business_id, branch_id, created_at DESC);
 
@@ -35,6 +48,19 @@ CREATE TABLE IF NOT EXISTS api_request_logs (
     error_message TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Bổ sung cột còn thiếu nếu bảng api_request_logs đã tồn tại từ schema cũ (SCRUM-553)
+ALTER TABLE api_request_logs
+    ADD COLUMN IF NOT EXISTS api_key_id UUID,
+    ADD COLUMN IF NOT EXISTS business_id UUID,
+    ADD COLUMN IF NOT EXISTS branch_id UUID,
+    ADD COLUMN IF NOT EXISTS http_method TEXT,
+    ADD COLUMN IF NOT EXISTS endpoint TEXT,
+    ADD COLUMN IF NOT EXISTS http_status INTEGER,
+    ADD COLUMN IF NOT EXISTS is_success BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS ip_address TEXT,
+    ADD COLUMN IF NOT EXISTS error_message TEXT,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS idx_api_request_logs_business_branch_time
     ON api_request_logs (business_id, branch_id, created_at DESC);

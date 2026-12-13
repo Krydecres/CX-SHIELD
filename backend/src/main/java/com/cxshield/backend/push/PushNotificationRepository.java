@@ -13,12 +13,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -33,22 +32,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class PushNotificationRepository {
 
-	private static final ParameterizedTypeReference<List<PushRow>> ROWS = new ParameterizedTypeReference<>() {
-	};
+	private static final String SELECT = "select id, business_id, branch_id, user_id, category, priority, title, body, "
+			+ "deep_link, source_type, source_id, read_at, pushed_at, push_error, created_at from push_notifications";
 
-	private static final ParameterizedTypeReference<List<PreferenceRow>> PREFS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<MemberRow>> MEMBERS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final ParameterizedTypeReference<List<AlertRow>> ALERTS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final String COLUMNS = "id,business_id,branch_id,user_id,category,priority,title,body,deep_link,"
-			+ "source_type,source_id,read_at,pushed_at,push_error,created_at";
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -64,14 +51,14 @@ public class PushNotificationRepository {
 	}
 
 	@Autowired
-	public PushNotificationRepository(SupabaseAdminClient supabase,
+	public PushNotificationRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	PushNotificationRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	PushNotificationRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	/** Bảng đã được tạo chưa. Gọi một lần rồi nhớ kết quả. */
@@ -81,10 +68,10 @@ public class PushNotificationRepository {
 		}
 		if (available == null) {
 			try {
-				supabase.select("push_notifications", Map.of("select", "id", "limit", "1"), ROWS);
+				db.update(db.service(), "select id from push_notifications limit 1");
 				available = Boolean.TRUE;
 			}
-			catch (SupabaseException ex) {
+			catch (DatabaseException ex) {
 				if (ex.getStatus() == 404 || "42P01".equals(ex.getCode()) || "PGRST205".equals(ex.getCode())) {
 					available = Boolean.FALSE;
 				}
@@ -118,27 +105,24 @@ public class PushNotificationRepository {
 				.toList();
 		}
 		List<PushRow> merged = new ArrayList<>();
-		merged.addAll(query(userId, businessIds, unreadOnly, limit, "eq." + userId));
-		merged.addAll(query(userId, businessIds, unreadOnly, limit, "is.null"));
+		merged.addAll(query(businessIds, unreadOnly, limit, "user_id = ?", userId));
+		merged.addAll(query(businessIds, unreadOnly, limit, "user_id is null"));
 		return merged.stream()
 			.sorted(Comparator.comparing(PushRow::createdAt).reversed())
 			.limit(limit)
 			.toList();
 	}
 
-	private List<PushRow> query(UUID userId, Collection<UUID> businessIds, boolean unreadOnly, int limit,
-			String userFilter) {
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", COLUMNS);
-		query.put("business_id", "in.(" + join(businessIds) + ")");
-		query.put("user_id", userFilter);
-		query.put("deleted_at", "is.null");
-		if (unreadOnly) {
-			query.put("read_at", "is.null");
-		}
-		query.put("order", "created_at.desc");
-		query.put("limit", String.valueOf(limit));
-		return supabase.select("push_notifications", query, ROWS);
+	/** {@code userCondition} là một trong hai điều kiện cố định ở trên, không lấy từ đầu vào người dùng. */
+	private List<PushRow> query(Collection<UUID> businessIds, boolean unreadOnly, int limit, String userCondition,
+			Object... userArgs) {
+		List<Object> args = new ArrayList<>();
+		args.add(businessIds);
+		args.addAll(List.of(userArgs));
+		args.add(limit);
+		String unread = unreadOnly ? " and read_at is null" : "";
+		return db.list(db.service(), PushRow.class, SELECT + " where business_id = any(?::uuid[]) and " + userCondition
+				+ " and deleted_at is null" + unread + " order by created_at desc limit ?", args.toArray());
 	}
 
 	public int countUnread(UUID userId, Collection<UUID> businessIds) {
@@ -154,19 +138,15 @@ public class PushNotificationRepository {
 				.filter(row -> row.readAt() == null)
 				.count();
 		}
-		return query(userId, businessIds, true, 500, "eq." + userId).size()
-				+ query(userId, businessIds, true, 500, "is.null").size();
+		return query(businessIds, true, 500, "user_id = ?", userId).size()
+				+ query(businessIds, true, 500, "user_id is null").size();
 	}
 
 	public Optional<PushRow> findById(UUID id) {
 		if (smokeMode) {
 			return deletedIds.contains(id) ? Optional.empty() : Optional.ofNullable(store.get(id));
 		}
-		return supabase
-			.select("push_notifications",
-					Map.of("select", COLUMNS, "id", "eq." + id, "deleted_at", "is.null"), ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), PushRow.class, SELECT + " where id = ? and deleted_at is null", id);
 	}
 
 	/** Các dòng đã tạo nhưng chưa đẩy tới thiết bị. */
@@ -180,10 +160,8 @@ public class PushNotificationRepository {
 				.limit(limit)
 				.toList();
 		}
-		return supabase.select("push_notifications",
-				Map.of("select", COLUMNS, "pushed_at", "is.null", "deleted_at", "is.null", "order", "created_at.asc",
-						"limit", String.valueOf(limit)),
-				ROWS);
+		return db.list(db.service(), PushRow.class,
+				SELECT + " where pushed_at is null and deleted_at is null order by created_at limit ?", limit);
 	}
 
 	// ------------------------------------------------------------------ ghi
@@ -207,10 +185,7 @@ public class PushNotificationRepository {
 		body.put("source_type", stored.sourceType());
 		body.put("source_id", stored.sourceId());
 		body.put("created_at", stored.createdAt());
-		return supabase.insert("push_notifications", body, ROWS)
-			.stream()
-			.findFirst()
-			.orElse(stored);
+		return db.insertReturning(db.service(), PushRow.class, "push_notifications", body).orElse(stored);
 	}
 
 	public void markRead(UUID id, OffsetDateTime at) {
@@ -221,7 +196,7 @@ public class PushNotificationRepository {
 			}
 			return;
 		}
-		supabase.update("push_notifications", Map.of("id", "eq." + id), Map.of("read_at", at));
+		db.updateColumns(db.service(), "push_notifications", Map.of("read_at", at), "id = ?", id);
 	}
 
 	public int markAllRead(UUID userId, Collection<UUID> businessIds, OffsetDateTime at) {
@@ -240,7 +215,7 @@ public class PushNotificationRepository {
 			return changed;
 		}
 		int changed = 0;
-		for (PushRow row : query(userId, businessIds, true, 500, "eq." + userId)) {
+		for (PushRow row : query(businessIds, true, 500, "user_id = ?", userId)) {
 			markRead(row.id(), at);
 			changed++;
 		}
@@ -258,7 +233,7 @@ public class PushNotificationRepository {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("pushed_at", at);
 		body.put("push_error", error);
-		supabase.update("push_notifications", Map.of("id", "eq." + id), body);
+		db.updateColumns(db.service(), "push_notifications", body, "id = ?", id);
 	}
 
 	/**
@@ -270,7 +245,7 @@ public class PushNotificationRepository {
 			deletedIds.add(id);
 			return;
 		}
-		supabase.update("push_notifications", Map.of("id", "eq." + id), Map.of("deleted_at", at));
+		db.updateColumns(db.service(), "push_notifications", Map.of("deleted_at", at), "id = ?", id);
 	}
 
 	// ------------------------------------------------------- thành viên, tuỳ chọn
@@ -281,16 +256,17 @@ public class PushNotificationRepository {
 			return List.of();
 		}
 		try {
-			return supabase
-				.select("memberships", Map.of("select", "user_id", "business_id", "eq." + businessId, "status",
-						"eq.ACTIVE", "deleted_at", "is.null"), MEMBERS)
+			return db.list(db.service(), MemberRow.class, """
+					select user_id from memberships
+					where business_id = ? and status = 'ACTIVE' and deleted_at is null
+					""", businessId)
 				.stream()
 				.map(MemberRow::userId)
 				.filter(java.util.Objects::nonNull)
 				.distinct()
 				.toList();
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			return List.of();
 		}
 	}
@@ -301,14 +277,12 @@ public class PushNotificationRepository {
 			return Optional.empty();
 		}
 		try {
-			return supabase
-				.select("notification_preferences", Map.of("select",
-						"push_enabled,quiet_from,quiet_to,min_priority", "user_id", "eq." + userId, "category",
-						"eq." + category), PREFS)
-				.stream()
-				.findFirst();
+			return db.one(db.service(), PreferenceRow.class, """
+					select push_enabled, quiet_from, quiet_to, min_priority from notification_preferences
+					where user_id = ? and category = ?
+					""", userId, category);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			// Bảng tuỳ chọn chưa có: coi như nhận tất cả.
 			return Optional.empty();
 		}
@@ -331,13 +305,11 @@ public class PushNotificationRepository {
 				.anyMatch(row -> sourceType.equals(row.sourceType()) && sourceId.equals(row.sourceId())
 						&& java.util.Objects.equals(userId, row.userId()));
 		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "id");
-		query.put("source_type", "eq." + sourceType);
-		query.put("source_id", "eq." + sourceId);
-		query.put("user_id", "eq." + userId);
-		query.put("limit", "1");
-		return !supabase.select("push_notifications", query, ROWS).isEmpty();
+		return !db.list(db.service(), PushRow.class, """
+				select id from push_notifications
+				where source_type = ? and source_id = ? and user_id = ?
+				limit 1
+				""", sourceType, sourceId, userId).isEmpty();
 	}
 
 	/**
@@ -353,22 +325,19 @@ public class PushNotificationRepository {
 			return List.of();
 		}
 		try {
-			Map<String, String> query = new LinkedHashMap<>();
-			query.put("select", "feedback_id,business_id,branch_id,severity,content,table_code,created_at");
-			query.put("feedback_id", "not.is.null");
-			query.put("created_at", "gte." + since);
-			query.put("order", "created_at.desc");
-			query.put("limit", String.valueOf(limit));
-			return supabase.select("notifications", query, ALERTS);
+			return db.list(db.service(), AlertRow.class, """
+					select feedback_id, business_id, branch_id, severity, content, table_code, created_at
+					from notifications
+					where feedback_id is not null and created_at >= ?
+					order by created_at desc
+					limit ?
+					""", since, limit);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			return List.of();
 		}
 	}
 
-	private static String join(Collection<UUID> ids) {
-		return ids.stream().map(UUID::toString).reduce((a, b) -> a + "," + b).orElse("");
-	}
 
 	// ------------------------------------------------------------------ record
 

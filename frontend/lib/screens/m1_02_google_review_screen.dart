@@ -128,6 +128,58 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     }
   }
 
+  /// SCRUM-185 (E30.1): Chỉ dẫn nhanh thao tác đánh giá trên Google Maps theo từng bước.
+  /// Cùng nội dung với bài viết help-center "chi-dan-nhanh-thao-tac-danh-gia-google"
+  /// (migration n6_e30_1); mở dạng bottom sheet để dùng được ngay cả khi chưa đăng nhập.
+  void _showQuickGuide() {
+    const steps = [
+      'Bấm nút "Đăng Đánh Giá Lên Google Maps" — câu gợi ý sẽ tự được sao chép.',
+      'Google Maps mở đúng trang của cơ sở; đăng nhập tài khoản Google nếu được hỏi.',
+      'Chọn số sao đánh giá (4–5 sao nếu hài lòng với trải nghiệm).',
+      'Dán câu gợi ý đã sao chép vào ô viết đánh giá và chỉnh sửa thêm trải nghiệm thật.',
+      'Bấm Gửi/Đăng để hoàn tất, rồi quay lại màn hình này để nhận ưu đãi.',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Chỉ dẫn nhanh thao tác đánh giá trên Google Maps',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              for (var i = 0; i < steps.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        child: Text('${i + 1}', style: const TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(steps[i], style: const TextStyle(height: 1.4))),
+                    ],
+                  ),
+                ),
+              const Text(
+                'Lưu ý: Đánh giá phải tự nguyện và trung thực theo chính sách của Google.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _handleBack() {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
@@ -211,6 +263,15 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         color: Color(0xFF4B5563),
                         height: 1.4,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // SCRUM-185 (E30.1): Chỉ dẫn nhanh thao tác đánh giá Google ngay trong luồng khách.
+                    OutlinedButton.icon(
+                      key: const Key('google-review-guide-button'),
+                      onPressed: _showQuickGuide,
+                      icon: const Icon(Icons.help_outline, size: 18),
+                      label: const Text('Chỉ dẫn nhanh thao tác đánh giá'),
                     ),
                     const SizedBox(height: 20),
 

@@ -12,7 +12,7 @@ import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.PrintDesignRepository;
 import com.cxshield.backend.repository.QrCodeRepository;
 import com.cxshield.backend.service.PrintExportService;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -370,25 +370,27 @@ class QrStudioSourceTest {
     }
 
     @Test
-    @DisplayName("TC-234-12: Cô lập dữ liệu mã QR theo chi nhánh qua mock Supabase PostgREST client (Live RLS: NOT RUN)")
-    void testBranchIsolationQrCodesFilteredByBranchIdMockSupabase() {
-        SupabaseAdminClient mockSupabase = Mockito.mock(SupabaseAdminClient.class);
+    @DisplayName("TC-234-12: Cô lập dữ liệu mã QR theo chi nhánh qua câu SQL lọc branch_id (Live RLS: NOT RUN)")
+    void testBranchIsolationQrCodesFilteredByBranchIdMockDb() {
+        Db mockDb = Mockito.mock(Db.class);
+        Mockito.when(mockDb.service()).thenReturn(Db.Session.SERVICE);
         UUID targetBranchId = UUID.randomUUID();
         QrCode branchQr = new QrCode(UUID.randomUUID(), targetBranchId, "MC-CN01", "TABLE", "Bàn 1 Chi nhánh 1", "ACTIVE");
 
-        Mockito.when(mockSupabase.select(eq("qr_codes"), eq(Map.of("branch_id", "eq." + targetBranchId)), any()))
+        Mockito.when(mockDb.list(eq(Db.Session.SERVICE), eq(QrCode.class),
+                eq("select * from qr_codes where branch_id = ?"), eq(targetBranchId)))
                 .thenReturn(List.of(branchQr));
 
-        QrCodeRepository repoWithSupabase = new QrCodeRepository(mockSupabase);
-        List<QrCode> result = repoWithSupabase.findByBranchId(targetBranchId);
+        QrCodeRepository repoWithDb = new QrCodeRepository(mockDb);
+        List<QrCode> result = repoWithDb.findByBranchId(targetBranchId);
 
         assertEquals(1, result.size());
         assertEquals("MC-CN01", result.getFirst().getCode());
         assertEquals(targetBranchId, result.getFirst().getBranchId());
 
-        // Xác nhận client mock gọi đúng query filter branch_id
-        Mockito.verify(mockSupabase, Mockito.times(1))
-                .select(eq("qr_codes"), eq(Map.of("branch_id", "eq." + targetBranchId)), any());
+        // Xác nhận câu SQL lọc đúng branch_id
+        Mockito.verify(mockDb, Mockito.times(1)).list(eq(Db.Session.SERVICE), eq(QrCode.class),
+                eq("select * from qr_codes where branch_id = ?"), eq(targetBranchId));
     }
 
     // =========================================================================

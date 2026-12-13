@@ -16,6 +16,20 @@ CREATE TABLE IF NOT EXISTS customer_segments (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Bổ sung cột còn thiếu nếu bảng customer_segments đã tồn tại từ schema cũ (SCRUM-553)
+ALTER TABLE customer_segments
+    ADD COLUMN IF NOT EXISTS business_id UUID,
+    ADD COLUMN IF NOT EXISTS branch_id UUID,
+    ADD COLUMN IF NOT EXISTS customer_id UUID,
+    ADD COLUMN IF NOT EXISTS customer_name TEXT,
+    ADD COLUMN IF NOT EXISTS customer_phone TEXT,
+    ADD COLUMN IF NOT EXISTS segment TEXT,
+    ADD COLUMN IF NOT EXISTS last_rating INTEGER,
+    ADD COLUMN IF NOT EXISTS complaint_count INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS last_interaction_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP;
+
 CREATE INDEX IF NOT EXISTS idx_customer_segments_business_segment
     ON customer_segments (business_id, segment);
 

@@ -3,15 +3,14 @@ package com.cxshield.backend.service;
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
 import com.cxshield.backend.entity.Branch;
 import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.BranchRepository;
 import com.cxshield.backend.repository.QrCodeRepository;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -27,12 +26,10 @@ public class QrCodeService {
 
     private static final Set<String> ALLOWED_TYPES = Set.of("TABLE", "AREA", "STAFF", "SHIFT", "DEPARTMENT", "COUNTER");
     private static final Set<String> MANAGER_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
-    private static final ParameterizedTypeReference<List<Map<String, Object>>> MAP_LIST = new ParameterizedTypeReference<>() {};
-
     private final QrCodeRepository qrCodeRepository;
     private final BranchRepository branchRepository;
     private final AccountRepository accountRepository;
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean strictValidation;
 
     public QrCodeService(QrCodeRepository qrCodeRepository) {
@@ -48,20 +45,20 @@ public class QrCodeService {
             QrCodeRepository qrCodeRepository,
             @Autowired(required = false) BranchRepository branchRepository,
             @Autowired(required = false) AccountRepository accountRepository,
-            @Autowired(required = false) SupabaseAdminClient supabase) {
-        this(qrCodeRepository, branchRepository, accountRepository, supabase, true);
+            @Autowired(required = false) Db db) {
+        this(qrCodeRepository, branchRepository, accountRepository, db, true);
     }
 
     public QrCodeService(
             QrCodeRepository qrCodeRepository,
             BranchRepository branchRepository,
             AccountRepository accountRepository,
-            SupabaseAdminClient supabase,
+            Db db,
             boolean strictValidation) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
-        this.supabase = supabase;
+        this.db = db;
         this.strictValidation = strictValidation;
     }
 
@@ -325,8 +322,9 @@ public class QrCodeService {
     }
 
     private void validateMembershipInBranch(UUID branchId, UUID membershipId) {
-        if (supabase == null) return;
-        List<Map<String, Object>> rows = supabase.select("memberships", Map.of("id", "eq." + membershipId), MAP_LIST);
+        if (db == null) return;
+        List<Map<String, Object>> rows = rows("select status, deleted_at, business_id from memberships where id = ?",
+                membershipId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEMBERSHIP_NOT_FOUND", "Nhân viên không tồn tại");
         }
@@ -345,8 +343,8 @@ public class QrCodeService {
     }
 
     private void validateShiftInBranch(UUID branchId, UUID shiftId) {
-        if (supabase == null) return;
-        List<Map<String, Object>> rows = supabase.select("shifts", Map.of("id", "eq." + shiftId), MAP_LIST);
+        if (db == null) return;
+        List<Map<String, Object>> rows = rows("select branch_id from shifts where id = ?", shiftId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SHIFT_NOT_FOUND", "Ca trực không tồn tại");
         }
@@ -385,16 +383,19 @@ public class QrCodeService {
         if (matched == null) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không có quyền truy cập");
         }
-        if ("BRANCH_MANAGER".equalsIgnoreCase(matched.roleName()) && supabase != null) {
-            List<Map<String, Object>> access = supabase.select(
-                    "branch_access",
-                    Map.of("membership_id", "eq." + matched.id(), "branch_id", "eq." + branchId),
-                    MAP_LIST);
+        if ("BRANCH_MANAGER".equalsIgnoreCase(matched.roleName()) && db != null) {
+            List<Map<String, Object>> access = rows(
+                    "select id from branch_access where membership_id = ? and branch_id = ?", matched.id(), branchId);
             if (access.isEmpty()) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                         "Quản lý chi nhánh chỉ được thao tác trên chi nhánh được phân công");
             }
         }
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private List<Map<String, Object>> rows(String sql, Object... args) {
+        return (List) db.list(db.service(), Map.class, sql, args);
     }
 
     private void requireAnyManagerMembership(Jwt jwt) {

@@ -182,4 +182,98 @@ class ApiKeyServiceTest {
 		assertThat(customerBody.items().getFirst().customerName()).isEqualTo("Nguyễn Văn A");
 	}
 
+	@Test
+	void revokeAndRegenerate_handleAlreadyRevokedAndNotFound() {
+		UUID missingId = UUID.randomUUID();
+		when(apiKeyRepository.findById(businessId, branchId, missingId)).thenReturn(Optional.empty());
+		assertThatThrownBy(() -> service.revokeKey("jwt", businessId, branchId, missingId))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("Không tìm thấy API Key");
+		assertThatThrownBy(() -> service.regenerateKey("jwt", userId, businessId, branchId, missingId))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("Không tìm thấy API Key");
+
+		UUID revokedId = UUID.randomUUID();
+		UUID newId = UUID.randomUUID();
+		ApiKeyRow alreadyRevoked = new ApiKeyRow(revokedId, businessId, branchId, "ERP", "cxs_live_rev", "rev_hash",
+				"REVOKED", null, userId, FIXED_NOW, FIXED_NOW);
+		when(apiKeyRepository.findById(businessId, branchId, revokedId)).thenReturn(Optional.of(alreadyRevoked));
+		when(apiKeyRepository.insertApiKey(eq(businessId), eq(branchId), eq("ERP"), anyString(), anyString(),
+				eq(userId), eq(FIXED_NOW)))
+				.thenAnswer(inv -> new ApiKeyRow(newId, businessId, branchId, "ERP", inv.getArgument(3),
+						inv.getArgument(4), "ACTIVE", null, userId, FIXED_NOW, null));
+
+		ApiKeyResponse revokedResp = service.revokeKey("jwt", businessId, branchId, revokedId);
+		assertThat(revokedResp.status()).isEqualTo("REVOKED");
+		verify(apiKeyRepository, org.mockito.Mockito.never()).revokeApiKey(eq(revokedId), any());
+
+		CreateApiKeyResponse regenResp = service.regenerateKey("jwt", userId, businessId, branchId, revokedId);
+		assertThat(regenResp.id()).isEqualTo(newId);
+		verify(apiKeyRepository, org.mockito.Mockito.never()).revokeApiKey(eq(revokedId), any());
+	}
+
+	@Test
+	void requireAccess_rejectsWhenBusinessNotFound() {
+		UUID unknownBusiness = UUID.randomUUID();
+		when(accountRepository.findBranches("jwt", unknownBusiness)).thenReturn(List.of());
+		assertThatThrownBy(() -> service.listKeys("jwt", unknownBusiness, branchId))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("Không tìm thấy cơ sở");
+	}
+
+	@Test
+	void listLogsAndExports_clampBoundsAndComputeHasMore() {
+		when(apiKeyRepository.findRequestLogs(businessId, branchId, 1)).thenReturn(List.of());
+		when(apiKeyRepository.findRequestLogs(businessId, branchId, 100)).thenReturn(List.of());
+
+		service.listLogs("jwt", businessId, branchId, 0);
+		service.listLogs("jwt", businessId, branchId, 500);
+		verify(apiKeyRepository).findRequestLogs(businessId, branchId, 1);
+		verify(apiKeyRepository).findRequestLogs(businessId, branchId, 100);
+
+		FeedbackExportRow r1 = new FeedbackExportRow(UUID.randomUUID(), businessId, branchId, UUID.randomUUID(), "A",
+				"SUPPORT", false, 1, "NEW", FIXED_NOW);
+		FeedbackExportRow r2 = new FeedbackExportRow(UUID.randomUUID(), businessId, branchId, UUID.randomUUID(), "B",
+				"SUPPORT", false, 1, "NEW", FIXED_NOW);
+		when(apiKeyRepository.findReviewsByBranch(businessId, branchId, 2, 0)).thenReturn(List.of(r1, r2));
+		PagedResponse<ExternalReviewDto> reviewPage = service.exportReviews(businessId, branchId, -3, 0);
+		assertThat(reviewPage.page()).isZero();
+		assertThat(reviewPage.size()).isEqualTo(1);
+		assertThat(reviewPage.hasMore()).isTrue();
+		assertThat(reviewPage.items()).hasSize(1);
+
+		CustomerExportRow c1 = new CustomerExportRow(UUID.randomUUID(), businessId, branchId, UUID.randomUUID(), "C1",
+				"0900", "PROMOTERS", 5, 0, FIXED_NOW);
+		when(apiKeyRepository.findCustomersByBranch(businessId, branchId, 101, 0)).thenReturn(List.of(c1));
+		PagedResponse<ExternalCustomerDto> customerPage = service.exportCustomers(businessId, branchId, -1, 999);
+		assertThat(customerPage.page()).isZero();
+		assertThat(customerPage.size()).isEqualTo(100);
+		assertThat(customerPage.hasMore()).isFalse();
+	}
+
+	@Test
+	void authenticateAndLogRequest_handleBlankKeyAndLogFailure() {
+		assertThat(service.authenticate(null)).isEmpty();
+		assertThat(service.authenticate("   ")).isEmpty();
+
+		org.mockito.Mockito.doThrow(new RuntimeException("DB down"))
+				.when(apiKeyRepository)
+				.insertRequestLog(any(), any(), any(), anyString(), anyString(), anyInt(),
+						eq(false), any(), any(), eq(FIXED_NOW));
+		service.logRequest(null, businessId, branchId, "GET", "/api/v1/external/reviews", 500, false, "1.2.3.4",
+				"err");
+	}
+
+	@Test
+	void externalController_returns401ForMissingOrInvalidKey() {
+		MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/v1/external/reviews");
+		req.setRemoteAddr("10.0.0.1");
+
+		var missing = externalController.exportReviews(null, null, 0, 50, req);
+		assertThat(missing.getStatusCode().value()).isEqualTo(401);
+
+		var invalid = externalController.exportCustomers("cxs_live_wrong", null, 0, 50, req);
+		assertThat(invalid.getStatusCode().value()).isEqualTo(401);
+	}
+
 }

@@ -11,6 +11,8 @@ class Reward {
     required this.pointsCost,
     this.createdAt,
     this.updatedAt,
+    this.maxClaimsPerPhone = 1,
+    this.claimWindowDays = 30,
   });
 
   factory Reward.fromJson(Map<String, dynamic> json) => Reward(
@@ -25,6 +27,9 @@ class Reward {
         pointsCost: (json['pointsCost'] as num?)?.toInt() ?? 0,
         createdAt: json['createdAt'] as String?,
         updatedAt: json['updatedAt'] as String?,
+        // SCRUM-167 (E19.2): giới hạn tần suất nhận voucher theo SĐT (mặc định 1 lần / 30 ngày).
+        maxClaimsPerPhone: (json['maxClaimsPerPhone'] as num?)?.toInt() ?? 1,
+        claimWindowDays: (json['claimWindowDays'] as num?)?.toInt() ?? 30,
       );
 
   final String id;
@@ -38,6 +43,8 @@ class Reward {
   final int pointsCost;
   final String? createdAt;
   final String? updatedAt;
+  final int maxClaimsPerPhone;
+  final int claimWindowDays;
 }
 
 class RewardInput {
@@ -49,6 +56,8 @@ class RewardInput {
     this.expiresAt,
     this.conditions,
     this.pointsCost = 0,
+    this.maxClaimsPerPhone = 1,
+    this.claimWindowDays = 30,
   });
 
   final String name;
@@ -58,6 +67,8 @@ class RewardInput {
   final String? expiresAt;
   final String? conditions;
   final int pointsCost;
+  final int maxClaimsPerPhone;
+  final int claimWindowDays;
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -67,6 +78,8 @@ class RewardInput {
         'expiresAt': expiresAt,
         'conditions': conditions,
         'pointsCost': pointsCost,
+        'maxClaimsPerPhone': maxClaimsPerPhone,
+        'claimWindowDays': claimWindowDays,
       };
 }
 

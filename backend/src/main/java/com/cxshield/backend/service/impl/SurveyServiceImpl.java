@@ -38,6 +38,9 @@ public class SurveyServiceImpl implements SurveyService {
     private final SurveyRewardIssuer surveyRewardIssuer;
     private final BrandSettingsRepository brandSettingsRepository;
 
+    @Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
             BranchRepository branchRepository,
@@ -186,6 +189,15 @@ public class SurveyServiceImpl implements SurveyService {
         response.setUpdatedAt(Instant.now());
         surveyResponseRepository.save(response);
 
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new com.cxshield.backend.event.ReviewSubmittedEvent(
+                    response.getId(),
+                    session.getBranchId(),
+                    session.getBusinessId(),
+                    stars,
+                    response.getRatedAt()));
+        }
+
         // Lấy hotline chi nhánh nếu có khiếu nại khẩn
         String hotline = null;
         Branch branch = branchRepository.findById(session.getBranchId()).orElse(null);
@@ -233,8 +245,12 @@ public class SurveyServiceImpl implements SurveyService {
         result.setReviewDirectUrl(platform.getReviewDirectUrl());
         result.setPlaceName(platform.getPlaceName());
         if (surveyRewardIssuer != null) {
-    		surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
-	}
+            try {
+                surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
+            } catch (Exception ex) {
+                log.warn("Không thể phát hành voucher cho session {}: {}", session.getId(), ex.getMessage());
+            }
+        }
 
         if (isPositive) {
             result.setTargetScreen("M1-02");

@@ -14,7 +14,7 @@ import com.cxshield.backend.account.dto.AccountDtos.BranchResponse;
 import com.cxshield.backend.account.dto.AccountDtos.SaveBranchRequest;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 /**
  * Quản lý chi nhánh thuộc cơ sở kinh doanh (E7.2 · D3-03).
@@ -53,7 +53,7 @@ public class BranchService {
 		try {
 			accountRepository.createBranch(token, branchId, businessId, code, name, address, hotline, status);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			if (ex.isUniqueViolation()) {
 				throw ApiException.conflict("DUPLICATE_BRANCH_CODE",
 						"Mã chi nhánh \"" + code + "\" đã tồn tại trong cơ sở.");
@@ -106,7 +106,7 @@ public class BranchService {
 					updated.id().toString(), updated.id(), branchSnapshot(existing), branchSnapshot(updated), null);
 			return AccountService.toBranch(updated);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			if (ex.isUniqueViolation()) {
 				throw ApiException.conflict("DUPLICATE_BRANCH_CODE",
 						"Mã chi nhánh \"" + code + "\" đã tồn tại trong cơ sở.");

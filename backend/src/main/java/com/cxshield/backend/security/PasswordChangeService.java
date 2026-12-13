@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import com.cxshield.backend.auth.AuthService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse;
 
@@ -21,12 +22,12 @@ import com.cxshield.backend.security.dto.SecurityDtos.PasswordPolicyResponse;
 @Service
 public class PasswordChangeService {
 
-	private final SupabaseAuthAdminClient authAdmin;
+	private final AuthService authService;
 
 	private final PasswordPolicyService passwordPolicyService;
 
-	public PasswordChangeService(SupabaseAuthAdminClient authAdmin, PasswordPolicyService passwordPolicyService) {
-		this.authAdmin = authAdmin;
+	public PasswordChangeService(AuthService authService, PasswordPolicyService passwordPolicyService) {
+		this.authService = authService;
 		this.passwordPolicyService = passwordPolicyService;
 	}
 
@@ -35,14 +36,14 @@ public class PasswordChangeService {
 		if (email == null || email.isBlank()) {
 			throw ApiException.badRequest("EMAIL_REQUIRED", "Không xác định được email tài khoản.");
 		}
-		if (password == null || password.isEmpty() || !authAdmin.verifyPassword(email, password)) {
+		if (password == null || password.isEmpty() || !authService.verifyPassword(email, password)) {
 			throw ApiException.badRequest("INVALID_PASSWORD", "Mật khẩu hiện tại không đúng.");
 		}
 	}
 
 	/**
 	 * Đổi mật khẩu: xác thực mật khẩu hiện tại, kiểm tra chính sách, đặt mật khẩu mới
-	 * qua Admin API rồi trả về mốc chính sách mới.
+	 * (băm bcrypt, ghi auth.users bằng JDBC) rồi trả về mốc chính sách mới.
 	 */
 	public PasswordPolicyResponse changePassword(String email, UUID userId, String currentPassword,
 			String newPassword) {
@@ -51,11 +52,11 @@ public class PasswordChangeService {
 		if (newPassword.equals(currentPassword)) {
 			throw ApiException.badRequest("PASSWORD_UNCHANGED", "Mật khẩu mới phải khác mật khẩu hiện tại.");
 		}
-		if (!authAdmin.isEnabled()) {
+		if (!authService.isEnabled()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PASSWORD_CHANGE_UNAVAILABLE",
-					"Chưa cấu hình service role nên không đổi được mật khẩu. Vui lòng liên hệ quản trị.");
+					"Chưa cấu hình kết nối CSDL nên không đổi được mật khẩu. Vui lòng liên hệ quản trị.");
 		}
-		authAdmin.updatePassword(userId, newPassword);
+		authService.updatePassword(userId, newPassword);
 		return passwordPolicyService.markChanged(userId);
 	}
 
