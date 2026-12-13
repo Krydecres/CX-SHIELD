@@ -73,6 +73,35 @@ public class ComplaintRepository {
 		db.insert(db.user(token), "ticket_logs", values);
 	}
 
+	/** SCRUM-165 (E18.2): nhật ký xử lý của ticket theo thứ tự thời gian, kèm tên người thao tác. */
+	public List<TicketLogRow> findLogs(String token, UUID ticketId) {
+		return db.list(db.user(token), TicketLogRow.class, """
+				select l.id, l.user_id, u.full_name as actor_name, l.action, l.created_at
+				from ticket_logs l
+				left join users u on u.id = l.user_id
+				where l.ticket_id = ?
+				order by l.created_at asc, l.id asc
+				""", ticketId);
+	}
+
+	/**
+	 * SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự được phân công / leo thang.
+	 * Ghi bằng service session vì bảng notifications bật RLS; quyền đã được
+	 * ComplaintService kiểm tra trước khi gọi.
+	 */
+	public void insertNotification(Map<String, Object> values) {
+		db.insert(db.service(), "notifications", values);
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record TicketLogRow(
+			UUID id,
+			@JsonProperty("user_id") UUID userId,
+			@JsonProperty("actor_name") String actorName,
+			String action,
+			@JsonProperty("created_at") java.time.Instant createdAt) {
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record ComplaintRow(
 			UUID id,

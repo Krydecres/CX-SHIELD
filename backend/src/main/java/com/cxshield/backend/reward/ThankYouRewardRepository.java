@@ -50,8 +50,26 @@ public class ThankYouRewardRepository {
 	}
 
 	public Optional<RewardRow> findDefaultReward(UUID businessId) {
-		return db.one(db.service(), RewardRow.class, "select id, name from rewards where business_id = ? limit 1",
+		return db.one(db.service(), RewardRow.class,
+				"select id, name, max_claims_per_phone, claim_window_days from rewards where business_id = ? "
+						+ "order by created_at asc limit 1",
 				businessId);
+	}
+
+	public Optional<RewardRow> findRewardById(UUID businessId, UUID rewardId) {
+		return db.one(db.service(), RewardRow.class,
+				"select id, name, max_claims_per_phone, claim_window_days from rewards "
+						+ "where business_id = ? and id = ? limit 1",
+				businessId, rewardId);
+	}
+
+	/** SCRUM-167 (E19.2): đếm voucher đã cấp cho SĐT trong cửa sổ tần suất để chặn claim vượt giới hạn. */
+	public long countVouchersByPhoneInWindow(UUID businessId, String phone, OffsetDateTime since) {
+		return db.one(db.service(), CountRow.class, """
+				select count(*)::int as cnt from vouchers v
+				join customers c on c.id = v.customer_id
+				where c.business_id = ? and c.phone = ? and v.created_at >= ?
+				""", businessId, phone, since).map(CountRow::cnt).orElse(0L);
 	}
 
 	public Optional<VoucherRow> findActiveVoucher(UUID customerId, UUID rewardId) {
@@ -155,7 +173,17 @@ public class ThankYouRewardRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record RewardRow(UUID id, String name) {
+	public record RewardRow(UUID id, String name,
+			@JsonProperty("max_claims_per_phone") Integer maxClaimsPerPhone,
+			@JsonProperty("claim_window_days") Integer claimWindowDays) {
+
+		public RewardRow(UUID id, String name) {
+			this(id, name, 1, 30);
+		}
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record CountRow(long cnt) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

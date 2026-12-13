@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cx_shield_frontend/features/d6_01_rewards/reward_models.dart';
+import 'package:cx_shield/features/d6_01_rewards/reward_models.dart';
 
 void main() {
   group('Reward models (SCRUM-561)', () {

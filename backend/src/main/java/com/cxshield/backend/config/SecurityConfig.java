@@ -21,6 +21,12 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.cxshield.backend.security.ClientIpResolver;
+import com.cxshield.backend.security.RateLimitIpBlockFilter;
+import com.cxshield.backend.security.SecurityFraudService;
+
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+
 @Configuration
 public class SecurityConfig {
 
@@ -56,6 +62,20 @@ public class SecurityConfig {
 	@Bean
 	PasswordEncoder passwordEncoder() {
 		return new BCryptPasswordEncoder();
+	}
+
+	/**
+	 * SCRUM-166 (E19.1): đăng ký bộ lọc chặn IP / rate-limit chạy sau chuỗi bảo
+	 * mật (order -100 mặc định) và trước DispatcherServlet trên mọi đường /api/v1/*.
+	 */
+	@Bean
+	FilterRegistrationBean<RateLimitIpBlockFilter> rateLimitIpBlockFilterRegistration(
+			SecurityFraudService service, ClientIpResolver ipResolver) {
+		FilterRegistrationBean<RateLimitIpBlockFilter> registration =
+				new FilterRegistrationBean<>(new RateLimitIpBlockFilter(service, ipResolver));
+		registration.setOrder(-90);
+		registration.addUrlPatterns("/api/v1/*");
+		return registration;
 	}
 
 	@Bean

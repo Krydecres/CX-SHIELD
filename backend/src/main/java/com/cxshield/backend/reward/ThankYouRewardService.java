@@ -4,12 +4,14 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
+import com.cxshield.backend.reward.ThankYouRewardRepository.RewardRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.VoucherRow;
 import com.cxshield.backend.reward.ThankYouSender.SendOutcome;
 import com.cxshield.backend.reward.dto.RewardDtos.ClaimRewardRequest;
@@ -39,13 +41,13 @@ public class ThankYouRewardService {
 		BusinessDelayRow business = repository.findBusiness(request.businessId())
 			.orElseThrow(() -> ApiException.notFound("BUSINESS_NOT_FOUND", "Không tìm thấy cơ sở."));
 
-		UUID rewardId = request.rewardId();
-		if (rewardId == null) {
-			rewardId = repository.findDefaultReward(request.businessId())
-				.orElseThrow(() -> ApiException.badRequest("REWARD_NOT_CONFIGURED",
-						"Cơ sở chưa cấu hình chương trình ưu đãi."))
-				.id();
-		}
+		RewardRow reward = request.rewardId() == null
+				? repository.findDefaultReward(request.businessId())
+					.orElseThrow(() -> ApiException.badRequest("REWARD_NOT_CONFIGURED",
+							"Cơ sở chưa cấu hình chương trình ưu đãi."))
+				: repository.findRewardById(request.businessId(), request.rewardId())
+					.orElseThrow(() -> ApiException.badRequest("REWARD_NOT_CONFIGURED",
+							"Cơ sở chưa cấu hình chương trình ưu đãi."));
 
 		CustomerRow customer = repository.findCustomerByPhone(request.businessId(), phone).orElse(null);
 		if (customer == null) {
@@ -55,10 +57,13 @@ public class ThankYouRewardService {
 			repository.touchCustomerVisit(customer.id());
 		}
 
-		final UUID targetRewardId = rewardId;
+		final UUID targetRewardId = reward.id();
 		final UUID customerId = customer.id();
 		VoucherRow voucher = repository.findActiveVoucher(customerId, targetRewardId)
-			.orElseGet(() -> repository.createVoucher(customerId, targetRewardId, generateVoucherCode()));
+			.orElseGet(() -> {
+				enforceFrequencyLimit(request.businessId(), phone, reward);
+				return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
+			});
 
 		String brandName = business.brandName() != null ? business.brandName() : "CX-SHIELD";
 		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code();
@@ -124,6 +129,27 @@ public class ThankYouRewardService {
 	private static int resolveDelayMinutes(Integer overrideDelay, Integer businessDelay) {
 		int value = overrideDelay != null ? overrideDelay : (businessDelay != null ? businessDelay : 0);
 		return Math.max(0, value);
+	}
+
+	/**
+	 * SCRUM-167 (E19.2): chặn cấp voucher mới khi SĐT đã đạt giới hạn tần suất cấu hình
+	 * (max_claims_per_phone trong claim_window_days ngày). Chỉ áp dụng khi cần cấp voucher
+	 * mới — khách đã có voucher ACTIVE vẫn nhận lại đúng mã cũ (không tính là claim mới).
+	 */
+	private void enforceFrequencyLimit(UUID businessId, String phone, RewardRow reward) {
+		int maxClaims = reward.maxClaimsPerPhone() != null && reward.maxClaimsPerPhone() >= 1
+				? reward.maxClaimsPerPhone()
+				: 1;
+		int windowDays = reward.claimWindowDays() != null && reward.claimWindowDays() >= 1
+				? reward.claimWindowDays()
+				: 30;
+		long prior = repository.countVouchersByPhoneInWindow(businessId, phone,
+				OffsetDateTime.now().minusDays(windowDays));
+		if (prior >= maxClaims) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REWARD_FREQUENCY_LIMIT_EXCEEDED",
+					"Số điện thoại này đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays
+							+ " ngày gần nhất. Vui lòng quay lại sau khi hết thời gian chờ.");
+		}
 	}
 
 	static String normalizePhone(String raw) {
