@@ -47,8 +47,9 @@ public class CustomerSegmentService {
 
         long totalElements = filtered.size();
         int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
-        int fromIndex = Math.min(safePage * safeSize, filtered.size());
-        int toIndex = Math.min(fromIndex + safeSize, filtered.size());
+        long offset = (long) safePage * safeSize;
+        int fromIndex = (int) Math.min(offset, filtered.size());
+        int toIndex = (int) Math.min(offset + safeSize, filtered.size());
 
         List<CustomerSegmentItemDto> items = filtered.subList(fromIndex, toIndex).stream()
                 .map(this::toItemDto)

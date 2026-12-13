@@ -1,6 +1,7 @@
 package com.cxshield.backend.brand;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -24,7 +25,7 @@ public class BrandSettingsService {
 
 	public static final String DEFAULT_PRIMARY_COLOR = "#1E40AF";
 	public static final String DEFAULT_THANK_YOU_MESSAGE = "Cảm ơn bạn đã góp ý!";
-	private static final Set<String> ALLOWED_ROLES = Set.of("OWNER", "MANAGER");
+	private static final Set<String> ALLOWED_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
 
 	private final AccountRepository accountRepository;
 	private final BrandSettingsRepository brandSettingsRepository;
@@ -59,7 +60,8 @@ public class BrandSettingsService {
 	public BrandSettingsResponse updateBrandSettings(String token, UUID userId, UUID businessId,
 			UpdateBrandSettingsRequest request) {
 		MembershipRow membership = requireMembership(token, userId, businessId);
-		if (!ALLOWED_ROLES.contains(membership.roleName())) {
+		String roleName = membership.roleName() != null ? membership.roleName().trim().toUpperCase(Locale.ROOT) : "";
+		if (!ALLOWED_ROLES.contains(roleName)) {
 			throw ApiException.forbidden("Chỉ Chủ cơ sở hoặc Quản lý mới được cấu hình thương hiệu.");
 		}
 

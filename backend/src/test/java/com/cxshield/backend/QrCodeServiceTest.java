@@ -1,19 +1,34 @@
 package com.cxshield.backend;
 
+import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.account.AccountRepository.BusinessRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
+import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.QrCodeRepository;
 import com.cxshield.backend.service.QrCodeService;
+import com.cxshield.backend.supabase.SupabaseAdminClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class QrCodeServiceTest {
 
@@ -117,5 +132,76 @@ class QrCodeServiceTest {
         List<QrCodeResponseDto> activeBars = service.getQrCodes(null, branchId, "DEPARTMENT", "ACTIVE", "Bar");
         assertEquals(1, activeBars.size());
         assertEquals(newQr.id(), activeBars.getFirst().id());
+    }
+
+    @Test
+    @DisplayName("E5.2: Không truyền branchId chỉ trả về QR thuộc chi nhánh của chính cơ sở, không rò rỉ cross-tenant")
+    void testGetQrCodesWithoutBranchIdIsTenantScoped() {
+        UUID userId = UUID.randomUUID();
+        UUID ownBusinessId = UUID.randomUUID();
+        UUID ownBranchId = UUID.randomUUID();
+        UUID otherBranchId = UUID.randomUUID();
+
+        QrCodeRepository qrRepo = mock(QrCodeRepository.class);
+        AccountRepository accountRepo = mock(AccountRepository.class);
+
+        MembershipRow owner = new MembershipRow(
+                UUID.randomUUID(), ownBusinessId, "ACTIVE",
+                new RoleRef("OWNER"),
+                new BusinessRow(ownBusinessId, "Own Biz", "Own Biz", "F&B", "0901", null, "#1E40AF"));
+        when(accountRepo.findActiveMemberships("owner-jwt", userId)).thenReturn(List.of(owner));
+        when(accountRepo.findBranches("owner-jwt", ownBusinessId)).thenReturn(List.of(
+                new BranchRow(ownBranchId, ownBusinessId, "CN-01", "Chi nhánh 01", null, null, "ACTIVE", null)));
+
+        QrCode ownQr = new QrCode(UUID.randomUUID(), ownBranchId, "A-B01", "TABLE", "Bàn 01", "ACTIVE");
+        when(qrRepo.findByBranchIdAndType(ownBranchId, null)).thenReturn(List.of(ownQr));
+        when(qrRepo.findByBranchIdAndType(otherBranchId, null))
+                .thenReturn(List.of(new QrCode(UUID.randomUUID(), otherBranchId, "B-B99", "TABLE", "Bàn 99", "ACTIVE")));
+
+        Jwt jwt = Jwt.withTokenValue("owner-jwt").header("alg", "none").subject(userId.toString()).build();
+        QrCodeService scopedService = new QrCodeService(qrRepo, null, accountRepo, null, true);
+
+        List<QrCodeResponseDto> result = scopedService.getQrCodes(jwt, null, null, null, null);
+
+        assertEquals(1, result.size());
+        assertEquals("A-B01", result.getFirst().code());
+        verify(qrRepo, never()).findByBranchIdAndType(null, null);
+    }
+
+    @Test
+    @DisplayName("E5.2: BRANCH_MANAGER không truyền branchId chỉ thấy QR của chi nhánh được phân công")
+    void testGetQrCodesWithoutBranchIdForBranchManagerFiltersAssignedBranches() {
+        UUID userId = UUID.randomUUID();
+        UUID membershipId = UUID.randomUUID();
+        UUID businessId = UUID.randomUUID();
+        UUID assignedBranchId = UUID.randomUUID();
+        UUID unassignedBranchId = UUID.randomUUID();
+
+        QrCodeRepository qrRepo = mock(QrCodeRepository.class);
+        AccountRepository accountRepo = mock(AccountRepository.class);
+        SupabaseAdminClient adminClient = mock(SupabaseAdminClient.class);
+
+        MembershipRow bm = new MembershipRow(
+                membershipId, businessId, "ACTIVE",
+                new RoleRef("BRANCH_MANAGER"),
+                new BusinessRow(businessId, "Biz", "Biz", "F&B", "0901", null, "#1E40AF"));
+        when(accountRepo.findActiveMemberships("bm-jwt", userId)).thenReturn(List.of(bm));
+        when(accountRepo.findBranches("bm-jwt", businessId)).thenReturn(List.of(
+                new BranchRow(assignedBranchId, businessId, "CN-01", "CN 01", null, null, "ACTIVE", null),
+                new BranchRow(unassignedBranchId, businessId, "CN-02", "CN 02", null, null, "ACTIVE", null)));
+        when(adminClient.select(eq("branch_access"), eq(Map.of("membership_id", "eq." + membershipId)), any()))
+                .thenReturn(List.of(Map.of("branch_id", assignedBranchId.toString())));
+
+        QrCode assignedQr = new QrCode(UUID.randomUUID(), assignedBranchId, "BM-01", "TABLE", "Bàn 01", "ACTIVE");
+        when(qrRepo.findByBranchIdAndType(assignedBranchId, null)).thenReturn(List.of(assignedQr));
+
+        Jwt jwt = Jwt.withTokenValue("bm-jwt").header("alg", "none").subject(userId.toString()).build();
+        QrCodeService scopedService = new QrCodeService(qrRepo, null, accountRepo, adminClient, true);
+
+        List<QrCodeResponseDto> result = scopedService.getQrCodes(jwt, null, null, null, null);
+
+        assertEquals(1, result.size());
+        assertEquals("BM-01", result.getFirst().code());
+        verify(qrRepo, never()).findByBranchIdAndType(unassignedBranchId, null);
     }
 }

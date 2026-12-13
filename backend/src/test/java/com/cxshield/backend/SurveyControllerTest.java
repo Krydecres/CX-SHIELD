@@ -2,6 +2,7 @@ package com.cxshield.backend;
 
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
+import com.cxshield.backend.common.GlobalExceptionHandler;
 import com.cxshield.backend.controller.SurveyController;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.Branch;
@@ -20,6 +21,7 @@ import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
 import com.cxshield.backend.reward.SurveyRewardIssuer;
 import com.cxshield.backend.reward.dto.RewardAwardDto;
+import com.cxshield.backend.service.ReferralService;
 import com.cxshield.backend.service.SurveyService;
 import com.cxshield.backend.service.impl.SurveyServiceImpl;
 import com.cxshield.backend.supabase.SupabaseAdminClient;
@@ -27,6 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
@@ -374,5 +382,24 @@ class SurveyControllerTest {
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 6)));
         assertThrows(IllegalArgumentException.class, () ->
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 0)));
+    }
+
+    @Test
+    @DisplayName("E25.1: POST /api/v1/surveys/{sessionId}/referral trả HTTP 409 khi phiên chưa hoàn thành")
+    void testReferralEndpointReturnsConflictWhenSessionIncomplete() throws Exception {
+        ReferralService referralService = mock(ReferralService.class);
+        UUID sessionId = UUID.randomUUID();
+        when(referralService.getOrCreateReferral(sessionId))
+                .thenThrow(new IllegalStateException("Phiên khảo sát chưa hoàn thành"));
+
+        MockMvc mockMvc = MockMvcBuilders
+                .standaloneSetup(new SurveyController(surveyService, referralService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(post("/api/v1/surveys/{sessionId}/referral", sessionId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFERRAL_PRECONDITION_FAILED"))
+                .andExpect(jsonPath("$.message").value("Phiên khảo sát chưa hoàn thành"));
     }
 }
