@@ -1,0 +1,15 @@
+Kiểm thử mã nguồn — 13/12/2026 — `dev` @ `fac0407`
+Backend `./mvnw test` 912/912 (ComplaintServiceTest 8, AlertRuleServiceTest 2, ReviewInboxServiceTest 13, ApiKeyServiceTest 11, Webhook* 32); Flutter `flutter test` 442/442.
+Test của Cường:
+  ComplaintServiceTest: listsOnlyBranchComplaintsWithRatingAndTableDetails, createsTicketWithAssignmentAndLogsProcessingChange,
+    rejectsUnknownStatus, requiresResolutionNoteWhenClosingTicket, notifiesAssigneeWhenAssignmentChanges,
+    escalatesPriorityAndReopensTicketWithLog, returnsChronologicalTicketLogs, marksOverdueWhenNewComplaintExceedsSla
+  AlertRuleServiceTest: defaultsToThreeOneStarReviewsInThirtyMinutesAndSeventyPercent,
+    persistsCrisisThresholdsOnExistingLowRatingRuleWithoutChangingItsStarCutoff
+  ReviewInboxServiceTest (13): disabledFlagBlocksReviewApi, enabledFlagKeepsReviewApiWorking, listReturnsReviewsWithReplyState,
+    listReportsUnavailableWhenE12IsNotDeployed, listRequiresAccessibleBranch, replyStoresContentAndMarksReviewReplied,
+    replyRequiresContent, replyToUnknownReviewIsNotFound, replyRejectedWhenInboxUnavailable, templatesReturnEmptyWhenUnavailable,
+    syncImportsSampleReviewsIdempotentlyInLocalMode (test này khẳng định hành vi lỗi SCRUM-605),
+    replyMarksSyncStatusQueuedLocalWithoutGoogleCredentials, templateCrudRoundTripsInSmokeMode
+RLS (Supabase): incident_tickets, ticket_logs, alert_rules — INSERT/UPDATE chỉ OWNER, BRANCH_MANAGER; SELECT theo quyền chi nhánh.
+  google_reviews, review_replies, reply_templates — RLS bật, 0 policy (chỉ backend truy cập bằng service role + kiểm quyền chi nhánh).

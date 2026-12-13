@@ -31,8 +31,7 @@ test.describe('SCRUM-483 [E32.2] Domain Google — không cần tài khoản', (
   });
 
   test('TC-03 Thiếu tham số email trả 400, không phải 500', async ({ request }) => {
-    // Lỗi đã biết (cùng gốc SCRUM-559): thiếu tham số trả 500. Bỏ test.fail khi bug được sửa.
-    test.fail(true, 'SCRUM-559: thiếu tham số / sai phương thức trả 500');
+    // SCRUM-559 đã sửa trên dev (13/12/2026): thiếu tham số phải trả 400.
     const res = await request.get('/api/v1/public/auth/domain-policy');
     expect(res.status()).toBe(400);
   });

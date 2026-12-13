@@ -1,0 +1,12 @@
+Kiểm thử lại 13/12/2026 — dev @ fac0407 (Châu: 05ec673 "fix(e23): resolve SCRUM-553, 555, 556, 557, 558, 559 on dev")
+
+Migration: n5_e23_1_api_keys.sql, n5_e23_2_webhooks.sql chưa được chạy trên Supabase nhóm → tester chạy theo đồng ý của Phạm Hữu Đức (13/12).
+  Sau khi chạy: api_keys có created_by; api_request_logs có branch_id, http_method, http_status, is_success, ip_address, error_message.
+  n4_e9_2_customer_segments.sql CHƯA chạy (không thuộc phạm vi được đồng ý) → GET /api/v1/external/customers 502:
+    Supabase error status=400 code=42703: column "branch_id" does not exist
+Tạo webhook https hợp lệ → 502:
+    Supabase error status=400 code=23502: null value in column "url" of relation "webhooks" violates not-null constraint
+  (bảng webhooks cũ còn cột url NOT NULL; webhook_deliveries cũ còn cột event NOT NULL — migration chỉ ADD COLUMN, không bỏ ràng buộc cũ)
+API key thử "QA kiem thu E23.1": GET /external/reviews 200 (2 lần), chi nhánh khác 403 BRANCH_FORBIDDEN, sau thu hồi 401 INVALID_API_KEY.
+Dọn dữ liệu: đã xoá api_keys thử và api_request_logs của key đó.
+Unit test: ApiKeyServiceTest 11/11, WebhookServiceTest 7, WebhookDispatcherTest 3, WebhookEventListenerTest 1, WebhookPayloadFormatterTest 4, WebhookUrlValidatorTest 17, GlobalExceptionHandlerTest 4 — đều đạt.

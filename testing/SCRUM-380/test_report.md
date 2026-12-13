@@ -64,3 +64,19 @@ Unit test: backend 605/605 đạt (sau khi tạm tách `SurveyRewardIssuerTest` 
 | — | SCRUM-559 | **FAIL (một phần)** | Đường dẫn không tồn tại đã trả 404; thiếu tham số / sai phương thức vẫn 500 kèm thông báo kỹ thuật | evidence/retest-dev-11-12/api-va-log.txt |
 
 **Kết luận:** **Chưa đạt.** Còn SCRUM-553 (Highest), 555, 558, 559. Task giữ trạng thái Blocked.
+
+## Kiểm thử lại trên dev ngày 13/12/2026 (lần 2, sau khi Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `fac0407`. Châu đã đưa lên dev commit `05ec673` (sửa SCRUM-553, 555, 556, 557, 558, 559) và code webhook SCRUM-283 (`b7437b3`).
+- Migration `n5_e23_1_api_keys.sql`, `n5_e23_2_webhooks.sql` chưa ai chạy trên Supabase; tester chạy theo đồng ý của Phạm Hữu Đức. `n4_e9_2_customer_segments.sql` vẫn chưa chạy.
+- Backend thật (JDBC, `.env` mới), web cổng 3000. Unit test backend 912/912, Flutter 442/442.
+
+| Mục | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| Schema api_keys / api_request_logs | SCRUM-553 | **PASS (một phần)** | Sau migration: danh sách, nhật ký, tạo key đều chạy. Còn customer_segments thiếu branch_id → /external/customers 502 | evidence/retest-13-12/migration-va-log.txt |
+| AdminShell lồng | SCRUM-555 | **PASS** | ApiKeysPage không còn tự bọc AdminShell | ../SCRUM-381/evidence/retest-13-12/PASS_a_mot-lop-menu.jpg |
+| Khoá mã hoá webhook | SCRUM-557 | **PASS** | `cxshield.webhook.encryption-key=${CXSHIELD_WEBHOOK_ENCRYPTION_KEY:}`; .env.example có biến (file .env mới của nhóm chưa có) | — |
+| Unit test | SCRUM-558 | **PASS** | ApiKeyServiceTest 6→11, Webhook* 32 test | evidence/retest-13-12/migration-va-log.txt |
+| Lỗi 500 lộ kỹ thuật | SCRUM-559 | **PASS** | Thiếu tham số 400, sai phương thức 405, đường dẫn lạ 404, thông báo tiếng Việt | evidence/retest-13-12/api-559.txt |
+
+**Kết luận:** SCRUM-555, 557, 558, 559 đạt → Done. SCRUM-553 còn phần customer_segments (migration n4_e9_2 chưa chạy) → giữ To Do. Task giữ Blocked.

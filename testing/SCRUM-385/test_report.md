@@ -12,3 +12,15 @@
 | Toàn bộ | SCRUM-556, 557 | **BLOCKED** | Code webhook chưa merge vào dev nên không kiểm thử lại được | — |
 
 **Kết luận:** **Chưa đạt / BLOCKED.** Chờ Châu merge `feature/SCRUM-283-webhooks` vào dev và sửa SCRUM-556, 557. Task giữ trạng thái Blocked.
+
+## Kiểm thử lại trên dev ngày 13/12/2026 (lần 2, sau khi Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `fac0407`. Châu đã đưa lên dev commit `05ec673` (sửa SCRUM-553, 555, 556, 557, 558, 559) và code webhook SCRUM-283 (`b7437b3`).
+- Migration `n5_e23_1_api_keys.sql`, `n5_e23_2_webhooks.sql` chưa ai chạy trên Supabase; tester chạy theo đồng ý của Phạm Hữu Đức. `n4_e9_2_customer_segments.sql` vẫn chưa chạy.
+- Backend thật (JDBC, `.env` mới), web cổng 3000. Unit test backend 912/912, Flutter 442/442.
+
+| Mục | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| Script tự động webhook | — | **BLOCKED** | Chưa tạo được webhook (SCRUM-556) nên chưa viết script nhóm B; nhóm A sẽ viết khi bug được sửa | — |
+
+**Kết luận:** Task giữ Blocked.

@@ -28,3 +28,18 @@ Kiểm tra tab Webhooks màn D5-13 theo user story SCRUM-177: tạo / sửa / b�
 | Toàn bộ | SCRUM-556, 557 | **BLOCKED** | Code webhook chưa merge vào dev nên không kiểm thử lại được | — |
 
 **Kết luận:** **Chưa đạt / BLOCKED.** Chờ Châu merge `feature/SCRUM-283-webhooks` vào dev và sửa SCRUM-556, 557. Task giữ trạng thái Blocked.
+
+## Kiểm thử lại trên dev ngày 13/12/2026 (lần 2, sau khi Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `fac0407`. Châu đã đưa lên dev commit `05ec673` (sửa SCRUM-553, 555, 556, 557, 558, 559) và code webhook SCRUM-283 (`b7437b3`).
+- Migration `n5_e23_1_api_keys.sql`, `n5_e23_2_webhooks.sql` chưa ai chạy trên Supabase; tester chạy theo đồng ý của Phạm Hữu Đức. `n4_e9_2_customer_segments.sql` vẫn chưa chạy.
+- Backend thật (JDBC, `.env` mới), web cổng 3000. Unit test backend 912/912, Flutter 442/442.
+
+| Mục | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| Tab Webhooks | — | **PASS** | Hiện danh sách, lịch sử gửi | evidence/retest-13-12/a_tab-webhooks.jpg |
+| URL http:// bị từ chối | — | **PASS** | "Webhook URL phải là địa chỉ https hợp lệ." (hộp thoại tự đóng, mất dữ liệu đã nhập — Low) | evidence/retest-13-12/PASS_b_tu-choi-http.jpg |
+| Tạo webhook https hợp lệ | SCRUM-556 | **FAIL** | "Không kết nối được cơ sở dữ liệu" — url NOT NULL | evidence/retest-13-12/FAIL_c_tao-webhook-loi.jpg |
+| Gửi sự kiện tới Slack/Lark/Discord | — | **BLOCKED** | Không tạo được webhook | — |
+
+**Kết luận:** Chưa đạt: SCRUM-556. Task giữ Blocked.

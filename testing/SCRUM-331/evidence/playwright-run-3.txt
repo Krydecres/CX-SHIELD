@@ -1,0 +1,114 @@
+
+Running 99 tests using 1 worker
+
+  ok  1 e2e\scrum_261_e2_3_complaints.spec.js:21:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — không cần tài khoản › TC-01 Xem danh sách khiếu nại khi chưa đăng nhập bị từ chối 401 (44ms)
+  ok  2 e2e\scrum_261_e2_3_complaints.spec.js:25:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — không cần tài khoản › TC-02 Xem chi tiết khiếu nại khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok  3 e2e\scrum_261_e2_3_complaints.spec.js:29:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — không cần tài khoản › TC-03 JWT giả mạo bị từ chối 401 (10ms)
+  ok  4 e2e\scrum_261_e2_3_complaints.spec.js:34:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — không cần tài khoản › TC-04 Cập nhật trạng thái khiếu nại khi chưa đăng nhập bị từ chối 401 (9ms)
+  ok  5 e2e\scrum_261_e2_3_complaints.spec.js:39:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — không cần tài khoản › TC-05 Phản hồi lỗi 401 không lộ thông tin kỹ thuật (9ms)
+  -   6 e2e\scrum_261_e2_3_complaints.spec.js:49:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — tài khoản OWNER thử nghiệm › TC-06 Danh sách trả mảng, mỗi khiếu nại có số sao 1–3, trạng thái và hạn SLA
+  -   7 e2e\scrum_261_e2_3_complaints.spec.js:60:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — tài khoản OWNER thử nghiệm › TC-07 Chi nhánh không thuộc cơ sở của mình trả 404 BRANCH_NOT_FOUND
+  -   8 e2e\scrum_261_e2_3_complaints.spec.js:65:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — tài khoản OWNER thử nghiệm › TC-08 Khiếu nại không tồn tại trả 404 COMPLAINT_NOT_FOUND
+  -   9 e2e\scrum_261_e2_3_complaints.spec.js:70:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — tài khoản OWNER thử nghiệm › TC-09 branchId sai định dạng trả 400
+  -  10 e2e\scrum_261_e2_3_complaints.spec.js:75:3 › SCRUM-261 [E2.3] Khiếu nại nội bộ — tài khoản OWNER thử nghiệm › TC-10 Trạng thái không hợp lệ bị từ chối
+  ok 11 e2e\scrum_265_e18_1_crisis_rule.spec.js:18:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — không cần tài khoản › TC-01 Xem ngưỡng khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 12 e2e\scrum_265_e18_1_crisis_rule.spec.js:22:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — không cần tài khoản › TC-02 Lưu ngưỡng khi chưa đăng nhập bị từ chối 401 (9ms)
+  ok 13 e2e\scrum_265_e18_1_crisis_rule.spec.js:26:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — không cần tài khoản › TC-03 Lưu ngưỡng với JWT giả bị từ chối 401 (11ms)
+  ok 14 e2e\scrum_265_e18_1_crisis_rule.spec.js:31:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — không cần tài khoản › TC-04 Phương thức không hỗ trợ (DELETE) không trả 500 (13ms)
+  ok 15 e2e\scrum_265_e18_1_crisis_rule.spec.js:36:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — không cần tài khoản › TC-05 Phản hồi lỗi không lộ thông tin kỹ thuật (9ms)
+  -  16 e2e\scrum_265_e18_1_crisis_rule.spec.js:58:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-06 Xem ngưỡng: có mặc định 3 phản hồi 1 sao / 30 phút / 70%
+  -  17 e2e\scrum_265_e18_1_crisis_rule.spec.js:64:3 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-07 Lưu ngưỡng hợp lệ trả 200 và đọc lại đúng giá trị
+  -  18 e2e\scrum_265_e18_1_crisis_rule.spec.js:78:5 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-08 Số phản hồi 1 sao = 0 trả 400
+  -  19 e2e\scrum_265_e18_1_crisis_rule.spec.js:78:5 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-09 Khoảng thời gian 1441 phút trả 400
+  -  20 e2e\scrum_265_e18_1_crisis_rule.spec.js:78:5 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-10 Ngưỡng hài lòng 101% trả 400
+  -  21 e2e\scrum_265_e18_1_crisis_rule.spec.js:78:5 › SCRUM-265 [E18.1] Ngưỡng khủng hoảng — tài khoản OWNER thử nghiệm › TC-11 Thiếu trường bắt buộc trả 400
+  ok 22 e2e\scrum_266_e18_2_incident_flow.spec.js:20:3 › SCRUM-266 [E18.2] Xử lý sự cố — không cần tài khoản › TC-01 Phân công / cập nhật ticket khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 23 e2e\scrum_266_e18_2_incident_flow.spec.js:25:3 › SCRUM-266 [E18.2] Xử lý sự cố — không cần tài khoản › TC-02 Leo thang khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 24 e2e\scrum_266_e18_2_incident_flow.spec.js:29:3 › SCRUM-266 [E18.2] Xử lý sự cố — không cần tài khoản › TC-03 Xem nhật ký tiến độ khi chưa đăng nhập bị từ chối 401 (7ms)
+  ok 25 e2e\scrum_266_e18_2_incident_flow.spec.js:33:3 › SCRUM-266 [E18.2] Xử lý sự cố — không cần tài khoản › TC-04 Leo thang với JWT giả bị từ chối 401 (10ms)
+  ok 26 e2e\scrum_266_e18_2_incident_flow.spec.js:38:3 › SCRUM-266 [E18.2] Xử lý sự cố — không cần tài khoản › TC-05 Gọi sai phương thức (DELETE ticket) không trả 500 (8ms)
+  -  27 e2e\scrum_266_e18_2_incident_flow.spec.js:46:3 › SCRUM-266 [E18.2] Xử lý sự cố — tài khoản OWNER thử nghiệm › TC-06 Đóng khiếu nại không có ghi chú trả 422 NOTE_REQUIRED
+  -  28 e2e\scrum_266_e18_2_incident_flow.spec.js:54:3 › SCRUM-266 [E18.2] Xử lý sự cố — tài khoản OWNER thử nghiệm › TC-07 Ghi chú dài hơn 2000 ký tự trả 422 NOTE_TOO_LONG
+  -  29 e2e\scrum_266_e18_2_incident_flow.spec.js:61:3 › SCRUM-266 [E18.2] Xử lý sự cố — tài khoản OWNER thử nghiệm › TC-08 Phân công cho người không thuộc chi nhánh trả 422 INVALID_ASSIGNEE
+  -  30 e2e\scrum_266_e18_2_incident_flow.spec.js:68:3 › SCRUM-266 [E18.2] Xử lý sự cố — tài khoản OWNER thử nghiệm › TC-09 Mức ưu tiên không hợp lệ bị từ chối
+  -  31 e2e\scrum_266_e18_2_incident_flow.spec.js:75:3 › SCRUM-266 [E18.2] Xử lý sự cố — tài khoản OWNER thử nghiệm › TC-10 Nhật ký tiến độ trả danh sách theo thời gian
+  ok 32 e2e\scrum_267_e12_1_review_inbox.spec.js:16:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — không cần tài khoản › TC-01 Xem hộp thư khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 33 e2e\scrum_267_e12_1_review_inbox.spec.js:20:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — không cần tài khoản › TC-02 Đồng bộ đánh giá khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 34 e2e\scrum_267_e12_1_review_inbox.spec.js:24:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — không cần tài khoản › TC-03 Đồng bộ với JWT giả bị từ chối 401 (8ms)
+  ok 35 e2e\scrum_267_e12_1_review_inbox.spec.js:29:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — không cần tài khoản › TC-04 Phương thức không hỗ trợ (DELETE /reviews) không trả 500 (12ms)
+  ok 36 e2e\scrum_267_e12_1_review_inbox.spec.js:33:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — không cần tài khoản › TC-05 Phản hồi lỗi không lộ thông tin kỹ thuật (8ms)
+  -  37 e2e\scrum_267_e12_1_review_inbox.spec.js:42:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — tài khoản OWNER thử nghiệm › TC-06 Hộp thư trả danh sách có số sao, tên khách, nội dung, thời gian, trạng thái trả lời
+  -  38 e2e\scrum_267_e12_1_review_inbox.spec.js:52:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — tài khoản OWNER thử nghiệm › TC-07 Thiếu branchId trả 400
+  -  39 e2e\scrum_267_e12_1_review_inbox.spec.js:56:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — tài khoản OWNER thử nghiệm › TC-08 Chi nhánh không thuộc cơ sở của mình trả 404
+  -  40 e2e\scrum_267_e12_1_review_inbox.spec.js:60:3 › SCRUM-267 [E12.1] Hộp thư đánh giá — tài khoản OWNER thử nghiệm › TC-09 Lọc theo trạng thái chưa trả lời chỉ trả đánh giá chưa trả lời
+  ok 41 e2e\scrum_268_e12_2_reply_templates.spec.js:18:3 › SCRUM-268 [E12.2] Mẫu trả lời — không cần tài khoản › TC-01 Xem thư viện mẫu khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 42 e2e\scrum_268_e12_2_reply_templates.spec.js:22:3 › SCRUM-268 [E12.2] Mẫu trả lời — không cần tài khoản › TC-02 Tạo mẫu khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 43 e2e\scrum_268_e12_2_reply_templates.spec.js:26:3 › SCRUM-268 [E12.2] Mẫu trả lời — không cần tài khoản › TC-03 Trả lời đánh giá khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 44 e2e\scrum_268_e12_2_reply_templates.spec.js:30:3 › SCRUM-268 [E12.2] Mẫu trả lời — không cần tài khoản › TC-04 Xoá mẫu khi chưa đăng nhập bị từ chối 401 (11ms)
+  ok 45 e2e\scrum_268_e12_2_reply_templates.spec.js:34:3 › SCRUM-268 [E12.2] Mẫu trả lời — không cần tài khoản › TC-05 Sửa mẫu với JWT giả bị từ chối 401 (8ms)
+  -  46 e2e\scrum_268_e12_2_reply_templates.spec.js:45:3 › SCRUM-268 [E12.2] Mẫu trả lời — tài khoản OWNER thử nghiệm › TC-06 Tạo → sửa → xoá mẫu trả lời
+  -  47 e2e\scrum_268_e12_2_reply_templates.spec.js:55:3 › SCRUM-268 [E12.2] Mẫu trả lời — tài khoản OWNER thử nghiệm › TC-07 Tạo mẫu nội dung rỗng trả 400 TEMPLATE_CONTENT_REQUIRED
+  -  48 e2e\scrum_268_e12_2_reply_templates.spec.js:59:3 › SCRUM-268 [E12.2] Mẫu trả lời — tài khoản OWNER thử nghiệm › TC-08 Sửa mẫu không tồn tại trả 404 TEMPLATE_NOT_FOUND
+  -  49 e2e\scrum_268_e12_2_reply_templates.spec.js:63:3 › SCRUM-268 [E12.2] Mẫu trả lời — tài khoản OWNER thử nghiệm › TC-09 Trả lời đánh giá không tồn tại trả 404 REVIEW_NOT_FOUND
+  -  50 e2e\scrum_268_e12_2_reply_templates.spec.js:67:3 › SCRUM-268 [E12.2] Mẫu trả lời — tài khoản OWNER thử nghiệm › TC-10 Trả lời rỗng bị từ chối
+  ok 51 e2e\scrum_482_e32_1_2fa_recovery.spec.js:19:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-01 Xem trạng thái 2FA khi chưa đăng nhập bị từ chối 401 (7ms)
+  ok 52 e2e\scrum_482_e32_1_2fa_recovery.spec.js:24:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-02 Bật 2FA với JWT sai định dạng bị từ chối 401 (7ms)
+  ok 53 e2e\scrum_482_e32_1_2fa_recovery.spec.js:31:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-03 Yêu cầu mã khôi phục với email rỗng trả 400 VALIDATION_ERROR (10ms)
+  ok 54 e2e\scrum_482_e32_1_2fa_recovery.spec.js:39:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-04 Yêu cầu mã khôi phục với email sai định dạng trả 400 (12ms)
+  ok 55 e2e\scrum_482_e32_1_2fa_recovery.spec.js:45:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-05 Email không tồn tại nhận câu trả lời chung, không lộ tài khoản (11ms)
+  ok 56 e2e\scrum_482_e32_1_2fa_recovery.spec.js:58:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-06 Đặt lại mật khẩu mới đủ dài nhưng thiếu chữ hoa / số bị từ chối 400 WEAK_PASSWORD (10ms)
+  ok 57 e2e\scrum_482_e32_1_2fa_recovery.spec.js:66:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-07 Đặt lại mật khẩu với mã OTP sai trả 400 INVALID_RECOVERY_CODE (8ms)
+  -  58 e2e\scrum_482_e32_1_2fa_recovery.spec.js:78:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-08 Tài khoản chưa bật 2FA: trạng thái enabled=false, 0 mã dự phòng
+  -  59 e2e\scrum_482_e32_1_2fa_recovery.spec.js:84:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-09 Bật 2FA khi phiên chưa xác thực mã OTP (aal1) bị từ chối 400 MFA_NOT_VERIFIED
+  -  60 e2e\scrum_482_e32_1_2fa_recovery.spec.js:90:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-10 Chính sách đổi mật khẩu định kỳ 90 ngày
+  -  61 e2e\scrum_482_e32_1_2fa_recovery.spec.js:98:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-11 Email có thật và email không tồn tại nhận cùng một câu trả lời
+  ok 62 e2e\scrum_483_e32_2_sso_domain.spec.js:21:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-01 Email gmail.com không có chính sách domain (7ms)
+  ok 63 e2e\scrum_483_e32_2_sso_domain.spec.js:27:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-02 Chuỗi không phải email / domain trả hasPolicy=false, không lỗi (8ms)
+  ok 64 e2e\scrum_483_e32_2_sso_domain.spec.js:33:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-03 Thiếu tham số email trả 400, không phải 500 (6ms)
+  ok 65 e2e\scrum_483_e32_2_sso_domain.spec.js:39:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-04 Xem danh sách domain khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 66 e2e\scrum_483_e32_2_sso_domain.spec.js:44:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-05 Bật bắt buộc đăng nhập Google khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 67 e2e\scrum_483_e32_2_sso_domain.spec.js:51:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-06 Xem trạng thái SSO khi chưa đăng nhập bị từ chối 401 (5ms)
+  -  68 e2e\scrum_483_e32_2_sso_domain.spec.js:70:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-07 Thêm domain sai định dạng trả 400 INVALID_DOMAIN
+  -  69 e2e\scrum_483_e32_2_sso_domain.spec.js:76:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-08 Thêm domain hợp lệ (có tiền tố https:// và @) được chuẩn hoá, trạng thái PENDING
+  -  70 e2e\scrum_483_e32_2_sso_domain.spec.js:86:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-09 Thêm trùng domain trả 409 DOMAIN_EXISTS
+  -  71 e2e\scrum_483_e32_2_sso_domain.spec.js:92:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-10 Xác minh khi chưa có bản ghi DNS TXT trả 400 DNS_TXT_NOT_FOUND
+  -  72 e2e\scrum_483_e32_2_sso_domain.spec.js:98:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-11 Bật bắt buộc Google khi chưa có domain nào VERIFIED trả 400 NO_VERIFIED_DOMAIN
+  -  73 e2e\scrum_483_e32_2_sso_domain.spec.js:107:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-12 Xoá domain trả 204 và không còn trong danh sách
+  ok 74 e2e\scrum_494_e36_1_tenants.spec.js:21:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-01 Xem danh sách cơ sở khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 75 e2e\scrum_494_e36_1_tenants.spec.js:25:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-02 Xem thống kê khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 76 e2e\scrum_494_e36_1_tenants.spec.js:29:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-03 Gia hạn khi chưa đăng nhập bị từ chối 401 (7ms)
+  ok 77 e2e\scrum_494_e36_1_tenants.spec.js:33:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-04 Tạm khoá khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 78 e2e\scrum_494_e36_1_tenants.spec.js:37:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-05 Mở lại với JWT giả bị từ chối 401 (6ms)
+  -  79 e2e\scrum_494_e36_1_tenants.spec.js:44:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — phân quyền › TC-06 Tài khoản không phải PLATFORM_ADMIN bị chặn 403 PLATFORM_ADMIN_REQUIRED
+  -  80 e2e\scrum_494_e36_1_tenants.spec.js:55:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-07 Danh sách trả hạn mức chi nhánh / QR và trạng thái của từng cơ sở
+  -  81 e2e\scrum_494_e36_1_tenants.spec.js:67:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-08 Tổng ở thống kê bằng số dòng danh sách và bằng tổng các trạng thái
+  -  82 e2e\scrum_494_e36_1_tenants.spec.js:74:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-09 Gia hạn 0 ngày và 3651 ngày trả 400 INVALID_DAYS
+  -  83 e2e\scrum_494_e36_1_tenants.spec.js:88:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-10 Thao tác với cơ sở không tồn tại trả 404 TENANT_NOT_FOUND
+  -  84 e2e\scrum_494_e36_1_tenants.spec.js:94:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-11 Tạm khoá → khoá lần 2 bị 409 → mở lại → mở lần 2 bị 409
+  ok 85 e2e\scrum_496_e36_3_flags_support.spec.js:22:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-01 Quản lý cờ tính năng khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 86 e2e\scrum_496_e36_3_flags_support.spec.js:26:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-02 Tạo cờ tính năng khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 87 e2e\scrum_496_e36_3_flags_support.spec.js:30:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-03 Cờ hiệu lực của cơ sở khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 88 e2e\scrum_496_e36_3_flags_support.spec.js:34:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-04 Mở phiên hỗ trợ khi chưa đăng nhập bị từ chối 401 (7ms)
+  ok 89 e2e\scrum_496_e36_3_flags_support.spec.js:39:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-05 Kết thúc phiên hỗ trợ với JWT giả bị từ chối 401 (6ms)
+  -  90 e2e\scrum_496_e36_3_flags_support.spec.js:47:3 › SCRUM-496 [E36.3] — tài khoản không phải PLATFORM_ADMIN › TC-06 Không xem / tạo được cờ tính năng: 403 PLATFORM_ADMIN_REQUIRED
+  -  91 e2e\scrum_496_e36_3_flags_support.spec.js:53:3 › SCRUM-496 [E36.3] — tài khoản không phải PLATFORM_ADMIN › TC-07 Không mở được phiên hỗ trợ: 403, vẫn đọc được cờ hiệu lực của cơ sở mình
+  -  92 e2e\scrum_496_e36_3_flags_support.spec.js:65:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-08 Khoá cờ sai định dạng (chữ hoa, dấu cách, 1 ký tự) trả 400 INVALID_FLAG_KEY
+  -  93 e2e\scrum_496_e36_3_flags_support.spec.js:73:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-09 Ghi đè phải nhắm đúng một đích: không có / có cả hai đều 400
+  -  94 e2e\scrum_496_e36_3_flags_support.spec.js:87:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-10 Mở phiên hỗ trợ với lý do < 5 ký tự trả 400 REASON_REQUIRED
+  -  95 e2e\scrum_496_e36_3_flags_support.spec.js:94:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-11 Mở phiên hỗ trợ cho cơ sở không tồn tại trả 404
+  -  96 e2e\scrum_496_e36_3_flags_support.spec.js:99:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-12 Mở phiên 5 phút → ACTIVE, có hạn → kết thúc sớm → ENDED
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 5ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 6ms
+[Rate 5 stars] Status: 200, ResponseTime: 4ms
+  ok 97 e2e\survey_qr_smoke.spec.js:28:3 › 5 sao - đánh giá tích cực (25ms)
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 6ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 3ms
+[Rate 3 stars] Status: 200, ResponseTime: 4ms
+  ok 98 e2e\survey_qr_smoke.spec.js:28:3 › 3 sao - đánh giá tiêu cực (24ms)
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 5ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 4ms
+[Rate 1 stars] Status: 200, ResponseTime: 2ms
+  ok 99 e2e\survey_qr_smoke.spec.js:28:3 › 1 sao - yêu cầu gọi khẩn cấp (21ms)
+
+  48 skipped
+  51 passed (1.8s)

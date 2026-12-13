@@ -49,3 +49,17 @@ Chưa đưa script vào `.github/workflows/smoke-test.yml`: CI chạy backend pr
 | TC-06…TC-12 | — | **BLOCKED** | Cần token tài khoản OWNER thử nghiệm; đằng nào cũng lỗi vì SCRUM-553 | — |
 
 **Kết luận:** **Chưa đạt.** Script chưa đưa vào CI: CI chạy backend profile smoke không có CSDL nên TC-04 luôn 502. Task giữ trạng thái Blocked.
+
+## Kiểm thử lại trên dev ngày 13/12/2026 (lần 2, sau khi Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `fac0407`. Châu đã đưa lên dev commit `05ec673` (sửa SCRUM-553, 555, 556, 557, 558, 559) và code webhook SCRUM-283 (`b7437b3`).
+- Migration `n5_e23_1_api_keys.sql`, `n5_e23_2_webhooks.sql` chưa ai chạy trên Supabase; tester chạy theo đồng ý của Phạm Hữu Đức. `n4_e9_2_customer_segments.sql` vẫn chưa chạy.
+- Backend thật (JDBC, `.env` mới), web cổng 3000. Unit test backend 912/912, Flutter 442/442.
+
+| Mục | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-01…TC-05 (nhóm A) | SCRUM-553 | **PASS** | Sau migration, TC-04 trả 401 INVALID_API_KEY trên backend thật (5/5) | evidence/retest-13-12/playwright-backend-that.txt |
+| TC-06…TC-12 (nhóm B) | — | **BLOCKED** | Thiếu token tài khoản thử | — |
+| CI | — | **Chưa đưa vào CI** | Backend smoke (CI) không có CSDL nên TC-04 luôn 502 | — |
+
+**Kết luận:** Script ổn định trên backend thật. Task giữ Blocked (nhóm B).

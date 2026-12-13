@@ -54,3 +54,19 @@ Kiểm tra màn D5-13 Quản lý API Key chạy đúng user story SCRUM-176 từ
 | Tạo key "QA retest SCRUM-553" | SCRUM-553 | **FAIL** | "Tạo API Key thất bại: Không kết nối được cơ sở dữ liệu" (502); không có key nào được tạo | evidence/retest-dev-11-12/FAIL_b_tao-key-502.jpg |
 
 **Kết luận:** **Chưa đạt.** Không dùng được chức năng nào của màn API Key. Task giữ trạng thái Blocked.
+
+## Kiểm thử lại trên dev ngày 13/12/2026 (lần 2, sau khi Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `fac0407`. Châu đã đưa lên dev commit `05ec673` (sửa SCRUM-553, 555, 556, 557, 558, 559) và code webhook SCRUM-283 (`b7437b3`).
+- Migration `n5_e23_1_api_keys.sql`, `n5_e23_2_webhooks.sql` chưa ai chạy trên Supabase; tester chạy theo đồng ý của Phạm Hữu Đức. `n4_e9_2_customer_segments.sql` vẫn chưa chạy.
+- Backend thật (JDBC, `.env` mới), web cổng 3000. Unit test backend 912/912, Flutter 442/442.
+
+| Mục | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| Mở /#/api-keys | SCRUM-555 | **PASS** | Một lớp menu | evidence/retest-13-12/PASS_a_mot-lop-menu.jpg |
+| Tạo key | SCRUM-553 | **PASS** | Hiện key một lần, nhắc lưu; key đã che trong ảnh | evidence/retest-13-12/PASS_b_tao-key.jpg |
+| Dùng key gọi API ngoài, xem nhật ký | — | **PASS** | reviews 200, chi nhánh khác 403; nhật ký ghi đủ 3 lượt | evidence/retest-13-12/PASS_c_request-logs.jpg |
+| Thu hồi key | — | **PASS** | Có hộp xác nhận; key cũ trả 401 | evidence/retest-13-12/PASS_d_xac-nhan-thu-hoi.jpg |
+| GET /external/customers bằng key | SCRUM-553 | **FAIL** | 502 — customer_segments thiếu branch_id | ../SCRUM-380/evidence/retest-13-12/migration-va-log.txt |
+
+**Kết luận:** Màn API Key dùng được. Còn /external/customers lỗi (SCRUM-553). Task giữ Blocked.
