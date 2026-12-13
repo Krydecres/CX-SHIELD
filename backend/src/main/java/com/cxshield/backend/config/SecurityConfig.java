@@ -34,6 +34,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 				.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
 				.requestMatchers("/api/v1/auth/**").permitAll()
+				// SCRUM-601: khách chưa đăng nhập upload + nghe lại file ghi âm local trên backend
+				.requestMatchers("/api/v1/feedbacks/voice-upload", "/uploads/voices/**").permitAll()
 				.requestMatchers("/api/v1/surveys/**", "/api/v1/feedbacks/**", "/api/v1/public/**", "/api/v1/external/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/**").permitAll()
 				.requestMatchers("/api/**").authenticated()

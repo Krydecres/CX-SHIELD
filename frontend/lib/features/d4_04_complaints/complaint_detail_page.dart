@@ -4,6 +4,7 @@ import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../../core/widgets/voice_audio_player.dart';
 import 'complaint_api.dart';
 import 'complaint_models.dart';
 
@@ -356,13 +357,12 @@ class _ComplaintSummary extends StatelessWidget {
             ),
           ],
           if (item.voiceRecordUrl?.isNotEmpty == true) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.audiotrack_rounded, size: 18),
-                const SizedBox(width: 6),
-                Expanded(child: SelectableText('Ghi âm: ${item.voiceRecordUrl!}')),
-              ],
+            const SizedBox(height: 12),
+            Text('Ghi âm của khách', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            VoiceAudioPlayer(
+              key: const Key('complaint-voice-player'),
+              url: resolveVoiceRecordUrl(item.voiceRecordUrl),
             ),
           ],
           if (item.transcriptText?.isNotEmpty == true) ...[

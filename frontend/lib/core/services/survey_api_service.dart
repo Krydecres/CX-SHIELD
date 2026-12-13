@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../constants/api_constants.dart';
 import '../models/feedback_response_model.dart';
@@ -86,6 +87,61 @@ class SurveyApiService {
     throw Exception('Không thể lấy chủ đề góp ý: HTTP ${response.statusCode}');
   }
 
+  /// SCRUM-601: Upload file ghi âm góp ý (Blob từ MediaRecorder) lên Spring Boot backend
+  /// `POST /api/v1/feedbacks/voice-upload` (multipart field `file`), nhận `voiceRecordUrl`
+  /// dạng `/uploads/voices/{uuid}.{ext}` để gửi kèm khi submit feedback.
+  Future<String> uploadVoiceRecording({
+    required List<int> bytes,
+    required String fileName,
+    String? mimeType,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('${ApiConstants.feedbackEndpoint}/voice-upload'),
+    );
+    final cleanMime =
+        mimeType?.split(';').first.trim().toLowerCase();
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: fileName,
+        contentType: (cleanMime == null || cleanMime.isEmpty)
+            ? null
+            : MediaType.parse(cleanMime),
+      ),
+    );
+
+    final streamed = await _client.send(request).timeout(ApiConstants.timeout);
+    final bodyBytes = await streamed.stream.toBytes();
+    dynamic decoded;
+    try {
+      decoded = json.decode(utf8.decode(bodyBytes));
+    } catch (_) {
+      decoded = null;
+    }
+
+    if (streamed.statusCode == 200 && decoded is Map<String, dynamic>) {
+      final data = decoded['data'];
+      final url = (data is Map<String, dynamic>
+              ? data['voiceRecordUrl']
+              : decoded['voiceRecordUrl'])
+          ?.toString();
+      if (url != null && url.isNotEmpty) {
+        return url;
+      }
+    }
+
+    final message = decoded is Map<String, dynamic>
+        ? decoded['message']?.toString()
+        : null;
+    throw Exception(
+      message != null && message.isNotEmpty
+          ? message
+          : 'Tải file ghi âm thất bại (mã ${streamed.statusCode}). Vui lòng thử lại.',
+    );
+  }
+
   /// E1.3: Gửi form góp ý riêng nội bộ tới quản lý
   Future<FeedbackResponseModel> submitFeedback({
     required String responseId,
@@ -94,6 +150,9 @@ class SurveyApiService {
     required bool consentToContact,
     bool isUrgentCallback = false,
     String? transcriptText,
+    String? voiceRecordUrl,
+    String? sttStatus,
+    int? voiceDurationSeconds,
     List<String>? topicIds,
     String? recaptchaToken,
   }) async {
@@ -111,6 +170,12 @@ class SurveyApiService {
       'isUrgentCallback': isUrgentCallback,
       if (transcriptText != null && transcriptText.trim().isNotEmpty)
         'transcriptText': transcriptText.trim(),
+      if (voiceRecordUrl != null && voiceRecordUrl.trim().isNotEmpty)
+        'voiceRecordUrl': voiceRecordUrl.trim(),
+      if (sttStatus != null && sttStatus.trim().isNotEmpty)
+        'sttStatus': sttStatus.trim().toUpperCase(),
+      if (voiceDurationSeconds != null)
+        'voiceDurationSeconds': voiceDurationSeconds,
       if (topicIds != null && topicIds.isNotEmpty) 'topicIds': topicIds,
       if (recaptchaToken != null && recaptchaToken.isNotEmpty)
         'recaptchaToken': recaptchaToken,
