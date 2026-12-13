@@ -152,7 +152,7 @@ class GooglePlaceContractSecurityTest {
 				.with(jwt().jwt(t -> t.subject(UUID.randomUUID().toString()))))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
-			.andExpect(jsonPath("$.message").value("Yêu cầu không hợp lệ."));
+			.andExpect(jsonPath("$.message").value("Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."));
 	}
 
 	// -------------------------------------------------------------------------
@@ -336,8 +336,8 @@ class GooglePlaceContractSecurityTest {
 		mockMvc.perform(get("/api/v1/branches/{branchId}/google-place", BRANCH_ID)
 				.with(jwt().jwt(t -> t.subject(UUID.randomUUID().toString()))))
 			.andExpect(status().isInternalServerError())
-			.andExpect(jsonPath("$.success").value(false))
-			.andExpect(jsonPath("$.message").value("Đã xảy ra lỗi máy chủ: Kết nối cơ sở dữ liệu bị gián đoạn đột ngột"));
+			.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+			.andExpect(jsonPath("$.message").value("Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."));
 	}
 
 	// -------------------------------------------------------------------------
