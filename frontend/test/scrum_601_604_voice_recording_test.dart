@@ -51,6 +51,47 @@ class _FakeRecorder implements VoiceRecorder {
   Future<void> dispose() async {}
 }
 
+class _UnsupportedTranscriber implements SpeechTranscriber {
+  @override
+  bool get isSupported => false;
+
+  @override
+  bool get isListening => false;
+
+  @override
+  Future<bool> start({
+    required VoiceResultCallback onResult,
+    required VoiceErrorCallback onError,
+    required VoiceEndCallback onEnd,
+  }) async {
+    onError(speechRecognitionUnsupportedMessage);
+    return false;
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
+class _ThrowingTranscriber implements SpeechTranscriber {
+  @override
+  bool get isSupported => true;
+
+  @override
+  bool get isListening => false;
+
+  @override
+  Future<bool> start({
+    required VoiceResultCallback onResult,
+    required VoiceErrorCallback onError,
+    required VoiceEndCallback onEnd,
+  }) async {
+    throw Exception('InvalidStateError: recognition has already started');
+  }
+
+  @override
+  Future<void> stop() async {}
+}
+
 /// Điều khiển luồng ghi âm/STT từ test mà không cần micro thật của trình duyệt.
 class _FakeDrivingVoiceService extends VoiceRecognitionService {
   _FakeDrivingVoiceService()
@@ -64,14 +105,18 @@ class _FakeDrivingVoiceService extends VoiceRecognitionService {
         super(recorder: _FakeRecorder());
 
   final VoiceRecording _recording;
-  bool _active = false;
+  bool _transcribing = false;
+  bool _recordingActive = false;
   VoiceRecording? _stored;
   VoiceResultCallback? _resultCallback;
 
   void emitSpeech(String text) => _resultCallback?.call(text);
 
   @override
-  bool get isListening => _active;
+  bool get isListening => _transcribing || _recordingActive;
+
+  @override
+  bool get isTranscribing => _transcribing;
 
   @override
   VoiceRecording? get lastRecording => _stored;
@@ -80,21 +125,38 @@ class _FakeDrivingVoiceService extends VoiceRecognitionService {
   bool get hasRecording => _stored != null;
 
   @override
-  Future<bool> startListening({
+  Future<bool> startTranscription({
     required VoiceResultCallback onResult,
     required VoiceErrorCallback onError,
     required VoiceEndCallback onEnd,
   }) async {
-    _active = true;
+    _transcribing = true;
     _resultCallback = onResult;
     return true;
   }
 
   @override
-  Future<VoiceRecording?> stopListening() async {
-    _active = false;
+  Future<void> stopTranscription() async {
+    _transcribing = false;
+  }
+
+  @override
+  Future<bool> startAudioRecording({VoiceErrorCallback? onError}) async {
+    _recordingActive = true;
+    return true;
+  }
+
+  @override
+  Future<VoiceRecording?> stopAudioRecording() async {
+    _recordingActive = false;
     _stored = _recording;
     return _recording;
+  }
+
+  @override
+  Future<VoiceRecording?> stopListening() async {
+    _transcribing = false;
+    return stopAudioRecording();
   }
 
   @override
@@ -162,6 +224,77 @@ void main() {
       expect(service.lastRecording, isNull);
 
       await service.dispose();
+    });
+
+    test('mapSpeechRecognitionErrorMessage dịch từng mã lỗi và giữ mã gốc', () {
+      expect(mapSpeechRecognitionErrorMessage('aborted'), isNull);
+      expect(
+        mapSpeechRecognitionErrorMessage('not-allowed'),
+        contains('(not-allowed)'),
+      );
+      expect(
+        mapSpeechRecognitionErrorMessage('service-not-allowed'),
+        contains('(service-not-allowed)'),
+      );
+      expect(
+        mapSpeechRecognitionErrorMessage('network'),
+        contains('(network)'),
+      );
+      expect(
+        mapSpeechRecognitionErrorMessage(' audio-capture '),
+        contains('(audio-capture)'),
+      );
+      expect(
+        mapSpeechRecognitionErrorMessage('no-speech'),
+        contains('(no-speech)'),
+      );
+      // Mã lạ vẫn minh bạch mã gốc thay vì bị gán nhãn chung chung.
+      expect(
+        mapSpeechRecognitionErrorMessage('something-weird'),
+        contains('(something-weird)'),
+      );
+      expect(mapSpeechRecognitionErrorMessage(''), contains('(unknown)'));
+    });
+
+    test(
+        'startTranscription: unsupported thật (không có constructor) mới báo không hỗ trợ',
+        () async {
+      final service = VoiceRecognitionService(
+        transcriber: _UnsupportedTranscriber(),
+        recorder: _FakeRecorder(),
+      );
+      final errors = <String>[];
+
+      final started = await service.startTranscription(
+        onResult: (_) {},
+        onError: errors.add,
+        onEnd: () {},
+      );
+
+      expect(started, isFalse);
+      expect(errors, hasLength(1));
+      expect(errors.single, contains('không hỗ trợ'));
+    });
+
+    test(
+        'startTranscription: lỗi runtime giữ nguyên nguyên nhân, KHÔNG báo không hỗ trợ',
+        () async {
+      final service = VoiceRecognitionService(
+        transcriber: _ThrowingTranscriber(),
+        recorder: _FakeRecorder(),
+      );
+      final errors = <String>[];
+
+      final started = await service.startTranscription(
+        onResult: (_) {},
+        onError: errors.add,
+        onEnd: () {},
+      );
+
+      expect(started, isFalse);
+      expect(errors, hasLength(1));
+      expect(errors.single, contains('InvalidStateError'));
+      expect(errors.single.toLowerCase(), isNot(contains('không hỗ trợ')));
     });
 
     test('formatRecordingElapsed hiển thị mm:ss', () {
@@ -249,6 +382,34 @@ void main() {
       );
       await tester.pump();
 
+      // Nút chuyển giọng nói thành chữ nằm trong ô góp ý; nút ghi âm tách riêng phía dưới.
+      final sttButton = find.byKey(const Key('voice-stt-button'));
+      expect(sttButton, findsOneWidget);
+      await tester.ensureVisible(sttButton);
+      await tester.tap(sttButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.textContaining('chữ sẽ tự động hiện lên ô góp ý'),
+        findsOneWidget,
+      );
+
+      fakeVoice.emitSpeech('Món ăn phục vụ hơi chậm');
+      await tester.pump();
+      final commentField =
+          tester.widget<TextFormField>(find.byType(TextFormField).first);
+      expect(
+        commentField.controller?.text,
+        contains('Món ăn phục vụ hơi chậm'),
+      );
+
+      await tester.tap(sttButton);
+      await tester.pump();
+      expect(
+        find.textContaining('chữ sẽ tự động hiện lên ô góp ý'),
+        findsNothing,
+      );
+
       final recordButton = find.byKey(const Key('voice-record-button'));
       await tester.ensureVisible(recordButton);
       await tester.tap(recordButton);
@@ -258,8 +419,6 @@ void main() {
       expect(find.byKey(const Key('voice-stop-button')), findsOneWidget);
       expect(find.text('00:00'), findsOneWidget);
 
-      fakeVoice.emitSpeech('Món ăn phục vụ hơi chậm');
-      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('00:01'), findsOneWidget);
 
@@ -275,13 +434,21 @@ void main() {
       expect(find.byKey(const Key('voice-preview')), findsNothing);
       expect(find.byKey(const Key('voice-record-button')), findsOneWidget);
 
-      // Ghi lại lần 2 rồi submit: phải upload audio trước, sau đó submit feedback kèm voice fields.
-      await tester.ensureVisible(recordButton);
-      await tester.tap(recordButton);
+      // Chuyển chữ lần 2 + ghi âm lần 2 rồi submit: phải upload audio trước,
+      // sau đó submit feedback kèm voice fields.
+      await tester.ensureVisible(sttButton);
+      await tester.tap(sttButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       fakeVoice.emitSpeech('Món ăn phục vụ hơi chậm');
       await tester.pump();
+      await tester.tap(sttButton);
+      await tester.pump();
+
+      await tester.ensureVisible(recordButton);
+      await tester.tap(recordButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.byKey(const Key('voice-stop-button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('voice-preview')), findsOneWidget);

@@ -48,6 +48,9 @@ void main() {
 
       expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
       expect(find.byKey(const Key('voice-record-button')), findsOneWidget);
+      // Nút chuyển giọng nói thành chữ nằm riêng trong ô góp ý.
+      expect(find.byKey(const Key('voice-stt-button')), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
     });
   });
 }

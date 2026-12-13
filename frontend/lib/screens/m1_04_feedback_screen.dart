@@ -54,10 +54,12 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   bool _consentToContact = true;
   bool _isRecording = false;
+  bool _isTranscribing = false;
   bool _hasVoiceTranscript = false;
   bool _isSubmitting = false;
 
-  // SCRUM-601/604: ghi âm MediaRecorder song song Web Speech STT
+  // SCRUM-601/604: nút ghi âm tách riêng phía dưới ô góp ý; nút chuyển giọng nói
+  // thành chữ nằm trong suffix của ô nhập liệu. Hai luồng chạy độc lập, có thể chạy cùng lúc.
   Timer? _recordingTimer;
   int _recordingSeconds = 0;
   String _voiceTranscript = '';
@@ -136,11 +138,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     });
   }
 
-  /// Dừng ghi âm/STT, cập nhật preview audio để khách nghe lại trước khi gửi.
+  /// Dừng ghi âm audio (nút ghi âm tách riêng), cập nhật preview để khách nghe lại trước khi gửi.
   Future<VoiceRecording?> _stopRecording() async {
     _recordingTimer?.cancel();
     _recordingTimer = null;
-    final recording = await _voiceService.stopListening();
+    final recording = await _voiceService.stopAudioRecording();
     if (!mounted) return recording;
     setState(() {
       _isRecording = false;
@@ -166,24 +168,29 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     });
   }
 
-  Future<void> _toggleRecording() async {
-    if (_isRecording) {
-      await _stopRecording();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã dừng thu âm giọng nói.'),
-          backgroundColor: Color(0xFF059669),
-          duration: Duration(seconds: 2),
-        ),
-      );
+  void _showVoiceError(String error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error),
+        backgroundColor: const Color(0xFFDC2626),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  /// Nút chuyển giọng nói thành chữ nằm trong ô góp ý: bật/tắt STT độc lập với ghi âm.
+  Future<void> _toggleTranscription() async {
+    if (_isTranscribing) {
+      await _voiceService.stopTranscription();
+      if (mounted) setState(() => _isTranscribing = false);
       return;
     }
 
-    // Giữ nguyên văn bản người dùng đã nhập trước khi ghi âm; giọng nói chỉ được nối thêm vào sau.
+    // Giữ nguyên văn bản người dùng đã nhập; giọng nói chỉ được nối thêm vào sau.
     final baseText = _commentController.text.trim();
     try {
-      final started = await _voiceService.startListening(
+      final started = await _voiceService.startTranscription(
         onResult: (text) {
           final voiceText = text.trim();
           if (!mounted || voiceText.isEmpty) return;
@@ -203,22 +210,51 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         },
         onError: (error) {
           if (!mounted) return;
-          _recordingTimer?.cancel();
-          setState(() => _isRecording = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(error),
-              backgroundColor: const Color(0xFFDC2626),
-              duration: const Duration(seconds: 4),
-            ),
-          );
+          setState(() => _isTranscribing = false);
+          _showVoiceError(error);
         },
         onEnd: () {
-          if (mounted && _isRecording) {
-            _recordingTimer?.cancel();
-            setState(() => _isRecording = false);
+          if (mounted && _isTranscribing) {
+            setState(() => _isTranscribing = false);
           }
         },
+      );
+      if (!mounted) return;
+      setState(() => _isTranscribing = started);
+      if (started) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đang chuyển giọng nói thành chữ. Hãy nói vào micro.'),
+            backgroundColor: Color(0xFF2563EB),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => _isTranscribing = false);
+      _showVoiceError(error.message ?? 'Không thể truy cập micro.');
+    }
+  }
+
+  /// Nút ghi âm tách riêng: bật/tắt ghi file âm thanh (MediaRecorder) độc lập với STT.
+  Future<void> _toggleRecording() async {
+    if (_isRecording) {
+      await _stopRecording();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã dừng thu âm giọng nói.'),
+          backgroundColor: Color(0xFF059669),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final started = await _voiceService.startAudioRecording(
+        onError: _showVoiceError,
       );
       if (!started || !mounted) {
         if (mounted) setState(() => _isRecording = false);
@@ -229,13 +265,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         _recordingSeconds = 0;
         _hasAudioRecording = false;
         _audioPreviewUrl = null;
-        _voiceTranscript = '';
-        _hasVoiceTranscript = false;
       });
       _startRecordingTimer();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Đang ghi âm và nhận dạng giọng nói. Hãy nói vào micro.'),
+          content: Text('Đang ghi âm. Hãy nói vào micro rồi bấm "Dừng thu âm".'),
           backgroundColor: Color(0xFFDC2626),
           duration: Duration(seconds: 3),
         ),
@@ -243,9 +277,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     } on PlatformException catch (error) {
       if (!mounted) return;
       setState(() => _isRecording = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? 'Không thể truy cập micro.'), backgroundColor: const Color(0xFFDC2626)),
-      );
+      _showVoiceError(error.message ?? 'Không thể truy cập micro.');
     }
   }
 
@@ -255,6 +287,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     }
 
     setState(() => _isSubmitting = true);
+    if (_isTranscribing) {
+      await _voiceService.stopTranscription();
+      if (!mounted) return;
+      setState(() => _isTranscribing = false);
+    }
     if (_isRecording) {
       await _stopRecording();
       if (!mounted) return;
@@ -651,6 +688,23 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                             fontSize: 13,
                             color: Color(0xFF9CA3AF),
                           ),
+                          suffixIcon: IconButton(
+                            key: const Key('voice-stt-button'),
+                            tooltip: _isTranscribing
+                                ? 'Dừng chuyển giọng nói thành chữ'
+                                : 'Chuyển giọng nói thành chữ',
+                            onPressed:
+                                _isSubmitting ? null : _toggleTranscription,
+                            icon: Icon(
+                              _isTranscribing
+                                  ? Icons.mic_rounded
+                                  : Icons.mic_none_rounded,
+                              size: 20,
+                              color: _isTranscribing
+                                  ? Colors.red
+                                  : const Color(0xFF6B7280),
+                            ),
+                          ),
                           filled: true,
                           fillColor: Colors.white,
                           border: OutlineInputBorder(
@@ -669,7 +723,47 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                       ),
                       const SizedBox(height: 10),
 
-                      // Nút thu âm giọng nói trực tiếp qua Micro (Epic 20 / SCRUM-601: Voice Feedback)
+                      if (_isTranscribing) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFFDE68A),
+                            ),
+                          ),
+                          child: const Row(
+                            children: [
+                              SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Đang chuyển giọng nói thành chữ (tiếng Việt)... Hãy nói vào mic, chữ sẽ tự động hiện lên ô góp ý phía trên!',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // Nút ghi âm file âm thanh tách riêng (SCRUM-601); nút chuyển giọng nói
+                      // thành chữ nằm trong ô góp ý phía trên (suffixIcon).
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -754,51 +848,13 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                 color: Color(0xFF2563EB),
                               ),
                               label: const Text(
-                                'Nói vào Micro (Chuyển giọng nói thành chữ)',
+                                'Ghi âm góp ý (lưu file âm thanh)',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                          if (_isRecording) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFFDE68A),
-                                ),
-                              ),
-                              child: const Row(
-                                children: [
-                                  SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFFD97706),
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Đang nghe giọng nói của bạn (tiếng Việt)... Hãy nói vào mic, chữ sẽ tự động hiện lên ô trên!',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF92400E),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                           if (!_isRecording && _hasAudioRecording) ...[
                             const SizedBox(height: 10),
                             const Text(

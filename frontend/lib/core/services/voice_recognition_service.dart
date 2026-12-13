@@ -1,157 +1,76 @@
 import 'package:flutter/services.dart';
-import 'package:speech_to_text/speech_to_text.dart';
 
+import 'speech_transcriber.dart';
 import 'voice_recorder.dart';
 import 'voice_recording.dart';
+import 'voice_transcription.dart';
 
+export 'speech_transcriber.dart';
 export 'voice_recording.dart';
 
-typedef VoiceResultCallback = void Function(String text);
-typedef VoiceErrorCallback = void Function(String error);
-typedef VoiceEndCallback = void Function();
-
-/// SCRUM-601/604: Ghi âm giọng nói bằng browser MediaRecorder chạy song song với
-/// nhận dạng giọng nói của trình duyệt (Web Speech API qua speech_to_text).
+/// SCRUM-601/604: Ghi âm giọng nói bằng browser MediaRecorder và nhận dạng giọng nói
+/// của trình duyệt (Web Speech API). Hai kênh có thể chạy độc lập (nút STT trong
+/// ô nhập liệu / nút ghi âm tách riêng trên M1-04) hoặc cùng lúc qua
+/// [startListening] tương thích cũ.
 ///
 /// - MediaRecorder giữ lại file audio (bytes + object URL) để upload lên Spring Boot
 ///   backend và phát lại bằng `<audio controls>`.
-/// - Web Speech API chuyển giọng nói thành chữ trực tiếp trên trình duyệt.
-/// - Nếu Web Speech API lỗi/không được hỗ trợ, lỗi được nuốt im lặng và MediaRecorder
-///   vẫn ghi âm bình thường (graceful degradation), không chặn người dùng.
+/// - Web Speech API chuyển giọng nói thành chữ trực tiếp trên trình duyệt
+///   (xem WebSpeechTranscriber ở voice_recognition_service_web.dart).
+/// - Thông báo “không hỗ trợ” chỉ xuất hiện khi trình duyệt thật sự không có
+///   SpeechRecognition/webkitSpeechRecognition. Lỗi runtime (mở quyền micro,
+///   mạng, không có tiếng nói...) luôn được báo bằng nguyên nhân cụ thể,
+///   không bao giờ bị gán nhãn “không hỗ trợ”.
 class VoiceRecognitionService {
   VoiceRecognitionService({
-    SpeechToText? speechToText,
+    SpeechTranscriber? transcriber,
     VoiceRecorder? recorder,
-  })  : _speech = speechToText ?? SpeechToText(),
+  })  : _transcriber = transcriber ?? createSpeechTranscriber(),
         _recorder = recorder ?? createVoiceRecorder();
 
-  final SpeechToText _speech;
+  final SpeechTranscriber _transcriber;
   final VoiceRecorder _recorder;
 
-  bool _isListening = false;
   bool _isStarting = false;
   bool _recorderActive = false;
-  DateTime? _startedAt;
+  bool _transcriberActive = false;
+  DateTime? _recorderStartedAt;
   VoiceRecording? _lastRecording;
   VoiceResultCallback? _onResult;
   VoiceErrorCallback? _onError;
   VoiceEndCallback? _onEnd;
 
   bool get isListening =>
-      _isListening || _recorderActive || _speech.isListening;
+      _transcriberActive || _recorderActive || _transcriber.isListening;
 
   bool get isRecordingAudio => _recorderActive || _recorder.isRecording;
+
+  bool get isTranscribing => _transcriberActive || _transcriber.isListening;
 
   VoiceRecording? get lastRecording => _lastRecording;
 
   bool get hasRecording =>
       _lastRecording != null && _lastRecording!.bytes.isNotEmpty;
 
-  /// Bắt đầu ghi âm + nhận dạng giọng nói song song trong một luồng Record/Stop.
-  /// Trả về true nếu ít nhất một trong hai kênh hoạt động.
-  Future<bool> startListening({
-    required VoiceResultCallback onResult,
-    required VoiceErrorCallback onError,
-    required VoiceEndCallback onEnd,
-  }) async {
-    if (_isStarting) return false;
-    if (_isListening || _recorderActive || _speech.isListening) {
-      await stopListening();
-    }
-
-    _isStarting = true;
-    _onResult = onResult;
-    _onError = onError;
-    _onEnd = onEnd;
-
-    String? recorderError;
-    var recorderStarted = false;
+  /// Chỉ bắt đầu ghi âm file audio (MediaRecorder), không bật chuyển giọng nói thành chữ.
+  Future<bool> startAudioRecording({VoiceErrorCallback? onError}) async {
+    if (_recorderActive || _recorder.isRecording) return true;
     try {
-      recorderStarted = await _recorder.start();
-    } catch (error) {
-      recorderError = _friendlyRecorderError(error);
-    }
-    _recorderActive = recorderStarted;
-
-    var speechStarted = false;
-    try {
-      speechStarted = await _startSpeechRecognition();
-    } catch (_) {
-      // Nuốt lỗi Web Speech API: MediaRecorder vẫn tiếp tục ghi âm nếu đã khởi động.
-      speechStarted = false;
-    }
-
-    try {
-      if (!recorderStarted && !speechStarted) {
-        _onError?.call(
-          recorderError ??
-              'Không thể truy cập micro hoặc trình duyệt không hỗ trợ ghi âm/nhận dạng giọng nói.',
-        );
-        _finishListening();
-        return false;
-      }
-      if (recorderStarted) {
+      final started = await _recorder.start();
+      if (started) {
+        _recorderActive = true;
         _lastRecording = null;
-        _startedAt = DateTime.now();
+        _recorderStartedAt = DateTime.now();
       }
-      _isListening = true;
-      return true;
-    } finally {
-      _isStarting = false;
-    }
-  }
-
-  Future<bool> _startSpeechRecognition() async {
-    final available = await _speech.initialize(
-      onError: (error) {
-        if (!_recorderActive) {
-          _onError?.call(error.errorMsg);
-          _finishListening();
-        }
-        // Đang ghi âm MediaRecorder: bỏ qua lỗi STT, không dừng phiên ghi âm.
-      },
-      onStatus: (status) {
-        if ((status == 'done' || status == 'notListening') && !_recorderActive) {
-          _finishListening();
-        }
-      },
-    );
-
-    if (!available) {
+      return started;
+    } catch (error) {
+      onError?.call(_friendlyRecorderError(error));
       return false;
     }
-
-    if (_speech.isListening) {
-      await _speech.stop();
-    }
-
-    await _speech.listen(
-      onResult: (result) {
-        final text = result.recognizedWords.trim();
-        if (text.isNotEmpty) _onResult?.call(text);
-      },
-      listenOptions: SpeechListenOptions(
-        localeId: 'vi-VN',
-        listenFor: const Duration(minutes: 2),
-        pauseFor: const Duration(seconds: 5),
-        partialResults: true,
-        cancelOnError: true,
-        listenMode: ListenMode.dictation,
-      ),
-    );
-    return _speech.isListening;
   }
 
-  /// Dừng cả STT lẫn ghi âm, trả về bản ghi âm gần nhất (null nếu không ghi được).
-  Future<VoiceRecording?> stopListening() async {
-    try {
-      if (_speech.isListening) {
-        await _speech.stop();
-      }
-    } catch (_) {
-      // Bỏ qua lỗi dừng phiên cũ trên trình duyệt nếu phiên đã tự đóng.
-    }
-
+  /// Dừng ghi âm file audio và trả về bản ghi âm gần nhất (null nếu không ghi được).
+  Future<VoiceRecording?> stopAudioRecording() async {
     VoiceRecording? recording;
     try {
       recording = await _recorder.stop();
@@ -163,14 +82,127 @@ class VoiceRecognitionService {
     if (recording != null) {
       final seconds = recording.durationSeconds > 0
           ? recording.durationSeconds
-          : (_startedAt == null
+          : (_recorderStartedAt == null
               ? recording.durationSeconds
-              : DateTime.now().difference(_startedAt!).inSeconds);
+              : DateTime.now().difference(_recorderStartedAt!).inSeconds);
       _lastRecording = recording.withDurationSeconds(seconds);
     }
-    _startedAt = null;
-    _finishListening();
+    _recorderStartedAt = null;
     return _lastRecording;
+  }
+
+  /// Chỉ bắt đầu chuyển giọng nói thành chữ (Web Speech API), không ghi file audio.
+  Future<bool> startTranscription({
+    required VoiceResultCallback onResult,
+    required VoiceErrorCallback onError,
+    required VoiceEndCallback onEnd,
+  }) async {
+    if (_transcriberActive || _transcriber.isListening) return true;
+    _onResult = onResult;
+    _onError = onError;
+    _onEnd = onEnd;
+
+    // Unsupported thật sự: trình duyệt không có SpeechRecognition/webkitSpeechRecognition.
+    // (Trên web, isSupported dựa trực tiếp vào hai constructor này — xem WebSpeechTranscriber.)
+    if (!_transcriber.isSupported) {
+      if (!_recorderActive) {
+        _onError?.call(speechRecognitionUnsupportedMessage);
+      }
+      _finishTranscription();
+      return false;
+    }
+
+    var started = false;
+    try {
+      started = await _transcriber.start(
+        onResult: (text) => _onResult?.call(text),
+        onError: (message) {
+          _transcriberActive = false;
+          // Đang ghi âm song song: nuốt lỗi STT im lặng, không dừng phiên ghi âm.
+          if (!_recorderActive) {
+            _onError?.call(message);
+          }
+          _finishTranscription();
+        },
+        onEnd: () {
+          _transcriberActive = false;
+          _finishTranscription();
+        },
+      );
+    } catch (error) {
+      // Lỗi runtime khi khởi động STT không phải “không hỗ trợ” — giữ nguyên nguyên nhân.
+      if (!_recorderActive) {
+        _onError?.call(
+          'Không thể bắt đầu chuyển giọng nói thành chữ ($error). '
+          'Vui lòng thử lại hoặc nhập văn bản trực tiếp.',
+        );
+      }
+      _finishTranscription();
+      return false;
+    }
+
+    _transcriberActive = started;
+    if (!started) {
+      _finishTranscription();
+    }
+    return started;
+  }
+
+  /// Dừng chuyển giọng nói thành chữ (giữ nguyên file ghi âm đang chạy nếu có).
+  Future<void> stopTranscription() async {
+    try {
+      await _transcriber.stop();
+    } catch (_) {
+      // Bỏ qua lỗi dừng phiên cũ trên trình duyệt nếu phiên đã tự đóng.
+    }
+    _transcriberActive = false;
+    _finishTranscription();
+  }
+
+  /// Bắt đầu ghi âm + nhận dạng giọng nói song song trong một luồng Record/Stop.
+  /// Trả về true nếu ít nhất một trong hai kênh hoạt động.
+  Future<bool> startListening({
+    required VoiceResultCallback onResult,
+    required VoiceErrorCallback onError,
+    required VoiceEndCallback onEnd,
+  }) async {
+    if (_isStarting) return false;
+    if (isListening) {
+      await stopListening();
+    }
+
+    _isStarting = true;
+    try {
+      String? recorderError;
+      final recorderStarted = await startAudioRecording(
+        onError: (error) => recorderError = error,
+      );
+
+      final speechStarted = await startTranscription(
+        onResult: onResult,
+        onError: (error) {
+          if (!_recorderActive) onError(error);
+        },
+        onEnd: onEnd,
+      );
+
+      if (!recorderStarted && !speechStarted) {
+        onError(
+          recorderError ??
+              'Không thể truy cập micro hoặc trình duyệt không hỗ trợ ghi âm/nhận dạng giọng nói.',
+        );
+        return false;
+      }
+      return recorderStarted || speechStarted;
+    } finally {
+      _isStarting = false;
+    }
+  }
+
+  /// Dừng cả STT lẫn ghi âm, trả về bản ghi âm gần nhất (null nếu không ghi được).
+  Future<VoiceRecording?> stopListening() async {
+    await stopTranscription();
+    return stopAudioRecording();
   }
 
   /// Xóa bản ghi hiện tại (audio blob + preview object URL).
@@ -199,9 +231,7 @@ class VoiceRecognitionService {
     return 'Không thể khởi động ghi âm giọng nói trên trình duyệt này.';
   }
 
-  void _finishListening() {
-    if (!_isListening && _onEnd == null) return;
-    _isListening = false;
+  void _finishTranscription() {
     final onEnd = _onEnd;
     _onEnd = null;
     _onResult = null;
