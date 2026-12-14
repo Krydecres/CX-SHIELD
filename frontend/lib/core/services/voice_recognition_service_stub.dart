@@ -1,20 +1,25 @@
-typedef VoiceResultCallback = void Function(String text);
-typedef VoiceErrorCallback = void Function(String error);
-typedef VoiceEndCallback = void Function();
+import 'speech_transcriber.dart';
 
-class VoiceRecognitionPlatform {
-  static bool startListening({
+/// Ngoài Flutter Web không có Web Speech API — báo không hỗ trợ thật.
+class StubSpeechTranscriber implements SpeechTranscriber {
+  @override
+  bool get isSupported => false;
+
+  @override
+  bool get isListening => false;
+
+  @override
+  Future<bool> start({
     required VoiceResultCallback onResult,
     required VoiceErrorCallback onError,
     required VoiceEndCallback onEnd,
-  }) {
-    // Mô phỏng trên môi trường test / VM
-    Future.delayed(const Duration(milliseconds: 100), () {
-      onResult('Món ăn phục vụ hơi chậm, cần cải thiện.');
-      onEnd();
-    });
-    return true;
+  }) async {
+    onError(speechRecognitionUnsupportedMessage);
+    return false;
   }
 
-  static void stopListening() {}
+  @override
+  Future<void> stop() async {}
 }
+
+SpeechTranscriber createSpeechTranscriber() => StubSpeechTranscriber();

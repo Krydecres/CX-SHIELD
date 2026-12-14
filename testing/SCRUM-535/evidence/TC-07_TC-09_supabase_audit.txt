@@ -1,0 +1,6 @@
+Supabase, 2026-12-10 11:50 (UTC+7), business eb4daa18 (Krydecres Stores)
+businesses.status hiện tại: ACTIVE (đã mở lại)
+audit_logs 30 phút gần nhất:
+  04:48:13Z UPDATE SUBSCRIPTION  {status ACTIVE, end_date 2026-12-15} -> {status ACTIVE, end_date 2027-01-14}  "QA SCRUM-535 TC-04 gia han thu"  PLATFORM_ADMIN
+  04:48:50Z REVOKE BUSINESS      {status ACTIVE} -> {status SUSPENDED}  "QA SCRUM-535 TC-07 tam khoa thu"  PLATFORM_ADMIN
+  04:50:07Z UPDATE BUSINESS      {status SUSPENDED} -> {status ACTIVE}  "QA SCRUM-535 TC-09 mo lai sau kiem thu"  PLATFORM_ADMIN

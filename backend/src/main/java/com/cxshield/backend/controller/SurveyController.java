@@ -1,10 +1,13 @@
 package com.cxshield.backend.controller;
 
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.SurveySession;
+import com.cxshield.backend.service.ReferralService;
 import com.cxshield.backend.service.SurveyService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,9 +22,16 @@ import java.util.UUID;
 public class SurveyController {
 
     private final SurveyService surveyService;
+    private final ReferralService referralService;
 
     public SurveyController(SurveyService surveyService) {
+        this(surveyService, null);
+    }
+
+    @Autowired
+    public SurveyController(SurveyService surveyService, @Autowired(required = false) ReferralService referralService) {
         this.surveyService = surveyService;
+        this.referralService = referralService;
     }
 
     /**
@@ -76,5 +86,21 @@ public class SurveyController {
     public ApiResponse<SurveySession> getSession(@PathVariable("sessionId") UUID sessionId) {
         SurveySession session = surveyService.getSession(sessionId);
         return ApiResponse.success(session);
+    }
+
+    /**
+     * E25.1 - Tạo hoặc lấy link giới thiệu bạn bè sau khi hoàn thành khảo sát (M2-03)
+     */
+    @PostMapping("/{sessionId}/referral")
+    public ApiResponse<ReferralResponseDto> getOrCreateReferral(@PathVariable("sessionId") UUID sessionId) {
+        if (referralService == null) {
+            throw new IllegalStateException("ReferralService chưa được cấu hình");
+        }
+        try {
+            ReferralResponseDto result = referralService.getOrCreateReferral(sessionId);
+            return ApiResponse.success("Tạo link giới thiệu thành công", result);
+        } catch (IllegalStateException ex) {
+            throw ApiException.conflict("REFERRAL_PRECONDITION_FAILED", ex.getMessage());
+        }
     }
 }

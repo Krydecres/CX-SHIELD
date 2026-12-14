@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/session/session_controller.dart';
+import '../../core/widgets/admin_page.dart';
+import '../../core/widgets/notice_banner.dart';
+import '../d4_01_alert_channels/alert_channels_page.dart' show formatDateTime;
+import 'complaint_api.dart';
+import 'complaint_models.dart';
+
+/// D4-04 · Danh sách phản ánh 1-3 sao, lưu trong bảng feedbacks theo schema.
+class ComplaintsPage extends StatefulWidget {
+  const ComplaintsPage({super.key, required this.session, this.api});
+
+  final SessionController session;
+  final ComplaintApi? api;
+
+  @override
+  State<ComplaintsPage> createState() => _ComplaintsPageState();
+}
+
+class _ComplaintsPageState extends State<ComplaintsPage> {
+  late final _api = widget.api ?? ComplaintApi(widget.session.api);
+  String? _branchId;
+  List<ComplaintItem> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.addListener(_onSessionChanged);
+    _branchId = widget.session.selectedBranch?.id;
+    _load();
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    final nextBranchId = widget.session.selectedBranch?.id;
+    if (nextBranchId != _branchId) {
+      _branchId = nextBranchId;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final branchId = _branchId;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    if (branchId == null) {
+      setState(() {
+        _items = const [];
+        _loading = false;
+      });
+      return;
+    }
+    try {
+      final items = await _api.list(branchId);
+      if (mounted && branchId == _branchId) {
+        setState(() {
+          _items = items;
+          _loading = false;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Không thể tải danh sách phản ánh: $e';
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AdminPage(
+    title: 'Khiếu nại nội bộ',
+    subtitle: 'D4-04 · Phản ánh 1-3 sao theo chi nhánh đang chọn.',
+    actions: OutlinedButton.icon(
+      onPressed: _loading ? null : _load,
+      icon: const Icon(Icons.refresh, size: 18),
+      label: const Text('Làm mới'),
+    ),
+    children: [
+      if (_branchId == null)
+        const NoticeBanner(
+          message: 'Chọn chi nhánh để xem phản ánh.',
+          type: NoticeType.warning,
+        )
+      else if (_loading)
+        const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (_error != null)
+        NoticeBanner(
+          message: _error!,
+          type: NoticeType.error,
+          action: TextButton(onPressed: _load, child: const Text('Thử lại')),
+        )
+      else if (_items.isEmpty)
+        const NoticeBanner(
+          message: 'Chưa có phản ánh 1-3 sao tại chi nhánh này.',
+        )
+      else
+        Column(
+          children: [
+            for (final item in _items)
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: item.urgentCallback
+                        ? const Color(0xFFFEF2F2)
+                        : const Color(0xFFFFFBEB),
+                    child: Text(
+                      '${item.starRating}★',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  title: Text(
+                    item.tableCode?.isNotEmpty == true
+                        ? item.tableCode!
+                        : 'Phản ánh tại chi nhánh',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      [
+                        if (item.submittedAt != null)
+                          formatDateTime(item.submittedAt!),
+                        if (item.customerPhone?.isNotEmpty == true)
+                          item.customerPhone!,
+                        _statusLabel(item.status),
+                        if (item.commentText?.isNotEmpty == true)
+                          item.commentText!,
+                      ].join(' · '),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/complaints/${item.id}'),
+                ),
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+String _statusLabel(String status) => switch (status) {
+  'IN_PROGRESS' => 'Đang xử lý',
+  'RESOLVED' => 'Đã giải quyết',
+  'CLOSED_WITH_NOTE' => 'Đã đóng',
+  _ => 'Mới',
+};

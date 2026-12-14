@@ -5,10 +5,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/router.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/backend_auth.dart';
 import 'core/config/app_config.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
+import 'features/e35_1_mobile_app/push_device_api.dart';
+import 'features/e35_1_mobile_app/push_device_registrar.dart';
+import 'features/e35_2_push_notifications/push_messaging.dart';
 import 'screens/m1_01_rating_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
@@ -60,7 +64,15 @@ Future<void> main() async {
     publishableKey: AppConfig.supabasePublishableKey,
   );
   final theme = await ThemeController.load();
-  runApp(CxShieldApp(session: SessionController(api: ApiClient()), theme: theme));
+  // Phiên email/mật khẩu do backend cấp được lưu ở máy; khôi phục trước khi dựng app.
+  await BackendAuth.instance.restore();
+  final session = SessionController(api: ApiClient());
+  // E35.1: bản Android/iOS tự đăng ký thiết bị sau khi đăng nhập; web và desktop bỏ qua.
+  // E35.2: token FCM được lấy lúc mở app (chưa đăng nhập) nên phải đọc lại khi đăng ký.
+  final pushDevices = PushDeviceRegistrar(PushDeviceApi(session.api));
+  pushDevices.tokenProvider = () async => PushMessaging.currentToken;
+  session.pushDevices = pushDevices;
+  runApp(CxShieldApp(session: session, theme: theme));
 }
 
 /// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì <1s, không cần login)
@@ -99,6 +111,17 @@ class CxShieldApp extends StatefulWidget {
 
 class _CxShieldAppState extends State<CxShieldApp> {
   late final _router = createRouter(widget.session);
+
+  @override
+  void initState() {
+    super.initState();
+    // E35.2 / X6-01: nhận thông báo đẩy và mở đúng hồ sơ khi bấm vào banner.
+    // Chỉ Android/iOS; web bỏ qua nên không cần cấu hình Firebase khi build web.
+    PushMessaging.start(
+      openLink: (path) async => _router.go(path),
+      onToken: (token) async => widget.session.pushDevices?.updateToken(token),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,0 +1,167 @@
+package com.cxshield.backend.reward;
+
+import java.time.OffsetDateTime;
+import java.util.Locale;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
+import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
+import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
+import com.cxshield.backend.reward.ThankYouRewardRepository.RewardRow;
+import com.cxshield.backend.reward.ThankYouRewardRepository.VoucherRow;
+import com.cxshield.backend.reward.ThankYouSender.SendOutcome;
+import com.cxshield.backend.reward.dto.RewardDtos.ClaimRewardRequest;
+import com.cxshield.backend.reward.dto.RewardDtos.ClaimRewardResponse;
+
+/**
+ * Nghiệp vụ thu thập SĐT, cấp Voucher (chống cấp trùng) và gửi/lập lịch tin cảm ơn Zalo ZNS / SMS (E9.1).
+ */
+@Service
+public class ThankYouRewardService {
+
+	private final ThankYouRewardRepository repository;
+	private final ThankYouSender sender;
+
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender) {
+		this.repository = repository;
+		this.sender = sender;
+	}
+
+	public ClaimRewardResponse claimReward(ClaimRewardRequest request) {
+		String phone = normalizePhone(request.phone());
+		String channel = request.channel().trim().toUpperCase(Locale.ROOT);
+
+		BusinessDelayRow business = repository.findBusiness(request.businessId())
+			.orElseThrow(() -> ApiException.notFound("BUSINESS_NOT_FOUND", "Không tìm thấy cơ sở."));
+
+		RewardRow reward = request.rewardId() == null
+				? repository.findDefaultReward(request.businessId())
+					.orElseThrow(() -> ApiException.badRequest("REWARD_NOT_CONFIGURED",
+							"Cơ sở chưa cấu hình chương trình ưu đãi."))
+				: repository.findRewardById(request.businessId(), request.rewardId())
+					.orElseThrow(() -> ApiException.badRequest("REWARD_NOT_CONFIGURED",
+							"Cơ sở chưa cấu hình chương trình ưu đãi."));
+
+		CustomerRow customer = repository.findCustomerByPhone(request.businessId(), phone).orElse(null);
+		if (customer == null) {
+			customer = repository.createCustomer(request.businessId(), phone);
+		}
+		else {
+			repository.touchCustomerVisit(customer.id());
+		}
+
+		final UUID targetRewardId = reward.id();
+		final UUID customerId = customer.id();
+		VoucherRow voucher = repository.findActiveVoucher(customerId, targetRewardId)
+			.orElseGet(() -> {
+				enforceFrequencyLimit(request.businessId(), phone, reward);
+				return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
+			});
+
+		String brandName = business.brandName() != null ? business.brandName() : "CX-SHIELD";
+		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code();
+
+		OutboundMessageRow existingMessage = repository.findExistingMessage(customerId, channel, content).orElse(null);
+		if (existingMessage != null && !"FAILED".equals(existingMessage.status())) {
+			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), existingMessage.id(), channel,
+					existingMessage.status(), false, existingMessage.scheduledAt(), existingMessage.sentAt(), content,
+					"Yêu cầu đã được ghi nhận trước đó.");
+		}
+
+		int delayMinutes = resolveDelayMinutes(request.delayMinutes(), business.thankYouDelayMinutes());
+		OffsetDateTime now = OffsetDateTime.now();
+		OffsetDateTime scheduledAt = now.plusMinutes(delayMinutes);
+
+		if (delayMinutes > 0) {
+			OutboundMessageRow scheduledMsg = repository.createOutboundMessage(customerId, channel, content,
+					"PENDING", scheduledAt, null, null, null);
+			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), scheduledMsg.id(), channel,
+					"PENDING", false, scheduledAt, null, content,
+					"Tin nhắn cảm ơn sẽ được gửi sau " + delayMinutes + " phút.");
+		}
+
+		SendOutcome outcome = sender.send(channel, phone, content, voucher.code());
+		OffsetDateTime sentAt = "SENT".equals(outcome.status()) ? now : null;
+		OutboundMessageRow msg = repository.createOutboundMessage(customerId, channel, content, outcome.status(),
+				scheduledAt, sentAt, outcome.providerMsgId(), outcome.errorMessage());
+
+		String notice = outcome.simulated()
+				? "Đã cấp mã ưu đãi. Tin nhắn đang ở chế độ mô phỏng (chưa cấu hình nhà cung cấp " + channel + ")."
+				: ("SENT".equals(outcome.status()) ? "Đã gửi tin nhắn cảm ơn kèm mã ưu đãi."
+						: "Không gửi được tin nhắn: " + outcome.errorMessage());
+
+		return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), msg.id(), channel, msg.status(),
+				outcome.simulated(), scheduledAt, sentAt, content, notice);
+	}
+
+	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {
+		if (code == null || code.isBlank()) {
+			throw ApiException.unprocessable("INVALID_VOUCHER_CODE", "Mã voucher không được để trống.");
+		}
+		VoucherRow existing = repository.findVoucherByCode(code.trim())
+			.orElseThrow(() -> ApiException.notFound("VOUCHER_NOT_FOUND", "Không tìm thấy voucher."));
+		if (!"ACTIVE".equalsIgnoreCase(existing.status())) {
+			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
+		}
+		VoucherRow updated = repository.markVoucherUsed(existing.id());
+		if (updated == null) {
+			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
+		}
+		if (eventPublisher != null) {
+			eventPublisher.publishEvent(new com.cxshield.backend.event.VoucherUsedEvent(
+					updated.id(),
+					updated.code(),
+					businessId,
+					branchId,
+					updated.customerId(),
+					java.time.Instant.now()));
+		}
+		return updated;
+	}
+
+	private static int resolveDelayMinutes(Integer overrideDelay, Integer businessDelay) {
+		int value = overrideDelay != null ? overrideDelay : (businessDelay != null ? businessDelay : 0);
+		return Math.max(0, value);
+	}
+
+	/**
+	 * SCRUM-167 (E19.2): chặn cấp voucher mới khi SĐT đã đạt giới hạn tần suất cấu hình
+	 * (max_claims_per_phone trong claim_window_days ngày). Chỉ áp dụng khi cần cấp voucher
+	 * mới — khách đã có voucher ACTIVE vẫn nhận lại đúng mã cũ (không tính là claim mới).
+	 */
+	private void enforceFrequencyLimit(UUID businessId, String phone, RewardRow reward) {
+		int maxClaims = reward.maxClaimsPerPhone() != null && reward.maxClaimsPerPhone() >= 1
+				? reward.maxClaimsPerPhone()
+				: 1;
+		int windowDays = reward.claimWindowDays() != null && reward.claimWindowDays() >= 1
+				? reward.claimWindowDays()
+				: 30;
+		long prior = repository.countVouchersByPhoneInWindow(businessId, phone,
+				OffsetDateTime.now().minusDays(windowDays));
+		if (prior >= maxClaims) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REWARD_FREQUENCY_LIMIT_EXCEEDED",
+					"Số điện thoại này đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays
+							+ " ngày gần nhất. Vui lòng quay lại sau khi hết thời gian chờ.");
+		}
+	}
+
+	static String normalizePhone(String raw) {
+		String trimmed = raw.trim().replaceAll("\\s+", "");
+		if (trimmed.startsWith("+84")) {
+			return "0" + trimmed.substring(3);
+		}
+		return trimmed;
+	}
+
+	private static String generateVoucherCode() {
+		return "CX-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
+	}
+
+}

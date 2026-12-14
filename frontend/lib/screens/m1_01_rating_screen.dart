@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import 'm1_02_google_review_screen.dart';
@@ -9,11 +10,13 @@ import 'm1_05_urgent_call_screen.dart';
 /// User story 1: [E1.1] Màn hình Khảo sát Cảm xúc Siêu tốc (<1s)
 class M101RatingScreen extends StatefulWidget {
   final String qrCode;
+  final String? refCode;
   final SurveyApiService? apiService;
 
   const M101RatingScreen({
     super.key,
     this.qrCode = 'MC-B04',
+    this.refCode,
     this.apiService,
   });
 
@@ -25,6 +28,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
   late final SurveyApiService _apiService;
   late SurveyInitModel _surveyData;
   late final Future<void> _initFuture;
+  String? _loadError;
   bool _isSubmitting = false;
   int? _hoveredStar;
   int? _selectedStar;
@@ -48,11 +52,20 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
   }
 
   Future<void> _loadSurveyData() async {
-    final data = await _apiService.initSurvey(widget.qrCode);
-    if (mounted) {
-      setState(() {
-        _surveyData = data;
-      });
+    try {
+      final data = await _apiService.initSurvey(widget.qrCode);
+      if (mounted) {
+        setState(() {
+          _surveyData = data;
+          _loadError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadError = 'Mã QR không hợp lệ hoặc không tồn tại.';
+        });
+      }
     }
   }
 
@@ -91,6 +104,24 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
       // Chờ khách quay lại M1-01 (nút "← Trở lại khảo sát" hoặc Back) rồi mới mở khóa,
       // tránh treo vòng xoay "Đang chuyển tiếp..." khi chọn sao lần nữa (SCRUM-255).
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => nextScreen));
+    } catch (_) {
+      // SCRUM-255: backend lỗi thì vẫn phân luồng tại chỗ theo số sao, không để khách
+      // kẹt lại ở màn chọn sao mà không biết chuyện gì xảy ra.
+      if (!mounted) return;
+      final localResult = RateResultModel(
+        responseId: '',
+        sessionId: _surveyData.sessionId,
+        starRating: stars,
+        sentimentGroup: stars >= 4 ? 'POSITIVE' : 'NEGATIVE',
+        targetScreen: '',
+        allowUrgentCall: stars <= 1,
+        message: '',
+        hotline: _surveyData.hotline ?? '',
+      );
+      final fallbackScreen = stars >= 4
+          ? M102GoogleReviewScreen(surveyData: _surveyData, rateResult: localResult)
+          : M104FeedbackScreen(surveyData: _surveyData, rateResult: localResult);
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => fallbackScreen));
     } finally {
       if (mounted) {
         setState(() {
@@ -112,6 +143,30 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF9FAFB),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.qr_code_2_rounded, size: 56, color: Colors.redAccent),
+                  const SizedBox(height: 16),
+                  Text(
+                    _loadError!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final primaryColor = _parsePrimaryColor(_surveyData.primaryColor);
     final activeStar = _hoveredStar ?? _selectedStar ?? 0;
 
@@ -141,13 +196,29 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
                         width: 2,
                       ),
                     ),
-                    child: Center(
-                      child: Icon(
-                        Icons.coffee_rounded,
-                        size: 38,
-                        color: primaryColor,
-                      ),
-                    ),
+                    child: (_surveyData.logoUrl != null && _surveyData.logoUrl!.isNotEmpty)
+                        ? ClipOval(
+                            child: Image.network(
+                              _surveyData.logoUrl!,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Icon(
+                                  Icons.coffee_rounded,
+                                  size: 38,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            child: Icon(
+                              Icons.coffee_rounded,
+                              size: 38,
+                              color: primaryColor,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 14),
 

@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:label="CX-SHIELD"
         android:name="${applicationName}"
@@ -23,6 +24,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- E35.2: sau khi đăng nhập Google/xác nhận email, trình duyệt quay lại
+                 app qua scheme riêng. supabase_flutter lắng nghe app_links nên chỉ
+                 cần khai báo ở đây là nó tự đổi code thành phiên đăng nhập.
+                 Phải trùng với AuthPage.mobileRedirectUrl và với Redirect URLs
+                 trong Supabase → Authentication → URL Configuration.
+                 Scheme không chứa dấu gạch dưới: RFC 3986 không cho phép, và
+                 Supabase sẽ từ chối URL nếu có. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.cxshield.app" android:host="login-callback"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

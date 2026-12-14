@@ -1,0 +1,1 @@
+2026-12-10 19:33 (UTC+7) sau khi bấm Huỷ: SELECT auth.mfa_factors WHERE user_id = e9207cad… → 0 dòng (factor chưa xác minh đã được gỡ). Banner lỗi đã biến mất. Ghi chú: khoá bí mật trên ảnh TC-03_PASS.jpg thuộc factor đã bị gỡ.

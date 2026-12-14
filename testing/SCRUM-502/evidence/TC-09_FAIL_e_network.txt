@@ -1,0 +1,9 @@
+2026-12-10 12:04–12:06 (UTC+7). Tài khoản OWNER pdu***@gmail.com (đăng nhập Google), cơ sở Krydecres Stores.
+Chuẩn bị: domain thử qa-scrum502.example.com được đặt VERIFIED trực tiếp bằng SQL (thay cho bản ghi DNS TXT vì không sở hữu domain thật).
+1. Bật "Bắt buộc dùng Google" → PUT …/security/sso-enforce {enforceSso:true} → 200, banner "Đã bật bắt buộc đăng nhập Google Workspace theo domain."
+   Không có cảnh báo email của chính người bật (@gmail.com) không thuộc domain được phép.
+2. Bấm tắt lại → PUT …/security/sso-enforce → 403 "Phiên đăng nhập không thỏa chính sách Google Workspace của cơ sở."
+3. Mở Tổng quan → GET …/dashboard 403, GET …/subscription 403, GET /branches/…/google-place 403.
+=> OWNER tự khoá mình và mọi nhân viên khỏi hệ thống, không có đường gỡ trên giao diện
+   (SsoWebConfig chỉ miễn /me và /security/sso-status; PUT sso-enforce cũng bị chặn).
+Khôi phục: xoá dòng sso_domain_policies 36d3f614-… bằng SQL lúc 12:06 → Tổng quan tải lại bình thường.

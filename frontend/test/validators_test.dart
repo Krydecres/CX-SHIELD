@@ -14,10 +14,10 @@ void main() {
       expect(validateEmail('chu.co.so@example.com'), isNull);
     });
 
-    test('mật khẩu đăng ký cần 8 ký tự gồm chữ và số', () {
+    test('mật khẩu đăng ký cần 10 ký tự, có chữ hoa và chữ số', () {
       expect(validatePassword('abc123', isRegister: true), isNotNull);
-      expect(validatePassword('abcdefgh', isRegister: true), isNotNull);
-      expect(validatePassword('abcd1234', isRegister: true), isNull);
+      expect(validatePassword('abcdefgh12', isRegister: true), isNotNull);
+      expect(validatePassword('Abcdefgh12', isRegister: true), isNull);
       expect(validatePassword('abc', isRegister: false), isNull);
     });
 

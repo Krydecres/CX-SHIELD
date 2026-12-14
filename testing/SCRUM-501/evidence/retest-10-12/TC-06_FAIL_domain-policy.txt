@@ -1,0 +1,7 @@
+== GET /public/auth/domain-policy (thiếu email)
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Required request parameter 'email' for method parameter type String is not present","data":null,"timestamp":"2026-12-10T12:26:33.209370300Z"}
+HTTP 500
+== GET /platform/tenants (không token)
+HTTP 401
+== POST /security/password-changed (không token)
+HTTP 401

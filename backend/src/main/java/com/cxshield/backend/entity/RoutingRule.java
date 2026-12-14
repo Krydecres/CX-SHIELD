@@ -1,19 +1,34 @@
 package com.cxshield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Thực thể routing_rules (E4.3 / CLS-01):
- * Quy tắc phân luồng cảm xúc theo điểm sao và điều kiện hiển thị lối đi công khai
- */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class RoutingRule {
+    @JsonProperty("id")
     private UUID id;
+
+    @JsonProperty("business_id")
     private UUID businessId;
+
+    @JsonProperty("satisfied_min_score")
     private int satisfiedMinScore;
+
+    @JsonProperty("satisfied_max_score")
     private int satisfiedMaxScore;
+
+    @JsonProperty("public_review_enabled")
     private boolean publicReviewEnabled;
+
+    @JsonProperty("created_at")
     private Instant createdAt;
+
+    @JsonProperty("updated_at")
     private Instant updatedAt;
 
     public RoutingRule() {
@@ -49,60 +64,30 @@ public class RoutingRule {
         return rating >= satisfiedMinScore && rating <= satisfiedMaxScore;
     }
 
-    public UUID getId() {
-        return id;
-    }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
+    public UUID getBusinessId() { return businessId; }
+    public void setBusinessId(UUID businessId) { this.businessId = businessId; }
 
-    public UUID getBusinessId() {
-        return businessId;
-    }
+    @JsonProperty("satisfied_min_score")
+    public int getSatisfiedMinScore() { return satisfiedMinScore; }
+    @JsonProperty("satisfied_min_score")
+    public void setSatisfiedMinScore(int satisfiedMinScore) { this.satisfiedMinScore = satisfiedMinScore; }
 
-    public void setBusinessId(UUID businessId) {
-        this.businessId = businessId;
-    }
+    @JsonProperty("satisfied_max_score")
+    public int getSatisfiedMaxScore() { return satisfiedMaxScore; }
+    @JsonProperty("satisfied_max_score")
+    public void setSatisfiedMaxScore(int satisfiedMaxScore) { this.satisfiedMaxScore = satisfiedMaxScore; }
 
-    public int getSatisfiedMinScore() {
-        return satisfiedMinScore;
-    }
+    @JsonProperty("public_review_enabled")
+    public boolean isPublicReviewEnabled() { return publicReviewEnabled; }
+    @JsonProperty("public_review_enabled")
+    public void setPublicReviewEnabled(boolean publicReviewEnabled) { this.publicReviewEnabled = publicReviewEnabled; }
 
-    public void setSatisfiedMinScore(int satisfiedMinScore) {
-        this.satisfiedMinScore = satisfiedMinScore;
-    }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
-    public int getSatisfiedMaxScore() {
-        return satisfiedMaxScore;
-    }
-
-    public void setSatisfiedMaxScore(int satisfiedMaxScore) {
-        this.satisfiedMaxScore = satisfiedMaxScore;
-    }
-
-    public boolean isPublicReviewEnabled() {
-        return publicReviewEnabled;
-    }
-
-    public void setPublicReviewEnabled(boolean publicReviewEnabled) {
-        this.publicReviewEnabled = publicReviewEnabled;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
-    }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }
-

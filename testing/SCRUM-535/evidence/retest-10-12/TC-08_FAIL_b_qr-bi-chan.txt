@@ -1,0 +1,3 @@
+== 2026-12-10 19:30:35 (UTC+7) Krydecres Stores SUSPENDED — GET /api/v1/surveys/qr/QR-976187
+{"code":"BUSINESS_SUSPENDED","message":"Cơ sở đang bị tạm khoá. Vui lòng liên hệ quản trị viên."}
+HTTP 403

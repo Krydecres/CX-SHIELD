@@ -9,17 +9,35 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingPathVariableException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<ApiErrorResponse> handleNotFound(NoResourceFoundException ex) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+				.body(new ApiErrorResponse("NOT_FOUND", "Đường dẫn không tồn tại."));
+	}
+
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+				.body(new ApiErrorResponse("METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ."));
+	}
 
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ApiErrorResponse> handleApi(ApiException ex) {
@@ -41,13 +59,21 @@ public class GlobalExceptionHandler {
 			.body(new ApiErrorResponse("VALIDATION_ERROR", "Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.", fieldErrors));
 	}
 
-	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class })
+	@ExceptionHandler({
+		HttpMessageNotReadableException.class,
+		MethodArgumentTypeMismatchException.class,
+		MissingServletRequestParameterException.class,
+		MissingRequestHeaderException.class,
+		MissingPathVariableException.class,
+		ServletRequestBindingException.class
+	})
 	ResponseEntity<ApiErrorResponse> handleBadInput(Exception ex) {
-		return ResponseEntity.badRequest().body(new ApiErrorResponse("BAD_REQUEST", "Yêu cầu không hợp lệ."));
+		return ResponseEntity.badRequest()
+			.body(new ApiErrorResponse("BAD_REQUEST", "Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."));
 	}
 
-	@ExceptionHandler(SupabaseException.class)
-	ResponseEntity<ApiErrorResponse> handleSupabase(SupabaseException ex) {
+	@ExceptionHandler(DatabaseException.class)
+	ResponseEntity<ApiErrorResponse> handleSupabase(DatabaseException ex) {
 		if (ex.isPermissionDenied()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(new ApiErrorResponse("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này."));
@@ -62,10 +88,10 @@ public class GlobalExceptionHandler {
 	}
 
 	@ExceptionHandler(Exception.class)
-	ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
+	ResponseEntity<ApiErrorResponse> handleGeneralException(Exception ex) {
 		log.error("Unhandled exception: ", ex);
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-			.body(ApiResponse.error("Đã xảy ra lỗi máy chủ: " + ex.getMessage()));
+			.body(new ApiErrorResponse("INTERNAL_ERROR", "Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."));
 	}
 
 }

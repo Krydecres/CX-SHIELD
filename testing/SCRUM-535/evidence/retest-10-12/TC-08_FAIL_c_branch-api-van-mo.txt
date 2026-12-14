@@ -1,0 +1,9 @@
+Kiểm thử lại SCRUM-580 — 2026-12-10 19:31 (UTC+7), backend integration/all-security-fixes @ 78bf733
+Krydecres Stores đang SUSPENDED (POST /platform/tenants/eb4daa18…/suspend → 200).
+- Tổng quan: GET /api/v1/businesses/eb4daa18…/dashboard → 403 BUSINESS_SUSPENDED (ĐẠT, ảnh TC-08_FAIL_a)
+- Khảo sát QR: GET /api/v1/surveys/qr/QR-976187 → 403 BUSINESS_SUSPENDED (ĐẠT)
+- Khiếu nại nội bộ: GET /api/v1/branches/97618787…/complaints → 200, màn D4-04 hiển thị 2 khiếu nại (kèm SĐT khách) — CHƯA CHẶN
+- GET /api/v1/branches/97618787…/google-place → 200 — CHƯA CHẶN
+Nguyên nhân (đọc code): BusinessStatusInterceptor.resolveBusinessId() chỉ đọc biến `businessId` trên path/query;
+API theo `branchId` (/branches/{branchId}/…, /reviews?branchId=…) không được tra ngược ra cơ sở nên không bị chặn.
+(Ảnh màn khiếu nại không đưa vào repo vì có số điện thoại khách.)

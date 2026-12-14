@@ -6,10 +6,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -20,34 +19,28 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class DashboardRepository {
 
-	private static final ParameterizedTypeReference<List<MetricRow>> METRIC_ROWS = new ParameterizedTypeReference<>() {
-	};
+	private final Db db;
 
-	private final SupabaseDataClient supabase;
-
-	public DashboardRepository(SupabaseDataClient supabase) {
-		this.supabase = supabase;
+	public DashboardRepository(Db db) {
+		this.db = db;
 	}
 
 	public SurveyStats getSurveyStats(String token, UUID businessId, UUID branchId, LocalDate from, LocalDate to) {
-		Map<String, Object> args = new LinkedHashMap<>();
-		args.put("p_business_id", businessId);
-		args.put("p_branch_id", branchId);
-		args.put("p_from", from.toString());
-		args.put("p_to", to.toString());
-		return supabase.rpc(token, "get_dashboard_stats", args, SurveyStats.class);
+		return db.value(db.user(token), SurveyStats.class, """
+				select to_json(get_dashboard_stats(p_business_id => ?, p_branch_id => ?::uuid, p_from => ?::date,
+				                                   p_to => ?::date))::text
+				""", businessId, branchId, from, to);
 	}
 
 	public List<MetricRow> findGoogleMetrics(String token, UUID businessId, UUID branchId, LocalDate from, LocalDate to) {
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", "branch_id,period_start,google_review_count,google_avg_rating,branches!inner(business_id)");
-		query.put("branches.business_id", "eq." + businessId);
-		query.put("and", "(period_start.gte." + from + ",period_start.lte." + to + ")");
-		query.put("order", "period_start.asc");
-		if (branchId != null) {
-			query.put("branch_id", "eq." + branchId);
-		}
-		return supabase.select(token, "metrics", query, METRIC_ROWS);
+		return db.list(db.user(token), MetricRow.class, """
+				select m.branch_id, m.period_start, m.google_review_count, m.google_avg_rating
+				from metrics m
+				join branches b on b.id = m.branch_id
+				where b.business_id = ? and m.period_start between ? and ?
+				  and (?::uuid is null or m.branch_id = ?::uuid)
+				order by m.period_start
+				""", businessId, from, to, branchId, branchId);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

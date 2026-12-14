@@ -5,15 +5,21 @@ import '../../core/models/account_models.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/theme_mode_button.dart';
+import '../d6_01_account_security/security_models.dart';
+import '../e35_1_mobile_app/mobile_nav_bar.dart';
 import 'admin_menu.dart';
 
 /// D3-00 · Khung admin dùng chung: menu bên, header, chọn chi nhánh.
+/// E35.1 / M6-02: trên điện thoại, khung đổi sang thanh điều hướng dưới bốn mục.
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.session, required this.location, required this.child});
 
   final SessionController session;
   final String location;
   final Widget child;
+
+  /// Bề rộng từ đó trở xuống dùng khung điện thoại có thanh điều hướng dưới.
+  static const double phoneWidth = 720;
 
   @override
   Widget build(BuildContext context) {
@@ -24,16 +30,32 @@ class AdminShell extends StatelessWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 960;
+            final phone = constraints.maxWidth < phoneWidth;
             final sidebar = _Sidebar(session: session, current: current);
             return Scaffold(
               drawer: wide ? null : Drawer(width: 245, child: sidebar),
+              bottomNavigationBar: phone
+                  ? MobileNavBar(
+                      location: location,
+                      onSelect: (path) => context.go(path),
+                      hiddenPaths: disabledFeaturePaths(session),
+                    )
+                  : null,
               body: Row(
                 children: [
                   if (wide) sidebar,
                   Expanded(
                     child: Column(
                       children: [
-                        _Header(session: session, title: current?.label ?? 'Tổng quan', showMenuButton: !wide),
+                        _Header(
+                          session: session,
+                          title: current?.label ?? (location == '/today' ? 'Hôm nay' : 'Tổng quan'),
+                          showMenuButton: !wide && !phone,
+                        ),
+                        if (session.impersonating)
+                          _SupportAccessBanner(session: session),
+                        if (session.passwordPolicy?.needsAttention == true)
+                          _PasswordPolicyBanner(policy: session.passwordPolicy!),
                         Expanded(child: Align(alignment: Alignment.topLeft, child: child)),
                       ],
                     ),
@@ -47,6 +69,12 @@ class AdminShell extends StatelessWidget {
     );
   }
 }
+
+/// D6-12: các đường dẫn bị ẩn vì cờ tính năng đang tắt (dùng cho menu điện thoại).
+Set<String> disabledFeaturePaths(SessionController session) => {
+  for (final item in adminMenu)
+    if (item.flagKey != null && !session.isFeatureEnabled(item.flagKey)) item.path,
+};
 
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.session, required this.current});
@@ -88,7 +116,11 @@ class _Sidebar extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
-                  for (final item in adminMenu) _MenuTile(item: item, selected: item == current),
+                  for (final item in adminMenu.where(
+                    (item) => (!item.platformOnly || session.platformAdmin) &&
+                        session.isFeatureEnabled(item.flagKey),
+                  ))
+                    _MenuTile(item: item, selected: item == current),
                 ],
               ),
             ),
@@ -250,6 +282,8 @@ class _Header extends StatelessWidget {
               ),
               if (hasBranches && !narrow) _BranchSelector(session: session),
               const SizedBox(width: 8),
+              _NotificationBell(session: session),
+              const SizedBox(width: 4),
               const ThemeModeButton(),
             ],
           );
@@ -260,6 +294,30 @@ class _Header extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// E35.2 / X6-01: chuông thông báo kèm số chưa đọc, mở hộp thư đẩy.
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.session});
+
+  final SessionController session;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = session.unreadNotifications;
+    final icon = Icon(unread > 0 ? Icons.notifications_active_outlined : Icons.notifications_none);
+    return IconButton(
+      tooltip: unread > 0 ? 'Thông báo ($unread chưa đọc)' : 'Thông báo',
+      onPressed: () => context.go('/notifications'),
+      icon: unread > 0
+          ? Badge(
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              backgroundColor: context.colors.error,
+              child: icon,
+            )
+          : icon,
     );
   }
 }
@@ -315,6 +373,80 @@ class _BranchSelector extends StatelessWidget {
             Icon(Icons.arrow_drop_down, color: context.colors.secondary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Nhắc đổi mật khẩu định kỳ (D6-01) hiển thị trên mọi màn admin khi sắp/đã quá hạn.
+/// D6-12: nhắc rõ đang xem dữ liệu cơ sở khác dưới quyền hỗ trợ, kèm lối thoát.
+class _SupportAccessBanner extends StatelessWidget {
+  const _SupportAccessBanner({required this.session});
+
+  final SessionController session;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final name = session.business?.displayName ?? session.business?.brandName ?? 'cơ sở đang hỗ trợ';
+    return Container(
+      width: double.infinity,
+      color: colors.warningSoft,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Row(
+        children: [
+          Icon(Icons.vpn_key_outlined, size: 18, color: colors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Đang xem $name dưới quyền hỗ trợ — mọi thao tác đều được ghi nhật ký và phiên tự hết hạn.',
+              style: TextStyle(color: colors.warning),
+            ),
+          ),
+          TextButton(
+            // SCRUM-597: thoát phải chờ hồ sơ của cơ sở mình tải xong (chi nhánh, cờ tính
+            // năng) rồi mới điều hướng, nếu không màn đích sẽ dùng chi nhánh của cơ sở vừa hỗ trợ.
+            onPressed: () async {
+              await session.exitSupportBusiness();
+              if (context.mounted) context.go('/dashboard');
+            },
+            child: const Text('Thoát'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PasswordPolicyBanner extends StatelessWidget {
+  const _PasswordPolicyBanner({required this.policy});
+
+  final PasswordPolicy policy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final expired = policy.expired;
+    final message = expired
+        ? 'Mật khẩu quản trị đã quá hạn ${policy.maxAgeDays} ngày. Hãy đổi mật khẩu ngay.'
+        : 'Mật khẩu quản trị sẽ hết hạn sau ${policy.daysRemaining} ngày.';
+    return Container(
+      width: double.infinity,
+      color: expired ? colors.errorSoft : colors.warningSoft,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      child: Row(
+        children: [
+          Icon(expired ? Icons.gpp_bad_outlined : Icons.schedule_outlined,
+              size: 18, color: expired ? colors.error : colors.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(message, style: TextStyle(color: expired ? colors.error : colors.warning)),
+          ),
+          TextButton(
+            onPressed: () => context.go('/settings/security'),
+            child: const Text('Đổi mật khẩu'),
+          ),
+        ],
       ),
     );
   }

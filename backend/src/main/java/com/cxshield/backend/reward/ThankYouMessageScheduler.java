@@ -1,0 +1,78 @@
+package com.cxshield.backend.reward;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import com.cxshield.backend.reward.ThankYouRewardRepository.DueMessageRow;
+import com.cxshield.backend.reward.ThankYouSender.SendOutcome;
+
+/**
+ * Tiến trình định kỳ kiểm tra outbound_messages đến hạn (PENDING và scheduled_at <= now()) để gửi tin cảm ơn.
+ */
+@Component
+public class ThankYouMessageScheduler {
+
+	private static final Logger log = LoggerFactory.getLogger(ThankYouMessageScheduler.class);
+	static final int BATCH_SIZE = 50;
+
+	private final ThankYouRewardRepository repository;
+	private final ThankYouSender sender;
+	private final Set<UUID> inFlightIds = ConcurrentHashMap.newKeySet();
+
+	public ThankYouMessageScheduler(ThankYouRewardRepository repository, ThankYouSender sender) {
+		this.repository = repository;
+		this.sender = sender;
+	}
+
+	@Scheduled(fixedDelay = 60_000)
+	public void processDueMessages() {
+		List<DueMessageRow> dueMessages = repository.findDuePendingMessages(OffsetDateTime.now(), BATCH_SIZE);
+		for (DueMessageRow message : dueMessages) {
+			if (message.id() == null || !inFlightIds.add(message.id())) {
+				continue;
+			}
+			try {
+				processSingle(message);
+			}
+			finally {
+				inFlightIds.remove(message.id());
+			}
+		}
+	}
+
+	private void processSingle(DueMessageRow message) {
+		if (!"PENDING".equals(message.status())) {
+			return;
+		}
+		String phone = message.customers() != null ? message.customers().phone() : null;
+		if (phone == null || phone.isBlank()) {
+			repository.updateOutboundMessageStatus(message.id(), "FAILED", null, null,
+					"Thiếu số điện thoại khách hàng.");
+			return;
+		}
+		try {
+			SendOutcome outcome = sender.send(message.channel(), phone, message.content(), null);
+			if (outcome.simulated()) {
+				// Chế độ mô phỏng: giữ PENDING và ghi rõ lý do, không báo SENT.
+				repository.updateOutboundMessageStatus(message.id(), "PENDING", null, null, outcome.errorMessage());
+				return;
+			}
+			OffsetDateTime sentAt = "SENT".equals(outcome.status()) ? OffsetDateTime.now() : null;
+			repository.updateOutboundMessageStatus(message.id(), outcome.status(), sentAt, outcome.providerMsgId(),
+					outcome.errorMessage());
+		}
+		catch (Exception ex) {
+			log.error("Lỗi gửi tin nhắn trễ id={}: {}", message.id(), ex.getMessage(), ex);
+			repository.updateOutboundMessageStatus(message.id(), "FAILED", null, null, ex.getMessage());
+		}
+	}
+
+}

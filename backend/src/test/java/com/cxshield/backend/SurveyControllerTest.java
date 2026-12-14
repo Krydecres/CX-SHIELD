@@ -1,6 +1,8 @@
 package com.cxshield.backend;
 
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
+import com.cxshield.backend.common.GlobalExceptionHandler;
 import com.cxshield.backend.controller.SurveyController;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.Branch;
@@ -17,13 +19,22 @@ import com.cxshield.backend.repository.ReviewKeywordRepository;
 import com.cxshield.backend.repository.RoutingRuleRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
+import com.cxshield.backend.reward.SurveyRewardIssuer;
+import com.cxshield.backend.reward.dto.RewardAwardDto;
+import com.cxshield.backend.service.ReferralService;
 import com.cxshield.backend.service.SurveyService;
 import com.cxshield.backend.service.impl.SurveyServiceImpl;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
@@ -42,82 +53,74 @@ class SurveyControllerTest {
     private static final UUID QR_ID = UUID.fromString("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33");
     private static final UUID PLATFORM_ID = UUID.fromString("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380a44");
 
-    private SupabaseAdminClient supabase;
+    private Db supabase;
     private SurveyService surveyService;
     private SurveyController surveyController;
     private SurveyResponseRepository surveyResponseRepository;
     private SurveySessionRepository surveySessionRepository;
+    private SurveyRewardIssuer surveyRewardIssuer;
 
     private final Map<UUID, SurveySession> sessionStore = new ConcurrentHashMap<>();
     private final Map<UUID, SurveyResponse> responseStore = new ConcurrentHashMap<>();
 
     @BeforeEach
     void setUp() {
-        supabase = mock(SupabaseAdminClient.class);
+        supabase = mock(Db.class);
+        when(supabase.service()).thenReturn(Db.Session.SERVICE);
+        // Giữ lại entity gốc trong map cột để kiểm tra dữ liệu được ghi.
+        when(supabase.columns(any())).thenAnswer(invocation -> Map.of("__entity", invocation.getArgument(0)));
         sessionStore.clear();
         responseStore.clear();
 
         // 1. Dữ liệu mẫu QrCode
         QrCode qrCode = new QrCode(QR_ID, BRANCH_ID, "MC-B04", "TABLE", "Bàn 04", "ACTIVE");
-        when(supabase.select(eq("qr_codes"), argThat(m -> "eq.MC-B04".equals(m.get("code"))), any()))
-                .thenReturn(List.of(qrCode));
-        when(supabase.select(eq("qr_codes"), argThat(m -> ("eq." + QR_ID).equals(m.get("id"))), any()))
-                .thenReturn(List.of(qrCode));
+        when(supabase.one(any(), eq(QrCode.class), contains("where code = ?"), eq("MC-B04")))
+                .thenReturn(Optional.of(qrCode));
+        when(supabase.one(any(), eq(QrCode.class), contains("where id = ?"), eq(QR_ID)))
+                .thenReturn(Optional.of(qrCode));
 
         // 2. Dữ liệu mẫu Branch
         Branch branch = new Branch(BRANCH_ID, BUSINESS_ID, "CN-Q1", "Chi nhánh Quận 1 - Đồng Khởi",
                 "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh", "02838221122", "ACTIVE");
-        when(supabase.select(eq("branches"), argThat(m -> ("eq." + BRANCH_ID).equals(m.get("id"))), any()))
-                .thenReturn(List.of(branch));
+        when(supabase.one(any(), eq(Branch.class), anyString(), eq(BRANCH_ID)))
+                .thenReturn(Optional.of(branch));
 
         // 3. Dữ liệu mẫu Business
         Business business = new Business(BUSINESS_ID, "Maison Coffee & Bistro", "Maison Coffee & Bistro",
                 "F&B", "0901234567", "https://example.com/logo.png", "#2C1810", "0312345678", "maison-coffee", "ACTIVE");
-        when(supabase.select(eq("businesses"), argThat(m -> ("eq." + BUSINESS_ID).equals(m.get("id"))), any()))
-                .thenReturn(List.of(business));
+        when(supabase.one(any(), eq(Business.class), anyString(), eq(BUSINESS_ID)))
+                .thenReturn(Optional.of(business));
 
         // 4. Dữ liệu mẫu ReviewPlatform
         ReviewPlatform platform = new ReviewPlatform(PLATFORM_ID, BRANCH_ID, "Google Maps",
                 "ChIJ1234567890abcdef", "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
                 "Maison Coffee & Bistro - Đồng Khởi", "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
-        when(supabase.select(eq("review_platforms"), argThat(m -> ("eq." + BRANCH_ID).equals(m.get("branch_id"))), any()))
+        when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(Optional.of(platform));
+        when(supabase.list(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
                 .thenReturn(List.of(platform));
 
         // 5. Mock lưu trữ survey_sessions
         doAnswer(invocation -> {
-            SurveySession s = invocation.getArgument(2);
+            Map<String, Object> columns = invocation.getArgument(3);
+            SurveySession s = (SurveySession) columns.get("__entity");
             sessionStore.put(s.getId(), s);
-            return null;
-        }).when(supabase).upsert(eq("survey_sessions"), eq("id"), any(SurveySession.class));
+            return 1;
+        }).when(supabase).upsert(any(), eq("survey_sessions"), eq("id"), anyMap());
 
-        when(supabase.select(eq("survey_sessions"), anyMap(), any())).thenAnswer(invocation -> {
-            Map<String, String> query = invocation.getArgument(1);
-            String idVal = query.get("id");
-            if (idVal != null && idVal.startsWith("eq.")) {
-                UUID id = UUID.fromString(idVal.substring(3));
-                SurveySession s = sessionStore.get(id);
-                return s != null ? List.of(s) : List.of();
-            }
-            return List.of();
-        });
+        when(supabase.one(any(), eq(SurveySession.class), anyString(), any()))
+                .thenAnswer(invocation -> Optional.ofNullable(sessionStore.get((UUID) invocation.getArgument(3))));
 
         // 6. Mock lưu trữ survey_responses
         doAnswer(invocation -> {
-            SurveyResponse r = invocation.getArgument(2);
+            Map<String, Object> columns = invocation.getArgument(3);
+            SurveyResponse r = (SurveyResponse) columns.get("__entity");
             responseStore.put(r.getId(), r);
-            return null;
-        }).when(supabase).upsert(eq("survey_responses"), eq("id"), any(SurveyResponse.class));
+            return 1;
+        }).when(supabase).upsert(any(), eq("survey_responses"), eq("id"), anyMap());
 
-        when(supabase.select(eq("survey_responses"), anyMap(), any())).thenAnswer(invocation -> {
-            Map<String, String> query = invocation.getArgument(1);
-            String idVal = query.get("id");
-            if (idVal != null && idVal.startsWith("eq.")) {
-                UUID id = UUID.fromString(idVal.substring(3));
-                SurveyResponse r = responseStore.get(id);
-                return r != null ? List.of(r) : List.of();
-            }
-            return List.of();
-        });
+        when(supabase.one(any(), eq(SurveyResponse.class), anyString(), any()))
+                .thenAnswer(invocation -> Optional.ofNullable(responseStore.get((UUID) invocation.getArgument(3))));
 
         QrCodeRepository qrCodeRepository = new QrCodeRepository(supabase);
         BranchRepository branchRepository = new BranchRepository(supabase);
@@ -127,6 +130,8 @@ class SurveyControllerTest {
         ReviewPlatformRepository reviewPlatformRepository = new ReviewPlatformRepository(supabase);
         RoutingRuleRepository routingRuleRepository = new RoutingRuleRepository();
         ReviewKeywordRepository reviewKeywordRepository = new ReviewKeywordRepository();
+        surveyRewardIssuer = mock(SurveyRewardIssuer.class);
+        when(surveyRewardIssuer.award(any(SurveySession.class))).thenReturn(java.util.Optional.empty());
 
         surveyService = new SurveyServiceImpl(
                 qrCodeRepository,
@@ -136,7 +141,8 @@ class SurveyControllerTest {
                 surveyResponseRepository,
                 reviewPlatformRepository,
                 routingRuleRepository,
-                reviewKeywordRepository
+                reviewKeywordRepository,
+                surveyRewardIssuer
         );
         surveyController = new SurveyController(surveyService);
     }
@@ -162,10 +168,25 @@ class SurveyControllerTest {
     }
 
     @Test
+    @DisplayName("D6-10: Cơ sở SUSPENDED không được khởi tạo phiên khảo sát QR")
+    void testScanQrCodeForSuspendedBusinessIsBlocked() {
+        Business suspended = new Business(BUSINESS_ID, "Maison Coffee & Bistro", "Maison Coffee & Bistro",
+                "F&B", "0901234567", null, "#2C1810", null, "maison-coffee", "SUSPENDED");
+        when(supabase.one(any(), eq(Business.class), anyString(), eq(BUSINESS_ID)))
+                .thenReturn(Optional.of(suspended));
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Safari"));
+
+        assertEquals(403, ex.getStatus().value());
+        assertEquals("BUSINESS_SUSPENDED", ex.getCode());
+    }
+
+    @Test
     @DisplayName("E1.1: Quét mã QR không tồn tại trong qr_codes phải báo lỗi")
     void testScanNonExistentQrCodeThrowsException() {
-        when(supabase.select(eq("qr_codes"), argThat(m -> "eq.INVALID_QR".equals(m.get("code"))), any()))
-                .thenReturn(List.of());
+        when(supabase.one(any(), eq(QrCode.class), contains("where code = ?"), eq("INVALID_QR")))
+                .thenReturn(Optional.empty());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
                 surveyService.getOrInitSession("INVALID_QR", "127.0.0.1", "Mobile Safari"));
@@ -177,6 +198,9 @@ class SurveyControllerTest {
     void testSubmitRatingPositive() {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
         UUID sessionId = init.getSessionId();
+        RewardAwardDto expectedAward = new RewardAwardDto(
+                UUID.randomUUID(), "Voucher", "DISCOUNT_PERCENT", 20, null, null, "ABCD234567");
+        when(surveyRewardIssuer.award(any(SurveySession.class))).thenReturn(java.util.Optional.of(expectedAward));
 
         RateRequestDto request = new RateRequestDto(sessionId, 5);
         ApiResponse<RateResultDto> response = surveyController.submitRating(request);
@@ -188,6 +212,8 @@ class SurveyControllerTest {
         assertEquals("SATISFIED", result.getSentimentGroup());
         assertEquals("M1-02", result.getTargetScreen());
         assertFalse(result.isAllowUrgentCall());
+        assertEquals(expectedAward, result.getRewardAward());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
 
         // Phiên đổi sang COMPLETED
         SurveySession updatedSession = sessionStore.get(sessionId);
@@ -213,6 +239,7 @@ class SurveyControllerTest {
         assertTrue(response.isSuccess());
         assertEquals("SATISFIED", response.getData().getSentimentGroup());
         assertEquals("M1-02", response.getData().getTargetScreen());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
     }
 
     @Test
@@ -228,6 +255,7 @@ class SurveyControllerTest {
         assertEquals("UNSATISFIED", result.getSentimentGroup());
         assertEquals("M1-04", result.getTargetScreen());
         assertFalse(result.isAllowUrgentCall());
+        verify(surveyRewardIssuer).award(any(SurveySession.class));
     }
 
     @Test
@@ -338,6 +366,36 @@ class SurveyControllerTest {
     }
 
     @Test
+    @DisplayName("SCRUM-611: google-redirect với responseId không tồn tại trả 404 SESSION_NOT_FOUND sạch")
+    void testRecordGoogleRedirectUnknownResponseReturns404() {
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(UUID.randomUUID())));
+
+        assertEquals(404, ex.getStatus().value());
+        assertEquals("SESSION_NOT_FOUND", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("SCRUM-611: chi nhánh chưa cấu hình Google Maps thì rate không chứa Place ID giả và redirect trả 400 GOOGLE_MAPS_NOT_CONFIGURED")
+    void testGoogleMapsNotConfiguredReturnsCleanErrors() {
+        when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(Optional.empty());
+        when(supabase.list(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(List.of());
+
+        SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
+        RateResultDto rateResult = surveyController.submitRating(new RateRequestDto(init.getSessionId(), 5)).getData();
+
+        assertNull(rateResult.getReviewDirectUrl());
+        assertNull(rateResult.getGoogleReviewUrl());
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(rateResult.getResponseId())));
+        assertEquals(400, ex.getStatus().value());
+        assertEquals("GOOGLE_MAPS_NOT_CONFIGURED", ex.getCode());
+    }
+
+    @Test
     @DisplayName("E1.1: Đánh giá sao không hợp lệ (<1 hoặc >5) phải ném ngoại lệ")
     void testInvalidRating() {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
@@ -345,5 +403,24 @@ class SurveyControllerTest {
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 6)));
         assertThrows(IllegalArgumentException.class, () ->
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 0)));
+    }
+
+    @Test
+    @DisplayName("E25.1: POST /api/v1/surveys/{sessionId}/referral trả HTTP 409 khi phiên chưa hoàn thành")
+    void testReferralEndpointReturnsConflictWhenSessionIncomplete() throws Exception {
+        ReferralService referralService = mock(ReferralService.class);
+        UUID sessionId = UUID.randomUUID();
+        when(referralService.getOrCreateReferral(sessionId))
+                .thenThrow(new IllegalStateException("Phiên khảo sát chưa hoàn thành"));
+
+        MockMvc mockMvc = MockMvcBuilders
+                .standaloneSetup(new SurveyController(surveyService, referralService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(post("/api/v1/surveys/{sessionId}/referral", sessionId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFERRAL_PRECONDITION_FAILED"))
+                .andExpect(jsonPath("$.message").value("Phiên khảo sát chưa hoàn thành"));
     }
 }

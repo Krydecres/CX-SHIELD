@@ -16,14 +16,16 @@ import com.cxshield.backend.repository.FeedbackTopicRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
 import com.cxshield.backend.service.FeedbackService;
+import com.cxshield.backend.service.RecaptchaService;
 import com.cxshield.backend.service.impl.FeedbackServiceImpl;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,13 +41,14 @@ class FeedbackControllerTest {
     private static final UUID BUSINESS_ID = UUID.fromString("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11");
     private static final UUID BRANCH_ID = UUID.fromString("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22");
 
-    private SupabaseAdminClient supabase;
+    private Db supabase;
     private FeedbackRepository feedbackRepository;
     private FeedbackTopicLinkRepository feedbackTopicLinkRepository;
     private SurveyResponseRepository surveyResponseRepository;
     private SurveySessionRepository surveySessionRepository;
     private FeedbackService feedbackService;
     private FeedbackController feedbackController;
+    private RecaptchaService recaptchaService;
     private ApplicationEventPublisher eventPublisher;
 
     private UUID testSessionId;
@@ -54,7 +57,10 @@ class FeedbackControllerTest {
 
     @BeforeEach
     void setUp() {
-        supabase = mock(SupabaseAdminClient.class);
+        supabase = mock(Db.class);
+        when(supabase.service()).thenReturn(Db.Session.SERVICE);
+        // Giữ lại entity gốc trong map cột để kiểm tra dữ liệu được ghi.
+        when(supabase.columns(any())).thenAnswer(invocation -> Map.of("__entity", invocation.getArgument(0)));
         eventPublisher = mock(ApplicationEventPublisher.class);
         feedbackTopicLinkRepository = new FeedbackTopicLinkRepository();
         feedbackStore.clear();
@@ -66,8 +72,8 @@ class FeedbackControllerTest {
         session.setBranchId(BRANCH_ID);
         session.setTableOrAreaCode("Bàn 04");
 
-        when(supabase.select(eq("survey_sessions"), argThat(m -> ("eq." + testSessionId).equals(m.get("id"))), any()))
-                .thenReturn(List.of(session));
+        when(supabase.one(any(), eq(SurveySession.class), anyString(), eq(testSessionId)))
+                .thenReturn(Optional.of(session));
 
         // 2. Tạo kết quả đánh giá 2 sao có business_id và sentiment_group UNSATISFIED
         SurveyResponse response = new SurveyResponse();
@@ -77,25 +83,27 @@ class FeedbackControllerTest {
         response.setStarRating(2);
         response.setSentimentGroup("UNSATISFIED");
 
-        when(supabase.select(eq("survey_responses"), argThat(m -> ("eq." + testResponseId).equals(m.get("id"))), any()))
-                .thenReturn(List.of(response));
+        when(supabase.one(any(), eq(SurveyResponse.class), anyString(), eq(testResponseId)))
+                .thenReturn(Optional.of(response));
 
-        // 3. Mock lưu feedback vào Supabase
+        // 3. Mock lưu feedback vào CSDL
         doAnswer(invocation -> {
-            Feedback f = invocation.getArgument(2);
+            Map<String, Object> columns = invocation.getArgument(3);
+            Feedback f = (Feedback) columns.get("__entity");
             feedbackStore.put(f.getId(), f);
-            return null;
-        }).when(supabase).upsert(eq("feedbacks"), eq("id"), any(Feedback.class));
+            return 1;
+        }).when(supabase).upsert(any(), eq("feedbacks"), eq("id"), anyMap());
 
-        when(supabase.select(eq("feedbacks"), anyMap(), any())).thenAnswer(invocation -> {
-            Map<String, String> query = invocation.getArgument(1);
-            String idVal = query.get("id");
-            if (idVal != null && idVal.startsWith("eq.")) {
-                UUID id = UUID.fromString(idVal.substring(3));
-                Feedback f = feedbackStore.get(id);
-                return f != null ? List.of(f) : List.of();
+        when(supabase.one(any(), eq(Feedback.class), anyString(), any())).thenAnswer(invocation -> {
+            String sql = invocation.getArgument(2);
+            UUID id = (UUID) invocation.getArgument(3);
+            if (sql.contains("where id = ?")) {
+                return Optional.ofNullable(feedbackStore.get(id));
             }
-            return List.of();
+            if (sql.contains("where response_id = ?")) {
+                return feedbackStore.values().stream().filter(f -> id.equals(f.getResponseId())).findFirst();
+            }
+            return Optional.empty();
         });
 
         feedbackRepository = new FeedbackRepository(supabase);
@@ -103,19 +111,23 @@ class FeedbackControllerTest {
         surveyResponseRepository = new SurveyResponseRepository(supabase);
         surveySessionRepository = new SurveySessionRepository(supabase);
 
+        recaptchaService = mock(RecaptchaService.class);
+        when(recaptchaService.verify(any(), any())).thenReturn(Optional.empty());
+
         feedbackService = new FeedbackServiceImpl(
                 feedbackRepository,
                 feedbackTopicRepository,
                 feedbackTopicLinkRepository,
                 surveyResponseRepository,
                 surveySessionRepository,
-                eventPublisher
+                eventPublisher,
+                recaptchaService
         );
         feedbackController = new FeedbackController(feedbackService);
     }
 
     @Test
-    @DisplayName("E1.3: Gửi góp ý hợp lệ có SĐT và đồng ý liên hệ -> Lưu Supabase với business_id, phát event cảnh báo chi nhánh thật, chuyển M1-06")
+    @DisplayName("E1.3: Gửi góp ý hợp lệ có SĐT và đồng ý liên hệ -> Lưu CSDL với business_id, phát event cảnh báo chi nhánh thật, chuyển M1-06")
     void testSubmitValidFeedbackWithPhone() {
         FeedbackRequestDto dto = new FeedbackRequestDto(
                 testResponseId,
@@ -132,7 +144,7 @@ class FeedbackControllerTest {
         assertNotNull(data.getFeedbackId());
         assertEquals("M1-06", data.getTargetScreen());
 
-        // Kiểm tra đã lưu vào bảng feedbacks trên Supabase kèm business_id & branch_id
+        // Kiểm tra đã lưu vào bảng feedbacks trong CSDL kèm business_id & branch_id
         Optional<Feedback> saved = feedbackRepository.findById(data.getFeedbackId());
         assertTrue(saved.isPresent());
         assertEquals(BUSINESS_ID, saved.get().getBusinessId());
@@ -249,10 +261,48 @@ class FeedbackControllerTest {
         assertTrue(data.getTopicNames().contains("Món ăn / Đồ uống"));
         assertTrue(data.getTopicNames().contains("Thái độ phục vụ"));
 
+        Feedback saved = feedbackRepository.findById(data.getFeedbackId()).orElseThrow();
+        assertEquals("NONE", saved.getSttStatus());
+
         // Kiểm tra lưu vào repository liên kết chủ đề
         List<FeedbackTopicLink> links = feedbackTopicLinkRepository.findByFeedbackId(data.getFeedbackId());
         assertEquals(2, links.size());
         assertEquals("CUSTOMER_SELECT", links.get(0).getSource());
+    }
+
+    @Test
+    @DisplayName("E20.2: Lưu bản chuyển giọng nói thành chữ cùng feedback")
+    void testSubmitFeedbackWithTranscript() {
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Món ăn phục vụ hơi chậm.",
+                null,
+                false
+        );
+        dto.setTranscriptText("Món ăn phục vụ hơi chậm.");
+
+        ApiResponse<FeedbackResponseDto> response = feedbackController.submitFeedback(dto);
+
+        Feedback saved = feedbackRepository.findById(response.getData().getFeedbackId()).orElseThrow();
+        assertEquals("Món ăn phục vụ hơi chậm.", saved.getTranscriptText());
+        assertEquals("COMPLETED", saved.getSttStatus());
+    }
+
+    @Test
+    @DisplayName("E26.1: Yêu cầu gọi lại lưu số điện thoại và phát cảnh báo khẩn cấp")
+    void testRequestUrgentCallback() {
+        ApiResponse<FeedbackResponseDto> response = feedbackController.requestUrgentCallback(
+                new com.cxshield.backend.dto.UrgentCallbackRequestDto(testResponseId, "0901234567"));
+
+        Feedback saved = feedbackRepository.findById(response.getData().getFeedbackId()).orElseThrow();
+        assertTrue(saved.isUrgentCallback());
+        assertEquals("0901234567", saved.getCustomerPhone());
+        assertEquals(3, saved.getUrgencyLevel());
+        assertNotNull(saved.getConsentAt());
+        ArgumentCaptor<FeedbackCreatedEvent> captor = ArgumentCaptor.forClass(FeedbackCreatedEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertTrue(captor.getValue().isUrgentCallback());
+        assertTrue(captor.getValue().isHasPhone());
     }
 
     @Test
@@ -269,5 +319,46 @@ class FeedbackControllerTest {
             feedbackController.submitFeedback(dto);
         });
         assertTrue(ex.getMessage().contains("tối thiểu 3 ký tự"));
+    }
+
+    @Test
+    @DisplayName("E19.3: CAPTCHA thất bại -> không lưu Feedback và không phát event")
+    void testRecaptchaFailureDoesNotSaveFeedbackOrPublishEvent() {
+        when(recaptchaService.verify(any(), any()))
+                .thenThrow(new IllegalArgumentException("Xác minh reCAPTCHA không hợp lệ"));
+
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Dịch vụ chưa tốt lắm",
+                "0901234567",
+                true
+        );
+        dto.setRecaptchaToken("invalid-token");
+
+        assertThrows(IllegalArgumentException.class, () -> feedbackController.submitFeedback(dto));
+        assertTrue(feedbackStore.isEmpty());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("E19.3: CAPTCHA thành công -> cập nhật recaptcha_score vào survey_sessions")
+    void testRecaptchaSuccessUpdatesSessionScore() {
+        when(recaptchaService.verify("valid-token", RecaptchaService.ACTION_SUBMIT_FEEDBACK))
+                .thenReturn(Optional.of(new BigDecimal("0.85")));
+
+        FeedbackRequestDto dto = new FeedbackRequestDto(
+                testResponseId,
+                "Cần cải thiện tốc độ phục vụ",
+                "0901234567",
+                true
+        );
+        dto.setRecaptchaToken("valid-token");
+
+        feedbackController.submitFeedback(dto);
+
+        verify(supabase).upsert(any(), eq("survey_sessions"), eq("id"), argThat(columns ->
+                columns.get("__entity") instanceof SurveySession s
+                        && new BigDecimal("0.85").equals(s.getRecaptchaScore())
+        ));
     }
 }

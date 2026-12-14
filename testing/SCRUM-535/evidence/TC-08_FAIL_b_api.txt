@@ -1,0 +1,6 @@
+2026-12-10 11:49:27 (UTC+7) — businesses.status Krydecres Stores = SUSPENDED (đã kiểm tra trên Supabase)
+== GET /api/v1/surveys/qr/QR-976187 (khách quét QR của cơ sở đang bị tạm khoá)
+{"success":true,"message":"Khởi tạo khảo sát thành công","data":{"branchAddress":null,"branchName":"Krydecres Stores","businessName":"Krydecres Stores","hotline":"0332609031","logoUrl":null,"primaryColor":"#1E40AF","qrCode":"QR-976187","sessionId":"181816c4-6a10-49c1-a3dd-7383e320147a","tableOrAreaCode":"Bàn 01","thankYouMessage":null},"timestamp":"2026-12-10T04:49:28.887981Z"}
+HTTP 200
+
+== Web: chủ cơ sở vẫn mở được Tổng quan, GET /api/v1/businesses/eb4daa18…/dashboard → 200 (xem TC-08_FAIL_a.jpg)

@@ -1,0 +1,5 @@
+Supabase (SQL Editor / MCP) sau khi bấm Gia hạn 30 ngày, 2026-12-10 11:48 (UTC+7)
+subscriptions e68dc8ee-a572-4462-bb48-9ef61eab707e: end_date 2026-12-15 -> 2027-01-14, status ACTIVE, updated_at 2026-12-10T04:48:12Z
+audit_logs af2a583a-3788-43b5-bc09-46e6072c7a50: business eb4daa18 (Krydecres Stores), actor e9207cad… role PLATFORM_ADMIN,
+  action UPDATE, object SUBSCRIPTION, before {status: ACTIVE, end_date: 2026-12-15}, after {status: ACTIVE, end_date: 2027-01-14},
+  reason "QA SCRUM-535 TC-04 gia han thu"

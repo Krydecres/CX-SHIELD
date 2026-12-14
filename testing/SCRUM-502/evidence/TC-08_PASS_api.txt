@@ -1,0 +1,3 @@
+== 2026-12-10 12:03:55 (UTC+7) GET /api/v1/public/auth/domain-policy?email=nv@qa-scrum502.example.com (domain đã VERIFIED, enforce=false)
+{"hasPolicy":true,"googleRequired":false,"allowedDomain":"qa-scrum502.example.com"}
+HTTP 200

@@ -1,16 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/backend_auth.dart';
+import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/validators/password_policy.dart';
 import '../../core/widgets/theme_mode_button.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../d6_01_account_security/security_api.dart';
 import 'auth_error_messages.dart';
 
 /// D3-01 · Đăng ký / đăng nhập (E7.1).
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, this.session, this.securityApi, this.backendAuth});
+
+  final SessionController? session;
+  final SecurityApi? securityApi;
+
+  /// Đăng nhập email/mật khẩu qua backend; mặc định [BackendAuth.instance], test truyền bản giả.
+  final BackendAuth? backendAuth;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -28,13 +39,45 @@ class _AuthPageState extends State<AuthPage> {
   String? _error;
   String? _info;
 
+  /// Email vừa yêu cầu khôi phục, dùng cho hộp thoại nhập mã SMS.
+  String? _recoveryEmail;
+
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
+  BackendAuth get _backend => widget.backendAuth ?? BackendAuth.instance;
+
   // Trên web quay lại đúng origin đang chạy (ví dụ http://localhost:3000) sau khi xác thực.
-  String? get _redirectUrl => kIsWeb ? Uri.base.origin : null;
+  //
+  // Trên Android/iOS không có origin nào để quay về: nếu để null thì Supabase bỏ hẳn
+  // tham số `redirect_to` và rơi về Site URL của project — mà Site URL đang là
+  // http://localhost:3000, nên điện thoại mở trình duyệt tới localhost và báo
+  // "từ chối kết nối". Phải dùng scheme riêng của app; scheme này cũng phải được
+  // khai báo trong Authentication → URL Configuration → Redirect URLs của Supabase.
+  //
+  // KHÔNG dùng applicationId (com.cxshield.cx_shield) làm scheme: dấu gạch dưới
+  // không hợp lệ trong scheme theo RFC 3986 nên Supabase từ chối với lỗi
+  // "Please provide a valid URL". Android vẫn nhận nhưng dashboard thì không.
+  static const mobileRedirectUrl = 'com.cxshield.app://login-callback';
+
+  String? get _redirectUrl => kIsWeb ? Uri.base.origin : mobileRedirectUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _error = widget.session?.authBlockMessage;
+    widget.session?.addListener(_onSessionChanged);
+  }
+
+  void _onSessionChanged() {
+    final message = widget.session?.authBlockMessage;
+    if (mounted && message != null && _error != message) {
+      setState(() => _error = message);
+    }
+  }
 
   @override
   void dispose() {
+    widget.session?.removeListener(_onSessionChanged);
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
@@ -59,28 +102,42 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final email = _email.text.trim();
+    if (!_isRegister && widget.securityApi != null) {
+      try {
+        final policy = await widget.securityApi!.checkDomainPolicy(email);
+        if (policy.googleRequired && mounted) {
+          setState(() => _error =
+              'Cơ sở của bạn yêu cầu đăng nhập bằng Google Workspace. Vui lòng dùng nút "Tiếp tục với Google".');
+          return;
+        }
+      } catch (_) {
+        // Không chặn đăng nhập nếu endpoint chính sách tạm lỗi; backend vẫn kiểm tra lại.
+      }
+    }
+    // Email/mật khẩu do backend tự xử lý (kiểm tra bằng JDBC, cấp JWT); đăng nhập xong
+    // SessionController tự tải hồ sơ và router chuyển trang.
     await _run(() async {
       if (!_isRegister) {
-        await _auth.signInWithPassword(email: email, password: _password.text);
+        await _backend.login(email, _password.text);
         return;
       }
-      final response = await _auth.signUp(email: email, password: _password.text, emailRedirectTo: _redirectUrl);
-      // Khi bật xác nhận email, Supabase không báo lỗi với email đã tồn tại mà trả user không có identity.
-      if (response.user != null && (response.user!.identities?.isEmpty ?? false)) {
-        throw const AuthException('User already registered', code: 'user_already_exists');
-      }
-      if (response.session == null && mounted) {
-        setState(() {
-          _isRegister = false;
-          _info = 'Đã gửi email xác nhận tới $email. Vui lòng mở hộp thư, bấm liên kết xác nhận rồi đăng nhập.';
-        });
-      }
+      await _backend.register(email, _password.text);
     });
   }
 
   Future<void> _signInWithGoogle() async {
     await _run(() async {
-      await _auth.signInWithOAuth(OAuthProvider.google, redirectTo: _redirectUrl);
+      final account = await GoogleSignIn(scopes: ['email', 'profile']).signIn();
+      if (account == null) return;
+      final auth = await account.authentication;
+      if ((auth.idToken == null || auth.idToken!.isEmpty) &&
+          (auth.accessToken == null || auth.accessToken!.isEmpty)) {
+        throw Exception('Không lấy được Google token');
+      }
+      await BackendAuth.instance.loginWithGoogle(
+        idToken: auth.idToken,
+        accessToken: auth.accessToken,
+      );
     });
   }
 
@@ -94,10 +151,42 @@ class _AuthPageState extends State<AuthPage> {
       return;
     }
     final email = _email.text.trim();
+    final api = widget.securityApi;
+    if (api != null) {
+      await _run(() async {
+        final channel = await api.requestRecovery(email);
+        if (!mounted) return;
+        // Backend luôn trả cùng một câu cho mọi email; luồng email của Supabase vẫn chạy
+        // song song, còn SMS (nếu tài khoản có số điện thoại) là kênh phụ người dùng tự chọn.
+        await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
+        if (!mounted) return;
+        setState(() {
+          _recoveryEmail = email;
+          _info = channel.message.isNotEmpty
+              ? channel.message
+              : 'Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký.';
+        });
+      });
+      return;
+    }
     await _run(() async {
       await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
       if (mounted) setState(() => _info = 'Đã gửi hướng dẫn đặt lại mật khẩu tới $email.');
     });
+  }
+
+  /// D6-01: người dùng có thể nhận mã 6 số qua SMS và tự mở ô nhập mã.
+  Future<void> _openSmsRecovery() async {
+    final api = widget.securityApi;
+    final email = _recoveryEmail ?? _email.text.trim();
+    if (api == null || email.isEmpty) return;
+    final reset = await showDialog<bool>(
+      context: context,
+      builder: (_) => _SmsRecoveryDialog(email: email, api: api, maskedPhone: null),
+    );
+    if (reset == true && mounted) {
+      setState(() => _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+    }
   }
 
   void _toggleMode() {
@@ -156,6 +245,14 @@ class _AuthPageState extends State<AuthPage> {
                             ],
                             if (_info != null) ...[
                               NoticeBanner(message: _info!),
+                              if (widget.securityApi != null)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton(
+                                    onPressed: _busy ? null : _openSmsRecovery,
+                                    child: const Text('Tôi nhận được mã 6 số qua SMS'),
+                                  ),
+                                ),
                               const SizedBox(height: 16),
                             ],
                             const FormLabel('Email'),
@@ -293,6 +390,117 @@ class _OrDivider extends StatelessWidget {
           child: Text('hoặc', style: TextStyle(color: context.colors.textMuted)),
         ),
         Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+/// Hộp thoại nhập OTP SMS và mật khẩu mới (D6-01 — khôi phục tài khoản).
+class _SmsRecoveryDialog extends StatefulWidget {
+  const _SmsRecoveryDialog({required this.email, required this.api, this.maskedPhone});
+
+  final String email;
+  final SecurityApi api;
+  final String? maskedPhone;
+
+  @override
+  State<_SmsRecoveryDialog> createState() => _SmsRecoveryDialogState();
+}
+
+class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final password = _password.text;
+    // SCRUM-587: khôi phục dùng đúng chính sách với form đổi mật khẩu.
+    final weak = validateNewPasswordStrong(password);
+    if (weak != null) {
+      setState(() => _error = weak);
+      return;
+    }
+    if (password != _confirm.text) {
+      setState(() => _error = 'Mật khẩu nhập lại không khớp.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.api.verifyRecovery(
+        email: widget.email,
+        code: _code.text.trim(),
+        newPassword: password,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Khôi phục bằng SMS'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Nhập mã 6 số đã gửi tới ${widget.maskedPhone ?? 'số điện thoại đăng ký'} '
+                'và đặt mật khẩu mới.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _code,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(labelText: 'Mã OTP', counterText: ''),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Mật khẩu mới'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nhập lại mật khẩu mới'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: TextStyle(color: context.colors.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Huỷ'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Đặt lại mật khẩu'),
+        ),
       ],
     );
   }

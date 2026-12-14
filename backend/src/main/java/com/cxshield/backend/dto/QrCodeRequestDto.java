@@ -9,8 +9,17 @@ public record QrCodeRequestDto(
 
         String code,
 
-        String type, // TABLE, AREA, COUNTER, STAFF
+        String type, // TABLE, AREA, STAFF, SHIFT, DEPARTMENT
 
-        String name
-) {}
+        String name,
 
+        UUID shiftId,
+
+        UUID membershipId,
+
+        String status
+) {
+    public QrCodeRequestDto(UUID branchId, String code, String type, String name) {
+        this(branchId, code, type, name, null, null, null);
+    }
+}

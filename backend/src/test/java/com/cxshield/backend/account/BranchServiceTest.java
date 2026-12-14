@@ -28,7 +28,7 @@ import com.cxshield.backend.account.dto.AccountDtos.BranchResponse;
 import com.cxshield.backend.account.dto.AccountDtos.SaveBranchRequest;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 
 class BranchServiceTest {
 
@@ -100,7 +100,7 @@ class BranchServiceTest {
 	@Test
 	void createMapsDuplicateCodeToConflict() {
 		when(repository.findActiveMemberships(TOKEN, USER_ID)).thenReturn(List.of(membership(BUSINESS_ID, "OWNER")));
-		doThrow(new SupabaseException(409, SupabaseException.UNIQUE_VIOLATION, "duplicate key"))
+		doThrow(new DatabaseException(409, DatabaseException.UNIQUE_VIOLATION, "duplicate key"))
 			.when(repository)
 			.createBranch(any(), any(), any(), any(), any(), any(), any(), any());
 
@@ -208,7 +208,7 @@ class BranchServiceTest {
 		when(repository.findBranch(TOKEN, BRANCH_ID)).thenReturn(Optional.of(
 				new BranchRow(BRANCH_ID, BUSINESS_ID, "CN01", "Cũ", null, null, "ACTIVE", null)));
 		when(repository.updateBranch(eq(TOKEN), eq(BRANCH_ID), anyMap()))
-			.thenThrow(new SupabaseException(409, SupabaseException.UNIQUE_VIOLATION, "duplicate key"));
+			.thenThrow(new DatabaseException(409, DatabaseException.UNIQUE_VIOLATION, "duplicate key"));
 
 		assertThatThrownBy(() -> service.updateBranch(TOKEN, USER_ID, BUSINESS_ID, BRANCH_ID,
 				new SaveBranchRequest("CN02", "Mới", null, null, "ACTIVE")))

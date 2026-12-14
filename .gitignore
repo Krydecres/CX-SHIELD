@@ -1,4 +1,5 @@
 # Local environment and editor files
+.workbuddy-ai/
 .env
 .env.*
 !.env.example
@@ -13,3 +14,7 @@ Thumbs.db
 node_modules/
 playwright-report/
 test-results/
+
+# Firebase service account (bí mật, không commit)
+backend/firebase-service-account.json
+firebase-service-account.json

@@ -1,0 +1,3 @@
+01:06 +399: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/retest-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:06 +400: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/retest-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage cảnh báo quyền hạn khi không phải là OWNER
+01:06 +401: All tests passed!

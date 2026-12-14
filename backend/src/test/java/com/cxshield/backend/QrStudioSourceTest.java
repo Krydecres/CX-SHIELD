@@ -8,12 +8,11 @@ import com.cxshield.backend.dto.PrintDesignRequestDto;
 import com.cxshield.backend.dto.PrintDesignResponseDto;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
-import com.cxshield.backend.entity.PrintTemplate;
 import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.PrintDesignRepository;
 import com.cxshield.backend.repository.QrCodeRepository;
 import com.cxshield.backend.service.PrintExportService;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -173,7 +172,7 @@ class QrStudioSourceTest {
                 newDesignId,
                 existingBusinessId,
                 existingQrId,
-                "COUNTER_STAND",
+                "COUNTER_STAND_A5",
                 "Highland Roastery",
                 "Quét mã phản hồi nhận ngay voucher 20%",
                 "#047857",
@@ -185,7 +184,7 @@ class QrStudioSourceTest {
         ApiResponse<PrintDesignResponseDto> createRes = printDesignController.createOrUpdateDesign(request);
         assertTrue(createRes.isSuccess());
         assertEquals("Highland Roastery", createRes.getData().brandName());
-        assertEquals("COUNTER_STAND", createRes.getData().template());
+        assertEquals("COUNTER_STAND_A5", createRes.getData().template());
         assertEquals("Đế mica quầy thu ngân (A5)", createRes.getData().templateName());
         assertEquals("#047857", createRes.getData().color());
         assertEquals("A5", createRes.getData().size());
@@ -214,6 +213,7 @@ class QrStudioSourceTest {
         // Xóa lần nữa cũng ném 404 DESIGN_NOT_FOUND
         ApiException delEx = assertThrows(ApiException.class, () -> printDesignController.deleteDesign(existingDesignId));
         assertEquals("DESIGN_NOT_FOUND", delEx.getCode());
+        assertEquals(HttpStatus.NOT_FOUND, delEx.getStatus());
     }
 
     // =========================================================================
@@ -228,7 +228,7 @@ class QrStudioSourceTest {
                 UUID.randomUUID(),
                 existingBusinessId,
                 existingQrId,
-                "TABLE_TENT",
+                "TABLE_TENT_A6",
                 "Café De Paris",
                 "Quét mã đánh giá nhận croissant",
                 "#1E3A8A",
@@ -278,7 +278,7 @@ class QrStudioSourceTest {
                 UUID.randomUUID(),
                 existingBusinessId,
                 existingQrId,
-                "TABLE_TENT",
+                "TABLE_TENT_A6",
                 "Quán Ăn Ngon",
                 null,
                 "#1E3A8A",
@@ -295,7 +295,7 @@ class QrStudioSourceTest {
                 UUID.randomUUID(),
                 existingBusinessId,
                 existingQrId,
-                "TABLE_TENT",
+                "TABLE_TENT_A6",
                 "Quán Ăn Ngon",
                 "   Góp ý ngay nhận quà liền tay   ",
                 "#1E3A8A",
@@ -348,13 +348,13 @@ class QrStudioSourceTest {
 
         // Tạo thiết kế cho cơ sở A
         PrintDesignRequestDto designA = new PrintDesignRequestDto(
-                UUID.randomUUID(), bizA, existingQrId, "TABLE_TENT", "Brand Cơ sở A", "CTA A", "#1E3A8A", null, "PDF", "A6"
+                UUID.randomUUID(), bizA, existingQrId, "TABLE_TENT_A6", "Brand Cơ sở A", "CTA A", "#1E3A8A", null, "PDF", "A6"
         );
         printDesignController.createOrUpdateDesign(designA);
 
         // Tạo thiết kế cho cơ sở B
         PrintDesignRequestDto designB = new PrintDesignRequestDto(
-                UUID.randomUUID(), bizB, existingQrId, "TABLE_TENT", "Brand Cơ sở B", "CTA B", "#1E3A8A", null, "PDF", "A6"
+                UUID.randomUUID(), bizB, existingQrId, "TABLE_TENT_A6", "Brand Cơ sở B", "CTA B", "#1E3A8A", null, "PDF", "A6"
         );
         printDesignController.createOrUpdateDesign(designB);
 
@@ -370,25 +370,27 @@ class QrStudioSourceTest {
     }
 
     @Test
-    @DisplayName("TC-234-12: Cô lập dữ liệu mã QR theo chi nhánh qua mock Supabase PostgREST client (Live RLS: NOT RUN)")
-    void testBranchIsolationQrCodesFilteredByBranchIdMockSupabase() {
-        SupabaseAdminClient mockSupabase = Mockito.mock(SupabaseAdminClient.class);
+    @DisplayName("TC-234-12: Cô lập dữ liệu mã QR theo chi nhánh qua câu SQL lọc branch_id (Live RLS: NOT RUN)")
+    void testBranchIsolationQrCodesFilteredByBranchIdMockDb() {
+        Db mockDb = Mockito.mock(Db.class);
+        Mockito.when(mockDb.service()).thenReturn(Db.Session.SERVICE);
         UUID targetBranchId = UUID.randomUUID();
         QrCode branchQr = new QrCode(UUID.randomUUID(), targetBranchId, "MC-CN01", "TABLE", "Bàn 1 Chi nhánh 1", "ACTIVE");
 
-        Mockito.when(mockSupabase.select(eq("qr_codes"), eq(Map.of("branch_id", "eq." + targetBranchId)), any()))
+        Mockito.when(mockDb.list(eq(Db.Session.SERVICE), eq(QrCode.class),
+                eq("select * from qr_codes where branch_id = ?"), eq(targetBranchId)))
                 .thenReturn(List.of(branchQr));
 
-        QrCodeRepository repoWithSupabase = new QrCodeRepository(mockSupabase);
-        List<QrCode> result = repoWithSupabase.findByBranchId(targetBranchId);
+        QrCodeRepository repoWithDb = new QrCodeRepository(mockDb);
+        List<QrCode> result = repoWithDb.findByBranchId(targetBranchId);
 
         assertEquals(1, result.size());
         assertEquals("MC-CN01", result.getFirst().getCode());
         assertEquals(targetBranchId, result.getFirst().getBranchId());
 
-        // Xác nhận client mock gọi đúng query filter branch_id
-        Mockito.verify(mockSupabase, Mockito.times(1))
-                .select(eq("qr_codes"), eq(Map.of("branch_id", "eq." + targetBranchId)), any());
+        // Xác nhận câu SQL lọc đúng branch_id
+        Mockito.verify(mockDb, Mockito.times(1)).list(eq(Db.Session.SERVICE), eq(QrCode.class),
+                eq("select * from qr_codes where branch_id = ?"), eq(targetBranchId));
     }
 
     // =========================================================================
@@ -403,7 +405,7 @@ class QrStudioSourceTest {
                 UUID.randomUUID(),
                 existingBusinessId,
                 nonExistentQrId,
-                "TABLE_TENT",
+                "TABLE_TENT_A6",
                 "Quán Trà Sữa",
                 "Quét mã nhận ưu đãi",
                 "#1E3A8A",
@@ -431,7 +433,7 @@ class QrStudioSourceTest {
 
         // 2. Lưu thiết kế thiếu qrCodeId
         PrintDesignRequestDto missingQrDto = new PrintDesignRequestDto(
-                UUID.randomUUID(), existingBusinessId, null, "TABLE_TENT", "Brand Test", "CTA", "#1E3A8A", null, "PDF", "A6"
+                UUID.randomUUID(), existingBusinessId, null, "TABLE_TENT_A6", "Brand Test", "CTA", "#1E3A8A", null, "PDF", "A6"
         );
         IllegalArgumentException designQrEx = assertThrows(
                 IllegalArgumentException.class,
@@ -441,7 +443,7 @@ class QrStudioSourceTest {
 
         // 3. Lưu thiết kế với brandName rỗng / toàn khoảng trắng
         PrintDesignRequestDto blankBrandDto = new PrintDesignRequestDto(
-                UUID.randomUUID(), existingBusinessId, existingQrId, "TABLE_TENT", "   ", "CTA", "#1E3A8A", null, "PDF", "A6"
+                UUID.randomUUID(), existingBusinessId, existingQrId, "TABLE_TENT_A6", "   ", "CTA", "#1E3A8A", null, "PDF", "A6"
         );
         IllegalArgumentException brandEx = assertThrows(
                 IllegalArgumentException.class,

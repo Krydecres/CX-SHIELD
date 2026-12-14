@@ -1,19 +1,34 @@
 package com.cxshield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Thực thể review_keywords (E4.3 / CLS-01):
- * Danh sách từ khóa gợi ý đánh giá tích cực theo ngành nghề (F&B, Nha khoa, Spa...)
- */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ReviewKeyword {
+    @JsonProperty("id")
     private UUID id;
+
+    @JsonProperty("business_id")
     private UUID businessId;
+
+    @JsonProperty("industry")
     private String industry;
-    private String keyword;
+
+    @JsonProperty("text")
+    private String text;
+
+    @JsonProperty("active")
     private boolean active;
+
+    @JsonProperty("created_at")
     private Instant createdAt;
+
+    @JsonProperty("updated_at")
     private Instant updatedAt;
 
     public ReviewKeyword() {
@@ -23,70 +38,44 @@ public class ReviewKeyword {
         this.updatedAt = Instant.now();
     }
 
-    public ReviewKeyword(UUID id, UUID businessId, String industry, String keyword, boolean active) {
+    public ReviewKeyword(UUID id, UUID businessId, String industry, String text, boolean active) {
         this.id = id != null ? id : UUID.randomUUID();
         this.businessId = businessId;
         this.industry = industry;
-        this.keyword = keyword;
+        this.text = text;
         this.active = active;
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
 
-    public UUID getId() {
-        return id;
-    }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
+    public UUID getBusinessId() { return businessId; }
+    public void setBusinessId(UUID businessId) { this.businessId = businessId; }
 
-    public UUID getBusinessId() {
-        return businessId;
-    }
+    public String getIndustry() { return industry; }
+    public void setIndustry(String industry) { this.industry = industry; }
 
-    public void setBusinessId(UUID businessId) {
-        this.businessId = businessId;
-    }
+    @JsonProperty("text")
+    public String getText() { return text; }
+    @JsonProperty("text")
+    public void setText(String text) { this.text = text; }
 
-    public String getIndustry() {
-        return industry;
-    }
+    @JsonProperty("active")
+    public boolean isActive() { return active; }
+    @JsonProperty("active")
+    public void setActive(boolean active) { this.active = active; }
 
-    public void setIndustry(String industry) {
-        this.industry = industry;
-    }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
-    public String getKeyword() {
-        return keyword;
-    }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
-    public void setKeyword(String keyword) {
-        this.keyword = keyword;
-    }
+    @Deprecated
+    public String getKeyword() { return text; }
 
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
-    }
+    @Deprecated
+    public void setKeyword(String keyword) { this.text = keyword; }
 }
-

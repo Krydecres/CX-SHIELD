@@ -1,0 +1,20 @@
+TC-15 (SCRUM-597) — kiểm thử lại lần 3 — 11/12/2026 13:27–13:55
+Phiên hỗ trợ 30 phút cho QA Test Branch 01 (14cbd4d2-…, chi nhánh 243d5e75-…).
+Cơ sở của mình: Krydecres Stores (eb4daa18-…, chi nhánh 97618787-…).
+
+Lần 2 (bấm "Vào cơ sở" 1 lần, chờ tải xong rồi bấm "Thoát" 1 lần) — ĐẠT:
+  trong phiên: GET /branches/243d5e75-…/google-place 200, GET /businesses/14cbd4d2-…/dashboard 200
+  sau Thoát : GET /branches/97618787-…/google-place 200
+              GET /businesses/eb4daa18-…/dashboard 200, /subscription 200
+              GET /me 200, GET /businesses/eb4daa18-…/branches 200 (tải lại hồ sơ)
+              màn Khiếu nại: GET /branches/97618787-…/complaints 200 (đúng cơ sở mình)
+  → không còn lời gọi nào tới 243d5e75 sau khi thoát; ô chi nhánh hiện "Krydecres…" ngay 3 giây sau khi thoát.
+
+Lần 3 (bấm "Vào cơ sở" 2 lần cách 6 giây, Thoát ngay khi vào xong) — ĐẠT, giống lần 2.
+
+Ghi chú lần 1 (không tính là lỗi, không tái hiện được): bấm "Vào cơ sở" 2 lần rồi Thoát; khoảng 15 giây sau khi thoát
+ô chi nhánh vẫn hiện "QA Test Br…" và có 1 lời gọi GET /branches/243d5e75-…/google-place, GET /branches/243d5e75-…/complaints;
+sau khi tải lại hồ sơ xong thì tự về Krydecres Stores. Lần 2 và lần 3 làm lại không xuất hiện → theo mục 9.1 Test Plan không tạo bug.
+Lưu ý: ở môi trường kiểm thử mỗi lần tải lại hồ sơ (reloadProfile) mất 20–30 giây do gọi tuần tự 7 API.
+
+Dọn dữ liệu: bấm "Kết thúc" → POST /platform/support-access/1e856f9c-…/end 200; không còn phiên hỗ trợ đang mở.

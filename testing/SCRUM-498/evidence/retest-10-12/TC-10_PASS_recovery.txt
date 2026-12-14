@@ -1,0 +1,7 @@
+== 2026-12-10 19:26:29 (UTC+7) — backend integration/all-security-fixes @ 78bf733
+== POST /public/auth/recovery/request email=khongtontai-xyz-123@example.com (không tồn tại)
+{"accepted":true,"channel":"EMAIL","maskedPhone":null,"message":"Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký."}
+HTTP 200
+== POST /public/auth/recovery/request email=tes***@cxshield.test (có thật, chưa có SĐT)
+{"accepted":true,"channel":"EMAIL","maskedPhone":null,"message":"Nếu tài khoản tồn tại, hướng dẫn khôi phục sẽ được gửi tới email đăng ký."}
+HTTP 200

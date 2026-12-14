@@ -1,0 +1,6 @@
+Story SCRUM-480: "đăng nhập vào một cơ sở dưới quyền hỗ trợ (có ghi nhật ký và tự hết hạn)".
+Thực tế: sau khi mở phiên, màn D6-12 chỉ có nút "Kết thúc", không có thao tác vào / xem dữ liệu cơ sở.
+grep toàn bộ backend/src/main + frontend/lib: SupportAccessRepository.findActive(...) chỉ được gọi trong SupportAccessService
+(list/grant/active). Không controller / RLS / interceptor nào cho phép PLATFORM_ADMIN đọc dữ liệu cơ sở khi có grant ACTIVE.
+Frontend chỉ gọi GET /platform/support-access để đoán quyền PLATFORM_ADMIN (session_controller.dart:135).
+=> Phiên hỗ trợ hiện chỉ là bản ghi nhật ký, chưa cấp quyền truy cập thật.

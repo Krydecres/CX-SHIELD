@@ -1,7 +1,6 @@
 package com.cxshield.backend.repository;
 
 import com.cxshield.backend.entity.PrintDesign;
-import com.cxshield.backend.entity.PrintTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -25,7 +24,7 @@ public class PrintDesignRepository {
                 defaultDesignId,
                 businessId,
                 qrCodeId,
-                PrintTemplate.TABLE_TENT,
+                "TABLE_TENT_A6",
                 "Maison Coffee & Bistro",
                 "Quét mã để đánh giá & nhận ngay quà tri ân",
                 "#2C1810",
@@ -63,4 +62,3 @@ public class PrintDesignRepository {
         return store.remove(id) != null;
     }
 }
-

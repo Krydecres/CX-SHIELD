@@ -1,0 +1,475 @@
+Resolving dependencies...
+Downloading packages...
+  app_links_linux 1.0.4 (1.0.5 available)
+  code_assets 2.1.0 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  cupertino_ui 1.1.5 (1.1.7 available)
+  go_router 18.1.2 (18.1.5 available)
+  image_picker_ios 0.8.13+14 (0.8.13+16 available)
+  jni 1.1.1 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.9.0 (1.12.0 available)
+  objective_c 9.6.2 (9.6.4 available)
+  passkeys_platform_interface 2.10.0 (2.11.0 available)
+  petitparser 7.1.0 (7.3.0 available)
+  qr 3.0.3 (4.0.1 available)
+  record 7.1.2 (7.2.0 available)
+  record_android 2.2.0 (2.3.0 available)
+  record_linux 2.1.3 (2.2.0 available)
+  record_platform_interface 2.1.0 (2.2.0 available)
+  record_web 2.1.3 (2.2.0 available)
+  record_windows 2.3.0 (2.4.0 available)
+  shared_preferences_android 2.5.4 (2.5.5 available)
+  shared_preferences_foundation 2.6.1 (2.6.2 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+26 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart
+00:00 +0: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: đọc Me kèm membership và cơ sở
+00:00 +1: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: Me thiếu dữ liệu dùng giá trị mặc định
+00:00 +2: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: tên hiển thị ưu tiên họ tên, rồi email
+00:00 +3: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: chỉ Chủ cơ sở và Quản lý chi nhánh được cấu hình phễu
+00:00 +4: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: quyền quản trị chi nhánh theo vai trò
+00:00 +5: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: đọc chi nhánh gồm địa chỉ và hotline
+00:00 +6: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/account_models_test.dart: nhãn vai trò theo sheet Thuật ngữ
+00:20 +7: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D4-01 hiện ba kênh và ngưỡng cảnh báo
+00:21 +8: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D4-01 lỗi tải có nút thử lại
+00:21 +9: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D4-01 nhân viên chỉ được xem
+00:21 +10: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-01 hiện số liệu và đổi bộ lọc gọi lại API
+00:21 +11: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-01 hiện cảnh báo thuê bao gần hết hạn và mở trang quản lý
+00:21 +12: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-01 không hiện cảnh báo thuê bao khi còn trên 7 ngày
+00:21 +13: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-01 chưa có lượt quét hiện thông báo
+00:22 +14: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-01 lỗi tải số liệu có nút thử lại
+00:22 +15: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-10 hiện gói từ API và chọn gói sang màn thanh toán
+00:22 +16: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-10 đang có gói thì hiện gia hạn và nâng cấp
+00:22 +17: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-10 người không phải Chủ cơ sở không mua được và không gọi API thuê bao
+00:22 +18: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-11 tính VAT, gọi thanh toán và mở URL của VNPAY
+00:22 +19: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-11 bật xuất hoá đơn thì bắt buộc nhập thông tin
+00:22 +20: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-11 điền sẵn hồ sơ hoá đơn đã lưu
+00:23 +21: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-11 lỗi cổng thanh toán hiện trên màn
+00:23 +22: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_pages_test.dart: D5-11 gói hoặc chu kỳ không hợp lệ
+00:23 +23: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +24: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +25: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +26: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +27: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +28: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +29: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +30: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +31: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +32: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +33: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +34: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +35: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +36: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +37: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:23 +38: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +39: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +40: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +41: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +42: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +43: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +44: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +45: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +46: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +47: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:24 +48: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /dashboard trên máy tính
+00:25 +49: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/alert_channels_test.dart: thẻ kênh kênh mới chưa gửi thử được và báo thiếu thông tin
+00:25 +50: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:25 +51: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:25 +52: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:25 +53: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:26 +54: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:26 +55: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:26 +56: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/audit_logs_page_test.dart: AuditLogsPage OWNER xem nhật ký, mở chi tiết before/after và xuất Excel
+00:26 +57: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /cashier trên máy tính
+00:26 +58: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /cashier trên máy tính
+00:26 +59: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /cashier trên máy tính
+00:26 +60: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /alerts/channels trên máy tính
+00:27 +61: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /complaints trên máy tính
+00:27 +62: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /complaints/f1 trên máy tính
+00:27 +63: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /alerts/crisis trên máy tính
+00:28 +64: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /billing/plans trên máy tính
+00:28 +65: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /billing/plans/checkout?planId=p1&cycle=MONTHLY trên máy tính
+00:28 +66: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /branches trên điện thoại
+00:29 +67: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /cashier trên điện thoại
+00:29 +68: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /alerts/channels trên điện thoại
+00:29 +69: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /complaints trên điện thoại
+00:29 +70: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /complaints/f1 trên điện thoại
+00:29 +71: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /alerts/crisis trên điện thoại
+00:30 +72: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /billing/plans trên điện thoại
+00:30 +73: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: khung admin hiện /billing/plans/checkout?planId=p1&cycle=MONTHLY trên điện thoại
+00:30 +74: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: M6-02: điện thoại mở /dashboard thành trang chủ trong ngày
+00:30 +75: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/admin_shell_pages_test.dart: máy tính không hiện thanh điều hướng dưới
+00:31 +76: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: thông báo lỗi đăng nhập đổi mã lỗi Supabase sang tiếng Việt
+00:31 +77: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: thông báo lỗi đăng nhập lỗi không có mã vẫn nhận ra qua nội dung
+00:31 +78: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: thông báo lỗi đăng nhập lỗi lạ giữ nguyên nội dung từ Supabase
+00:31 +79: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: thông báo lỗi đăng nhập lỗi mạng có thông báo riêng
+00:31 +80: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra đăng nhập email bỏ khoảng trắng hai đầu
+00:31 +81: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra đăng nhập mật khẩu bắt buộc nhập
+00:31 +82: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra đăng nhập mật khẩu đăng ký cần cả chữ và số
+00:31 +83: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra onboarding giới hạn độ dài tên
+00:31 +84: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra onboarding chuẩn hoá số điện thoại
+00:31 +85: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra onboarding mã màu sai không đổi được thành màu
+00:31 +86: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra onboarding tên file logo không có đuôi bị từ chối
+00:31 +87: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: kiểm tra onboarding màu mặc định nằm trong bảng màu gợi ý và đều hợp lệ
+00:31 +88: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng đang khởi động hoặc lỗi hồ sơ thì ở splash
+00:31 +89: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng chưa có cơ sở không vào được khung admin
+00:31 +90: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng đã có cơ sở vào lại onboarding thì sang bước 2
+00:31 +91: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng làm mới hồ sơ không làm mất trang đang xem
+00:31 +92: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng URL /?code=abc phải vào luồng đăng nhập, không mở khảo sát
+00:31 +93: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: điều hướng URL /?qr=MC-B04 và /s/MC-B04 vẫn mở khảo sát
+00:31 +94: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: menu admin tìm mục menu theo đường dẫn
+00:31 +95: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/auth_onboarding_test.dart: menu admin đường dẫn menu không trùng nhau
+00:32 +96: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API gói dịch vụ
+00:32 +97: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API mã chu kỳ
+00:32 +98: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API chưa có thuê bao
+00:32 +99: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API thuê bao đang hoạt động
+00:32 +100: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API thuê bao trọn đời không có ngày hết hạn
+00:32 +101: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API trạng thái thanh toán
+00:32 +102: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: đọc dữ liệu API hồ sơ hoá đơn rỗng
+00:32 +103: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: tiền và VAT định dạng tiền
+00:32 +104: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: tiền và VAT VAT 10%
+00:32 +105: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói chưa có gói
+00:32 +106: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói gói đã hết hạn thì chọn lại
+00:32 +107: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói gói đang dùng thì gia hạn
+00:32 +108: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói gói cao hơn thì nâng cấp
+00:32 +109: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói gói thấp hơn thì chọn gói
+00:32 +110: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: nhãn nút trên thẻ gói gói trọn đời đang dùng không cần mua lại
+00:32 +111: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: kiểm tra nhập liệu mã số thuế
+00:32 +112: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: kiểm tra nhập liệu email hoá đơn
+00:32 +113: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: gọi API danh sách gói
+00:32 +114: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: gọi API tạo lệnh thanh toán không gửi số tiền
+00:32 +115: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: gọi API gửi thông tin hoá đơn khi có
+00:32 +116: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: gọi API đọc kết quả giao dịch
+00:32 +117: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +118: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +119: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +120: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +121: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +122: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:32 +123: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/billing_test.dart: giao diện bảng giá thẻ gói hiện giá theo chu kỳ
+00:33 +124: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:33 +125: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:33 +126: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:33 +127: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:33 +128: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +129: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +130: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +131: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +132: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +133: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +134: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/branches_page_test.dart: D3-03 BranchesPage hiển thị trạng thái loading rồi danh sách nhiều chi nhánh
+00:34 +135: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/customer_segments_page_test.dart: hiển thị danh sách Promoters và mở lịch sử khiếu nại
+00:34 +136: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/customer_segments_page_test.dart: hiển thị danh sách Promoters và mở lịch sử khiếu nại
+00:34 +137: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/customer_segments_page_test.dart: hiển thị danh sách Promoters và mở lịch sử khiếu nại
+00:35 +138: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_automation_test.dart: AUTO-236-01: Khởi động Studio D3-09, tải chi nhánh và mã QR mặc định
+00:36 +139: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_automation_test.dart: AUTO-236-01: Khởi động Studio D3-09, tải chi nhánh và mã QR mặc định
+00:36 +140: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_functional_test.dart: TC-235-01: Mở màn D3-09, tải danh sách QR và hiển thị Live Preview
+00:36 +141: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_functional_test.dart: TC-235-01: Mở màn D3-09, tải danh sách QR và hiển thị Live Preview
+00:36 +142: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_functional_test.dart: TC-235-01: Mở màn D3-09, tải danh sách QR và hiển thị Live Preview
+00:36 +143: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_test.dart: E5.1: Hiển thị đầy đủ Studio D3-09, tải danh sách QR và Live Preview ma trận QR
+00:37 +144: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_test.dart: E5.1: Hiển thị đầy đủ Studio D3-09, tải danh sách QR và Live Preview ma trận QR
+00:37 +145: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:37 +146: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +147: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +148: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +149: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +150: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +151: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +152: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +153: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +154: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_10_qr_management_test.dart: D3-10 renders list, filters, creates QR, and handles error/retry
+00:38 +155: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:38 +156: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:38 +157: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +158: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +159: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +160: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +161: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +162: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +163: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Hiển thị đầy đủ giao diện D3-11 xuất file in ấn và xem Live Preview
+00:39 +164: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_functional_test.dart: TC-238-04: Chọn định dạng PDF và bấm tải file in ấn kích hoạt thông báo tải chuẩn 300 DPI
+00:39 +165: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_test.dart: E5.1: Chọn câu gợi ý CTA nhanh và cập nhật màu nhận diện thương hiệu
+00:40 +166: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_test.dart: E5.1: Chọn câu gợi ý CTA nhanh và cập nhật màu nhận diện thương hiệu
+00:40 +167: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_automation_test.dart: SCRUM-239: Automation Test Suite - D3-11 Xuất File In & Đặt Thẻ NFC AUTO-239-04: Tự động chuyển đổi chất liệu thẻ Gỗ (45k) và Mica (35k), xác minh tính giá
+00:40 +168: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_functional_test.dart: TC-235-05: Thêm đường dẫn logo hợp lệ và hiển thị trên banner Live Preview
+00:40 +169: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_09_qr_studio_functional_test.dart: TC-235-05: Thêm đường dẫn logo hợp lệ và hiển thị trên banner Live Preview
+00:40 +170: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Chuyển Tab Đặt phôi thẻ NFC và kiểm tra tính toán tổng tiền theo chất liệu & số lượng
+00:40 +171: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Chuyển Tab Đặt phôi thẻ NFC và kiểm tra tính toán tổng tiền theo chất liệu & số lượng
+00:41 +172: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_test.dart: E5.3: Chuyển Tab Đặt phôi thẻ NFC và kiểm tra tính toán tổng tiền theo chất liệu & số lượng
+00:41 +173: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +174: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +175: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +176: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +177: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +178: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:41 +179: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +180: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +181: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +182: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +183: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +184: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +185: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +186: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +187: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +188: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +189: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +190: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +191: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +192: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +193: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +194: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +195: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +196: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:42 +197: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:43 +198: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:43 +199: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:43 +200: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:43 +201: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:43 +202: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +203: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +204: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +205: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +206: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +207: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +208: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +209: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +210: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d5_13_api_keys_test.dart: D5-13 hiển thị danh sách API Key, logs và cho phép tạo/thu hồi key
+00:44 +211: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_functional_test.dart: TC-238-11: Gửi đơn đặt phôi thẻ NFC hợp lệ thành công và hiển thị AlertDialog xác nhận
+00:44 +212: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/d3_11_print_nfc_functional_test.dart: TC-238-11: Gửi đơn đặt phôi thẻ NFC hợp lệ thành công và hiển thị AlertDialog xác nhận
+00:44 +213: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Branch Filter TC-D501-FLT-AUT-02: Lọc chi nhánh Quận 3 (100% hài lòng) và quay lại Tất cả
+00:44 +214: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Branch Filter TC-D501-FLT-AUT-02: Lọc chi nhánh Quận 3 (100% hài lòng) và quay lại Tất cả
+00:44 +215: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +216: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +217: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +218: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +219: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +220: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +221: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +222: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +223: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: cờ google_review_inbox tắt thì ẩn tab Đánh giá
+00:45 +224: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Date Range Filter TC-D501-DATE-AUT-01: Đổi khoảng thời gian 4 tuần cập nhật subtitle và query params
+00:45 +225: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Date Range Filter TC-D501-DATE-AUT-01: Đổi khoảng thời gian 4 tuần cập nhật subtitle và query params
+00:45 +226: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Date Range Filter TC-D501-DATE-AUT-01: Đổi khoảng thời gian 4 tuần cập nhật subtitle và query params
+00:45 +227: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Date Range Filter TC-D501-DATE-AUT-01: Đổi khoảng thời gian 4 tuần cập nhật subtitle và query params
+00:45 +228: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/dashboard_automation_reconciliation_test.dart: SCRUM-242: Automation Date Range Filter TC-D501-DATE-AUT-01: Đổi khoảng thời gian 4 tuần cập nhật subtitle và query params
+00:45 +229: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +230: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +231: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +232: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +233: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +234: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +235: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_2_push_notifications_test.dart: hiển thị thông báo, nhãn khẩn và số chưa đọc
+00:46 +236: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e35_1_mobile_app_test.dart: ReviewInboxPage hiển thị đánh giá và gửi trả lời
+00:47 +237: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +238: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +239: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +240: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +241: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +242: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +243: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +244: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +245: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +246: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +247: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +248: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +249: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +250: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +251: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:47 +252: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:48 +253: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_1_platform_tenants_test.dart: hiển thị gói, hạn mức và trạng thái từng cơ sở
+00:48 +254: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: hiển thị cờ, mặc định và ghi đè hiện có
+00:48 +255: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: hiển thị cờ, mặc định và ghi đè hiện có
+00:48 +256: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: hiển thị cờ, mặc định và ghi đè hiện có
+00:48 +257: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: hiển thị cờ, mặc định và ghi đè hiện có
+00:48 +258: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: hiển thị cờ, mặc định và ghi đè hiện có
+00:48 +259: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +260: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +261: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +262: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +263: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +264: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:48 +265: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:49 +266: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:49 +267: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Hiển thị tiêu đề, các tab Cài đặt phễu, và quy tắc phân luồng
+00:49 +268: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:49 +269: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +270: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +271: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +271: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart: D3-07: Thêm từ khóa mới thành công
+
+Warning: A call to tap() with finder "Found 1 widget with text "Thêm từ khóa": [
+  Text("Thêm từ khóa", dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+]" derived an Offset (Offset(1015.0, 960.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#b8ee4 relayoutBoundary=up30
+The hit test result at that offset is: HitTestResult(RenderPointerListener#a0fba@Offset(1015.0, 960.0), RenderSemanticsGestureHandler#a07b2@Offset(1015.0, 960.0), RenderPointerListener#1b5e7@Offset(1015.0, 960.0), _RenderScrollSemantics#ef815@Offset(1015.0, 960.0), RenderClipRect#996d5@Offset(1015.0, 960.0), RenderCustomMultiChildLayoutBox#282b2@Offset(1015.0, 960.0), _RenderInkFeatures#4e4bd@Offset(1015.0, 960.0), RenderPhysicalModel#56192@Offset(1015.0, 960.0), RenderSemanticsAnnotations#8b137@Offset(1015.0, 960.0), RenderRepaintBoundary#87f94@Offset(1015.0, 960.0), RenderIgnorePointer#d597f@Offset(1015.0, 960.0), RenderAnimatedOpacity#e1c17@Offset(1015.0, 960.0), RenderAnimatedOpacity#e99cf@Offset(1015.0, 960.0), _RenderColoredBox#32fae@Offset(1015.0, 960.0), RenderAnimatedOpacity#0b964@Offset(1015.0, 960.0), RenderIgnorePointer#67bf4@Offset(1015.0, 960.0), RenderAnimatedOpacity#5248a@Offset(1015.0, 960.0), RenderRepaintBoundary#40e4c@Offset(1015.0, 960.0), RenderSemanticsAnnotations#603a4@Offset(1015.0, 960.0), RenderOffstage#9ec93@Offset(1015.0, 960.0), RenderSemanticsAnnotations#3d887@Offset(1015.0, 960.0), _RenderTheater#42164@Offset(1015.0, 960.0), RenderAbsorbPointer#c5a93@Offset(1015.0, 960.0), RenderPointerListener#64701@Offset(1015.0, 960.0), RenderSemanticsAnnotations#9ed87@Offset(1015.0, 960.0), RenderCustomPaint#35831@Offset(1015.0, 960.0), RenderSemanticsAnnotations#98d55@Offset(1015.0, 960.0), RenderSemanticsAnnotations#7d134@Offset(1015.0, 960.0), RenderSemanticsAnnotations#09078@Offset(1015.0, 960.0), RenderTapRegionSurface#4ef8f@Offset(1015.0, 960.0), RenderSemanticsAnnotations#66dfc@Offset(1015.0, 960.0), RenderSemanticsAnnotations#9a0c6@Offset(1015.0, 960.0), HitTestEntry<HitTestTarget>#c1616(_ReusableRenderView#3ab06), HitTestEntry<HitTestTarget>#774f4(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/funnel_settings_page_test.dart:203:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+00:50 +272: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +273: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +274: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +275: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_back_and_rerate_test.dart: TC-223-05: 4 sao -> M1-02 -> "← Trở lại khảo sát" -> chọn lại 4 sao vào lại M1-02
+00:50 +276: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/e36_3_flags_support_access_test.dart: thêm ghi đè theo cơ sở gửi đúng businessId
+00:50 +277: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_wait_session_test.dart: Bấm 5 sao trước khi tải xong phiên vẫn gửi đúng sessionId thật
+00:51 +278: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_wait_session_test.dart: Bấm 5 sao trước khi tải xong phiên vẫn gửi đúng sessionId thật
+00:51 +279: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_wait_session_test.dart: Bấm 5 sao trước khi tải xong phiên vẫn gửi đúng sessionId thật
+00:51 +280: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_wait_session_test.dart: Bấm 5 sao trước khi tải xong phiên vẫn gửi đúng sessionId thật
+00:51 +281: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_01_wait_session_test.dart: Bấm 5 sao trước khi tải xong phiên vẫn gửi đúng sessionId thật
+00:51 +282: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Hiển thị đầy đủ giao diện M1-02, từ khóa gợi ý và câu nhận xét mẫu
+00:51 +283: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Hiển thị đầy đủ giao diện M1-02, từ khóa gợi ý và câu nhận xét mẫu
+00:51 +284: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_02_google_review_screen_test.dart: E1.2: Hiển thị đầy đủ giao diện M1-02, từ khóa gợi ý và câu nhận xét mẫu
+00:51 +285: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:52 +286: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:52 +287: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:52 +288: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:52 +289: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: M1-04 hiển thị đầy đủ form góp ý, chủ đề, SĐT, checkbox consent và link Google
+00:52 +290: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:52 +291: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:53 +292: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:53 +293: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:53 +294: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:53 +295: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_01_reward_screen_test.dart: M201RewardScreen gửi SĐT hợp lệ và hiển thị mã Voucher kèm trạng thái mô phỏng
+00:53 +296: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_02_voucher_screen_test.dart: M2-02 hiển thị QR, mã voucher và đếm ngược tới khi hết hạn
+00:53 +297: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - SĐT sai định dạng Việt Nam báo lỗi
+00:53 +298: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - SĐT sai định dạng Việt Nam báo lỗi
+00:53 +299: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Kiểm tra dữ liệu - SĐT sai định dạng Việt Nam báo lỗi
+00:54 +300: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:54 +301: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +302: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +303: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +304: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +305: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +306: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +307: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +308: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m1_04_feedback_screen_test.dart: E1.3: Gửi góp ý thành công -> chuyển sang màn cảm ơn M1-06
+00:55 +309: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +310: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +311: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +312: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +313: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +314: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +315: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +316: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +317: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +318: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +319: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +320: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: M203ReferralScreen shows loading then referral link and copies to clipboard
+00:56 +321: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:56 +322: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:56 +323: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:56 +324: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +325: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +326: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +327: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +328: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +329: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +330: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +331: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_08_cashier_screen_test.dart: nhập mã và đổi voucher thành công
+00:57 +332: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC08: Đánh giá 1 sao hiển thị khối cảnh báo khẩn cấp trên M1-04
+00:57 +333: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +334: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +335: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +336: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +337: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +338: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +339: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +340: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +341: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +342: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +343: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +344: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +345: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +346: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +347: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_245_pricing_test.dart: SCRUM-245 - PlanCard widget tests AT-245-12: Hiển thị giá năm
+00:57 +348: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: Both 4-5 star (M102) and 1-3 star (M106) branches navigate to M203ReferralScreen
+00:57 +349: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart: Both 4-5 star (M102) and 1-3 star (M106) branches navigate to M203ReferralScreen
+
+Warning: A call to tap() with finder "Found 1 widget with text "Giới thiệu bạn bè (M2-03)": [
+  Text("Giới thiệu bạn bè (M2-03)", inherit: true, size: 14.0, weight: 700, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery, _ScrollableScope]),
+]" derived an Offset (Offset(212.4, 431.0)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#5bdf4 relayoutBoundary=up2 NEEDS-PAINT
+The hit test result at that offset is: HitTestResult(RenderDecoratedBox#c3c4b@Offset(29.0, 351.0), RenderConstrainedBox#632f8@Offset(29.0, 351.0), RenderPadding#dda49@Offset(53.0, 375.0), _RenderSingleChildViewport#af176@Offset(53.0, 375.0), RenderIgnorePointer#fe6b8@Offset(53.0, 375.0), RenderSemanticsAnnotations#3dccc@Offset(53.0, 375.0), RenderPointerListener#189d6@Offset(53.0, 375.0), RenderSemanticsGestureHandler#02988@Offset(53.0, 375.0), RenderPointerListener#c018b@Offset(53.0, 375.0), _RenderScrollSemantics#ecf86@Offset(53.0, 375.0), RenderClipRect#df66a@Offset(53.0, 375.0), RenderPositionedBox#68269@Offset(209.0, 375.0), RenderPadding#03088@Offset(209.0, 375.0), RenderCustomMultiChildLayoutBox#f97ab@Offset(209.0, 431.0), _RenderInkFeatures#347a4@Offset(209.0, 431.0), RenderPhysicalModel#56e22@Offset(209.0, 431.0), RenderSemanticsAnnotations#f9322@Offset(209.0, 431.0), RenderRepaintBoundary#06b9c@Offset(209.0, 431.0), RenderIgnorePointer#e8dbf@Offset(209.0, 431.0), RenderAnimatedOpacity#57ac4@Offset(209.0, 431.0), RenderAnimatedOpacity#a368f@Offset(209.0, 431.0), _RenderColoredBox#e3798@Offset(209.0, 431.0), RenderAnimatedOpacity#92373@Offset(209.0, 431.0), RenderIgnorePointer#2ed4d@Offset(209.0, 431.0), RenderAnimatedOpacity#b11fd@Offset(212.4, 431.0), RenderRepaintBoundary#eb65d@Offset(212.4, 431.0), RenderSemanticsAnnotations#39e4a@Offset(212.4, 431.0), RenderOffstage#cad42@Offset(212.4, 431.0), RenderSemanticsAnnotations#0f9e7@Offset(212.4, 431.0), _RenderTheater#815c1@Offset(212.4, 431.0), RenderAbsorbPointer#fd1cf@Offset(212.4, 431.0), RenderPointerListener#28fbf@Offset(212.4, 431.0), RenderSemanticsAnnotations#e9656@Offset(212.4, 431.0), RenderCustomPaint#18074@Offset(212.4, 431.0), RenderSemanticsAnnotations#b8d95@Offset(212.4, 431.0), RenderSemanticsAnnotations#9e5a9@Offset(212.4, 431.0), RenderSemanticsAnnotations#31e29@Offset(212.4, 431.0), RenderTapRegionSurface#de9f0@Offset(212.4, 431.0), RenderSemanticsAnnotations#86f9e@Offset(212.4, 431.0), RenderSemanticsAnnotations#6e3b4@Offset(212.4, 431.0), HitTestEntry<HitTestTarget>#6bdd2(_ReusableRenderView#26a62), HitTestEntry<HitTestTarget>#759a0(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/m2_03_referral_screen_test.dart:174:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+00:57 +350: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +351: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +352: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +353: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +354: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +355: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +356: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +357: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:57 +358: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/scrum_189_survey_widget_test.dart: SCRUM-189: Bộ kiểm thử Widget bổ sung cho Khảo sát QR SCRUM-189 / TC10: Validation nội dung góp ý ngắn dưới 3 ký tự bị chặn
+00:58 +359: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:58 +360: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:58 +361: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:58 +362: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +363: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +364: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +365: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +366: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +367: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +368: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +369: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +370: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +371: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +372: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +373: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +374: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +375: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +376: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +377: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/staff_page_test.dart: StaffPage OWNER xem danh sách, ma trận quyền và có nút thêm/sửa nhân sự
+00:59 +378: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Dữ liệu mẫu trạng thái thuê bao SCRUM-251 hiển thị nhãn đúng cho từng trạng thái thuê bao
+00:59 +379: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Dữ liệu mẫu trạng thái thuê bao SCRUM-251 hiển thị nhãn đúng cho từng trạng thái thuê bao
+01:00 +380: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: NoticeBanner hiện tiêu đề, nội dung và nút hành động
+01:00 +381: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: NoticeBanner hiện tiêu đề, nội dung và nút hành động
+01:00 +382: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: NoticeBanner hiện tiêu đề, nội dung và nút hành động
+01:00 +383: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: NoticeBanner hiện tiêu đề, nội dung và nút hành động
+01:00 +384: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị banner lỗi khi quá hạn thanh toán (overdue)
+01:00 +385: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật tắt tự động gia hạn gọi API cập nhật
+01:00 +386: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật tắt tự động gia hạn gọi API cập nhật
+01:00 +387: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật tắt tự động gia hạn gọi API cập nhật
+01:00 +388: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật tắt tự động gia hạn gọi API cập nhật
+01:00 +389: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật tắt tự động gia hạn gọi API cập nhật
+01:00 +390: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: ThemeModeButton hiện đủ 3 lựa chọn
+01:00 +391: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage bật lại tự động gia hạn gọi API cập nhật
+01:01 +392: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/widgets_test.dart: ThemeModeButton chọn Tối đổi giao diện và biểu tượng
+01:01 +393: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:01 +394: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:01 +395: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:01 +396: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:01 +397: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage hiển thị bảng lịch sử giao dịch và nút tải hóa đơn PDF / XML
+01:01 +398: C:/Krydecres/Project/School/PhatTrienPhanMem/CK/CX-SHIELD/.claude/worktrees/test-hieu/frontend/test/subscription_page_test.dart: Màn hình D5-12 SubscriptionPage cảnh báo quyền hạn khi không phải là OWNER
+01:01 +399: All tests passed!

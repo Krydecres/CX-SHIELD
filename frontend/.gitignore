@@ -49,3 +49,6 @@ app.*.map.json
 
 # Local runtime config (xem config/app.example.json)
 /config/app.json
+
+# Firebase Android config chua API key - moi nguoi tai tu Firebase Console
+/android/app/google-services.json

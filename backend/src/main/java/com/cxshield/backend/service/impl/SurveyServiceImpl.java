@@ -1,16 +1,24 @@
 package com.cxshield.backend.service.impl;
 
+import com.cxshield.backend.brand.BrandSettingsRepository;
+import com.cxshield.backend.brand.BrandSettingsRepository.BrandSettingsRow;
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.*;
 import com.cxshield.backend.repository.*;
+import com.cxshield.backend.reward.SurveyRewardIssuer;
+import com.cxshield.backend.reward.dto.RewardAwardDto;
 import com.cxshield.backend.service.SurveyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -27,6 +35,11 @@ public class SurveyServiceImpl implements SurveyService {
     private final ReviewPlatformRepository reviewPlatformRepository;
     private final RoutingRuleRepository routingRuleRepository;
     private final ReviewKeywordRepository reviewKeywordRepository;
+    private final SurveyRewardIssuer surveyRewardIssuer;
+    private final BrandSettingsRepository brandSettingsRepository;
+
+    @Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
@@ -37,6 +50,38 @@ public class SurveyServiceImpl implements SurveyService {
             @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
             RoutingRuleRepository routingRuleRepository,
             ReviewKeywordRepository reviewKeywordRepository) {
+        this(qrCodeRepository, branchRepository, businessRepository, surveySessionRepository,
+                surveyResponseRepository, reviewPlatformRepository, routingRuleRepository,
+                reviewKeywordRepository, null, null);
+    }
+
+    public SurveyServiceImpl(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            BusinessRepository businessRepository,
+            SurveySessionRepository surveySessionRepository,
+            SurveyResponseRepository surveyResponseRepository,
+            @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
+            RoutingRuleRepository routingRuleRepository,
+            ReviewKeywordRepository reviewKeywordRepository,
+            SurveyRewardIssuer surveyRewardIssuer) {
+        this(qrCodeRepository, branchRepository, businessRepository, surveySessionRepository,
+                surveyResponseRepository, reviewPlatformRepository, routingRuleRepository,
+                reviewKeywordRepository, null, surveyRewardIssuer);
+    }
+
+    @Autowired
+    public SurveyServiceImpl(
+            QrCodeRepository qrCodeRepository,
+            BranchRepository branchRepository,
+            BusinessRepository businessRepository,
+            SurveySessionRepository surveySessionRepository,
+            SurveyResponseRepository surveyResponseRepository,
+            @Qualifier("surveyReviewPlatformRepository") ReviewPlatformRepository reviewPlatformRepository,
+            RoutingRuleRepository routingRuleRepository,
+            ReviewKeywordRepository reviewKeywordRepository,
+            BrandSettingsRepository brandSettingsRepository,
+            SurveyRewardIssuer surveyRewardIssuer) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.businessRepository = businessRepository;
@@ -45,6 +90,8 @@ public class SurveyServiceImpl implements SurveyService {
         this.reviewPlatformRepository = reviewPlatformRepository;
         this.routingRuleRepository = routingRuleRepository;
         this.reviewKeywordRepository = reviewKeywordRepository;
+        this.surveyRewardIssuer = surveyRewardIssuer;
+        this.brandSettingsRepository = brandSettingsRepository;
     }
 
     @Override
@@ -65,6 +112,11 @@ public class SurveyServiceImpl implements SurveyService {
         Business business = businessRepository.findById(branch.getBusinessId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cơ sở kinh doanh"));
 
+        if ("SUSPENDED".equalsIgnoreCase(business.getStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_SUSPENDED",
+                    "Cơ sở đang bị tạm khoá. Vui lòng liên hệ quản trị viên.");
+        }
+
         // 3. Tạo survey_session mới ghi nhận lượt quét vào Supabase
         SurveySession session = new SurveySession();
         session.setBusinessId(business.getId());
@@ -83,8 +135,16 @@ public class SurveyServiceImpl implements SurveyService {
         dto.setBranchName(branch.getName());
         dto.setBranchAddress(branch.getAddress());
         dto.setTableOrAreaCode(qrCode.getName());
-        dto.setLogoUrl(business.getLogoUrl());
-        dto.setPrimaryColor(business.getPrimaryColor());
+        BrandSettingsRow brandSettings = brandSettingsRepository != null
+                ? brandSettingsRepository.findByBusinessId(business.getId()).orElse(null)
+                : null;
+        dto.setLogoUrl(brandSettings != null && brandSettings.logoUrl() != null
+                ? brandSettings.logoUrl()
+                : business.getLogoUrl());
+        dto.setPrimaryColor(brandSettings != null && brandSettings.primaryColor() != null
+                ? brandSettings.primaryColor()
+                : business.getPrimaryColor());
+        dto.setThankYouMessage(brandSettings != null ? brandSettings.thankYouMessage() : null);
         dto.setHotline(branch.getHotline());
 
         return dto;
@@ -129,6 +189,15 @@ public class SurveyServiceImpl implements SurveyService {
         response.setUpdatedAt(Instant.now());
         surveyResponseRepository.save(response);
 
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new com.cxshield.backend.event.ReviewSubmittedEvent(
+                    response.getId(),
+                    session.getBranchId(),
+                    session.getBusinessId(),
+                    stars,
+                    response.getRatedAt()));
+        }
+
         // Lấy hotline chi nhánh nếu có khiếu nại khẩn
         String hotline = null;
         Branch branch = branchRepository.findById(session.getBranchId()).orElse(null);
@@ -163,26 +232,26 @@ public class SurveyServiceImpl implements SurveyService {
         result.setSuggestedKeywords(keywords);
         result.setPublicReviewEnabled(routingRule.isPublicReviewEnabled());
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
-                .orElseGet(() -> {
-                    ReviewPlatform fallback = new ReviewPlatform();
-                    fallback.setBranchId(session.getBranchId());
-                    fallback.setPlatformName("Google Maps");
-                    fallback.setReviewDirectUrl("https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef");
-                    fallback.setPlaceName("Maison Coffee & Bistro");
-                    fallback.setPlaceAddress("123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
-                    return fallback;
-                });
-        result.setReviewDirectUrl(platform.getReviewDirectUrl());
-        result.setPlaceName(platform.getPlaceName());
+        // SCRUM-611: không dùng fallback Place ID giả khi chi nhánh chưa cấu hình Google Maps —
+        // reviewDirectUrl để trống để frontend hiển thị thông báo chưa cấu hình và cho bỏ qua.
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
+        result.setReviewDirectUrl(platform != null ? platform.getReviewDirectUrl() : null);
+        result.setPlaceName(platform != null ? platform.getPlaceName() : null);
+        if (surveyRewardIssuer != null) {
+            try {
+                surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
+            } catch (Exception ex) {
+                log.warn("Không thể phát hành voucher cho session {}: {}", session.getId(), ex.getMessage());
+            }
+        }
 
         if (isPositive) {
             result.setTargetScreen("M1-02");
             result.setAllowUrgentCall(false);
             result.setMessage("Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên Google Maps.");
-            String reviewUrl = platform.getReviewDirectUrl() != null
-                    ? platform.getReviewDirectUrl()
-                    : "https://maps.google.com";
+            String reviewUrl = platform != null && platform.getReviewDirectUrl() != null
+                    && !platform.getReviewDirectUrl().isBlank()
+                    ? platform.getReviewDirectUrl() : null;
             result.setGoogleReviewUrl(reviewUrl);
         } else {
             result.setTargetScreen("M1-04");
@@ -214,8 +283,8 @@ public class SurveyServiceImpl implements SurveyService {
         response.setRedirectClickedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
 
-        // Gắn platform Google Maps
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(branchId).orElse(null);
+        // Gắn platform đánh giá (theo tỷ lệ phân bổ)
+        ReviewPlatform platform = selectReviewPlatform(branchId).orElse(null);
         if (platform != null) {
             response.setReviewPlatformId(platform.getId());
         }
@@ -248,27 +317,35 @@ public class SurveyServiceImpl implements SurveyService {
             throw new IllegalArgumentException("Response ID không được để trống");
         }
 
+        // SCRUM-611: kiểm tra phiên tồn tại trước khi ghi redirect; thiếu phiên trả 404 sạch
+        // thay vì để FK violation (23503) nổi lên thành lỗi thượng nguồn.
         SurveyResponse response = surveyResponseRepository.findById(requestDto.responseId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy kết quả khảo sát"));
+                .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy kết quả khảo sát"));
 
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
+                .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng"));
 
-        ReviewPlatform platform = reviewPlatformRepository.findByBranchId(session.getBranchId())
-                .orElseGet(() -> {
-                    ReviewPlatform fallback = new ReviewPlatform();
-                    fallback.setBranchId(session.getBranchId());
-                    fallback.setPlatformName("Google Maps");
-                    fallback.setReviewDirectUrl("https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef");
-                    fallback.setPlaceName("Maison Coffee & Bistro");
-                    fallback.setPlaceAddress("123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
-                    return fallback;
-                });
+        // SCRUM-611: chi nhánh chưa cấu hình Google Maps thì báo rõ, không dùng Place ID giả.
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
+                .orElseThrow(() -> ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
+                        "Cơ sở chưa cấu hình liên kết đánh giá Google Maps"));
+        if (platform.getId() == null || platform.getReviewDirectUrl() == null
+                || platform.getReviewDirectUrl().isBlank()) {
+            throw ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
+                    "Cơ sở chưa cấu hình liên kết đánh giá Google Maps");
+        }
 
         response.setRedirectClickedAt(Instant.now());
         response.setReviewPlatformId(platform.getId());
         response.setUpdatedAt(Instant.now());
-        surveyResponseRepository.save(response);
+        try {
+            surveyResponseRepository.save(response);
+        } catch (com.cxshield.backend.db.DatabaseException ex) {
+            if (ex.isForeignKeyViolation()) {
+                throw ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng");
+            }
+            throw ex;
+        }
 
         log.info("Khách 4-5 sao bấm chuyển tiếp sang Google Maps (Response ID: {})", response.getId());
 
@@ -287,5 +364,38 @@ public class SurveyServiceImpl implements SurveyService {
     public SurveySession getSession(UUID sessionId) {
         return surveySessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát"));
+    }
+
+    Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {
+        List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
+        if (activePlatforms == null || activePlatforms.isEmpty()) {
+            return reviewPlatformRepository.findByBranchId(branchId);
+        }
+        return selectWeightedPlatform(activePlatforms, java.util.concurrent.ThreadLocalRandom.current().nextDouble());
+    }
+
+    static Optional<ReviewPlatform> selectWeightedPlatform(List<ReviewPlatform> platforms, double randomUnit) {
+        if (platforms == null || platforms.isEmpty()) {
+            return Optional.empty();
+        }
+        double totalWeight = 0.0;
+        for (ReviewPlatform p : platforms) {
+            if (p.getRoutingWeightPercent() != null && p.getRoutingWeightPercent().doubleValue() > 0) {
+                totalWeight += p.getRoutingWeightPercent().doubleValue();
+            }
+        }
+        if (totalWeight <= 0.0) {
+            return Optional.of(platforms.get(0));
+        }
+        double threshold = randomUnit * totalWeight;
+        double cumulative = 0.0;
+        for (ReviewPlatform p : platforms) {
+            double weight = p.getRoutingWeightPercent() != null ? Math.max(0.0, p.getRoutingWeightPercent().doubleValue()) : 0.0;
+            cumulative += weight;
+            if (threshold < cumulative) {
+                return Optional.of(p);
+            }
+        }
+        return Optional.of(platforms.get(platforms.size() - 1));
     }
 }

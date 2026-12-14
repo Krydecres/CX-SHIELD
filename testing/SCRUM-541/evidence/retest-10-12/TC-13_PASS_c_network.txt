@@ -1,0 +1,8 @@
+Kiểm thử lại SCRUM-583 — 2026-12-10 19:40–19:42 (UTC+7), integration/all-security-fixes @ 78bf733
+Mở phiên hỗ trợ 30 phút cho QA Test Branch 01 (business 14cbd4d2…, tài khoản kiểm thử KHÔNG phải thành viên).
+POST /api/v1/platform/support-access/29d2dd01…/enter → 200
+GET  /api/v1/me → 200 (membership tạm vai trò SUPPORT)
+GET  /api/v1/businesses/14cbd4d2…/branches → 200
+GET  /api/v1/businesses/14cbd4d2…/dashboard → 200
+Giao diện: banner "Đang xem QA Test Branch 01 dưới quyền hỗ trợ — mọi thao tác đều được ghi nhật ký và phiên tự hết hạn." + nút Thoát; góc trái dưới hiện "SUPPORT".
+Ghi chú nhỏ: bấm "Vào cơ sở" xong trang vẫn đứng ở D6-12, phải tự mở Tổng quan mới thấy cơ sở đang hỗ trợ.

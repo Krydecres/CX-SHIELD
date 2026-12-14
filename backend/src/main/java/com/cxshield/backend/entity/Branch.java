@@ -40,10 +40,14 @@ public class Branch {
     @JsonProperty("updated_at")
     private Instant updatedAt;
 
+    @JsonProperty("deleted_at")
+    private Instant deletedAt;
+
     public Branch() {
         this.id = UUID.randomUUID();
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
+        this.status = "ACTIVE";
     }
 
     public Branch(UUID id, UUID businessId, String code, String name, String address, String hotline, String status) {
@@ -78,4 +82,6 @@ public class Branch {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

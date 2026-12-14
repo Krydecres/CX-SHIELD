@@ -1,0 +1,13 @@
+TC-08 (SCRUM-580) — kiểm thử lại lần 3 — 11/12/2026 13:40
+Backend integration/all-security-fixes @ 8b3426c, web cổng 3000, tài khoản pdu***@gmail.com (OWNER Krydecres Stores,
+PLATFORM_ADMIN cấp tạm qua CXSHIELD_PLATFORM_ADMIN_EMAILS trên máy kiểm thử)
+
+Mã nguồn: git diff 78bf733..8b3426c -- '*BusinessStatusInterceptor*' → không có thay đổi (lần 2 đã báo thiếu chặn theo branchId).
+
+POST /api/v1/platform/tenants/eb4daa18-…/suspend                         → 200   (businesses.status = SUSPENDED)
+GET  /api/v1/businesses/eb4daa18-…/dashboard?from=…&to=…                 → 403   (đúng: "Cơ sở đang bị tạm khoá")
+GET  /api/v1/businesses/eb4daa18-…/subscription                          → 403   (đúng)
+GET  /api/v1/branches/97618787-…/complaints                              → 200   (SAI: hiện 2 khiếu nại kèm SĐT khách)
+GET  /api/v1/branches/97618787-…/google-place                            → 200   (SAI)
+
+Dọn dữ liệu: "Mở lại" Krydecres Stores → SQL: status = ACTIVE.

@@ -1,0 +1,6 @@
+2026-12-10 11:52 (UTC+7) — sau khi lưu ghi đè google_review_inbox = TẮT cho Krydecres Stores
+GET /api/v1/feature-flags → 200 {"google_review_inbox":false,"mobile_app":true,"platform_console":true,"saas_metrics":false}
+Web desktop 1440x900: sidebar vẫn có "Đánh giá Google"; mở /#/reviews vẫn vào được trang D4-07
+GET /api/v1/reviews?branchId=97618787-… → 200 (backend không kiểm tra cờ)
+Mã nguồn: frontend/lib/features/d3_00_admin_shell/admin_shell.dart:41 chỉ ẩn '/reviews' trong MobileNavBar (phone),
+_Sidebar (desktop) và router không đọc session.features; ReviewController không gọi FeatureFlagService.

@@ -2,9 +2,8 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.QrCode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,9 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class QrCodeRepository {
 
-    private static final ParameterizedTypeReference<List<QrCode>> QR_CODE_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, QrCode> store = new ConcurrentHashMap<>();
     private final Map<String, UUID> codeIndex = new ConcurrentHashMap<>();
@@ -35,17 +32,17 @@ public class QrCodeRepository {
         this(null, false);
     }
 
-    public QrCodeRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public QrCodeRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public QrCodeRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public QrCodeRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public QrCodeRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public QrCodeRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
         if (shouldUseStore()) {
             initSmokeData();
@@ -53,7 +50,7 @@ public class QrCodeRepository {
     }
 
     private boolean shouldUseStore() {
-        return supabase == null || smokeMode;
+        return db == null || smokeMode;
     }
 
     private void initSmokeData() {
@@ -85,11 +82,14 @@ public class QrCodeRepository {
         if (shouldUseStore()) {
             UUID id = codeIndex.get(code.trim().toUpperCase());
             if (id == null) return Optional.empty();
-            return Optional.ofNullable(store.get(id));
+            QrCode qr = store.get(id);
+            if (qr == null || !"ACTIVE".equalsIgnoreCase(qr.getStatus())) {
+                return Optional.empty();
+            }
+            return Optional.of(qr);
         }
-        return supabase.select("qr_codes", Map.of("code", "eq." + code.trim(), "status", "eq.ACTIVE"), QR_CODE_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), QrCode.class,
+                "select * from qr_codes where code = ? and status = 'ACTIVE' limit 1", code.trim());
     }
 
     public Optional<QrCode> findById(UUID id) {
@@ -99,9 +99,7 @@ public class QrCodeRepository {
         if (shouldUseStore()) {
             return Optional.ofNullable(store.get(id));
         }
-        return supabase.select("qr_codes", Map.of("id", "eq." + id), QR_CODE_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), QrCode.class, "select * from qr_codes where id = ?", id);
     }
 
     public List<QrCode> findByBranchId(UUID branchId) {
@@ -113,14 +111,69 @@ public class QrCodeRepository {
                     .filter(q -> branchId.equals(q.getBranchId()))
                     .toList();
         }
-        return supabase.select("qr_codes", Map.of("branch_id", "eq." + branchId), QR_CODE_ROWS);
+        return db.list(db.service(), QrCode.class, "select * from qr_codes where branch_id = ?", branchId);
     }
 
     public List<QrCode> findAll() {
         if (shouldUseStore()) {
             return List.copyOf(store.values());
         }
-        return supabase.select("qr_codes", Map.of(), QR_CODE_ROWS);
+        return db.list(db.service(), QrCode.class, "select * from qr_codes");
+    }
+
+    public List<QrCode> findByBranchIdAndType(UUID branchId, String type) {
+        return findByBranchId(branchId).stream()
+                .filter(q -> type == null || type.isBlank() || type.equalsIgnoreCase(q.getType()))
+                .toList();
+    }
+
+    public List<QrCode> findByMembershipId(UUID membershipId) {
+        if (membershipId == null) return List.of();
+        if (shouldUseStore()) {
+            return store.values().stream()
+                    .filter(q -> membershipId.equals(q.getMembershipId()))
+                    .toList();
+        }
+        return db.list(db.service(), QrCode.class, "select * from qr_codes where membership_id = ?", membershipId);
+    }
+
+    public List<QrCode> findByShiftId(UUID shiftId) {
+        if (shiftId == null) return List.of();
+        if (shouldUseStore()) {
+            return store.values().stream()
+                    .filter(q -> shiftId.equals(q.getShiftId()))
+                    .toList();
+        }
+        return db.list(db.service(), QrCode.class, "select * from qr_codes where shift_id = ?", shiftId);
+    }
+
+    public boolean existsByBranchAndCode(UUID branchId, String code, UUID excludeId) {
+        if (branchId == null || code == null) return false;
+        String normalizedCode = code.trim().toUpperCase();
+        return findByBranchId(branchId).stream()
+                .filter(q -> excludeId == null || !excludeId.equals(q.getId()))
+                .anyMatch(q -> q.getCode() != null && normalizedCode.equals(q.getCode().trim().toUpperCase()));
+    }
+
+    public boolean existsActiveTarget(UUID branchId, String type, String normalizedName,
+                                      UUID membershipId, UUID shiftId, UUID excludeId) {
+        if (branchId == null || type == null) return false;
+        return findByBranchId(branchId).stream()
+                .filter(q -> "ACTIVE".equalsIgnoreCase(q.getStatus()))
+                .filter(q -> excludeId == null || !excludeId.equals(q.getId()))
+                .anyMatch(q -> {
+                    if (!type.equalsIgnoreCase(q.getType())) return false;
+                    return switch (type.toUpperCase()) {
+                        case "STAFF" -> membershipId != null && membershipId.equals(q.getMembershipId());
+                        case "SHIFT" -> shiftId != null && shiftId.equals(q.getShiftId());
+                        default -> normalizedName != null && q.getName() != null
+                                && normalizedName.equals(normalizeName(q.getName()));
+                    };
+                });
+    }
+
+    public static String normalizeName(String name) {
+        return name == null ? "" : name.trim().replaceAll("\\s+", " ").toLowerCase();
     }
 
     public QrCode save(QrCode qrCode) {
@@ -131,7 +184,7 @@ public class QrCodeRepository {
             putInMemory(qrCode);
             return qrCode;
         }
-        supabase.upsert("qr_codes", "id", qrCode);
+        db.upsert(db.service(), "qr_codes", "id", db.columns(qrCode));
         return qrCode;
     }
 }
