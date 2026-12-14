@@ -93,7 +93,7 @@ class SurveyControllerTest {
 
         // 4. Dữ liệu mẫu ReviewPlatform
         ReviewPlatform platform = new ReviewPlatform(PLATFORM_ID, BRANCH_ID, "Google Maps",
-                "ChIJ1234567890abcdef", "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
+                "SMOKE-PLACE-ID", "https://search.google.com/local/writereview?placeid=SMOKE-PLACE-ID",
                 "Maison Coffee & Bistro - Đồng Khởi", "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
         when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
                 .thenReturn(Optional.of(platform));
