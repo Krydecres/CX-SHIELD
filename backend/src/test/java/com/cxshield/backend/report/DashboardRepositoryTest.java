@@ -1,22 +1,21 @@
 package com.cxshield.backend.report;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
-import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.core.ParameterizedTypeReference;
 
+import com.cxshield.backend.db.Db;
+import com.cxshield.backend.report.DashboardRepository.MetricRow;
 import com.cxshield.backend.report.DashboardRepository.SurveyStats;
-import com.cxshield.backend.supabase.SupabaseDataClient;
 
 class DashboardRepositoryTest {
 
@@ -24,49 +23,41 @@ class DashboardRepositoryTest {
 	private static final UUID BRANCH_ID = UUID.randomUUID();
 	private static final LocalDate FROM = LocalDate.of(2026, 11, 2);
 	private static final LocalDate TO = LocalDate.of(2026, 11, 6);
+	private static final Db.Session USER = new Db.Session("authenticated", "{}");
 
-	private SupabaseDataClient supabase;
+	private Db db;
 	private DashboardRepository repository;
 
 	@BeforeEach
 	void setUp() {
-		supabase = mock(SupabaseDataClient.class);
-		repository = new DashboardRepository(supabase);
+		db = mock(Db.class);
+		when(db.user("token")).thenReturn(USER);
+		repository = new DashboardRepository(db);
 	}
 
 	@Test
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	void surveyStatsCallsRpcWithNullBranchForAllBranches() {
+	void surveyStatsCallsFunctionWithNullBranchForAllBranches() {
 		repository.getSurveyStats("token", BUSINESS_ID, null, FROM, TO);
 
-		ArgumentCaptor<Map<String, Object>> args = (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
-		verify(supabase).rpc(eq("token"), eq("get_dashboard_stats"), args.capture(), eq(SurveyStats.class));
-		assertThat(args.getValue()).containsEntry("p_business_id", BUSINESS_ID)
-			.containsEntry("p_branch_id", null)
-			.containsEntry("p_from", "2026-11-02")
-			.containsEntry("p_to", "2026-11-06");
+		verify(db).value(eq(USER), eq(SurveyStats.class), contains("get_dashboard_stats("), eq(BUSINESS_ID), isNull(),
+				eq(FROM), eq(TO));
 	}
 
 	@Test
-	@SuppressWarnings({ "unchecked", "rawtypes" })
 	void metricsFilterByBusinessAndPeriod() {
 		repository.findGoogleMetrics("token", BUSINESS_ID, null, FROM, TO);
 
-		ArgumentCaptor<Map<String, String>> query = (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
-		verify(supabase).select(eq("token"), eq("metrics"), query.capture(), any(ParameterizedTypeReference.class));
-		assertThat(query.getValue()).containsEntry("branches.business_id", "eq." + BUSINESS_ID)
-			.containsEntry("and", "(period_start.gte.2026-11-02,period_start.lte.2026-11-06)")
-			.doesNotContainKey("branch_id");
+		verify(db).list(eq(USER), eq(MetricRow.class),
+				contains("where b.business_id = ? and m.period_start between ? and ?"), eq(BUSINESS_ID), eq(FROM),
+				eq(TO), isNull(), isNull());
 	}
 
 	@Test
-	@SuppressWarnings({ "unchecked", "rawtypes" })
 	void metricsFilterByBranchWhenSelected() {
 		repository.findGoogleMetrics("token", BUSINESS_ID, BRANCH_ID, FROM, TO);
 
-		ArgumentCaptor<Map<String, String>> query = (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
-		verify(supabase).select(eq("token"), eq("metrics"), query.capture(), any(ParameterizedTypeReference.class));
-		assertThat(query.getValue()).containsEntry("branch_id", "eq." + BRANCH_ID);
+		verify(db).list(eq(USER), eq(MetricRow.class), contains("m.branch_id = ?::uuid"), eq(BUSINESS_ID), eq(FROM),
+				eq(TO), eq(BRANCH_ID), eq(BRANCH_ID));
 	}
 
 }

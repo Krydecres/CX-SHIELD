@@ -7,11 +7,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -21,74 +19,64 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class StaffRepository {
 
-	private static final ParameterizedTypeReference<List<RoleRow>> ROLE_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<StaffMembershipRow>> STAFF_MEMBERSHIP_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<RegisteredUserRow>> REGISTERED_USER_ROWS = new ParameterizedTypeReference<>() {
-	};
+	/** Nhân sự kèm vai trò, tài khoản và danh sách chi nhánh được phân quyền (mảng JSON). */
+	private static final String STAFF_MEMBERSHIP_SELECT = """
+			select m.id, m.user_id, m.business_id, m.role_id, m.staff_code, m.status, m.deleted_at,
+			       (select json_build_object('name', r.name) from roles r where r.id = m.role_id) as roles,
+			       (select json_build_object('id', u.id, 'email', u.email, 'full_name', u.full_name)
+			          from users u where u.id = m.user_id) as users,
+			       coalesce((select json_agg(json_build_object('branch_id', ba.branch_id,
+			                        'branches', (select json_build_object('id', b.id, 'name', b.name,
+			                                                              'deleted_at', b.deleted_at)
+			                                       from branches b where b.id = ba.branch_id)))
+			                   from branch_access ba where ba.membership_id = m.id), '[]'::json) as branch_access
+			from memberships m
+			""";
 
-	private static final String STAFF_MEMBERSHIP_COLUMNS = "id,user_id,business_id,role_id,staff_code,status,deleted_at,"
-			+ "roles(name),users(id,email,full_name),branch_access(branch_id,branches(id,name,deleted_at))";
+	private final Db db;
 
-	private final SupabaseDataClient supabase;
-	private final SupabaseAdminClient supabaseAdmin;
-
-	public StaffRepository(SupabaseDataClient supabase, SupabaseAdminClient supabaseAdmin) {
-		this.supabase = supabase;
-		this.supabaseAdmin = supabaseAdmin;
+	public StaffRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<RoleRow> findRoles(String token, UUID businessId) {
-		return supabase.select(token, "roles",
-				Map.of("select", "id,name,permissions", "business_id", "eq." + businessId), ROLE_ROWS);
+		return db.list(db.user(token), RoleRow.class, "select id, name, permissions from roles where business_id = ?",
+				businessId);
 	}
 
 	public List<StaffMembershipRow> findStaffMemberships(String token, UUID businessId) {
-		return supabase.select(token, "memberships", Map.of("select", STAFF_MEMBERSHIP_COLUMNS, "business_id",
-				"eq." + businessId, "deleted_at", "is.null", "order", "created_at.asc"), STAFF_MEMBERSHIP_ROWS);
+		return db.list(db.user(token), StaffMembershipRow.class,
+				STAFF_MEMBERSHIP_SELECT + " where m.business_id = ? and m.deleted_at is null order by m.created_at",
+				businessId);
 	}
 
 	public Optional<StaffMembershipRow> findMembershipById(String token, UUID businessId, UUID membershipId) {
-		return supabase
-			.select(token, "memberships", Map.of("select", STAFF_MEMBERSHIP_COLUMNS, "id", "eq." + membershipId,
-					"business_id", "eq." + businessId, "deleted_at", "is.null"), STAFF_MEMBERSHIP_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), StaffMembershipRow.class,
+				STAFF_MEMBERSHIP_SELECT + " where m.id = ? and m.business_id = ? and m.deleted_at is null", membershipId,
+				businessId);
 	}
 
 	public Optional<StaffMembershipRow> findMembershipByUser(String token, UUID businessId, UUID userId) {
-		return supabase
-			.select(token, "memberships", Map.of("select", STAFF_MEMBERSHIP_COLUMNS, "business_id",
-					"eq." + businessId, "user_id", "eq." + userId), STAFF_MEMBERSHIP_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), StaffMembershipRow.class,
+				STAFF_MEMBERSHIP_SELECT + " where m.business_id = ? and m.user_id = ? limit 1", businessId, userId);
 	}
 
 	public Optional<RegisteredUserRow> findRegisteredUserByEmail(String normalizedEmail) {
-		if (!supabaseAdmin.isEnabled()) {
+		if (!db.isEnabled()) {
 			throw new IllegalStateException("DB_PASSWORD (kết nối JDBC) chưa được cấu hình để tra cứu tài khoản theo email.");
 		}
-		return supabaseAdmin
-			.select("users",
-					Map.of("select", "id,email,full_name", "email", "eq." + normalizedEmail, "deleted_at", "is.null"),
-					REGISTERED_USER_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), RegisteredUserRow.class,
+				"select id, email, full_name from users where email = ? and deleted_at is null limit 1", normalizedEmail);
 	}
 
 	public UUID upsertStaffMembership(String token, UUID businessId, UUID membershipId, UUID userId, UUID roleId,
 			String status, String staffCode, List<UUID> branchIds, boolean replaceBranches) {
-		Map<String, Object> args = new LinkedHashMap<>();
-		args.put("p_business_id", businessId);
-		args.put("p_membership_id", membershipId);
-		args.put("p_user_id", userId);
-		args.put("p_role_id", roleId);
-		args.put("p_status", status);
-		args.put("p_staff_code", staffCode);
-		args.put("p_branch_ids", branchIds == null ? List.of() : branchIds);
-		args.put("p_replace_branches", replaceBranches);
-		return supabase.rpc(token, "upsert_staff_membership", args, UUID.class);
+		return db.value(db.user(token), UUID.class, """
+				select to_json(upsert_staff_membership(p_business_id => ?, p_membership_id => ?::uuid, p_user_id => ?,
+				               p_role_id => ?, p_status => ?, p_staff_code => ?, p_branch_ids => ?::uuid[],
+				               p_replace_branches => ?))::text
+				""", businessId, membershipId, userId, roleId, status, staffCode,
+				branchIds == null ? List.of() : branchIds, replaceBranches);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

@@ -7,54 +7,35 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Repository
 public class ApiKeyRepository {
 
-	private static final ParameterizedTypeReference<List<ApiKeyRow>> API_KEY_LIST = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<ApiRequestLogRow>> LOG_LIST = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<FeedbackExportRow>> FEEDBACK_LIST = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<CustomerExportRow>> CUSTOMER_LIST = new ParameterizedTypeReference<>() {
-	};
+	private static final String KEY_SELECT = "select id, business_id, branch_id, name, key_prefix, key_hash, status, last_used_at, created_by, created_at, "
+			+ "revoked_at from api_keys";
 
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
-	public ApiKeyRepository(SupabaseAdminClient supabase) {
-		this.supabase = supabase;
+	public ApiKeyRepository(Db db) {
+		this.db = db;
 	}
 
 	public List<ApiKeyRow> findByBranch(UUID businessId, UUID branchId) {
-		return supabase.select("api_keys", Map.of(
-				"select", "id,business_id,branch_id,name,key_prefix,key_hash,status,last_used_at,created_by,created_at,revoked_at",
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"order", "created_at.desc"), API_KEY_LIST);
+		return db.list(db.service(), ApiKeyRow.class,
+				KEY_SELECT + " where business_id = ? and branch_id = ? order by created_at desc", businessId, branchId);
 	}
 
 	public Optional<ApiKeyRow> findById(UUID businessId, UUID branchId, UUID keyId) {
-		List<ApiKeyRow> rows = supabase.select("api_keys", Map.of(
-				"select", "id,business_id,branch_id,name,key_prefix,key_hash,status,last_used_at,created_by,created_at,revoked_at",
-				"id", "eq." + keyId,
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"limit", "1"), API_KEY_LIST);
-		return rows.stream().findFirst();
+		return db.one(db.service(), ApiKeyRow.class, KEY_SELECT + " where id = ? and business_id = ? and branch_id = ?",
+				keyId, businessId, branchId);
 	}
 
 	public Optional<ApiKeyRow> findByHash(String keyHash) {
-		List<ApiKeyRow> rows = supabase.select("api_keys", Map.of(
-				"select", "id,business_id,branch_id,name,key_prefix,key_hash,status,last_used_at,created_by,created_at,revoked_at",
-				"key_hash", "eq." + keyHash,
-				"limit", "1"), API_KEY_LIST);
-		return rows.stream().findFirst();
+		return db.one(db.service(), ApiKeyRow.class, KEY_SELECT + " where key_hash = ? limit 1", keyHash);
 	}
 
 	public ApiKeyRow insertApiKey(UUID businessId, UUID branchId, String name, String keyPrefix, String keyHash,
@@ -70,19 +51,15 @@ public class ApiKeyRepository {
 			body.put("created_by", createdBy);
 		}
 		body.put("created_at", createdAt.toString());
-		List<ApiKeyRow> inserted = supabase.insert("api_keys", body, API_KEY_LIST);
-		return inserted.getFirst();
+		return db.insertReturning(db.service(), ApiKeyRow.class, "api_keys", body).orElseThrow();
 	}
 
 	public void revokeApiKey(UUID keyId, Instant revokedAt) {
-		supabase.update("api_keys", Map.of("id", "eq." + keyId), Map.of(
-				"status", "REVOKED",
-				"revoked_at", revokedAt.toString()));
+		db.update(db.service(), "update api_keys set status = 'REVOKED', revoked_at = ? where id = ?", revokedAt, keyId);
 	}
 
 	public void touchLastUsed(UUID keyId, Instant lastUsedAt) {
-		supabase.update("api_keys", Map.of("id", "eq." + keyId), Map.of(
-				"last_used_at", lastUsedAt.toString()));
+		db.update(db.service(), "update api_keys set last_used_at = ? where id = ?", lastUsedAt, keyId);
 	}
 
 	public void insertRequestLog(UUID apiKeyId, UUID businessId, UUID branchId, String httpMethod, String endpoint,
@@ -108,36 +85,40 @@ public class ApiKeyRepository {
 			body.put("error_message", errorMessage);
 		}
 		body.put("created_at", createdAt.toString());
-		supabase.insertWithoutReturn("api_request_logs", body);
+		db.insert(db.service(), "api_request_logs", body);
 	}
 
 	public List<ApiRequestLogRow> findRequestLogs(UUID businessId, UUID branchId, int limit) {
-		return supabase.select("api_request_logs", Map.of(
-				"select", "id,api_key_id,business_id,branch_id,http_method,endpoint,http_status,is_success,ip_address,error_message,created_at",
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"order", "created_at.desc",
-				"limit", String.valueOf(limit)), LOG_LIST);
+		return db.list(db.service(), ApiRequestLogRow.class, """
+				select id, api_key_id, business_id, branch_id, http_method, endpoint, http_status, is_success, ip_address,
+				       error_message, created_at
+				from api_request_logs
+				where business_id = ? and branch_id = ?
+				order by created_at desc
+				limit ?
+				""", businessId, branchId, limit);
 	}
 
 	public List<FeedbackExportRow> findReviewsByBranch(UUID businessId, UUID branchId, int limit, int offset) {
-		return supabase.select("feedbacks", Map.of(
-				"select", "id,business_id,branch_id,response_id,comment_text,contact_purpose,is_urgent_callback,urgency_level,status,submitted_at",
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"order", "submitted_at.desc",
-				"limit", String.valueOf(limit),
-				"offset", String.valueOf(offset)), FEEDBACK_LIST);
+		return db.list(db.service(), FeedbackExportRow.class, """
+				select id, business_id, branch_id, response_id, comment_text, contact_purpose, is_urgent_callback,
+				       urgency_level, status, submitted_at
+				from feedbacks
+				where business_id = ? and branch_id = ?
+				order by submitted_at desc
+				limit ? offset ?
+				""", businessId, branchId, limit, offset);
 	}
 
 	public List<CustomerExportRow> findCustomersByBranch(UUID businessId, UUID branchId, int limit, int offset) {
-		return supabase.select("customer_segments", Map.of(
-				"select", "id,business_id,branch_id,customer_id,customer_name,customer_phone,segment,last_rating,complaint_count,last_interaction_at",
-				"business_id", "eq." + businessId,
-				"branch_id", "eq." + branchId,
-				"order", "last_interaction_at.desc",
-				"limit", String.valueOf(limit),
-				"offset", String.valueOf(offset)), CUSTOMER_LIST);
+		return db.list(db.service(), CustomerExportRow.class, """
+				select id, business_id, branch_id, customer_id, customer_name, customer_phone, segment, last_rating,
+				       complaint_count, last_interaction_at
+				from customer_segments
+				where business_id = ? and branch_id = ?
+				order by last_interaction_at desc
+				limit ? offset ?
+				""", businessId, branchId, limit, offset);
 	}
 
 	public record ApiKeyRow(

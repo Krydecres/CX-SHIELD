@@ -10,11 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -28,17 +27,13 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class FeatureFlagRepository {
 
-	private static final ParameterizedTypeReference<List<FlagRow>> FLAGS = new ParameterizedTypeReference<>() {
-	};
+	private static final String FLAG_SELECT = "select id, key, description, default_on, created_at, updated_at "
+			+ "from feature_flags";
 
-	private static final ParameterizedTypeReference<List<OverrideRow>> OVERRIDES = new ParameterizedTypeReference<>() {
-	};
+	private static final String OVERRIDE_SELECT = "select id, flag_id, plan_id, business_id, enabled, reason, created_by, "
+			+ "created_at from feature_flag_overrides";
 
-	private static final String FLAG_COLUMNS = "id,key,description,default_on,created_at,updated_at";
-
-	private static final String OVERRIDE_COLUMNS = "id,flag_id,plan_id,business_id,enabled,reason,created_by,created_at";
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -51,39 +46,35 @@ public class FeatureFlagRepository {
 	}
 
 	@Autowired
-	public FeatureFlagRepository(SupabaseAdminClient supabase,
+	public FeatureFlagRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	FeatureFlagRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	FeatureFlagRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public List<FlagRow> findAll() {
 		if (smokeMode) {
 			return flagStore.values().stream().sorted(Comparator.comparing(FlagRow::key)).toList();
 		}
-		return supabase.select("feature_flags", Map.of("select", FLAG_COLUMNS, "order", "key.asc"), FLAGS);
+		return db.list(db.service(), FlagRow.class, FLAG_SELECT + " order by key");
 	}
 
 	public Optional<FlagRow> findById(UUID id) {
 		if (smokeMode) {
 			return Optional.ofNullable(flagStore.get(id));
 		}
-		return supabase.select("feature_flags", Map.of("select", FLAG_COLUMNS, "id", "eq." + id), FLAGS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), FlagRow.class, FLAG_SELECT + " where id = ?", id);
 	}
 
 	public Optional<FlagRow> findByKey(String key) {
 		if (smokeMode) {
 			return flagStore.values().stream().filter(flag -> flag.key().equals(key)).findFirst();
 		}
-		return supabase.select("feature_flags", Map.of("select", FLAG_COLUMNS, "key", "eq." + key), FLAGS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), FlagRow.class, FLAG_SELECT + " where key = ?", key);
 	}
 
 	public FlagRow insert(FlagRow row) {
@@ -96,7 +87,7 @@ public class FeatureFlagRepository {
 		body.put("key", row.key());
 		body.put("description", row.description());
 		body.put("default_on", row.defaultOn());
-		return supabase.insert("feature_flags", body, FLAGS).getFirst();
+		return db.insertReturning(db.service(), FlagRow.class, "feature_flags", body).orElseThrow();
 	}
 
 	public void update(UUID id, Map<String, Object> values) {
@@ -110,15 +101,14 @@ public class FeatureFlagRepository {
 					old.createdAt(), old.updatedAt()));
 			return;
 		}
-		supabase.update("feature_flags", Map.of("id", "eq." + id), values);
+		db.updateColumns(db.service(), "feature_flags", values, "id = ?", id);
 	}
 
 	public List<OverrideRow> findOverrides() {
 		if (smokeMode) {
 			return List.copyOf(overrideStore.values());
 		}
-		return supabase.select("feature_flag_overrides", Map.of("select", OVERRIDE_COLUMNS, "order", "created_at.desc"),
-				OVERRIDES);
+		return db.list(db.service(), OverrideRow.class, OVERRIDE_SELECT + " order by created_at desc");
 	}
 
 	public Optional<OverrideRow> findOverride(UUID flagId, UUID businessId, UUID planId) {
@@ -130,16 +120,12 @@ public class FeatureFlagRepository {
 						|| planId != null && planId.equals(row.planId()))
 				.findFirst();
 		}
-		Map<String, String> query = new LinkedHashMap<>();
-		query.put("select", OVERRIDE_COLUMNS);
-		query.put("flag_id", "eq." + flagId);
 		if (businessId != null) {
-			query.put("business_id", "eq." + businessId);
+			return db.one(db.service(), OverrideRow.class, OVERRIDE_SELECT + " where flag_id = ? and business_id = ?",
+					flagId, businessId);
 		}
-		else {
-			query.put("plan_id", "eq." + planId);
-		}
-		return supabase.select("feature_flag_overrides", query, OVERRIDES).stream().findFirst();
+		return db.one(db.service(), OverrideRow.class, OVERRIDE_SELECT + " where flag_id = ? and plan_id = ?", flagId,
+				planId);
 	}
 
 	public OverrideRow insertOverride(OverrideRow row) {
@@ -155,7 +141,7 @@ public class FeatureFlagRepository {
 		body.put("enabled", row.enabled());
 		body.put("reason", row.reason());
 		body.put("created_by", row.createdBy());
-		return supabase.insert("feature_flag_overrides", body, OVERRIDES).getFirst();
+		return db.insertReturning(db.service(), OverrideRow.class, "feature_flag_overrides", body).orElseThrow();
 	}
 
 	public void updateOverride(UUID id, Map<String, Object> values) {
@@ -170,17 +156,14 @@ public class FeatureFlagRepository {
 					old.createdAt()));
 			return;
 		}
-		supabase.update("feature_flag_overrides", Map.of("id", "eq." + id), values);
+		db.updateColumns(db.service(), "feature_flag_overrides", values, "id = ?", id);
 	}
 
 	public Optional<OverrideRow> findOverrideById(UUID id) {
 		if (smokeMode) {
 			return Optional.ofNullable(overrideStore.get(id));
 		}
-		return supabase
-			.select("feature_flag_overrides", Map.of("select", OVERRIDE_COLUMNS, "id", "eq." + id), OVERRIDES)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), OverrideRow.class, OVERRIDE_SELECT + " where id = ?", id);
 	}
 
 	public void deleteOverride(UUID id) {
@@ -188,7 +171,7 @@ public class FeatureFlagRepository {
 			overrideStore.remove(id);
 			return;
 		}
-		supabase.delete("feature_flag_overrides", Map.of("id", "eq." + id));
+		db.update(db.service(), "delete from feature_flag_overrides where id = ?", id);
 	}
 
 	/** Chỉ dùng cho test/smoke: nạp sẵn dữ liệu. */
@@ -209,8 +192,7 @@ public class FeatureFlagRepository {
 			}
 			return rows;
 		}
-		return supabase.select("feature_flag_overrides",
-				Map.of("select", OVERRIDE_COLUMNS, "flag_id", "eq." + flagId), OVERRIDES);
+		return db.list(db.service(), OverrideRow.class, OVERRIDE_SELECT + " where flag_id = ?", flagId);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

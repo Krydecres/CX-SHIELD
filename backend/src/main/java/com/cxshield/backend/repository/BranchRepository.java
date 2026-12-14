@@ -2,12 +2,10 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.Branch;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository
 public class BranchRepository {
 
-    private static final ParameterizedTypeReference<List<Branch>> BRANCH_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, Branch> store = new ConcurrentHashMap<>();
 
@@ -31,17 +27,17 @@ public class BranchRepository {
         this(null, false);
     }
 
-    public BranchRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public BranchRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public BranchRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public BranchRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public BranchRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public BranchRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
         if (shouldUseStore()) {
             initSmokeData();
@@ -49,7 +45,7 @@ public class BranchRepository {
     }
 
     private boolean shouldUseStore() {
-        return supabase == null || smokeMode;
+        return db == null || smokeMode;
     }
 
     private void initSmokeData() {
@@ -74,9 +70,7 @@ public class BranchRepository {
         if (shouldUseStore()) {
             return Optional.ofNullable(store.get(id));
         }
-        return supabase.select("branches", Map.of("id", "eq." + id), BRANCH_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), Branch.class, "select * from branches where id = ?", id);
     }
 
     public Branch save(Branch branch) {
@@ -87,7 +81,7 @@ public class BranchRepository {
             store.put(branch.getId(), branch);
             return branch;
         }
-        supabase.upsert("branches", "id", branch);
+        db.upsert(db.service(), "branches", "id", db.columns(branch));
         return branch;
     }
 }

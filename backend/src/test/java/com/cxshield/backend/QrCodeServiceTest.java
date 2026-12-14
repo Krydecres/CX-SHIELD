@@ -6,12 +6,12 @@ import com.cxshield.backend.account.AccountRepository.BusinessRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
 import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.QrCodeRepository;
 import com.cxshield.backend.service.QrCodeService;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -179,7 +179,7 @@ class QrCodeServiceTest {
 
         QrCodeRepository qrRepo = mock(QrCodeRepository.class);
         AccountRepository accountRepo = mock(AccountRepository.class);
-        SupabaseAdminClient adminClient = mock(SupabaseAdminClient.class);
+        Db db = mock(Db.class);
 
         MembershipRow bm = new MembershipRow(
                 membershipId, businessId, "ACTIVE",
@@ -189,14 +189,16 @@ class QrCodeServiceTest {
         when(accountRepo.findBranches("bm-jwt", businessId)).thenReturn(List.of(
                 new BranchRow(assignedBranchId, businessId, "CN-01", "CN 01", null, null, "ACTIVE", null),
                 new BranchRow(unassignedBranchId, businessId, "CN-02", "CN 02", null, null, "ACTIVE", null)));
-        when(adminClient.select(eq("branch_access"), eq(Map.of("membership_id", "eq." + membershipId)), any()))
+        when(db.service()).thenReturn(Db.Session.SERVICE);
+        when(db.list(Db.Session.SERVICE, Map.class,
+                "select branch_id from branch_access where membership_id = ?", membershipId))
                 .thenReturn(List.of(Map.of("branch_id", assignedBranchId.toString())));
 
         QrCode assignedQr = new QrCode(UUID.randomUUID(), assignedBranchId, "BM-01", "TABLE", "Bàn 01", "ACTIVE");
         when(qrRepo.findByBranchIdAndType(assignedBranchId, null)).thenReturn(List.of(assignedQr));
 
         Jwt jwt = Jwt.withTokenValue("bm-jwt").header("alg", "none").subject(userId.toString()).build();
-        QrCodeService scopedService = new QrCodeService(qrRepo, null, accountRepo, adminClient, true);
+        QrCodeService scopedService = new QrCodeService(qrRepo, null, accountRepo, db, true);
 
         List<QrCodeResponseDto> result = scopedService.getQrCodes(jwt, null, null, null, null);
 

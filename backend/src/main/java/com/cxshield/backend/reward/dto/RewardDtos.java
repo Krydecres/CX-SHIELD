@@ -22,12 +22,25 @@ public final class RewardDtos {
 
 	public record RewardResponse(UUID id, UUID businessId, String name, String type, long value, Integer quantityLimit,
 			OffsetDateTime expiresAt, String conditions, int pointsCost, OffsetDateTime createdAt,
-			OffsetDateTime updatedAt) {
+			OffsetDateTime updatedAt, int maxClaimsPerPhone, int claimWindowDays) {
+
+		public RewardResponse(UUID id, UUID businessId, String name, String type, long value, Integer quantityLimit,
+				OffsetDateTime expiresAt, String conditions, int pointsCost, OffsetDateTime createdAt,
+				OffsetDateTime updatedAt) {
+			this(id, businessId, name, type, value, quantityLimit, expiresAt, conditions, pointsCost, createdAt,
+					updatedAt, 1, 30);
+		}
 	}
 
 	public record SaveRewardRequest(@NotBlank @Size(max = 255) String name, @NotBlank @Size(max = 80) String type,
-			@NotNull @PositiveOrZero Long value, @Positive Integer quantityLimit, OffsetDateTime expiresAt,
-			@Size(max = 2000) String conditions, @PositiveOrZero Integer pointsCost) {
+			@NotNull @Positive Long value, @Positive Integer quantityLimit, OffsetDateTime expiresAt,
+			@Size(max = 2000) String conditions, @PositiveOrZero Integer pointsCost,
+			@PositiveOrZero Integer maxClaimsPerPhone, @PositiveOrZero Integer claimWindowDays) {
+
+		public SaveRewardRequest(String name, String type, Long value, Integer quantityLimit, OffsetDateTime expiresAt,
+				String conditions, Integer pointsCost) {
+			this(name, type, value, quantityLimit, expiresAt, conditions, pointsCost, null, null);
+		}
 	}
 
 	public record ClaimRewardRequest(
@@ -57,6 +70,19 @@ public final class RewardDtos {
 			@Min(value = 0, message = "Thời gian gửi tối thiểu là 0 phút.")
 			@Max(value = 1440, message = "Thời gian gửi tối đa là 1440 phút (24 giờ).")
 			Integer thankYouDelayMinutes) {
+	}
+
+	/** SCRUM-167 (E19.2): giới hạn tần suất nhận voucher theo SĐT của cấu hình quà cảm ơn. */
+	public record FrequencyLimitResponse(UUID businessId, UUID rewardId, int maxClaimsPerPhone, int claimWindowDays) {
+	}
+
+	public record UpdateFrequencyLimitRequest(
+			@NotNull(message = "Vui lòng nhập số lần nhận tối đa.")
+			@Min(value = 1, message = "Số lần nhận tối đa phải từ 1 trở lên.")
+			Integer maxClaimsPerPhone,
+			@NotNull(message = "Vui lòng nhập cửa sổ tính tần suất.")
+			@Min(value = 1, message = "Cửa sổ tính tần suất tối thiểu là 1 ngày.")
+			Integer claimWindowDays) {
 	}
 
 }
