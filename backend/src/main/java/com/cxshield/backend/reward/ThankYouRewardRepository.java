@@ -90,9 +90,15 @@ public class ThankYouRewardRepository {
 		return db.insertReturning(db.service(), VoucherRow.class, "vouchers", body).orElseThrow();
 	}
 
-	public Optional<VoucherRow> findVoucherByCode(String code) {
+	// SCRUM-139 audit: tra cứu theo (business, code) — thu ngân cơ sở A không được đánh dấu
+	// voucher thuộc cơ sở B dù biết mã.
+	public Optional<VoucherRow> findVoucherByCode(UUID businessId, String code) {
 		return db.one(db.service(), VoucherRow.class,
-				"select id, code, reward_id, customer_id, status from vouchers where code = ? limit 1", code);
+				"""
+				select v.id, v.code, v.reward_id, v.customer_id, v.status
+				from vouchers v join rewards r on r.id = v.reward_id
+				where r.business_id = ? and v.code = ? limit 1
+				""", businessId, code);
 	}
 
 	public VoucherRow markVoucherUsed(UUID voucherId) {

@@ -140,17 +140,20 @@ public class AlertDispatcher {
 		}
 		List<AlertAdminRepository.SurveyRatingRow> ratings = alertRepository.findRecentRatings(
 				branchId, clock.instant().minus(Duration.ofMinutes(windowMinutes)));
-		boolean repeatedOneStar = countThreshold != null
+		// Ngưỡng < 1 coi như chưa cấu hình hợp lệ (tránh count >= 0 luôn đúng khi ngưỡng 0/âm).
+		boolean validCountThreshold = countThreshold != null && countThreshold >= 1;
+		long validRatings = ratings.stream().filter(rating -> rating.starRating() != null).count();
+		boolean repeatedOneStar = validCountThreshold
 				&& ratings.stream().filter(rating -> Integer.valueOf(1).equals(rating.starRating())).count() >= countThreshold;
 		if (repeatedOneStar) {
 			return true;
 		}
-		if (rule.satisfactionThreshold() == null || ratings.isEmpty()
-				|| (countThreshold != null && ratings.size() < countThreshold)) {
+		if (rule.satisfactionThreshold() == null || validRatings == 0
+				|| (validCountThreshold && validRatings < countThreshold)) {
 			return false;
 		}
 		long satisfied = ratings.stream().filter(rating -> rating.starRating() != null && rating.starRating() >= 4).count();
-		double satisfactionPercent = 100.0 * satisfied / ratings.size();
+		double satisfactionPercent = 100.0 * satisfied / validRatings;
 		return BigDecimal.valueOf(satisfactionPercent).compareTo(rule.satisfactionThreshold()) < 0;
 	}
 

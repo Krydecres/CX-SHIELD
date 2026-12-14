@@ -112,7 +112,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
         responseId: '',
         sessionId: _surveyData.sessionId,
         starRating: stars,
-        sentimentGroup: stars >= 4 ? 'POSITIVE' : 'NEGATIVE',
+        sentimentGroup: stars >= 4 ? 'SATISFIED' : 'UNSATISFIED',
         targetScreen: '',
         allowUrgentCall: stars <= 1,
         message: '',
