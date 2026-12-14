@@ -358,6 +358,36 @@ class SurveyControllerTest {
     }
 
     @Test
+    @DisplayName("SCRUM-611: google-redirect với responseId không tồn tại trả 404 SESSION_NOT_FOUND sạch")
+    void testRecordGoogleRedirectUnknownResponseReturns404() {
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(UUID.randomUUID())));
+
+        assertEquals(404, ex.getStatus().value());
+        assertEquals("SESSION_NOT_FOUND", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("SCRUM-611: chi nhánh chưa cấu hình Google Maps thì rate không chứa Place ID giả và redirect trả 400 GOOGLE_MAPS_NOT_CONFIGURED")
+    void testGoogleMapsNotConfiguredReturnsCleanErrors() {
+        when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(Optional.empty());
+        when(supabase.list(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(List.of());
+
+        SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
+        RateResultDto rateResult = surveyController.submitRating(new RateRequestDto(init.getSessionId(), 5)).getData();
+
+        assertNull(rateResult.getReviewDirectUrl());
+        assertNull(rateResult.getGoogleReviewUrl());
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(rateResult.getResponseId())));
+        assertEquals(400, ex.getStatus().value());
+        assertEquals("GOOGLE_MAPS_NOT_CONFIGURED", ex.getCode());
+    }
+
+    @Test
     @DisplayName("E1.1: Đánh giá sao không hợp lệ (<1 hoặc >5) phải ném ngoại lệ")
     void testInvalidRating() {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");

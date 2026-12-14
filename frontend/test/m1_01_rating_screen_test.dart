@@ -37,7 +37,11 @@ void main() {
     // Xác nhận đã điều hướng sang màn hình M1-02
     expect(find.byType(M102GoogleReviewScreen), findsOneWidget);
     expect(find.textContaining('Cảm ơn bạn đã chấm 5 sao!'), findsOneWidget);
-    expect(find.text('Đăng Đánh Giá Lên Google Maps'), findsOneWidget);
+    // SCRUM-611: kết quả fallback cục bộ không có link Google Maps cấu hình sẵn nên
+    // không hiện nút chuyển hướng giả — thay bằng thông báo chưa cấu hình + nút bỏ qua.
+    expect(find.text('Cơ sở chưa cấu hình liên kết đánh giá Google Maps'), findsOneWidget);
+    expect(find.byKey(const Key('google-review-skip-button')), findsOneWidget);
+    expect(find.text('Đăng Đánh Giá Lên Google Maps'), findsNothing);
   });
 
   testWidgets('E1.1: Chọn 2 sao điều hướng sang M1-04 (Góp ý nội bộ)', (tester) async {
