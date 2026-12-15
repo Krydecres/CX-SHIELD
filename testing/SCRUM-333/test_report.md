@@ -46,3 +46,12 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story theo Test P
 - SCRUM-608: ⚠️ ĐẠT MỘT PHẦN – chi tiết: giờ `27/11/2026 09:11`, STT "Đang chờ chuyển giọng nói", nhật ký tiếng Việt (✅). **Còn lỗi:** danh sách D4-04 vẫn không hiện cảnh báo quá hạn SLA (API trả `overdue: true`) và số sao trong vòng tròn gần như không nhìn thấy. Bằng chứng: `testing/SCRUM-318/evidence/retest-15-12-toi/`.
 - Dữ liệu thử (1 khiếu nại leo thang/duyệt, 1 mẫu trả lời) đã xoá khỏi Supabase.
 - Kết luận: chưa đạt 10.2 (còn bug mở). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (khuya, sau commit 747746c của Cường)
+
+- Môi trường: dev @ 747746c (chỉ đổi frontend), backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: Flutter 462/462; backend không đổi (913/913 ở lần trước).
+- SCRUM-606: ✅ ĐẠT – ô "Voucher đền bù (nếu có)" là danh sách chọn gói voucher của cơ sở (khi chưa có gói thì báo "Doanh nghiệp chưa có gói voucher nào"). Tạo tạm gói "QA voucher den bu 15-12", chọn và lưu → nhật ký "voucher đền bù đã gắn". Bằng chứng: `testing/SCRUM-333/evidence/retest-15-12-khuya/`.
+- SCRUM-608: ✅ ĐẠT – danh sách D4-04 hiện số sao chữ trắng trên nền đậm (3★, 2★) và huy hiệu đỏ "Quá hạn". Bằng chứng: `testing/SCRUM-318/evidence/retest-15-12-khuya/`.
+- Dữ liệu thử (gói quà, khiếu nại đã gắn voucher) đã xoá khỏi Supabase.
+- Kết luận: không còn bug mở → **đạt điều kiện kết thúc (10.2)**, chuyển Done.

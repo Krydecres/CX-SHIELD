@@ -41,3 +41,11 @@ Script nhóm A ổn định 3 lần và đã đưa vào CI; nhóm B BLOCKED do t
 - SCRUM-609: ⚠️ ĐẠT MỘT PHẦN – xoá mẫu trả lời đã có hộp xác nhận "Xóa mẫu trả lời?" (✅, `testing/SCRUM-339/evidence/retest-15-12-toi/`). **Còn lỗi:** D4-06 nhập 0 → lỗi "Nhập số nguyên từ 1 đến 100" dưới ô; sửa lại 3 thì dòng lỗi của ô vẫn còn (bản sửa mới xoá thông báo chung, chưa xoá lỗi của ô). Bằng chứng: `testing/SCRUM-330/evidence/retest-15-12-toi/`.
 - Dữ liệu thử (1 khiếu nại leo thang/duyệt, 1 mẫu trả lời) đã xoá khỏi Supabase.
 - Kết luận: chưa đạt 10.2 (còn bug mở). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (khuya, sau commit 747746c của Cường)
+
+- Môi trường: dev @ 747746c (chỉ đổi frontend), backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: Flutter 462/462; backend không đổi (913/913 ở lần trước).
+- SCRUM-609: ✅ ĐẠT – D4-06 nhập 0 → lỗi dưới ô; sửa lại 3 thì lỗi tự mất, hiện lại dòng gợi ý. Bằng chứng: `testing/SCRUM-330/evidence/retest-15-12-khuya/`.
+- Dữ liệu thử (gói quà, khiếu nại đã gắn voucher) đã xoá khỏi Supabase.
+- Kết luận: không còn bug mở → **đạt điều kiện kết thúc (10.2)**, chuyển Done.
