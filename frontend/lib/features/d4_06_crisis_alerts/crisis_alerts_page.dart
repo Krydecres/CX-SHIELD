@@ -29,6 +29,9 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
   bool _saving = false;
   String? _error;
   String? _notice;
+  // SCRUM-609: phân loại thông báo tường minh thay vì đoán tiền tố "Đã lưu"
+  // (thông báo lỗi backend bắt đầu bằng "Đã..." từng bị tô thành công xanh).
+  bool _noticeIsSuccess = false;
 
   bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
 
@@ -36,13 +39,29 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSessionChanged);
+    // SCRUM-609: bắt đầu sửa input là xóa thông báo cũ ngay, không để banner
+    // lỗi/thành công của lần thao tác trước bám trên màn hình.
+    for (final controller in [_oneStarCount, _timeWindow, _satisfactionThreshold]) {
+      controller.addListener(_clearNoticeOnEdit);
+    }
     _branchId = widget.session.selectedBranch?.id;
     _load();
+  }
+
+  void _clearNoticeOnEdit() {
+    if (_notice == null || !mounted) return;
+    setState(() {
+      _notice = null;
+      _noticeIsSuccess = false;
+    });
   }
 
   @override
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
+    for (final controller in [_oneStarCount, _timeWindow, _satisfactionThreshold]) {
+      controller.removeListener(_clearNoticeOnEdit);
+    }
     _oneStarCount.dispose();
     _timeWindow.dispose();
     _satisfactionThreshold.dispose();
@@ -63,6 +82,7 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
       _loading = true;
       _error = null;
       _notice = null;
+      _noticeIsSuccess = false;
     });
     if (branchId == null) {
       setState(() => _loading = false);
@@ -100,6 +120,7 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
     setState(() {
       _saving = true;
       _notice = null;
+      _noticeIsSuccess = false;
     });
     try {
       await _api.save(
@@ -110,13 +131,24 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
         enabled: _enabled,
       );
       if (mounted) {
-        setState(() => _notice = 'Đã lưu ngưỡng cảnh báo khủng hoảng.');
+        setState(() {
+          _notice = 'Đã lưu ngưỡng cảnh báo khủng hoảng.';
+          _noticeIsSuccess = true;
+        });
       }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _notice = e.message);
+      if (mounted) {
+        setState(() {
+          _notice = e.message;
+          _noticeIsSuccess = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
-        setState(() => _notice = 'Không thể lưu ngưỡng cảnh báo: $e');
+        setState(() {
+          _notice = 'Không thể lưu ngưỡng cảnh báo: $e';
+          _noticeIsSuccess = false;
+        });
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -172,7 +204,12 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
                     title: const Text('Bật cảnh báo khủng hoảng'),
                     value: _enabled,
                     onChanged: _canEdit
-                        ? (value) => setState(() => _enabled = value)
+                        ? (value) => setState(() {
+                            _enabled = value;
+                            // SCRUM-609: đổi input là xóa thông báo cũ.
+                            _notice = null;
+                            _noticeIsSuccess = false;
+                          })
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -216,7 +253,7 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
                     const SizedBox(height: 16),
                     NoticeBanner(
                       message: _notice!,
-                      type: _notice!.startsWith('Đã lưu')
+                      type: _noticeIsSuccess
                           ? NoticeType.success
                           : NoticeType.error,
                     ),

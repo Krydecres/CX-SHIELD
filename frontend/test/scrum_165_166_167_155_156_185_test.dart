@@ -304,7 +304,7 @@ void main() {
         if (path.endsWith('/reviews/sync')) {
           return _json({
             'success': true,
-            'data': {'branchId': 'br-1', 'mode': 'LOCAL_SAMPLE', 'imported': 5, 'skipped': 0, 'total': 5},
+            'data': {'branchId': 'br-1', 'mode': 'GOOGLE_API', 'imported': 5, 'skipped': 0, 'total': 5},
           });
         }
         if (path.endsWith('/reviews/templates') && request.method == 'POST') {
@@ -357,7 +357,8 @@ void main() {
 
       expect(log.any((r) => r.method == 'POST' && r.url.path.contains('/reviews/sync')), isTrue);
       expect(find.textContaining('Đã đồng bộ đánh giá'), findsOneWidget);
-      expect(find.textContaining('LOCAL_SAMPLE'), findsOneWidget);
+      // SCRUM-605: backend không còn trả mode LOCAL_SAMPLE/dữ liệu mẫu bịa sẵn.
+      expect(find.textContaining('LOCAL_SAMPLE'), findsNothing);
 
       final templatesButton = find.byKey(const Key('review-templates-button'));
       await tester.ensureVisible(templatesButton);

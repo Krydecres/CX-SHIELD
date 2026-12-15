@@ -161,21 +161,22 @@ class ReviewInboxServiceTest {
 		assertThat(service.templates(token, branchId)).isEmpty();
 	}
 
-	// SCRUM-155 (E12.1): chưa cấu hình OAuth GBP thì đồng bộ nhập đánh giá mẫu cục bộ,
-	// chạy lại không nhân bản (idempotent theo external_review_id).
+	// SCRUM-605: chưa cấu hình OAuth GBP thì đồng bộ KHÔNG được chèn đánh giá mẫu bịa sẵn;
+	// trả NOT_CONFIGURED với 0 đánh giá và hộp thư vẫn rỗng (UI hiển thị trạng thái rỗng).
 	@Test
-	void syncImportsSampleReviewsIdempotentlyInLocalMode() {
+	void syncWithoutGoogleConfigurationImportsNothing() {
 		mockBranch();
 
 		var first = service.sync(token, userId, branchId);
 		var second = service.sync(token, userId, branchId);
 
-		assertThat(first.mode()).isEqualTo("LOCAL_SAMPLE");
-		assertThat(first.imported()).isEqualTo(5);
+		assertThat(first.mode()).isEqualTo("NOT_CONFIGURED");
+		assertThat(first.imported()).isZero();
 		assertThat(first.skipped()).isZero();
+		assertThat(first.total()).isZero();
+		assertThat(second.mode()).isEqualTo("NOT_CONFIGURED");
 		assertThat(second.imported()).isZero();
-		assertThat(second.skipped()).isEqualTo(5);
-		assertThat(service.list(token, branchId, null, null).items()).hasSize(5);
+		assertThat(service.list(token, branchId, null, null).items()).isEmpty();
 	}
 
 	// SCRUM-156 (E12.2): chưa đăng lên Google được (chưa có GBP) thì reply ở trạng thái QUEUED_LOCAL.

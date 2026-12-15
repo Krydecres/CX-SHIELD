@@ -60,7 +60,7 @@ public class ReviewInboxService {
 
 	private final Clock clock;
 
-	/** SCRUM-155 (E12.1): thông tin OAuth Google Business Profile; trống = chế độ LOCAL_SAMPLE. */
+	/** SCRUM-155 (E12.1): thông tin OAuth Google Business Profile; trống = chưa cấu hình đồng bộ (SCRUM-605: không dùng dữ liệu mẫu). */
 	private final String googleAccessToken;
 
 	private final String googleAccountId;
@@ -180,33 +180,29 @@ public class ReviewInboxService {
 	}
 
 	/**
-	 * SCRUM-155 (E12.1): đồng bộ đánh giá về hộp thư. Có cấu hình OAuth Google
-	 * Business Profile thì lấy đánh giá thật từ Google; ngược lại nhập bộ đánh
-	 * giá mẫu thực tế ở chế độ cục bộ/demo (idempotent theo external_review_id)
-	 * để hộp thư hoạt động end-to-end mà không cần khóa API trả phí.
+	 * SCRUM-155 (E12.1): đồng bộ đánh giá về hộp thư.
+	 *
+	 * <p>SCRUM-605: chỉ nhập đánh giá THẬT từ Google Business Profile. Khi chưa
+	 * cấu hình OAuth hoặc Google gọi lỗi thì KHÔNG chèn bất kỳ đánh giá mẫu nào —
+	 * trả mode NOT_CONFIGURED / GOOGLE_ERROR với số lượng 0 để UI hiển thị trạng
+	 * thái rỗng/thông báo rõ ràng thay vì dữ liệu bịa sẵn.</p>
 	 */
 	public SyncResult sync(String token, UUID userId, UUID branchId) {
 		BranchRow branch = requireBranch(token, branchId);
 		if (!repository.isAvailable()) {
 			return new SyncResult(branchId, "UNAVAILABLE", 0, 0, 0);
 		}
-		List<SyncedReview> fetched;
-		String mode;
-		if (isGoogleConfigured()) {
-			try {
-				fetched = fetchFromGoogle();
-				mode = "GOOGLE_API";
-			}
-			catch (RuntimeException ex) {
-				log.warn("Đồng bộ Google Business Profile thất bại, chuyển sang dữ liệu mẫu cục bộ: {}",
-						ex.getMessage());
-				fetched = sampleReviews(branchId);
-				mode = "LOCAL_SAMPLE";
-			}
+		if (!isGoogleConfigured()) {
+			return new SyncResult(branchId, "NOT_CONFIGURED", 0, 0, 0);
 		}
-		else {
-			fetched = sampleReviews(branchId);
-			mode = "LOCAL_SAMPLE";
+		List<SyncedReview> fetched;
+		try {
+			fetched = fetchFromGoogle();
+		}
+		catch (RuntimeException ex) {
+			log.warn("Đồng bộ Google Business Profile thất bại, không nhập đánh giá nào: {}",
+					ex.getMessage());
+			return new SyncResult(branchId, "GOOGLE_ERROR", 0, 0, 0);
 		}
 		int imported = 0;
 		int skipped = 0;
@@ -221,22 +217,7 @@ public class ReviewInboxService {
 				skipped++;
 			}
 		}
-		return new SyncResult(branchId, mode, imported, skipped, fetched.size());
-	}
-
-	private List<SyncedReview> sampleReviews(UUID branchId) {
-		OffsetDateTime now = OffsetDateTime.now(clock);
-		return List.of(
-				new SyncedReview("local-" + branchId + "-1", "Lan Anh", 5,
-						"Món ăn ngon, nhân viên thân thiện. Sẽ quay lại ủng hộ!", now.minusHours(5)),
-				new SyncedReview("local-" + branchId + "-2", "Minh Quân", 4,
-						"Không gian đẹp, đồ ăn ổn. Hơi đông khách giờ trưa nên phải chờ một chút.", now.minusDays(1)),
-				new SyncedReview("local-" + branchId + "-3", "Hương Giang", 2,
-						"Món ăn phục vụ hơi chậm và nguội. Mong cơ sở kiểm tra lại khâu bếp.", now.minusDays(2)),
-				new SyncedReview("local-" + branchId + "-4", "Tuấn Anh", 5,
-						"Trải nghiệm tuyệt vời, giá cả hợp lý. Đánh giá 5 sao xứng đáng!", now.minusDays(3)),
-				new SyncedReview("local-" + branchId + "-5", "Khánh Linh", 3,
-						"Đồ ăn tạm ổn nhưng nhà vệ sinh chưa sạch. Cần cải thiện thêm.", now.minusDays(5)));
+		return new SyncResult(branchId, "GOOGLE_API", imported, skipped, fetched.size());
 	}
 
 	private List<SyncedReview> fetchFromGoogle() {

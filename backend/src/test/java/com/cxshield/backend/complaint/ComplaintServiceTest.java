@@ -21,6 +21,8 @@ import org.mockito.ArgumentCaptor;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.account.StaffRepository;
 import com.cxshield.backend.account.StaffRepository.BranchAccessRef;
 import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
@@ -166,6 +168,103 @@ class ComplaintServiceTest {
 		assertThat(result.slaHours()).isEqualTo(24);
 		assertThat(result.slaDueAt()).isEqualTo(Instant.parse("2026-11-07T03:00:00Z"));
 		assertThat(result.overdue()).isTrue();
+	}
+
+	// SCRUM-606: nhân viên gửi quản lý duyệt từ Đang xử lý → Chờ quản lý duyệt.
+	@Test
+	void staffCanSubmitForManagerApprovalFromInProgress() {
+		stubExistingTicket("in_progress");
+		stubTicketUpdate();
+
+		ComplaintResponse result = service.updateTicket(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("PENDING_APPROVAL", "NORMAL", USER_ID, "Đã xử lý xong, chờ duyệt", null));
+
+		assertThat(result.ticket().status()).isEqualTo("PENDING_APPROVAL");
+		ArgumentCaptor<Map<String, Object>> values = ArgumentCaptor.forClass(Map.class);
+		verify(complaintRepository).updateTicket(eq(TOKEN), any(UUID.class), values.capture());
+		assertThat(values.getValue()).containsEntry("status", "pending_approval");
+	}
+
+	// SCRUM-606: nhân viên thường không tự hoàn tất — kể cả khi đang chờ duyệt.
+	@Test
+	void nonManagerCannotResolvePendingApprovalTicket() {
+		stubExistingTicket("pending_approval");
+
+		assertThatThrownBy(() -> service.updateTicket(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("RESOLVED", "NORMAL", USER_ID, "Xong", null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("MANAGER_APPROVAL_REQUIRED");
+				assertThat(ex.getStatus().value()).isEqualTo(403);
+			});
+	}
+
+	// SCRUM-606: Chủ cơ sở duyệt hoàn tất từ Chờ quản lý duyệt.
+	@Test
+	void managerCanApprovePendingApprovalToResolved() {
+		UUID managerId = UUID.randomUUID();
+		stubExistingTicket("pending_approval");
+		stubTicketUpdate();
+		stubManager(managerId);
+
+		ComplaintResponse result = service.updateTicket(TOKEN, managerId, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("RESOLVED", "NORMAL", USER_ID, "Đã kiểm tra, duyệt.", null));
+
+		assertThat(result.ticket().status()).isEqualTo("RESOLVED");
+	}
+
+	// SCRUM-606: kể cả quản lý cũng không được nhảy thẳng Đang xử lý → Đã giải quyết.
+	@Test
+	void managerCannotSkipApprovalStep() {
+		UUID managerId = UUID.randomUUID();
+		stubExistingTicket("in_progress");
+		stubManager(managerId);
+
+		assertThatThrownBy(() -> service.updateTicket(TOKEN, managerId, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("RESOLVED", "NORMAL", USER_ID, "Xong", null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("INVALID_STATUS_TRANSITION");
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+			});
+	}
+
+	// SCRUM-606: chưa xử lý (NEW/chưa có ticket) không gửi duyệt được.
+	@Test
+	void rejectsSubmitForApprovalWhenNotInProgress() {
+		assertThatThrownBy(() -> service.updateTicket(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("PENDING_APPROVAL", "NORMAL", USER_ID, "Chờ duyệt", null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("INVALID_STATUS_TRANSITION");
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+			});
+	}
+
+	// SCRUM-606: nhân viên không tự trả lại khiếu nại đang chờ duyệt về Đang xử lý.
+	@Test
+	void nonManagerCannotSendPendingApprovalBackToInProgress() {
+		stubExistingTicket("pending_approval");
+
+		assertThatThrownBy(() -> service.updateTicket(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("IN_PROGRESS", "NORMAL", USER_ID, null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex ->
+				assertThat(ex.getCode()).isEqualTo("MANAGER_APPROVAL_REQUIRED"));
+	}
+
+	private void stubExistingTicket(String dbStatus) {
+		when(complaintRepository.findTickets(TOKEN, List.of(FEEDBACK_ID))).thenReturn(List.of(
+				new IncidentTicketRow(UUID.randomUUID(), FEEDBACK_ID, USER_ID, dbStatus, "normal", null, null,
+						Instant.now())));
+	}
+
+	private void stubTicketUpdate() {
+		when(complaintRepository.updateTicket(eq(TOKEN), any(UUID.class), anyMap())).thenAnswer(invocation -> {
+			Map<String, Object> values = invocation.getArgument(2);
+			return Optional.of(ticket(values));
+		});
+	}
+
+	private void stubManager(UUID managerId) {
+		when(accountRepository.findActiveMemberships(TOKEN, managerId)).thenReturn(List.of(
+				new MembershipRow(UUID.randomUUID(), BUSINESS_ID, "ACTIVE", new RoleRef("OWNER"), null)));
 	}
 
 	private static ComplaintRow complaint() {

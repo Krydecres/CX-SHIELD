@@ -554,7 +554,9 @@ void main() {
       expect(find.byType(VoiceAudioPlayer), findsOneWidget);
       final player = tester.widget<VoiceAudioPlayer>(playerFinder);
       expect(player.url, 'http://localhost:8080/uploads/voices/abc.webm');
-      expect(find.text('COMPLETED'), findsOneWidget);
+      // SCRUM-608: badge STT hiển thị nhãn tiếng Việt, không lộ enum thô COMPLETED.
+      expect(find.text('Đã chuyển giọng nói'), findsOneWidget);
+      expect(find.text('COMPLETED'), findsNothing);
       expect(find.text('Món ăn phục vụ hơi chậm'), findsWidgets);
       expect(find.text('Ghi âm của khách'), findsOneWidget);
     });

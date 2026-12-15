@@ -34,6 +34,10 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   String? _branchId;
   ComplaintItem? _item;
   List<ComplaintStaff> _staff = const [];
+  // SCRUM-607: toàn bộ danh sách nhân sự (kể cả không đủ điều kiện phân công hiện tại)
+  // để vẫn hiển thị đúng tên người phụ trách đang được giao.
+  List<ComplaintStaff> _allStaff = const [];
+  bool _staffLoadFailed = false;
   List<ComplaintLog> _logs = const [];
   String _status = 'NEW';
   String _priority = 'NORMAL';
@@ -49,6 +53,18 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   bool _logsLoadFailed = false;
 
   bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
+
+  /// SCRUM-606: Chủ cơ sở / Quản lý chi nhánh được duyệt hoàn tất khiếu nại.
+  bool get _isManager {
+    final role = widget.session.membership?.role;
+    return role == 'OWNER' || role == 'BRANCH_MANAGER';
+  }
+
+  /// SCRUM-607: businessId suy từ membership; dự phòng theo chi nhánh đang chọn
+  /// (selectedBranch luôn mang businessId) để dropdown nhân sự không bị trống
+  /// khi membership chưa kịp tải.
+  String? get _businessId =>
+      widget.session.business?.id ?? widget.session.selectedBranch?.businessId;
 
   @override
   void initState() {
@@ -89,15 +105,21 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     }
     try {
       final item = await _api.get(branchId, widget.feedbackId);
-      final businessId = widget.session.business?.id;
       // Audit: danh sách nhân viên là dữ liệu bổ trợ — lỗi tải không được chặn nội dung chính.
+      // SCRUM-607: nhưng phải báo rõ (cờ _staffLoadFailed + nút tải lại) thay vì
+      // im lặng để ô "Người phụ trách" trống trơn.
       List<ComplaintStaff> staff = const [];
+      var staffFailed = false;
+      final businessId = _businessId;
       if (businessId != null) {
         try {
           staff = await _api.listStaff(businessId);
         } catch (_) {
           staff = const [];
+          staffFailed = true;
         }
+      } else {
+        staffFailed = true;
       }
       // SCRUM-165 (E18.2): nhật ký tiến độ là phần bổ trợ — lỗi tải không được làm hỏng trang,
       // nhưng phải phân biệt với "chưa có hoạt động" (audit).
@@ -111,26 +133,20 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
       }
       if (!mounted || branchId != _branchId) return;
       final ticket = item.ticket;
-      final eligibleStaff = staff
-          .where(
-            (member) =>
-                member.active &&
-                (member.role == 'OWNER' || member.branchIds.contains(branchId)),
-          )
-          .toList();
+      final eligibleStaff = _eligibleStaff(staff, branchId);
       setState(() {
         _item = item;
         _staff = eligibleStaff;
+        _allStaff = staff;
+        _staffLoadFailed = staffFailed;
         _logs = logs;
         _logsLoadFailed = logsFailed;
         _status = ticket?.status ?? item.status;
         _priority = ticket?.priority ?? 'NORMAL';
-        _assignedToUserId =
-            eligibleStaff.any(
-              (member) => member.userId == ticket?.assignedToUserId,
-            )
-            ? ticket?.assignedToUserId
-            : null;
+        // SCRUM-607: giữ nguyên người phụ trách backend đã giao kể cả khi họ không
+        // còn trong danh sách đủ điều kiện — dropdown sẽ hiển thị tên của họ
+        // (xem mục nhân sự dự phòng trong build) thay vì trống về "Chưa phân công".
+        _assignedToUserId = ticket?.assignedToUserId;
         _noteController.text = ticket?.resolutionNote ?? '';
         _voucherController.text = ticket?.compensationVoucherId ?? '';
         _loading = false;
@@ -151,7 +167,36 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     }
   }
 
-  Future<void> _save() async {
+  /// SCRUM-607: nhân sự đủ điều kiện phân công tại chi nhánh — đang hoạt động và
+  /// là Chủ cơ sở (mọi chi nhánh) hoặc được phân quyền vào chi nhánh này.
+  /// (Khớp điều kiện validateAssignee phía backend.)
+  List<ComplaintStaff> _eligibleStaff(List<ComplaintStaff> all, String branchId) => all
+      .where(
+        (member) =>
+            member.active &&
+            (member.role == 'OWNER' || member.branchIds.contains(branchId)),
+      )
+      .toList();
+
+  /// SCRUM-607: tải lại danh sách nhân sự khi lần tải đầu thất bại.
+  Future<void> _reloadStaff() async {
+    final businessId = _businessId;
+    final branchId = _branchId;
+    if (businessId == null || branchId == null) return;
+    try {
+      final staff = await _api.listStaff(businessId);
+      if (!mounted) return;
+      setState(() {
+        _allStaff = staff;
+        _staff = _eligibleStaff(staff, branchId);
+        _staffLoadFailed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _staffLoadFailed = true);
+    }
+  }
+
+  Future<void> _save({String? statusOverride}) async {
     // Audit HIGH: loại trừ lẫn nhau với Escalate — PUT dùng snapshot trước khi escalate
     // chạy sau POST sẽ âm thầm hoàn nguyên mức ưu tiên vừa tăng.
     if (_saving || _escalating) return;
@@ -165,7 +210,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
       final updated = await _api.updateTicket(
         _branchId!,
         widget.feedbackId,
-        status: _status,
+        status: statusOverride ?? _status,
         priority: _priority,
         assignedToUserId: _assignedToUserId,
         resolutionNote: _noteController.text.trim().isEmpty
@@ -178,6 +223,11 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
       if (mounted) {
         setState(() {
           _item = updated;
+          final ticket = updated.ticket;
+          if (ticket != null) {
+            _status = ticket.status;
+            _priority = ticket.priority;
+          }
           _notice = 'Đã cập nhật tiến độ xử lý.';
           _noticeIsSuccess = true;
         });
@@ -307,19 +357,32 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                 decoration: const InputDecoration(
                   labelText: 'Trạng thái xử lý',
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'NEW', child: Text('Mới')),
-                  DropdownMenuItem(
+                items: [
+                  const DropdownMenuItem(value: 'NEW', child: Text('Mới')),
+                  const DropdownMenuItem(
                     value: 'IN_PROGRESS',
                     child: Text('Đang xử lý'),
                   ),
+                  // SCRUM-606: bước Quản lý duyệt trước khi hoàn tất/đóng.
+                  const DropdownMenuItem(
+                    value: 'PENDING_APPROVAL',
+                    child: Text('Chờ quản lý duyệt'),
+                  ),
+                  // SCRUM-606: trạng thái hoàn tất chỉ quản lý (OWNER/BRANCH_MANAGER)
+                  // mới chọn được — backend cũng chặn bằng MANAGER_APPROVAL_REQUIRED.
                   DropdownMenuItem(
                     value: 'RESOLVED',
-                    child: Text('Đã giải quyết'),
+                    enabled: _isManager,
+                    child: Text(
+                      'Đã giải quyết${_isManager ? '' : ' (chỉ quản lý duyệt)'}',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'CLOSED_WITH_NOTE',
-                    child: Text('Đóng kèm ghi chú'),
+                    enabled: _isManager,
+                    child: Text(
+                      'Đóng kèm ghi chú${_isManager ? '' : ' (chỉ quản lý duyệt)'}',
+                    ),
                   ),
                 ],
                 onChanged: _canEdit
@@ -345,7 +408,16 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
               DropdownButtonFormField<String>(
                 key: ValueKey('assignee-$_branchId'),
                 initialValue: _assignedToUserId ?? '',
-                decoration: const InputDecoration(labelText: 'Người phụ trách'),
+                decoration: InputDecoration(
+                  labelText: 'Người phụ trách',
+                  // SCRUM-607: phân biệt rõ "tải lỗi" / "thật sự chưa có nhân sự" /
+                  // "chưa phân công" thay vì cùng một ô trống.
+                  helperText: _staffLoadFailed
+                      ? 'Không tải được danh sách nhân sự phụ trách.'
+                      : (_staff.isEmpty && _assignedToUserId == null
+                            ? 'Chưa có nhân sự phụ trách chi nhánh này.'
+                            : null),
+                ),
                 items: [
                   const DropdownMenuItem(
                     value: '',
@@ -356,6 +428,20 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                       value: member.userId,
                       child: Text(member.name),
                     ),
+                  // SCRUM-607: người đang được giao nhưng không còn trong danh sách
+                  // đủ điều kiện — vẫn hiển thị tên để không mất thông tin phụ trách.
+                  if (_assignedToUserId != null &&
+                      !_staff.any((m) => m.userId == _assignedToUserId))
+                    DropdownMenuItem(
+                      value: _assignedToUserId,
+                      child: Text(
+                        _allStaff
+                                .where((m) => m.userId == _assignedToUserId)
+                                .firstOrNull
+                                ?.name ??
+                            'Người phụ trách trước đây (không còn trong danh sách)',
+                      ),
+                    ),
                 ],
                 onChanged: _canEdit
                     ? (value) => setState(
@@ -365,6 +451,15 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                       )
                     : null,
               ),
+              if (_staffLoadFailed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _reloadStaff,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Tải lại danh sách nhân sự'),
+                  ),
+                ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _noteController,
@@ -405,6 +500,35 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                   spacing: 12,
                   runSpacing: 12,
                   children: [
+                    // SCRUM-606: gửi quản lý duyệt khi đang xử lý.
+                    if (_canEdit && _status == 'IN_PROGRESS')
+                      FilledButton.tonalIcon(
+                        key: const Key('complaint-submit-approval-button'),
+                        onPressed: _saving || _escalating
+                            ? null
+                            : () => _save(statusOverride: 'PENDING_APPROVAL'),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: const Text('Gửi quản lý duyệt'),
+                      ),
+                    // SCRUM-606: quản lý duyệt hoàn tất / trả lại xử lý.
+                    if (_isManager && _status == 'PENDING_APPROVAL') ...[
+                      FilledButton.icon(
+                        key: const Key('complaint-approve-button'),
+                        onPressed: _saving || _escalating
+                            ? null
+                            : () => _save(statusOverride: 'RESOLVED'),
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: const Text('Duyệt hoàn tất'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('complaint-reject-approval-button'),
+                        onPressed: _saving || _escalating
+                            ? null
+                            : () => _save(statusOverride: 'IN_PROGRESS'),
+                        icon: const Icon(Icons.undo_outlined),
+                        label: const Text('Trả lại xử lý'),
+                      ),
+                    ],
                     FilledButton.tonalIcon(
                       key: const Key('complaint-escalate-button'),
                       onPressed: !_canEdit || _saving || _escalating ? null : _escalate,
@@ -480,7 +604,8 @@ class _ComplaintSummary extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           Text(
-            'Thời gian: ${item.submittedAt == null ? 'Không rõ' : item.submittedAt!.toString()}',
+            // SCRUM-608: định dạng dd/MM/yyyy HH:mm thay vì chuỗi DateTime thô.
+            'Thời gian: ${item.submittedAt == null ? 'Không rõ' : _formatDateTime(item.submittedAt!)}',
           ),
           Text('Vị trí: ${item.tableCode ?? 'Chưa ghi nhận'}'),
           Text('Số điện thoại: ${item.customerPhone ?? 'Chưa cung cấp'}'),
@@ -498,7 +623,8 @@ class _ComplaintSummary extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('Trạng thái STT:', style: Theme.of(context).textTheme.bodySmall),
-                Chip(label: Text(item.sttStatus!)),
+                // SCRUM-608: nhãn STT tiếng Việt thay vì enum thô.
+                Chip(label: Text(_sttLabel(item.sttStatus!))),
               ],
             ),
           ],
@@ -535,6 +661,50 @@ String _priorityLabel(String priority) => switch (priority) {
   'URGENT' => 'Khẩn cấp',
   _ => 'Bình thường',
 };
+
+/// SCRUM-608: nhãn tiếng Việt cho trạng thái xử lý (khớp dropdown ở trên).
+String _statusLabel(String status) => switch (status) {
+  'IN_PROGRESS' => 'Đang xử lý',
+  'PENDING_APPROVAL' => 'Chờ quản lý duyệt',
+  'RESOLVED' => 'Đã giải quyết',
+  'CLOSED_WITH_NOTE' => 'Đóng kèm ghi chú',
+  _ => 'Mới',
+};
+
+/// SCRUM-608: nhãn tiếng Việt cho trạng thái chuyển giọng nói (STT).
+String _sttLabel(String status) => switch (status) {
+  'PENDING' => 'Đang chờ chuyển giọng nói',
+  'COMPLETED' => 'Đã chuyển giọng nói',
+  'FAILED' => 'Lỗi chuyển giọng nói',
+  'SKIPPED' => 'Đã bỏ qua chuyển giọng nói',
+  'NONE' => 'Không có ghi âm',
+  _ => status,
+};
+
+/// SCRUM-608: Việt hóa các dòng nhật ký cũ tiếng Anh đã lưu trong DB
+/// (backend nay ghi tiếng Việt ngay từ nguồn). Chuỗi không khớp mẫu quen
+/// thuộc được giữ nguyên để không mất thông tin.
+String _localizeLogAction(String action) {
+  final update = RegExp(
+    r'^Ticket updated: status=([A-Z_]+), assignment=(set|cleared), '
+    r'note=(updated|unchanged), compensation=(attached|cleared)$',
+  ).firstMatch(action);
+  if (update != null) {
+    return 'Cập nhật xử lý: trạng thái ${_statusLabel(update.group(1)!)}'
+        ', phân công ${update.group(2) == 'set' ? 'đã đặt' : 'đã gỡ'}'
+        ', ghi chú ${update.group(3) == 'updated' ? 'đã cập nhật' : 'giữ nguyên'}'
+        ', voucher đền bù ${update.group(4) == 'attached' ? 'đã gắn' : 'đã gỡ'}.';
+  }
+  final escalate = RegExp(
+    r'^Escalated by .+: priority ([A-Z]+) -> ([A-Z]+), status ([A-Z_]+) -> ([A-Z_]+)$',
+  ).firstMatch(action);
+  if (escalate != null) {
+    return 'Leo thang xử lý: mức ưu tiên '
+        '${_priorityLabel(escalate.group(1)!)} -> ${_priorityLabel(escalate.group(2)!)}'
+        ', trạng thái ${_statusLabel(escalate.group(3)!)} -> ${_statusLabel(escalate.group(4)!)}.';
+  }
+  return action;
+}
 
 String _formatDateTime(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} '
@@ -578,11 +748,10 @@ class _ComplaintLogsSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            entry.actorLabel,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          Text(entry.action),
+                          Text(entry.actorLabel,
+                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                          // SCRUM-608: Việt hóa nhật ký cũ (tiếng Anh) lưu trong DB.
+                          Text(_localizeLogAction(entry.action)),
                           Text(
                             entry.createdAt == null ? '' : _formatDateTime(entry.createdAt!),
                             style: Theme.of(context).textTheme.bodySmall,
