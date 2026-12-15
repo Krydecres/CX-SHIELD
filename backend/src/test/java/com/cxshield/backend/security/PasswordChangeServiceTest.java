@@ -1,5 +1,7 @@
 package com.cxshield.backend.security;
 
+import com.cxshield.backend.auth.AuthService;
+
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,7 +26,7 @@ import com.cxshield.backend.common.ApiException;
 class PasswordChangeServiceTest {
 
 	@Mock
-	private SupabaseAuthAdminClient authAdmin;
+	private AuthService authAdmin;
 
 	private SecurityRepository repository;
 	private PasswordPolicyService policyService;

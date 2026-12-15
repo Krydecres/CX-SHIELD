@@ -21,7 +21,7 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 import com.cxshield.backend.platform.FeatureFlagRepository.FlagRow;
 import com.cxshield.backend.platform.FeatureFlagRepository.OverrideRow;
 import com.cxshield.backend.platform.TenantAdminRepository.BusinessRow;
@@ -79,7 +79,7 @@ public class FeatureFlagService {
 		try {
 			return buildViews();
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			throw migrationRequired(ex);
 		}
 	}
@@ -240,7 +240,7 @@ public class FeatureFlagService {
 		try {
 			return resolveFor(businessId).getOrDefault(key, true);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			return true;
 		}
 	}
@@ -273,7 +273,7 @@ public class FeatureFlagService {
 	}
 
 	/** Bảng chưa được tạo: báo rõ cần chạy migration thay vì trả lỗi 500 khó hiểu. */
-	static ApiException migrationRequired(SupabaseException ex) {
+	static ApiException migrationRequired(DatabaseException ex) {
 		if (ex.getStatus() == 404 || "42P01".equals(ex.getCode()) || "PGRST205".equals(ex.getCode())) {
 			return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "D612_MIGRATION_REQUIRED",
 					"Chưa chạy database/n6_e36_3_all.sql nên chưa có bảng cờ tính năng.");

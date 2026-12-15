@@ -1,5 +1,8 @@
 package com.cxshield.backend.funnel;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -152,7 +155,7 @@ class GooglePlaceContractSecurityTest {
 				.with(jwt().jwt(t -> t.subject(UUID.randomUUID().toString()))))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
-			.andExpect(jsonPath("$.message").value("Yêu cầu không hợp lệ."));
+			.andExpect(jsonPath("$.message").value("Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."));
 	}
 
 	// -------------------------------------------------------------------------
@@ -328,7 +331,7 @@ class GooglePlaceContractSecurityTest {
 	// -------------------------------------------------------------------------
 
 	@Test
-	@DisplayName("TC-196-17: Xử lý exception không mong muốn trả về HTTP 500 với format ApiResponse lỗi chuẩn")
+	@DisplayName("TC-196-17: Exception không mong muốn trả về HTTP 500 với mã INTERNAL_ERROR, không lộ chi tiết lỗi nội bộ")
 	void unexpectedExceptionReturns500WithStandardFormat() throws Exception {
 		when(googlePlaceService.getConfig(any(), eq(BRANCH_ID)))
 			.thenThrow(new RuntimeException("Kết nối cơ sở dữ liệu bị gián đoạn đột ngột"));
@@ -336,8 +339,9 @@ class GooglePlaceContractSecurityTest {
 		mockMvc.perform(get("/api/v1/branches/{branchId}/google-place", BRANCH_ID)
 				.with(jwt().jwt(t -> t.subject(UUID.randomUUID().toString()))))
 			.andExpect(status().isInternalServerError())
-			.andExpect(jsonPath("$.success").value(false))
-			.andExpect(jsonPath("$.message").value("Đã xảy ra lỗi máy chủ: Kết nối cơ sở dữ liệu bị gián đoạn đột ngột"));
+			.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+			.andExpect(jsonPath("$.message").value("Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."))
+			.andExpect(content().string(not(containsString("Kết nối cơ sở dữ liệu bị gián đoạn đột ngột"))));
 	}
 
 	// -------------------------------------------------------------------------

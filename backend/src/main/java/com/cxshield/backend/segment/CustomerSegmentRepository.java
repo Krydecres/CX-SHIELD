@@ -1,8 +1,7 @@
 package com.cxshield.backend.segment;
 
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.entity.Feedback;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import java.util.LinkedHashMap;
@@ -14,54 +13,45 @@ import java.util.UUID;
 @Repository
 public class CustomerSegmentRepository {
 
-    private static final ParameterizedTypeReference<List<CustomerSegment>> SEGMENT_ROWS =
-            new ParameterizedTypeReference<>() {};
-    private static final ParameterizedTypeReference<List<Feedback>> FEEDBACK_ROWS =
-            new ParameterizedTypeReference<>() {};
+    private final Db db;
 
-    private final SupabaseAdminClient supabase;
-
-    public CustomerSegmentRepository(SupabaseAdminClient supabase) {
-        this.supabase = supabase;
+    public CustomerSegmentRepository(Db db) {
+        this.db = db;
     }
 
     public List<CustomerSegment> findBySegment(UUID businessId, UUID branchId, CustomerSegmentType segment) {
-        Map<String, String> filters = new LinkedHashMap<>();
-        if (businessId != null) {
-            filters.put("business_id", "eq." + businessId);
-        }
-        if (branchId != null) {
-            filters.put("branch_id", "eq." + branchId);
-        }
-        if (segment != null) {
-            filters.put("segment", "eq." + segment.name());
-        }
-        filters.put("order", "last_interaction_at.desc");
-        return supabase.select("customer_segments", filters, SEGMENT_ROWS);
+        return db.list(db.service(), CustomerSegment.class, """
+                select * from customer_segments
+                where (?::uuid is null or business_id = ?::uuid)
+                  and (?::uuid is null or branch_id = ?::uuid)
+                  and (?::text is null or segment::text = ?::text)
+                order by last_interaction_at desc
+                """, businessId, businessId, branchId, branchId,
+                segment == null ? null : segment.name(), segment == null ? null : segment.name());
     }
 
     public Optional<CustomerSegment> findById(UUID id) {
         if (id == null) {
             return Optional.empty();
         }
-        return supabase.select("customer_segments", Map.of("id", "eq." + id), SEGMENT_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), CustomerSegment.class, "select * from customer_segments where id = ?", id);
     }
 
     public List<Feedback> findComplaintsByCustomer(UUID businessId, UUID customerId, String customerPhone) {
-        Map<String, String> filters = new LinkedHashMap<>();
-        if (businessId != null) {
-            filters.put("business_id", "eq." + businessId);
-        }
-        if (customerId != null) {
-            filters.put("customer_id", "eq." + customerId);
-        } else if (customerPhone != null && !customerPhone.isBlank()) {
-            filters.put("customer_phone", "eq." + customerPhone.trim());
-        } else {
+        if (customerId == null && (customerPhone == null || customerPhone.isBlank())) {
             return List.of();
         }
-        filters.put("order", "submitted_at.desc");
-        return supabase.select("feedbacks", filters, FEEDBACK_ROWS);
+        if (customerId != null) {
+            return db.list(db.service(), Feedback.class, """
+                    select * from feedbacks
+                    where (?::uuid is null or business_id = ?::uuid) and customer_id = ?
+                    order by submitted_at desc
+                    """, businessId, businessId, customerId);
+        }
+        return db.list(db.service(), Feedback.class, """
+                select * from feedbacks
+                where (?::uuid is null or business_id = ?::uuid) and customer_phone = ?
+                order by submitted_at desc
+                """, businessId, businessId, customerPhone.trim());
     }
 }

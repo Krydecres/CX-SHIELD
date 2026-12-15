@@ -3,22 +3,23 @@ package com.cxshield.backend.service;
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.dto.QrCodeRequestDto;
 import com.cxshield.backend.dto.QrCodeResponseDto;
 import com.cxshield.backend.entity.Branch;
 import com.cxshield.backend.entity.QrCode;
 import com.cxshield.backend.repository.BranchRepository;
 import com.cxshield.backend.repository.QrCodeRepository;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,12 +28,10 @@ public class QrCodeService {
 
     private static final Set<String> ALLOWED_TYPES = Set.of("TABLE", "AREA", "STAFF", "SHIFT", "DEPARTMENT", "COUNTER");
     private static final Set<String> MANAGER_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
-    private static final ParameterizedTypeReference<List<Map<String, Object>>> MAP_LIST = new ParameterizedTypeReference<>() {};
-
     private final QrCodeRepository qrCodeRepository;
     private final BranchRepository branchRepository;
     private final AccountRepository accountRepository;
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean strictValidation;
 
     public QrCodeService(QrCodeRepository qrCodeRepository) {
@@ -48,32 +47,39 @@ public class QrCodeService {
             QrCodeRepository qrCodeRepository,
             @Autowired(required = false) BranchRepository branchRepository,
             @Autowired(required = false) AccountRepository accountRepository,
-            @Autowired(required = false) SupabaseAdminClient supabase) {
-        this(qrCodeRepository, branchRepository, accountRepository, supabase, true);
+            @Autowired(required = false) Db db) {
+        this(qrCodeRepository, branchRepository, accountRepository, db, true);
     }
 
     public QrCodeService(
             QrCodeRepository qrCodeRepository,
             BranchRepository branchRepository,
             AccountRepository accountRepository,
-            SupabaseAdminClient supabase,
+            Db db,
             boolean strictValidation) {
         this.qrCodeRepository = qrCodeRepository;
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
-        this.supabase = supabase;
+        this.db = db;
         this.strictValidation = strictValidation;
     }
 
     public List<QrCodeResponseDto> getQrCodes(Jwt jwt, UUID branchId, String type, String status, String keyword) {
+        List<QrCode> list;
         if (branchId != null) {
             authorizeBranchAccess(jwt, branchId);
-        } else if (jwt != null && accountRepository != null) {
-            // Require at least manager role if querying without branchId
-            requireAnyManagerMembership(jwt);
+            list = qrCodeRepository.findByBranchIdAndType(branchId, type);
+        } else if (accountRepository == null) {
+            list = qrCodeRepository.findByBranchIdAndType(null, type);
+        } else {
+            Set<UUID> allowedBranchIds = resolveAccessibleBranchIds(jwt);
+            if (allowedBranchIds.isEmpty()) {
+                return List.of();
+            }
+            list = allowedBranchIds.stream()
+                    .flatMap(bid -> qrCodeRepository.findByBranchIdAndType(bid, type).stream())
+                    .toList();
         }
-
-        List<QrCode> list = qrCodeRepository.findByBranchIdAndType(branchId, type);
         return list.stream()
                 .filter(q -> status == null || status.isBlank() || status.equalsIgnoreCase(q.getStatus()))
                 .filter(q -> {
@@ -325,8 +331,9 @@ public class QrCodeService {
     }
 
     private void validateMembershipInBranch(UUID branchId, UUID membershipId) {
-        if (supabase == null) return;
-        List<Map<String, Object>> rows = supabase.select("memberships", Map.of("id", "eq." + membershipId), MAP_LIST);
+        if (db == null) return;
+        List<Map<String, Object>> rows = rows("select status, deleted_at, business_id from memberships where id = ?",
+                membershipId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEMBERSHIP_NOT_FOUND", "Nhân viên không tồn tại");
         }
@@ -345,8 +352,8 @@ public class QrCodeService {
     }
 
     private void validateShiftInBranch(UUID branchId, UUID shiftId) {
-        if (supabase == null) return;
-        List<Map<String, Object>> rows = supabase.select("shifts", Map.of("id", "eq." + shiftId), MAP_LIST);
+        if (db == null) return;
+        List<Map<String, Object>> rows = rows("select branch_id from shifts where id = ?", shiftId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SHIFT_NOT_FOUND", "Ca trực không tồn tại");
         }
@@ -385,11 +392,9 @@ public class QrCodeService {
         if (matched == null) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không có quyền truy cập");
         }
-        if ("BRANCH_MANAGER".equalsIgnoreCase(matched.roleName()) && supabase != null) {
-            List<Map<String, Object>> access = supabase.select(
-                    "branch_access",
-                    Map.of("membership_id", "eq." + matched.id(), "branch_id", "eq." + branchId),
-                    MAP_LIST);
+        if ("BRANCH_MANAGER".equalsIgnoreCase(matched.roleName()) && db != null) {
+            List<Map<String, Object>> access = rows(
+                    "select id from branch_access where membership_id = ? and branch_id = ?", matched.id(), branchId);
             if (access.isEmpty()) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                         "Quản lý chi nhánh chỉ được thao tác trên chi nhánh được phân công");
@@ -397,14 +402,52 @@ public class QrCodeService {
         }
     }
 
-    private void requireAnyManagerMembership(Jwt jwt) {
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private List<Map<String, Object>> rows(String sql, Object... args) {
+        return (List) db.list(db.service(), Map.class, sql, args);
+    }
+
+    private Set<UUID> resolveAccessibleBranchIds(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Yêu cầu đăng nhập");
+        }
         UUID userId = UUID.fromString(jwt.getSubject());
-        boolean allowed = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId).stream()
-                .anyMatch(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()));
-        if (!allowed) {
+        List<MembershipRow> managerMemberships = accountRepository.findActiveMemberships(jwt.getTokenValue(), userId)
+                .stream()
+                .filter(m -> m.roleName() != null && MANAGER_ROLES.contains(m.roleName().toUpperCase()))
+                .toList();
+        if (managerMemberships.isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                     "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới có quyền quản lý mã QR");
         }
+        Set<UUID> branchIds = new LinkedHashSet<>();
+        for (MembershipRow membership : managerMemberships) {
+            if (membership.businessId() == null) {
+                continue;
+            }
+            List<UUID> businessBranchIds = accountRepository.findBranches(jwt.getTokenValue(), membership.businessId())
+                    .stream()
+                    .map(AccountRepository.BranchRow::id)
+                    .filter(Objects::nonNull)
+                    .toList();
+            if ("BRANCH_MANAGER".equalsIgnoreCase(membership.roleName()) && db != null) {
+                Set<UUID> businessBranchSet = Set.copyOf(businessBranchIds);
+                List<Map<String, Object>> accessRows = rows(
+                        "select branch_id from branch_access where membership_id = ?", membership.id());
+                for (Map<String, Object> row : accessRows) {
+                    Object rawBranchId = row.get("branch_id");
+                    if (rawBranchId != null) {
+                        UUID assignedId = UUID.fromString(String.valueOf(rawBranchId));
+                        if (businessBranchSet.isEmpty() || businessBranchSet.contains(assignedId)) {
+                            branchIds.add(assignedId);
+                        }
+                    }
+                }
+            } else {
+                branchIds.addAll(businessBranchIds);
+            }
+        }
+        return branchIds;
     }
 
     private String generateUniqueCode(UUID branchId, String type) {

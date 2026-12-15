@@ -8,11 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
@@ -32,12 +31,10 @@ public class SupportAccessRepository {
 	 */
 	public static final String SUPPORT_ROLE = "SUPPORT";
 
-	private static final ParameterizedTypeReference<List<GrantRow>> GRANTS = new ParameterizedTypeReference<>() {
-	};
+	private static final String GRANT_SELECT = "select id, admin_user_id, business_id, ticket_id, reason, granted_at, "
+			+ "expires_at, ended_at from support_access_grants";
 
-	private static final String GRANT_COLUMNS = "id,admin_user_id,business_id,ticket_id,reason,granted_at,expires_at,ended_at";
-
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
 	private final boolean smokeMode;
 
@@ -48,14 +45,14 @@ public class SupportAccessRepository {
 	}
 
 	@Autowired
-	public SupportAccessRepository(SupabaseAdminClient supabase,
+	public SupportAccessRepository(Db db,
 			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	SupportAccessRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.smokeMode = smokeMode || supabase == null || !supabase.isEnabled();
+	SupportAccessRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null || !db.isEnabled();
 	}
 
 	public List<GrantRow> findRecent(int limit) {
@@ -66,17 +63,14 @@ public class SupportAccessRepository {
 				.limit(limit)
 				.toList();
 		}
-		return supabase.select("support_access_grants",
-				Map.of("select", GRANT_COLUMNS, "order", "granted_at.desc", "limit", String.valueOf(limit)), GRANTS);
+		return db.list(db.service(), GrantRow.class, GRANT_SELECT + " order by granted_at desc limit ?", limit);
 	}
 
 	public Optional<GrantRow> findById(UUID id) {
 		if (smokeMode) {
 			return Optional.ofNullable(store.get(id));
 		}
-		return supabase.select("support_access_grants", Map.of("select", GRANT_COLUMNS, "id", "eq." + id), GRANTS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), GrantRow.class, GRANT_SELECT + " where id = ?", id);
 	}
 
 	/** Phiên còn hiệu lực: chưa kết thúc và chưa quá hạn. */
@@ -90,12 +84,9 @@ public class SupportAccessRepository {
 				.filter(row -> row.expiresAt().isAfter(now))
 				.findFirst();
 		}
-		return supabase
-			.select("support_access_grants", Map.of("select", GRANT_COLUMNS, "admin_user_id", "eq." + adminUserId,
-					"business_id", "eq." + businessId, "ended_at", "is.null", "expires_at", "gt." + now,
-					"order", "granted_at.desc", "limit", "1"), GRANTS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), GrantRow.class, GRANT_SELECT
+				+ " where admin_user_id = ? and business_id = ? and ended_at is null and expires_at > ?"
+				+ " order by granted_at desc limit 1", adminUserId, businessId, now);
 	}
 
 	/** Mọi phiên còn hiệu lực của một nhân sự vận hành (dùng để cấp quyền đọc cơ sở). */
@@ -108,10 +99,9 @@ public class SupportAccessRepository {
 				.filter(row -> row.expiresAt().isAfter(now))
 				.toList();
 		}
-		return supabase.select("support_access_grants",
-				Map.of("select", GRANT_COLUMNS, "admin_user_id", "eq." + adminUserId, "ended_at", "is.null",
-						"expires_at", "gt." + now, "order", "granted_at.desc"),
-				GRANTS);
+		return db.list(db.service(), GrantRow.class, GRANT_SELECT
+				+ " where admin_user_id = ? and ended_at is null and expires_at > ? order by granted_at desc", adminUserId,
+				now);
 	}
 
 	public GrantRow insert(GrantRow row) {
@@ -127,7 +117,7 @@ public class SupportAccessRepository {
 		body.put("reason", row.reason());
 		body.put("granted_at", row.grantedAt().toString());
 		body.put("expires_at", row.expiresAt().toString());
-		return supabase.insert("support_access_grants", body, GRANTS).getFirst();
+		return db.insertReturning(db.service(), GrantRow.class, "support_access_grants", body).orElseThrow();
 	}
 
 	public void end(UUID id, OffsetDateTime now) {
@@ -139,7 +129,7 @@ public class SupportAccessRepository {
 			}
 			return;
 		}
-		supabase.update("support_access_grants", Map.of("id", "eq." + id), Map.of("ended_at", now.toString()));
+		db.update(db.service(), "update support_access_grants set ended_at = ? where id = ?", now, id);
 	}
 
 	/** Chỉ dùng cho test/smoke: nạp sẵn dữ liệu. */

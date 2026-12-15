@@ -176,7 +176,7 @@ void main() {
         controller: ThemeController(prefs),
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: ApiKeysPage(session: session, api: fakeApi),
+          home: Scaffold(body: ApiKeysPage(session: session, api: fakeApi)),
         ),
       ),
     );
@@ -224,7 +224,7 @@ void main() {
         controller: ThemeController(prefs),
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: ApiKeysPage(session: session, api: fakeApi),
+          home: Scaffold(body: ApiKeysPage(session: session, api: fakeApi)),
         ),
       ),
     );

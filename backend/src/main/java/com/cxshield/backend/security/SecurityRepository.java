@@ -13,12 +13,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
-import com.cxshield.backend.supabase.SupabaseDataClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -28,24 +26,17 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class SecurityRepository {
 
-	private static final ParameterizedTypeReference<List<TwoFactorRow>> TWO_FACTOR_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<SsoDomainRow>> SSO_DOMAIN_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<LoginSessionRow>> LOGIN_SESSION_ROWS = new ParameterizedTypeReference<>() {
-	};
-	private static final ParameterizedTypeReference<List<UserSecurityRow>> USER_SECURITY_ROWS = new ParameterizedTypeReference<>() {
-	};
-
-	private static final String TWO_FACTOR_COLUMNS = "id,user_id,method,recovery_codes_hash,enabled_at,last_verified_at,created_at,updated_at";
-	private static final String USER_SECURITY_COLUMNS = "id,password_changed_at,created_at";
-	private static final String SSO_DOMAIN_COLUMNS = "id,business_id,provider,allowed_domain,enforce_sso,verification_token,status,verified_at,updated_by,verified_by,created_at,updated_at";
-	private static final String SESSION_COLUMNS = "id,user_id,auth_session_id,device_name,user_agent,ip_address,login_method,created_at,last_seen_at,revoked_at,revoked_by";
+	private static final String TWO_FACTOR_SELECT = "select id, user_id, method, recovery_codes_hash, enabled_at, "
+			+ "last_verified_at, created_at, updated_at from two_factor_settings";
+	private static final String SSO_DOMAIN_SELECT = "select id, business_id, provider, allowed_domain, enforce_sso, "
+			+ "verification_token, status, verified_at, updated_by, verified_by, created_at, updated_at "
+			+ "from sso_domain_policies";
+	private static final String SESSION_SELECT = "select id, user_id, auth_session_id, device_name, user_agent, ip_address, "
+			+ "login_method, created_at, last_seen_at, revoked_at, revoked_by from login_sessions";
 	private static final Duration REVOKED_CACHE_TTL = Duration.ofMinutes(10);
 	private static final Duration ACTIVE_CACHE_TTL = Duration.ofSeconds(30);
 
-	private final SupabaseDataClient supabase;
-	private final SupabaseAdminClient adminSupabase;
+	private final Db db;
 	private final boolean smokeMode;
 
 	private final Map<UUID, TwoFactorRow> twoFactorStore = new ConcurrentHashMap<>();
@@ -55,19 +46,21 @@ public class SecurityRepository {
 	private final Map<UUID, OffsetDateTime> passwordChangedStore = new ConcurrentHashMap<>();
 
 	public SecurityRepository() {
-		this(null, null, true);
+		this(null, true);
 	}
 
 	@Autowired
-	public SecurityRepository(SupabaseDataClient supabase, SupabaseAdminClient adminSupabase,
-			@Autowired(required = false) SmokeTestMode smokeTestMode) {
-		this(supabase, adminSupabase, smokeTestMode != null && smokeTestMode.isEnabled());
+	public SecurityRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+		this(db, smokeTestMode != null && smokeTestMode.isEnabled());
 	}
 
-	SecurityRepository(SupabaseDataClient supabase, SupabaseAdminClient adminSupabase, boolean smokeMode) {
-		this.supabase = supabase;
-		this.adminSupabase = adminSupabase;
-		this.smokeMode = smokeMode || supabase == null;
+	SecurityRepository(Db db, boolean smokeMode) {
+		this.db = db;
+		this.smokeMode = smokeMode || db == null;
+	}
+
+	private boolean serviceEnabled() {
+		return db != null && db.isEnabled();
 	}
 
 	// ---- Two Factor Settings ----
@@ -76,11 +69,7 @@ public class SecurityRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(twoFactorStore.get(userId));
 		}
-		return supabase
-			.select(token, "two_factor_settings", Map.of("select", TWO_FACTOR_COLUMNS, "user_id", "eq." + userId),
-					TWO_FACTOR_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), TwoFactorRow.class, TWO_FACTOR_SELECT + " where user_id = ?", userId);
 	}
 
 	/**
@@ -91,14 +80,10 @@ public class SecurityRepository {
 		if (smokeMode) {
 			return Optional.ofNullable(twoFactorStore.get(userId));
 		}
-		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+		if (!serviceEnabled()) {
 			return Optional.empty();
 		}
-		return adminSupabase
-			.select("two_factor_settings",
-					Map.of("select", TWO_FACTOR_COLUMNS, "user_id", "eq." + userId), TWO_FACTOR_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.service(), TwoFactorRow.class, TWO_FACTOR_SELECT + " where user_id = ?", userId);
 	}
 
 	public TwoFactorRow upsertTwoFactor(String token, UUID userId, String method, List<String> recoveryHashes,
@@ -120,22 +105,22 @@ public class SecurityRepository {
 		body.put("last_verified_at", lastVerifiedAt != null ? lastVerifiedAt.toString() : null);
 		body.put("updated_at", now.toString());
 		if (existing.isPresent()) {
-			if (adminSupabase != null && adminSupabase.isEnabled()) {
-				adminSupabase.update("two_factor_settings", Map.of("user_id", "eq." + userId), body);
+			if (serviceEnabled()) {
+				db.updateColumns(db.service(), "two_factor_settings", body, "user_id = ?", userId);
 				return findTwoFactorByUserId(token, userId)
 					.orElseThrow(() -> new IllegalStateException("Không đọc lại được cấu hình 2FA sau khi cập nhật."));
 			}
-			return supabase
-				.update(token, "two_factor_settings", Map.of("user_id", "eq." + userId), body, TWO_FACTOR_ROWS)
+			return db.updateColumnsReturning(db.user(token), TwoFactorRow.class, "two_factor_settings", body,
+					"user_id = ?", userId)
 				.getFirst();
 		}
 		body.put("id", UUID.randomUUID());
 		body.put("user_id", userId);
 		body.put("created_at", now.toString());
-		if (adminSupabase != null && adminSupabase.isEnabled()) {
-			return adminSupabase.insert("two_factor_settings", body, TWO_FACTOR_ROWS).getFirst();
+		if (serviceEnabled()) {
+			return db.insertReturning(db.service(), TwoFactorRow.class, "two_factor_settings", body).orElseThrow();
 		}
-		return supabase.insert(token, "two_factor_settings", body, TWO_FACTOR_ROWS).getFirst();
+		return db.insertReturning(db.user(token), TwoFactorRow.class, "two_factor_settings", body).orElseThrow();
 	}
 
 	// ---- Password policy ----
@@ -145,13 +130,10 @@ public class SecurityRepository {
 			return Optional.of(new UserSecurityRow(userId, passwordChangedStore.get(userId), null));
 		}
 		try {
-			return supabase
-				.select(token, "users", Map.of("select", USER_SECURITY_COLUMNS, "id", "eq." + userId),
-						USER_SECURITY_ROWS)
-				.stream()
-				.findFirst();
+			return db.one(db.user(token), UserSecurityRow.class,
+					"select id, password_changed_at, created_at from users where id = ?", userId);
 		}
-		catch (com.cxshield.backend.supabase.SupabaseException ex) {
+		catch (com.cxshield.backend.db.DatabaseException ex) {
 			// Chưa chạy migration thêm cột password_changed_at: trả rỗng để không chặn trang.
 			if ("42703".equals(ex.getCode())) {
 				return Optional.empty();
@@ -165,15 +147,15 @@ public class SecurityRepository {
 			passwordChangedStore.put(userId, now);
 			return;
 		}
-		if (adminSupabase == null || !adminSupabase.isEnabled()) {
-			throw new IllegalStateException("Supabase service role chưa được cấu hình.");
+		if (!serviceEnabled()) {
+			throw new IllegalStateException("DB_PASSWORD (kết nối JDBC) chưa được cấu hình.");
 		}
 		try {
-			adminSupabase.update("users", Map.of("id", "eq." + userId),
-					Map.of("password_changed_at", now.toString(), "updated_at", now.toString()));
+			db.update(db.service(), "update users set password_changed_at = ?, updated_at = ? where id = ?", now, now,
+					userId);
 		}
-		catch (com.cxshield.backend.supabase.SupabaseException ex) {
-			// Chưa migrate thì bỏ qua; đổi mật khẩu ở Supabase vẫn thành công.
+		catch (com.cxshield.backend.db.DatabaseException ex) {
+			// Chưa migrate thì bỏ qua; mật khẩu vẫn đã được đổi.
 			if (!"42703".equals(ex.getCode())) {
 				throw ex;
 			}
@@ -190,8 +172,8 @@ public class SecurityRepository {
 				.sorted(Comparator.comparing(SsoDomainRow::createdAt))
 				.toList();
 		}
-		return supabase.select(token, "sso_domain_policies", Map.of("select", SSO_DOMAIN_COLUMNS, "business_id",
-				"eq." + businessId, "order", "created_at.asc"), SSO_DOMAIN_ROWS);
+		return db.list(db.user(token), SsoDomainRow.class, SSO_DOMAIN_SELECT + " where business_id = ? order by created_at",
+				businessId);
 	}
 
 	public Optional<SsoDomainRow> findSsoDomainById(String token, UUID businessId, UUID policyId) {
@@ -202,12 +184,8 @@ public class SecurityRepository {
 			}
 			return Optional.empty();
 		}
-		return supabase
-			.select(token, "sso_domain_policies",
-					Map.of("select", SSO_DOMAIN_COLUMNS, "id", "eq." + policyId, "business_id", "eq." + businessId),
-					SSO_DOMAIN_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), SsoDomainRow.class, SSO_DOMAIN_SELECT + " where id = ? and business_id = ?",
+				policyId, businessId);
 	}
 
 	public List<SsoDomainRow> findVerifiedPoliciesByDomain(String domain) {
@@ -217,12 +195,11 @@ public class SecurityRepository {
 				.filter(r -> domain.equalsIgnoreCase(r.allowedDomain()) && "VERIFIED".equals(r.status()))
 				.toList();
 		}
-		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+		if (!serviceEnabled()) {
 			return List.of();
 		}
-		return adminSupabase.select("sso_domain_policies",
-				Map.of("select", SSO_DOMAIN_COLUMNS, "allowed_domain", "eq." + domain, "status", "eq.VERIFIED"),
-				SSO_DOMAIN_ROWS);
+		return db.list(db.service(), SsoDomainRow.class,
+				SSO_DOMAIN_SELECT + " where allowed_domain = ? and status = 'VERIFIED'", domain);
 	}
 
 	public SsoDomainRow insertSsoDomain(String token, UUID businessId, String domain, String verificationToken,
@@ -245,7 +222,7 @@ public class SecurityRepository {
 		body.put("updated_by", updatedBy);
 		body.put("created_at", now.toString());
 		body.put("updated_at", now.toString());
-		return supabase.insert(token, "sso_domain_policies", body, SSO_DOMAIN_ROWS).getFirst();
+		return db.insertReturning(db.user(token), SsoDomainRow.class, "sso_domain_policies", body).orElseThrow();
 	}
 
 	public SsoDomainRow markSsoDomainVerified(String token, UUID policyId, UUID updatedBy, OffsetDateTime now) {
@@ -263,7 +240,8 @@ public class SecurityRepository {
 		body.put("updated_by", updatedBy);
 		body.put("verified_by", updatedBy);
 		body.put("updated_at", now.toString());
-		return supabase.update(token, "sso_domain_policies", Map.of("id", "eq." + policyId), body, SSO_DOMAIN_ROWS)
+		return db.updateColumnsReturning(db.user(token), SsoDomainRow.class, "sso_domain_policies", body, "id = ?",
+				policyId)
 			.getFirst();
 	}
 
@@ -284,7 +262,7 @@ public class SecurityRepository {
 		body.put("enforce_sso", enforceSso);
 		body.put("updated_by", updatedBy);
 		body.put("updated_at", now.toString());
-		supabase.update(token, "sso_domain_policies", Map.of("business_id", "eq." + businessId), body, SSO_DOMAIN_ROWS);
+		db.updateColumns(db.user(token), "sso_domain_policies", body, "business_id = ?", businessId);
 	}
 
 	public void deleteSsoDomain(String token, UUID businessId, UUID policyId) {
@@ -295,8 +273,8 @@ public class SecurityRepository {
 			}
 			return;
 		}
-		supabase.delete(token, "sso_domain_policies",
-				Map.of("id", "eq." + policyId, "business_id", "eq." + businessId));
+		db.update(db.user(token), "delete from sso_domain_policies where id = ? and business_id = ?", policyId,
+				businessId);
 	}
 
 	// ---- Login Sessions ----
@@ -309,9 +287,8 @@ public class SecurityRepository {
 				.sorted(Comparator.comparing(LoginSessionRow::createdAt).reversed())
 				.toList();
 		}
-		return supabase.select(token, "login_sessions",
-				Map.of("select", SESSION_COLUMNS, "user_id", "eq." + userId, "order", "created_at.desc", "limit", "50"),
-				LOGIN_SESSION_ROWS);
+		return db.list(db.user(token), LoginSessionRow.class,
+				SESSION_SELECT + " where user_id = ? order by created_at desc limit 50", userId);
 	}
 
 	public Optional<LoginSessionRow> findSessionByAuthSessionId(String token, UUID userId, String authSessionId) {
@@ -324,11 +301,8 @@ public class SecurityRepository {
 				.filter(s -> userId.equals(s.userId()) && authSessionId.equals(s.authSessionId()))
 				.findFirst();
 		}
-		return supabase
-			.select(token, "login_sessions", Map.of("select", SESSION_COLUMNS, "user_id", "eq." + userId,
-					"auth_session_id", "eq." + authSessionId, "limit", "1"), LOGIN_SESSION_ROWS)
-			.stream()
-			.findFirst();
+		return db.one(db.user(token), LoginSessionRow.class,
+				SESSION_SELECT + " where user_id = ? and auth_session_id = ? limit 1", userId, authSessionId);
 	}
 
 	/**
@@ -353,11 +327,10 @@ public class SecurityRepository {
 				.stream()
 				.anyMatch(s -> authSessionId.equals(s.authSessionId()) && s.revokedAt() != null);
 		}
-		else if (adminSupabase != null && adminSupabase.isEnabled()) {
-			revoked = !adminSupabase
-				.select("login_sessions",
-						Map.of("select", "id", "auth_session_id", "eq." + authSessionId, "revoked_at",
-								"not.is.null", "limit", "1"), LOGIN_SESSION_ROWS)
+		else if (serviceEnabled()) {
+			revoked = !db.list(db.service(), LoginSessionRow.class,
+					"select id from login_sessions where auth_session_id = ? and revoked_at is not null limit 1",
+					authSessionId)
 				.isEmpty();
 		}
 		else {
@@ -388,7 +361,8 @@ public class SecurityRepository {
 		body.put("login_method", loginMethod);
 		body.put("created_at", now.toString());
 		body.put("last_seen_at", now.toString());
-		LoginSessionRow created = supabase.insert(token, "login_sessions", body, LOGIN_SESSION_ROWS).getFirst();
+		LoginSessionRow created = db.insertReturning(db.user(token), LoginSessionRow.class, "login_sessions", body)
+			.orElseThrow();
 		markActive(authSessionId);
 		return created;
 	}
@@ -406,8 +380,8 @@ public class SecurityRepository {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("last_seen_at", now.toString());
 		body.put("login_method", loginMethod);
-		LoginSessionRow touched = supabase
-			.update(token, "login_sessions", Map.of("id", "eq." + sessionId), body, LOGIN_SESSION_ROWS)
+		LoginSessionRow touched = db
+			.updateColumnsReturning(db.user(token), LoginSessionRow.class, "login_sessions", body, "id = ?", sessionId)
 			.getFirst();
 		markActive(touched.authSessionId());
 		return touched;
@@ -431,12 +405,12 @@ public class SecurityRepository {
 			}
 			return;
 		}
-		if (adminSupabase == null || !adminSupabase.isEnabled()) {
+		if (!serviceEnabled()) {
 			return;
 		}
-		adminSupabase.update("login_sessions",
-				Map.of("auth_session_id", "eq." + authSessionId, "revoked_at", "is.null"),
-				Map.of("last_seen_at", now.toString()));
+		db.update(db.service(),
+				"update login_sessions set last_seen_at = ? where auth_session_id = ? and revoked_at is null", now,
+				authSessionId);
 	}
 
 	public void revokeSession(String token, UUID userId, UUID sessionId, String authSessionId, OffsetDateTime now) {
@@ -451,8 +425,8 @@ public class SecurityRepository {
 			}
 			return;
 		}
-		supabase.update(token, "login_sessions", Map.of("id", "eq." + sessionId, "user_id", "eq." + userId),
-				Map.of("revoked_at", now.toString(), "revoked_by", userId.toString()), LOGIN_SESSION_ROWS);
+		db.update(db.user(token), "update login_sessions set revoked_at = ?, revoked_by = ? where id = ? and user_id = ?",
+				now, userId, sessionId, userId);
 		markRevoked(authSessionId);
 	}
 

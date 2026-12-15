@@ -12,6 +12,9 @@ public class FeedbackRequestDto {
     private List<UUID> topicIds;
     private String recaptchaToken;
     private String transcriptText;
+    private String voiceRecordUrl;
+    private String sttStatus;
+    private Integer voiceDurationSeconds;
 
     public FeedbackRequestDto() {}
 
@@ -38,5 +41,11 @@ public class FeedbackRequestDto {
     public void setRecaptchaToken(String recaptchaToken) { this.recaptchaToken = recaptchaToken; }
     public String getTranscriptText() { return transcriptText; }
     public void setTranscriptText(String transcriptText) { this.transcriptText = transcriptText; }
+    public String getVoiceRecordUrl() { return voiceRecordUrl; }
+    public void setVoiceRecordUrl(String voiceRecordUrl) { this.voiceRecordUrl = voiceRecordUrl; }
+    public String getSttStatus() { return sttStatus; }
+    public void setSttStatus(String sttStatus) { this.sttStatus = sttStatus; }
+    public Integer getVoiceDurationSeconds() { return voiceDurationSeconds; }
+    public void setVoiceDurationSeconds(Integer voiceDurationSeconds) { this.voiceDurationSeconds = voiceDurationSeconds; }
 }
 

@@ -131,7 +131,7 @@ class BrandSettingsServiceTest {
 	void updateBrandSettings_savesAndSyncsBusiness() {
 		String logoUrl = "https://example.supabase.co/storage/v1/object/public/brand-logos/" + userId + "/logo.png";
 		when(accountRepository.findActiveMemberships(token, userId))
-			.thenReturn(List.of(membership(businessId, "MANAGER")));
+			.thenReturn(List.of(membership(businessId, "BRANCH_MANAGER")));
 		when(brandSettingsRepository.upsert(businessId, logoUrl, "#0F766E", "Cảm ơn bạn!"))
 			.thenReturn(new BrandSettingsRow(UUID.randomUUID(), businessId, logoUrl, "#0F766E", "Cảm ơn bạn!"));
 
@@ -141,6 +141,17 @@ class BrandSettingsServiceTest {
 		assertThat(res.primaryColor()).isEqualTo("#0F766E");
 		assertThat(res.thankYouMessage()).isEqualTo("Cảm ơn bạn!");
 		verify(accountRepository).updateBusinessProfile(eq(token), eq(businessId), any(Map.class));
+	}
+
+	@Test
+	void updateBrandSettings_forbidsLegacyManagerRoleName() {
+		when(accountRepository.findActiveMemberships(token, userId))
+			.thenReturn(List.of(membership(businessId, "MANAGER")));
+
+		UpdateBrandSettingsRequest req = new UpdateBrandSettingsRequest(null, "#1E40AF", "Thanks");
+		assertThatThrownBy(() -> service.updateBrandSettings(token, userId, businessId, req))
+			.isInstanceOf(ApiException.class)
+			.hasMessageContaining("Chủ cơ sở hoặc Quản lý");
 	}
 
 }

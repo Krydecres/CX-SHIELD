@@ -27,12 +27,18 @@ Chức năng đã có:
 | SCRUM-258 (E6.2) | Hiển thị voucher đã cấp bằng mã và QR, kèm thời gian còn hiệu lực | M2-02 | Nhận voucher từ kết quả khảo sát đã hoàn tất |
 | SCRUM-260 (E6.3) | Thu ngân quét/nhập voucher hợp lệ; ghi nhận quà đã gửi tại bàn bằng phương thức POS | M2-08 | `POST /api/v1/businesses/{id}/voucher-redemptions` |
 
-Luồng: Flutter đăng nhập bằng Supabase Auth (nhận JWT) và gửi access token cho backend.
-Spring Security kiểm tra chữ ký JWT qua JWKS (ES256) của Supabase. Backend đọc/ghi CSDL
-Supabase Postgres trực tiếp bằng **JDBC** (`backend/.../supabase/JdbcPostgrest.java`); mỗi giao dịch
-đặt `role = authenticated` và `request.jwt.claims` lấy từ token, nên RLS policy trên CSDL vẫn áp dụng
-theo người đang đăng nhập. Việc không có người đăng nhập (cảnh báo, thanh toán, job định kỳ) chạy với
-`role = service_role`. Flutter không truy cập CSDL trực tiếp, chỉ gọi API của backend.
+Luồng đăng nhập và dữ liệu:
+
+- **Email/mật khẩu**: backend tự xử lý (`backend/.../auth/`). Đọc tài khoản trong bảng `auth.users`
+  bằng JDBC, so mật khẩu bằng bcrypt, rồi tự ký JWT (HS256, khoá `JWT_SECRET`). API:
+  `POST /api/v1/public/auth/login`, `/register`, `/refresh`, `POST /api/v1/auth/logout`.
+- **Google**: vẫn qua Supabase Auth; backend kiểm tra JWT của Supabase qua JWKS (ES256).
+- Spring Security nhận cả hai loại JWT. Mọi repository đọc/ghi Supabase Postgres bằng câu SQL qua
+  `JdbcTemplate` (lớp `backend/.../db/Db.java`); mỗi lời gọi đặt `role` và `request.jwt.claims` theo token
+  nên RLS policy (`auth.uid()`) vẫn áp dụng. Việc không có người đăng nhập (cảnh báo, thanh toán, job)
+  chạy với `role = service_role`.
+- Ảnh tải lên (logo, đính kèm ticket) lưu trong bảng `stored_files` qua `POST /api/v1/files`
+  (migration `database/n7_jdbc_stored_files.sql`). Flutter không truy cập CSDL trực tiếp.
 
 Màu giao diện theo quy tắc 60-30-10 (`frontend/lib/core/theme/app_colors.dart`):
 60% nền trung tính, 30% xanh slate cho menu bên / thông báo / khung thông tin,

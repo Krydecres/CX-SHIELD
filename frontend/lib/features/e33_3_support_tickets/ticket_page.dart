@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
@@ -93,13 +92,15 @@ class _TicketPageState extends State<TicketPage> {
     setState(() => _uploading = true);
     try {
       final bytes = await picked.readAsBytes();
-      final userId = widget.session.user?.id ?? 'guest';
-      final path = '$userId/${DateTime.now().microsecondsSinceEpoch}_${picked.name}';
-      final storage = Supabase.instance.client.storage.from('ticket-attachments');
-      await storage.uploadBinary(path, bytes,
-          fileOptions: FileOptions(contentType: 'image/jpeg', upsert: false));
+      // Ảnh đính kèm lưu trong CSDL qua API của backend (không dùng Supabase Storage).
+      final url = await _api.client.uploadFile(
+        bytes: bytes,
+        fileName: picked.name,
+        contentType: picked.mimeType ?? 'image/jpeg',
+        purpose: 'TICKET_ATTACHMENT',
+      );
       if (!mounted) return;
-      setState(() => _attachments.add(storage.getPublicUrl(path)));
+      setState(() => _attachments.add(url));
     } catch (e) {
       if (mounted) setState(() => _error = 'Không tải được ảnh đính kèm: $e');
     } finally {

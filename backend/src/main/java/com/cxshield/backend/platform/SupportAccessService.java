@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
-import com.cxshield.backend.supabase.SupabaseException;
+import com.cxshield.backend.db.DatabaseException;
 import com.cxshield.backend.platform.SupportAccessRepository.GrantRow;
 import com.cxshield.backend.platform.TenantAdminRepository.BusinessRow;
 import com.cxshield.backend.support.PlatformAdminRepository;
@@ -74,7 +74,7 @@ public class SupportAccessService {
 		try {
 			return listGrants(filter, businessNames, now);
 		}
-		catch (SupabaseException ex) {
+		catch (DatabaseException ex) {
 			throw FeatureFlagService.migrationRequired(ex);
 		}
 	}

@@ -7,27 +7,27 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @Repository
 public class SurveyRewardRepository {
 
-	private final SupabaseAdminClient supabase;
+	private final Db db;
 
-	public SurveyRewardRepository(SupabaseAdminClient supabase) {
-		this.supabase = supabase;
+	public SurveyRewardRepository(Db db) {
+		this.db = db;
 	}
 
 	public Optional<SurveyRewardResult> issue(UUID sessionId, UUID customerId, UUID voucherId, String voucherCode) {
-		// Smoke test không có Supabase thật: bỏ qua phát quà, luồng đánh giá vẫn tiếp tục.
-		if (supabase == null || !supabase.isEnabled()) {
+		// Smoke test không có CSDL thật: bỏ qua phát quà, luồng đánh giá vẫn tiếp tục.
+		if (db == null || !db.isEnabled()) {
 			return Optional.empty();
 		}
-		SurveyRewardResult result = supabase.rpc("issue_survey_reward",
-				Map.of("p_session_id", sessionId, "p_customer_id", customerId, "p_voucher_id", voucherId,
-						"p_voucher_code", voucherCode),
-				SurveyRewardResult.class);
+		SurveyRewardResult result = db.value(db.service(), SurveyRewardResult.class, """
+				select to_json(issue_survey_reward(p_session_id => ?, p_customer_id => ?, p_voucher_id => ?,
+				                                   p_voucher_code => ?))::text
+				""", sessionId, customerId, voucherId, voucherCode);
 		return Optional.ofNullable(result);
 	}
 

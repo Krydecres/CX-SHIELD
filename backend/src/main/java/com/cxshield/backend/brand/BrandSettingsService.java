@@ -1,11 +1,13 @@
 package com.cxshield.backend.brand;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
@@ -15,6 +17,7 @@ import com.cxshield.backend.brand.dto.BrandDtos.BrandSettingsResponse;
 import com.cxshield.backend.brand.dto.BrandDtos.UpdateBrandSettingsRequest;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.config.CxShieldProperties;
+import com.cxshield.backend.files.StoredFileRepository;
 
 /**
  * Nghiệp vụ cấu hình thương hiệu trang khảo sát (SCRUM-276 / D3-06).
@@ -24,17 +27,27 @@ public class BrandSettingsService {
 
 	public static final String DEFAULT_PRIMARY_COLOR = "#1E40AF";
 	public static final String DEFAULT_THANK_YOU_MESSAGE = "Cảm ơn bạn đã góp ý!";
-	private static final Set<String> ALLOWED_ROLES = Set.of("OWNER", "MANAGER");
+	private static final Set<String> ALLOWED_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
 
 	private final AccountRepository accountRepository;
 	private final BrandSettingsRepository brandSettingsRepository;
 	private final CxShieldProperties properties;
 
+	/** File tải lên qua backend (JDBC); null ở test cũ. */
+	private final StoredFileRepository storedFiles;
+
 	public BrandSettingsService(AccountRepository accountRepository, BrandSettingsRepository brandSettingsRepository,
 			CxShieldProperties properties) {
+		this(accountRepository, brandSettingsRepository, properties, null);
+	}
+
+	@Autowired
+	public BrandSettingsService(AccountRepository accountRepository, BrandSettingsRepository brandSettingsRepository,
+			CxShieldProperties properties, @Autowired(required = false) StoredFileRepository storedFiles) {
 		this.accountRepository = accountRepository;
 		this.brandSettingsRepository = brandSettingsRepository;
 		this.properties = properties;
+		this.storedFiles = storedFiles;
 	}
 
 	public BrandSettingsResponse getBrandSettings(String token, UUID userId, UUID businessId) {
@@ -59,12 +72,15 @@ public class BrandSettingsService {
 	public BrandSettingsResponse updateBrandSettings(String token, UUID userId, UUID businessId,
 			UpdateBrandSettingsRequest request) {
 		MembershipRow membership = requireMembership(token, userId, businessId);
-		if (!ALLOWED_ROLES.contains(membership.roleName())) {
+		String roleName = membership.roleName() != null ? membership.roleName().trim().toUpperCase(Locale.ROOT) : "";
+		if (!ALLOWED_ROLES.contains(roleName)) {
 			throw ApiException.forbidden("Chỉ Chủ cơ sở hoặc Quản lý mới được cấu hình thương hiệu.");
 		}
 
 		String logoUrl = blankToNull(request.logoUrl());
-		if (logoUrl != null && !logoUrl.startsWith(properties.supabase().publicLogoPrefix())) {
+		boolean legacyStorageUrl = logoUrl != null && logoUrl.startsWith(properties.supabase().publicLogoPrefix());
+		boolean storedFile = storedFiles != null && storedFiles.isStoredFileUrl(logoUrl);
+		if (logoUrl != null && !legacyStorageUrl && !storedFile) {
 			throw ApiException.badRequest("INVALID_LOGO_URL", "Logo phải được tải lên qua hệ thống.");
 		}
 

@@ -12,7 +12,7 @@ import com.cxshield.backend.repository.QrCodeRepository;
 import com.cxshield.backend.repository.ReviewPlatformRepository;
 import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
@@ -22,6 +22,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -45,9 +46,9 @@ class SmokeTestModeTest {
     }
 
     @Test
-    @DisplayName("Production mode: Repositories call Supabase, never fallback to memory")
+    @DisplayName("Production mode: Repositories query the database via JDBC, never fallback to memory")
     void testProductionModeCallsSupabase() {
-        SupabaseAdminClient supabase = mock(SupabaseAdminClient.class);
+        Db supabase = mock(Db.class);
         SmokeTestMode disabledMode = new SmokeTestMode(new MockEnvironment()); // default: disabled
 
         QrCodeRepository qrRepo = new QrCodeRepository(supabase, disabledMode);
@@ -57,34 +58,34 @@ class SmokeTestModeTest {
         SurveyResponseRepository respRepo = new SurveyResponseRepository(supabase, disabledMode);
         ReviewPlatformRepository platRepo = new ReviewPlatformRepository(supabase, disabledMode);
 
-        // When smokeMode is false, findByCode must query Supabase
+        // When smokeMode is false, findByCode must query the database
         qrRepo.findByCode("MC-B04");
-        verify(supabase, times(1)).select(eq("qr_codes"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from qr_codes where"), any());
 
         UUID branchId = UUID.fromString("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22");
         branchRepo.findById(branchId);
-        verify(supabase, times(1)).select(eq("branches"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from branches where"), any());
 
         UUID bizId = UUID.fromString("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11");
         bizRepo.findById(bizId);
-        verify(supabase, times(1)).select(eq("businesses"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from businesses where"), any());
 
         UUID sessId = UUID.randomUUID();
         sessRepo.findById(sessId);
-        verify(supabase, times(1)).select(eq("survey_sessions"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from survey_sessions where"), any());
 
         UUID respId = UUID.randomUUID();
         respRepo.findById(respId);
-        verify(supabase, times(1)).select(eq("survey_responses"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from survey_responses where"), any());
 
         platRepo.findByBranchId(branchId);
-        verify(supabase, times(1)).select(eq("review_platforms"), any(), any());
+        verify(supabase, times(1)).one(any(), any(), contains("from review_platforms where"), any());
     }
 
     @Test
     @DisplayName("Smoke mode: Repositories use in-memory store without calling Supabase")
     void testSmokeModeUsesInMemoryStore() {
-        SupabaseAdminClient supabase = mock(SupabaseAdminClient.class);
+        Db supabase = mock(Db.class);
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("smoke");
         SmokeTestMode enabledMode = new SmokeTestMode(env);
@@ -142,7 +143,7 @@ class SmokeTestModeTest {
         assertTrue(plat.isPresent());
         assertEquals("Google Maps", plat.get().getPlatformName());
 
-        // Xác nhận hoàn toàn KHÔNG gọi Supabase
+        // Xác nhận hoàn toàn KHÔNG truy vấn CSDL
         verifyNoInteractions(supabase);
     }
 }

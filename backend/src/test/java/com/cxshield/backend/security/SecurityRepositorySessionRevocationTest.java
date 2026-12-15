@@ -11,7 +11,7 @@ import com.cxshield.backend.security.SecurityRepository.LoginSessionRow;
 
 class SecurityRepositorySessionRevocationTest {
 
-	private final SecurityRepository repository = new SecurityRepository(null, null, true);
+	private final SecurityRepository repository = new SecurityRepository(null, true);
 
 	@Test
 	void revokeIsVisibleImmediatelyThroughCache() {

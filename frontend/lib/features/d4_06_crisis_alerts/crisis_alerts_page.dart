@@ -74,29 +74,28 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
       setState(() {
         _oneStarCount.text = config.oneStarCount.toString();
         _timeWindow.text = config.timeWindowMinutes.toString();
-        _satisfactionThreshold.text = config.satisfactionThreshold
-            .toStringAsFixed(0);
+        // Audit: giữ nguyên phần thập phân (vd 85.5) thay vì làm tròn thành 86 rồi lưu đè.
+        _satisfactionThreshold.text = _formatThreshold(config.satisfactionThreshold);
         _enabled = config.enabled;
         _loading = false;
       });
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.message;
-          _loading = false;
-        });
-      }
+      if (!mounted || branchId != _branchId) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = 'Không thể tải ngưỡng cảnh báo: $e';
-          _loading = false;
-        });
-      }
+      if (!mounted || branchId != _branchId) return;
+      setState(() {
+        _error = 'Không thể tải ngưỡng cảnh báo: $e';
+        _loading = false;
+      });
     }
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate() || _branchId == null) return;
     setState(() {
       _saving = true;
@@ -123,6 +122,10 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// Hiển thị ngưỡng %: bỏ ".0" khi nguyên, giữ thập phân thật (85.5 không thành 86).
+  static String _formatThreshold(double value) =>
+      value == value.truncateToDouble() ? value.toInt().toString() : value.toString();
 
   @override
   Widget build(BuildContext context) => AdminPage(

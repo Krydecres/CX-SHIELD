@@ -2,9 +2,8 @@ package com.cxshield.backend.repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.entity.ReviewPlatform;
-import com.cxshield.backend.supabase.SupabaseAdminClient;
+import com.cxshield.backend.db.Db;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,9 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Repository("surveyReviewPlatformRepository")
 public class ReviewPlatformRepository {
 
-    private static final ParameterizedTypeReference<List<ReviewPlatform>> PLATFORM_ROWS = new ParameterizedTypeReference<>() {};
-
-    private final SupabaseAdminClient supabase;
+    private final Db db;
     private final boolean smokeMode;
     private final Map<UUID, ReviewPlatform> store = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> branchIndex = new ConcurrentHashMap<>();
@@ -32,17 +29,17 @@ public class ReviewPlatformRepository {
         this(null, false);
     }
 
-    public ReviewPlatformRepository(SupabaseAdminClient supabase) {
-        this(supabase, false);
+    public ReviewPlatformRepository(Db db) {
+        this(db, false);
     }
 
     @Autowired
-    public ReviewPlatformRepository(SupabaseAdminClient supabase, @Autowired(required = false) SmokeTestMode smokeTestMode) {
-        this(supabase, smokeTestMode != null && smokeTestMode.isEnabled());
+    public ReviewPlatformRepository(Db db, @Autowired(required = false) SmokeTestMode smokeTestMode) {
+        this(db, smokeTestMode != null && smokeTestMode.isEnabled());
     }
 
-    public ReviewPlatformRepository(SupabaseAdminClient supabase, boolean smokeMode) {
-        this.supabase = supabase;
+    public ReviewPlatformRepository(Db db, boolean smokeMode) {
+        this.db = db;
         this.smokeMode = smokeMode;
         if (shouldUseStore()) {
             initSmokeData();
@@ -50,19 +47,21 @@ public class ReviewPlatformRepository {
     }
 
     private boolean shouldUseStore() {
-        return supabase == null || smokeMode;
+        return db == null || smokeMode;
     }
 
     private void initSmokeData() {
         UUID platformId = UUID.fromString("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380a44");
         UUID branchId = UUID.fromString("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22");
 
+        // SCRUM-611: dữ liệu smoke chỉ dùng khi db == null/smokeMode (không chạy production);
+        // dùng placeholder rõ ràng thay Place ID giả trông như thật.
         ReviewPlatform platform = new ReviewPlatform(
                 platformId,
                 branchId,
                 "Google Maps",
-                "ChIJ1234567890abcdef",
-                "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
+                "SMOKE-PLACE-ID",
+                "https://search.google.com/local/writereview?placeid=SMOKE-PLACE-ID",
                 "Maison Coffee & Bistro - Đồng Khởi",
                 "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh"
         );
@@ -83,9 +82,7 @@ public class ReviewPlatformRepository {
         if (shouldUseStore()) {
             return Optional.ofNullable(store.get(id));
         }
-        return supabase.select("review_platforms", Map.of("id", "eq." + id), PLATFORM_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), ReviewPlatform.class, "select * from review_platforms where id = ?", id);
     }
 
     public Optional<ReviewPlatform> findByBranchId(UUID branchId) {
@@ -97,9 +94,8 @@ public class ReviewPlatformRepository {
             if (platformId == null) return Optional.empty();
             return Optional.ofNullable(store.get(platformId));
         }
-        return supabase.select("review_platforms", Map.of("branch_id", "eq." + branchId, "is_active", "eq.true"), PLATFORM_ROWS)
-                .stream()
-                .findFirst();
+        return db.one(db.service(), ReviewPlatform.class,
+                "select * from review_platforms where branch_id = ? and is_active = true limit 1", branchId);
     }
 
     public List<ReviewPlatform> findAllActiveByBranchId(UUID branchId) {
@@ -111,7 +107,8 @@ public class ReviewPlatformRepository {
                     .filter(p -> branchId.equals(p.getBranchId()) && p.isActive())
                     .toList();
         }
-        return supabase.select("review_platforms", Map.of("branch_id", "eq." + branchId, "is_active", "eq.true"), PLATFORM_ROWS);
+        return db.list(db.service(), ReviewPlatform.class,
+                "select * from review_platforms where branch_id = ? and is_active = true", branchId);
     }
 
     public ReviewPlatform save(ReviewPlatform platform) {
@@ -122,7 +119,7 @@ public class ReviewPlatformRepository {
             putInMemory(platform);
             return platform;
         }
-        supabase.upsert("review_platforms", "id", platform);
+        db.upsert(db.service(), "review_platforms", "id", db.columns(platform));
         return platform;
     }
 }
