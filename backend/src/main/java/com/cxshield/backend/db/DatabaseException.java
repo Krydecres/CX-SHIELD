@@ -11,6 +11,7 @@ import org.springframework.dao.DataAccessException;
 public class DatabaseException extends RuntimeException {
 
 	public static final String UNIQUE_VIOLATION = "23505";
+	public static final String FOREIGN_KEY_VIOLATION = "23503";
 	public static final String INSUFFICIENT_PRIVILEGE = "42501";
 
 	private final int status;
@@ -32,6 +33,10 @@ public class DatabaseException extends RuntimeException {
 
 	public boolean isUniqueViolation() {
 		return UNIQUE_VIOLATION.equals(code);
+	}
+
+	public boolean isForeignKeyViolation() {
+		return FOREIGN_KEY_VIOLATION.equals(code);
 	}
 
 	public boolean isPermissionDenied() {

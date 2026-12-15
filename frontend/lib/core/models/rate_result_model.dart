@@ -42,7 +42,7 @@ class RateResultModel {
       responseId: json['responseId'] as String? ?? '',
       sessionId: json['sessionId'] as String? ?? '',
       starRating: (json['starRating'] as num?)?.toInt() ?? 5,
-      sentimentGroup: json['sentimentGroup'] as String? ?? 'POSITIVE',
+      sentimentGroup: json['sentimentGroup'] as String? ?? 'SATISFIED',
       targetScreen: json['targetScreen'] as String? ?? 'M1-02',
       allowUrgentCall: json['allowUrgentCall'] as bool? ?? false,
       message: json['message'] as String? ?? '',

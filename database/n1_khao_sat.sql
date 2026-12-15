@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS survey_sessions (
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Bổ sung cột recaptcha_score nếu bảng survey_sessions đã tồn tại từ schema cũ (SCRUM-598)
+ALTER TABLE public.survey_sessions
+    ADD COLUMN IF NOT EXISTS recaptcha_score NUMERIC(3, 2);
+
 -- 2. Bảng kết quả đánh giá sao (SurveyResponse)
 CREATE TABLE IF NOT EXISTS survey_responses (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

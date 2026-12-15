@@ -11,6 +11,7 @@ class GoogleReview {
     this.replied = false,
     this.replyContent,
     this.repliedAt,
+    this.replySyncStatus,
   });
 
   factory GoogleReview.fromJson(Map<String, dynamic> json) => GoogleReview(
@@ -24,6 +25,8 @@ class GoogleReview {
     replied: json['replied'] == true,
     replyContent: json['replyContent'] as String?,
     repliedAt: _date(json['repliedAt']),
+    // SCRUM-156 (E12.2): SYNCED = đã đăng lên Google, QUEUED_LOCAL = chờ đồng bộ.
+    replySyncStatus: json['replySyncStatus'] as String?,
   );
 
   final String id;
@@ -34,10 +37,11 @@ class GoogleReview {
   final bool replied;
   final String? replyContent;
   final DateTime? repliedAt;
+  final String? replySyncStatus;
 }
 
-/// Kết quả một lần tải hộp thư. [available] = false khi E12.1 chưa triển khai
-/// nên chưa có bảng google_reviews.
+/// Kết quả một lần tải hộp thư. [available] = false khi migration E12.1 chưa
+/// được áp dụng nên chưa có bảng google_reviews.
 class ReviewInbox {
   const ReviewInbox({required this.available, required this.total, required this.items});
 
@@ -64,6 +68,32 @@ class ReviewTemplate {
 
   final String id;
   final String content;
+}
+
+/// SCRUM-155 (E12.1): kết quả một lượt đồng bộ đánh giá về hộp thư.
+/// [mode] = GOOGLE_API khi đã cấu hình OAuth GBP, LOCAL_SAMPLE khi dùng dữ liệu mẫu cục bộ.
+class ReviewSyncResult {
+  const ReviewSyncResult({
+    this.branchId,
+    this.mode = '',
+    this.imported = 0,
+    this.skipped = 0,
+    this.total = 0,
+  });
+
+  factory ReviewSyncResult.fromJson(Map<String, dynamic> json) => ReviewSyncResult(
+        branchId: json['branchId'] as String?,
+        mode: json['mode'] as String? ?? '',
+        imported: (json['imported'] as num?)?.toInt() ?? 0,
+        skipped: (json['skipped'] as num?)?.toInt() ?? 0,
+        total: (json['total'] as num?)?.toInt() ?? 0,
+      );
+
+  final String? branchId;
+  final String mode;
+  final int imported;
+  final int skipped;
+  final int total;
 }
 
 class ReviewInboxApi {
@@ -101,6 +131,40 @@ class ReviewInboxApi {
     return GoogleReview.fromJson(
       _unwrap(await client.post(path, {'content': content})) as Map<String, dynamic>,
     );
+  }
+
+  /// SCRUM-155 (E12.1): đồng bộ đánh giá Google về hộp thư của chi nhánh.
+  Future<ReviewSyncResult> sync(String branchId) async {
+    final path = Uri(path: '/reviews/sync', queryParameters: {'branchId': branchId}).toString();
+    return ReviewSyncResult.fromJson(_unwrap(await client.post(path, const {})) as Map<String, dynamic>);
+  }
+
+  /// SCRUM-156 (E12.2): tạo mẫu trả lời chuẩn hóa mới.
+  Future<ReviewTemplate> createTemplate(String branchId, String content) async {
+    final path = Uri(path: '/reviews/templates', queryParameters: {'branchId': branchId}).toString();
+    return ReviewTemplate.fromJson(
+      _unwrap(await client.post(path, {'content': content})) as Map<String, dynamic>,
+    );
+  }
+
+  /// SCRUM-156 (E12.2): sửa nội dung một mẫu trả lời.
+  Future<ReviewTemplate> updateTemplate(String branchId, String templateId, String content) async {
+    final path = Uri(
+      path: '/reviews/templates/$templateId',
+      queryParameters: {'branchId': branchId},
+    ).toString();
+    return ReviewTemplate.fromJson(
+      _unwrap(await client.put(path, {'content': content})) as Map<String, dynamic>,
+    );
+  }
+
+  /// SCRUM-156 (E12.2): xóa một mẫu trả lời.
+  Future<void> deleteTemplate(String branchId, String templateId) async {
+    final path = Uri(
+      path: '/reviews/templates/$templateId',
+      queryParameters: {'branchId': branchId},
+    ).toString();
+    await client.delete(path);
   }
 }
 
