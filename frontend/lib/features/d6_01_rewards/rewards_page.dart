@@ -54,7 +54,9 @@ class _RewardsPageState extends State<RewardsPage> {
     }
     if (businessId != _loadedBusinessId) {
       _loadedBusinessId = businessId;
-      _load();
+      if (_canEdit) {
+        _load();
+      }
     } else if (mounted) {
       setState(() {});
     }
@@ -193,6 +195,10 @@ class _RewardListTile extends StatelessWidget {
       'Giá trị: ${rewardValueLabel(reward)}',
       if (reward.quantityLimit != null) 'Số lượng: ${reward.quantityLimit}',
       if (reward.expiresAt != null) 'Hạn dùng: ${_formatDate(reward.expiresAt!)}',
+      if (reward.conditions != null && reward.conditions!.trim().isNotEmpty)
+        'Điều kiện: ${reward.conditions!.trim()}',
+      // SCRUM-167 (E19.2): hiển thị giới hạn tần suất nhận voucher theo SĐT.
+      'Giới hạn nhận: tối đa ${reward.maxClaimsPerPhone} lần/SĐT trong ${reward.claimWindowDays} ngày',
     ];
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -231,6 +237,11 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
   late final _valueController = TextEditingController(text: widget.reward?.value.toString() ?? '');
   late final _quantityController = TextEditingController(text: widget.reward?.quantityLimit?.toString() ?? '');
   late final _conditionsController = TextEditingController(text: widget.reward?.conditions ?? '');
+  // SCRUM-167 (E19.2): giới hạn tần suất nhận voucher theo SĐT.
+  late final _maxClaimsController =
+      TextEditingController(text: (widget.reward?.maxClaimsPerPhone ?? 1).toString());
+  late final _claimWindowController =
+      TextEditingController(text: (widget.reward?.claimWindowDays ?? 30).toString());
   DateTime? _expiresAt;
   bool _saving = false;
   String? _error;
@@ -254,15 +265,18 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
     _valueController.dispose();
     _quantityController.dispose();
     _conditionsController.dispose();
+    _maxClaimsController.dispose();
+    _claimWindowController.dispose();
     super.dispose();
   }
 
   Future<void> _pickExpiryDate() async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final selected = await showDatePicker(
       context: context,
-      initialDate: _expiresAt ?? now,
-      firstDate: DateTime(2000),
+      initialDate: _expiresAt != null && !_expiresAt!.isBefore(today) ? _expiresAt! : today,
+      firstDate: today,
       lastDate: DateTime(2100),
     );
     if (selected != null && mounted) {
@@ -281,6 +295,8 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
       expiresAt: _expiresAt?.toUtc().toIso8601String(),
       conditions: _conditionsController.text.trim().isEmpty ? null : _conditionsController.text.trim(),
       pointsCost: 0,
+      maxClaimsPerPhone: int.parse(_maxClaimsController.text.trim()),
+      claimWindowDays: int.parse(_claimWindowController.text.trim()),
     );
     setState(() {
       _saving = true;
@@ -291,8 +307,8 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
           ? await widget.api.create(widget.businessId, input)
           : await widget.api.update(widget.businessId, widget.reward!.id, input);
       if (mounted) Navigator.of(context).pop(reward);
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Không thể lưu quà tri ân. Vui lòng kiểm tra lại thông tin và thử lại.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -318,12 +334,14 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(labelText: 'Tên quà'),
+                  maxLength: 255,
                   textCapitalization: TextCapitalization.sentences,
                   validator: (value) => value == null || value.trim().isEmpty ? 'Vui lòng nhập tên quà.' : null,
                 ),
                 const SizedBox(height: AppSpace.md),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedType,
+                  isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Loại quà'),
                   items: [
                     for (final (value, label) in rewardTypeOptions)
@@ -359,6 +377,39 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                   },
                 ),
                 const SizedBox(height: AppSpace.md),
+                // SCRUM-167 (E19.2): giới hạn tần suất — mỗi SĐT nhận tối đa N voucher trong cửa sổ M ngày.
+                TextFormField(
+                  key: const Key('reward-max-claims-field'),
+                  controller: _maxClaimsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Số lần nhận tối đa / SĐT',
+                    helperText: 'Một số điện thoại nhận tối đa số voucher này trong cửa sổ tính tần suất.',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    final parsed = int.tryParse(value?.trim() ?? '');
+                    return parsed == null || parsed < 1
+                        ? 'Số lần nhận tối đa phải là số nguyên lớn hơn 0.'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: AppSpace.md),
+                TextFormField(
+                  key: const Key('reward-claim-window-field'),
+                  controller: _claimWindowController,
+                  decoration: const InputDecoration(
+                    labelText: 'Cửa sổ tính tần suất (ngày)',
+                    helperText: 'Giới hạn được tính lại sau số ngày này kể từ lần nhận gần nhất trong cửa sổ.',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    final parsed = int.tryParse(value?.trim() ?? '');
+                    return parsed == null || parsed < 1
+                        ? 'Cửa sổ tần suất phải là số nguyên lớn hơn 0 ngày.'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: AppSpace.md),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Wrap(
@@ -383,6 +434,7 @@ class _RewardFormDialogState extends State<_RewardFormDialog> {
                 TextFormField(
                   controller: _conditionsController,
                   decoration: const InputDecoration(labelText: 'Điều kiện áp dụng (không bắt buộc)'),
+                  maxLength: 2000,
                   minLines: 2,
                   maxLines: 4,
                 ),
