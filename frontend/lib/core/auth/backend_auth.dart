@@ -59,6 +59,14 @@ class BackendAuth extends ChangeNotifier {
     await _apply(json);
   }
 
+  Future<void> loginWithGoogle({String? idToken, String? accessToken}) async {
+    final json = await _post('/auth/google', {
+      if (idToken != null && idToken.isNotEmpty) 'idToken': idToken,
+      if (accessToken != null && accessToken.isNotEmpty) 'accessToken': accessToken,
+    });
+    await _apply(json);
+  }
+
   /// Đăng ký tài khoản mới; backend tạo tài khoản và đăng nhập luôn.
   Future<void> register(String email, String password, {String? fullName}) async {
     final json = await _post('/public/auth/register', {

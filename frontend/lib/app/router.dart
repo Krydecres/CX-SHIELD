@@ -11,6 +11,7 @@ import '../features/e36_2_saas_metrics/saas_metrics_page.dart';
 import '../features/e36_3_flags_support_access/flags_support_page.dart';
 import '../features/e36_4_platform_tickets/platform_ticket_page.dart';
 import '../features/e35_1_mobile_app/mobile_today_page.dart';
+import '../features/e19_1_fraud_protection/fraud_protection_page.dart';
 import '../features/e35_1_mobile_app/review_inbox_page.dart';
 import '../features/d3_00_admin_shell/admin_menu.dart';
 import '../features/d3_00_admin_shell/admin_shell.dart';
@@ -72,6 +73,7 @@ const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
 const _apiKeys = '/api-keys';
 const _security = '/settings/security';
+const _fraud = '/fraud';
 const _mfa = '/mfa';
 const _helpCenter = '/help';
 const _checklist = '/setup/checklist';
@@ -106,6 +108,7 @@ const _builtPages = {
   _auditLogs,
   _apiKeys,
   _security,
+  _fraud,
   _helpCenter,
   _checklist,
   _supportTickets,
@@ -368,6 +371,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _security,
             builder: (context, state) => AccountSecurityPage(session: session),
+          ),
+          GoRoute(
+            path: _fraud,
+            builder: (context, state) => FraudProtectionPage(session: session),
           ),
           GoRoute(
             path: _billingCheckout,
