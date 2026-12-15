@@ -1,0 +1,8 @@
+=== Supabase Live Verification (15/12/2026 12:10+07:00) ===
+Table: public.referrals (10 columns verified)
+Real persisted rows created during live QA retest:
+  1) id=9b9ca230-189a-4d4e-b372-0c0792657356 | code=7QBMX6ZC9X | status=PENDING | created_at=2026-12-15 05:02:45.881558+00 (từ UI Chrome M2-03)
+  2) id=c82fdd3f-6255-4146-9e61-4d8cecfeb5c3 | code=FYMCNEHFXL | status=PENDING | created_at=2026-12-15 04:56:06.83844+00
+  3) id=0f0a7a1b-ff02-47bb-86ff-c886e75b2461 | code=22Y3W9GBEM | status=PENDING | created_at=2026-12-15 04:55:13.4234+00
+Live precondition test (SCRUM-576):
+  POST /api/v1/surveys/{incompleteSessionId}/referral -> HTTP 409 REFERRAL_PRECONDITION_FAILED ("Phiên khảo sát chưa hoàn thành")
