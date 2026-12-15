@@ -3,7 +3,6 @@ package com.cxshield.backend.controller;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.*;
-import com.cxshield.backend.entity.SurveySession;
 import com.cxshield.backend.service.ReferralService;
 import com.cxshield.backend.service.SurveyService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -80,11 +79,12 @@ public class SurveyController {
     }
 
     /**
-     * Lấy thông tin phiên khảo sát
+     * Lấy thông tin phiên khảo sát — SCRUM-551: trả DTO công khai, không lộ
+     * client_ip / user_agent / recaptcha_score của entity nội bộ.
      */
     @GetMapping("/session/{sessionId}")
-    public ApiResponse<SurveySession> getSession(@PathVariable("sessionId") UUID sessionId) {
-        SurveySession session = surveyService.getSession(sessionId);
+    public ApiResponse<SurveySessionPublicDto> getSession(@PathVariable("sessionId") UUID sessionId) {
+        SurveySessionPublicDto session = surveyService.getPublicSession(sessionId);
         return ApiResponse.success(session);
     }
 

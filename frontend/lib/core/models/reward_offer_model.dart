@@ -19,6 +19,16 @@ class RewardOffer {
         expiresAt: json['expiresAt'] as String?,
       );
 
+  Map<String, dynamic> toJson() => {
+        'rewardId': rewardId,
+        'name': name,
+        'type': type,
+        'value': value,
+        'voucherCode': voucherCode,
+        'conditions': conditions,
+        'expiresAt': expiresAt,
+      };
+
   final String rewardId;
   final String name;
   final String type;

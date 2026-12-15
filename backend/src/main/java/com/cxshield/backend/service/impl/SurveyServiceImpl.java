@@ -366,6 +366,37 @@ public class SurveyServiceImpl implements SurveyService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát"));
     }
 
+    @Override
+    public SurveySessionPublicDto getPublicSession(UUID sessionId) {
+        SurveySession session = getSession(sessionId);
+        String businessName = null;
+        String branchName = null;
+        try {
+            if (session.getBusinessId() != null && businessRepository != null) {
+                businessName = businessRepository.findById(session.getBusinessId())
+                        .map(Business::getDisplayName).orElse(null);
+            }
+        } catch (RuntimeException ignored) {
+            // best-effort: thiếu tên cơ sở không được làm hỏng endpoint công khai
+        }
+        try {
+            if (session.getBranchId() != null && branchRepository != null) {
+                branchName = branchRepository.findById(session.getBranchId())
+                        .map(Branch::getName).orElse(null);
+            }
+        } catch (RuntimeException ignored) {
+            // best-effort
+        }
+        return new SurveySessionPublicDto(
+                session.getId(),
+                session.getBusinessId(),
+                session.getBranchId(),
+                businessName,
+                branchName,
+                session.getStatus(),
+                session.getTableOrAreaCode());
+    }
+
     Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {
         List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
         if (activePlatforms == null || activePlatforms.isEmpty()) {

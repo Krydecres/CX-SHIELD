@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/models/reward_offer_model.dart';
 import '../core/session/session_controller.dart';
 import '../features/e33_1_help_center/help_center_page.dart';
 import '../features/e33_2_onboarding_checklist/checklist_page.dart';
@@ -46,6 +47,7 @@ import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
+import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
 import 'splash_page.dart';
 
@@ -134,6 +136,7 @@ String? sessionRedirect(
   if (path == '/survey' ||
       path.startsWith('/s/') ||
       path == '/reward' ||
+      path == '/voucher' ||
       path == '/referral') {
     return null;
   }
@@ -198,6 +201,27 @@ GoRouter createRouter(SessionController session) {
         builder: (context, state) {
           final businessId = state.uri.queryParameters['businessId'] ?? '';
           return M201RewardScreen(businessId: businessId);
+        },
+      ),
+      GoRoute(
+        path: '/voucher',
+        builder: (context, state) {
+          // SCRUM-549: khôi phục voucher từ query sau F5/reload (URL được đồng bộ
+          // bằng history.replaceState khi màn voucher hiển thị).
+          final q = state.uri.queryParameters;
+          final code = q['voucherCode'] ?? '';
+          if (code.trim().isEmpty) return const M202VoucherScreen();
+          return M202VoucherScreen(
+            offer: RewardOffer(
+              rewardId: q['rewardId'] ?? '',
+              name: q['name'] ?? '',
+              type: q['type'] ?? '',
+              value: int.tryParse(q['value'] ?? '') ?? 0,
+              voucherCode: code,
+              conditions: q['conditions'],
+              expiresAt: q['expiresAt'],
+            ),
+          );
         },
       ),
       GoRoute(
