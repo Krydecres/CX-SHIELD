@@ -68,8 +68,28 @@ public class GlobalExceptionHandler {
 		ServletRequestBindingException.class
 	})
 	ResponseEntity<ApiErrorResponse> handleBadInput(Exception ex) {
+		// SCRUM-564: Jackson deserialize enum RewardType thất bại phải trả 422
+		// INVALID_REWARD_TYPE thay vì 400 chung chung.
+		if (isRewardTypeBindingFailure(ex)) {
+			return ResponseEntity.unprocessableEntity()
+				.body(new ApiErrorResponse("INVALID_REWARD_TYPE", "Loại quà tri ân không hợp lệ."));
+		}
 		return ResponseEntity.badRequest()
 			.body(new ApiErrorResponse("BAD_REQUEST", "Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."));
+	}
+
+	private static boolean isRewardTypeBindingFailure(Throwable ex) {
+		for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+			if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalid
+					&& invalid.getTargetType() == com.cxshield.backend.reward.RewardType.class) {
+				return true;
+			}
+			String message = cause.getMessage();
+			if (message != null && message.contains("RewardType")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@ExceptionHandler(DatabaseException.class)

@@ -9,6 +9,10 @@ public enum RewardType {
 	DISCOUNT_AMOUNT;
 
 	public static RewardType parse(String value) {
+		// SCRUM-564: null/blank phải vào exception nghiệp vụ 422 thay vì NPE ở value.trim().
+		if (value == null || value.isBlank()) {
+			throw ApiException.unprocessable("INVALID_REWARD_TYPE", "Loại quà tri ân không hợp lệ.");
+		}
 		try {
 			return valueOf(value.trim().toUpperCase());
 		}
