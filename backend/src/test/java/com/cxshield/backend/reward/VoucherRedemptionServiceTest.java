@@ -117,15 +117,75 @@ class VoucherRedemptionServiceTest {
 	}
 
 	@Test
-	void reportsExpiredVoucherAsConflict() {
+	void reportsExpiredVoucherAsBadRequest() {
+		// SCRUM-612: VOUCHER_EXPIRED map 400 theo mã chuẩn mới (trước đây 409).
 		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
-			.thenReturn(new RedemptionResult(null, null, null, null, null, null, null, "VOUCHER_EXPIRED",
+			.thenReturn(new RedemptionResult(false, null, null, null, null, null, null, null, "VOUCHER_EXPIRED",
 					"Voucher đã hết hạn sử dụng."));
 
 		assertThatThrownBy(() -> service.redeem(TOKEN, BUSINESS_ID,
 				new RedemptionRequest(BRANCH_ID, "CX-ABC123", RedeemMethod.MANUAL_CODE)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> {
 				assertThat(ex.getCode()).isEqualTo("VOUCHER_EXPIRED");
+				assertThat(ex.getStatus().value()).isEqualTo(400);
+			});
+	}
+
+	@Test
+	void reportsNonExistentVoucherAsNotFound() {
+		// SCRUM-612: RPC trả ok=false + VOUCHER_NOT_FOUND → 404 sạch, không 502.
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
+			.thenReturn(new RedemptionResult(false, null, null, null, null, null, null, null, "VOUCHER_NOT_FOUND",
+					"Không tìm thấy voucher thuộc cơ sở này."));
+
+		assertThatThrownBy(() -> service.redeem(TOKEN, BUSINESS_ID,
+				new RedemptionRequest(BRANCH_ID, "NOPE-404", RedeemMethod.MANUAL_CODE)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_NOT_FOUND");
+				assertThat(ex.getStatus().value()).isEqualTo(404);
+			});
+	}
+
+	@Test
+	void reportsAlreadyUsedVoucherAsConflict() {
+		// SCRUM-612: VOUCHER_ALREADY_USED → 409.
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
+			.thenReturn(new RedemptionResult(false, null, null, null, null, null, null, null, "VOUCHER_ALREADY_USED",
+					"Voucher này đã được đổi trước đó."));
+
+		assertThatThrownBy(() -> service.redeem(TOKEN, BUSINESS_ID,
+				new RedemptionRequest(BRANCH_ID, "CX-USED1", RedeemMethod.MANUAL_CODE)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_ALREADY_USED");
+				assertThat(ex.getStatus().value()).isEqualTo(409);
+			});
+	}
+
+	@Test
+	void mapsLegacyP0001NotFoundInsteadOfUpstreamError() {
+		// SCRUM-612 fallback: DB cũ RAISE P0001 vẫn map sang 404 VOUCHER_NOT_FOUND.
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
+			.thenThrow(new com.cxshield.backend.db.DatabaseException(400, "P0001",
+					"Không tìm thấy voucher thuộc cơ sở này."));
+
+		assertThatThrownBy(() -> service.redeem(TOKEN, BUSINESS_ID,
+				new RedemptionRequest(BRANCH_ID, "NOPE-404", RedeemMethod.MANUAL_CODE)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_NOT_FOUND");
+				assertThat(ex.getStatus().value()).isEqualTo(404);
+			});
+	}
+
+	@Test
+	void mapsLegacyP0001AlreadyUsedInsteadOfUpstreamError() {
+		when(db.value(eq(USER), eq(RedemptionResult.class), anyString(), any(), any(), any(), any(), any()))
+			.thenThrow(new com.cxshield.backend.db.DatabaseException(400, "P0001",
+					"Voucher này đã được đổi trước đó."));
+
+		assertThatThrownBy(() -> service.redeem(TOKEN, BUSINESS_ID,
+				new RedemptionRequest(BRANCH_ID, "CX-USED1", RedeemMethod.POS)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_ALREADY_USED");
 				assertThat(ex.getStatus().value()).isEqualTo(409);
 			});
 	}
