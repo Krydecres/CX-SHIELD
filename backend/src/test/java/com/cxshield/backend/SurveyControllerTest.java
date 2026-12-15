@@ -2,6 +2,7 @@ package com.cxshield.backend;
 
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
+import com.cxshield.backend.common.GlobalExceptionHandler;
 import com.cxshield.backend.controller.SurveyController;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.Branch;
@@ -20,6 +21,7 @@ import com.cxshield.backend.repository.SurveyResponseRepository;
 import com.cxshield.backend.repository.SurveySessionRepository;
 import com.cxshield.backend.reward.SurveyRewardIssuer;
 import com.cxshield.backend.reward.dto.RewardAwardDto;
+import com.cxshield.backend.service.ReferralService;
 import com.cxshield.backend.service.SurveyService;
 import com.cxshield.backend.service.impl.SurveyServiceImpl;
 import com.cxshield.backend.db.Db;
@@ -27,6 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
@@ -85,7 +93,7 @@ class SurveyControllerTest {
 
         // 4. Dữ liệu mẫu ReviewPlatform
         ReviewPlatform platform = new ReviewPlatform(PLATFORM_ID, BRANCH_ID, "Google Maps",
-                "ChIJ1234567890abcdef", "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
+                "SMOKE-PLACE-ID", "https://search.google.com/local/writereview?placeid=SMOKE-PLACE-ID",
                 "Maison Coffee & Bistro - Đồng Khởi", "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
         when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
                 .thenReturn(Optional.of(platform));
@@ -358,6 +366,36 @@ class SurveyControllerTest {
     }
 
     @Test
+    @DisplayName("SCRUM-611: google-redirect với responseId không tồn tại trả 404 SESSION_NOT_FOUND sạch")
+    void testRecordGoogleRedirectUnknownResponseReturns404() {
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(UUID.randomUUID())));
+
+        assertEquals(404, ex.getStatus().value());
+        assertEquals("SESSION_NOT_FOUND", ex.getCode());
+    }
+
+    @Test
+    @DisplayName("SCRUM-611: chi nhánh chưa cấu hình Google Maps thì rate không chứa Place ID giả và redirect trả 400 GOOGLE_MAPS_NOT_CONFIGURED")
+    void testGoogleMapsNotConfiguredReturnsCleanErrors() {
+        when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(Optional.empty());
+        when(supabase.list(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
+                .thenReturn(List.of());
+
+        SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
+        RateResultDto rateResult = surveyController.submitRating(new RateRequestDto(init.getSessionId(), 5)).getData();
+
+        assertNull(rateResult.getReviewDirectUrl());
+        assertNull(rateResult.getGoogleReviewUrl());
+
+        ApiException ex = assertThrows(ApiException.class, () ->
+                surveyController.recordGoogleRedirect(new GoogleRedirectRequestDto(rateResult.getResponseId())));
+        assertEquals(400, ex.getStatus().value());
+        assertEquals("GOOGLE_MAPS_NOT_CONFIGURED", ex.getCode());
+    }
+
+    @Test
     @DisplayName("E1.1: Đánh giá sao không hợp lệ (<1 hoặc >5) phải ném ngoại lệ")
     void testInvalidRating() {
         SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "127.0.0.1", "Mobile Chrome");
@@ -365,5 +403,24 @@ class SurveyControllerTest {
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 6)));
         assertThrows(IllegalArgumentException.class, () ->
                 surveyService.submitRating(new RateRequestDto(init.getSessionId(), 0)));
+    }
+
+    @Test
+    @DisplayName("E25.1: POST /api/v1/surveys/{sessionId}/referral trả HTTP 409 khi phiên chưa hoàn thành")
+    void testReferralEndpointReturnsConflictWhenSessionIncomplete() throws Exception {
+        ReferralService referralService = mock(ReferralService.class);
+        UUID sessionId = UUID.randomUUID();
+        when(referralService.getOrCreateReferral(sessionId))
+                .thenThrow(new IllegalStateException("Phiên khảo sát chưa hoàn thành"));
+
+        MockMvc mockMvc = MockMvcBuilders
+                .standaloneSetup(new SurveyController(surveyService, referralService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        mockMvc.perform(post("/api/v1/surveys/{sessionId}/referral", sessionId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFERRAL_PRECONDITION_FAILED"))
+                .andExpect(jsonPath("$.message").value("Phiên khảo sát chưa hoàn thành"));
     }
 }

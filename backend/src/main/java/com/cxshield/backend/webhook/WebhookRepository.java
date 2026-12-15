@@ -85,7 +85,15 @@ public class WebhookRepository {
 
 	public void deleteWebhook(UUID businessId, UUID branchId, UUID webhookId) {
 		db.update(db.service(), """
-				update webhooks set is_active = false, updated_at = now()
+				delete from webhook_deliveries
+				where webhook_id = ?
+				  and exists (
+				      select 1 from webhooks
+				      where id = ? and business_id = ? and branch_id = ?
+				  )
+				""", webhookId, webhookId, businessId, branchId);
+		db.update(db.service(), """
+				delete from webhooks
 				where id = ? and business_id = ? and branch_id = ?
 				""", webhookId, businessId, branchId);
 	}

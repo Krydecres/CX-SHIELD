@@ -28,6 +28,8 @@ DECLARE
   v_business_id uuid;
   v_customer_id uuid;
   v_reward_id uuid;
+  v_existing_expires_at timestamptz;
+  v_existing_status text;
   v_reward_name text;
   v_reward_type text;
   v_reward_value bigint;
@@ -65,12 +67,15 @@ BEGIN
     RETURN jsonb_build_object('issued', false);
   END IF;
 
-  SELECT code
-    INTO v_existing_code
+  SELECT code, expires_at, status::text
+    INTO v_existing_code, v_existing_expires_at, v_existing_status
     FROM public.vouchers
    WHERE id = p_voucher_id;
 
   IF FOUND THEN
+    IF v_existing_status IN ('USED', 'EXPIRED') THEN
+      RETURN jsonb_build_object('issued', false);
+    END IF;
     RETURN jsonb_build_object(
       'issued', true,
       'rewardId', v_reward_id,
@@ -78,7 +83,7 @@ BEGIN
       'type', v_reward_type,
       'value', v_reward_value,
       'conditions', v_conditions,
-      'expiresAt', v_expires_at,
+      'expiresAt', v_existing_expires_at,
       'voucherCode', v_existing_code
     );
   END IF;
@@ -133,3 +138,31 @@ $$;
 
 REVOKE ALL ON FUNCTION public.issue_survey_reward(uuid, uuid, uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.issue_survey_reward(uuid, uuid, uuid, text) TO service_role;
+
+ALTER TABLE public.rewards ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS rewards_owner_all ON public.rewards;
+CREATE POLICY rewards_owner_all
+  ON public.rewards
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.memberships m
+      JOIN public.roles r ON r.id = m.role_id
+      WHERE m.business_id = rewards.business_id
+        AND m.user_id = auth.uid()
+        AND r.name = 'OWNER'
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.memberships m
+      JOIN public.roles r ON r.id = m.role_id
+      WHERE m.business_id = rewards.business_id
+        AND m.user_id = auth.uid()
+        AND r.name = 'OWNER'
+    )
+  );

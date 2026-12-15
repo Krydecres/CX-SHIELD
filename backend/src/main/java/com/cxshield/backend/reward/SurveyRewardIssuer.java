@@ -60,7 +60,9 @@ public class SurveyRewardIssuer {
 	}
 
 	private static RewardAwardDto toDto(SurveyRewardResult result) {
-		return new RewardAwardDto(result.rewardId(), result.name(), result.type(), result.value(), result.conditions(),
+		// SCRUM-546: value có thể null khi reward cấu hình thiếu — mặc định 0 thay vì unbox gây NPE.
+		long value = result.value() == null ? 0L : result.value();
+		return new RewardAwardDto(result.rewardId(), result.name(), result.type(), value, result.conditions(),
 				result.expiresAt(), result.voucherCode());
 	}
 

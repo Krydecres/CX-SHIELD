@@ -7,6 +7,7 @@ import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/widgets/reward_offer_card.dart';
 import 'm1_01_rating_screen.dart';
+import 'm1_06_thank_you_screen.dart';
 import 'm2_02_voucher_screen.dart';
 import 'm2_03_referral_screen.dart';
 
@@ -79,12 +80,39 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     );
   }
 
+  /// SCRUM-611 (E30.1): cơ sở có cấu hình liên kết/Place ID Google Maps hay không.
+  /// Thiếu thì không gọi API redirect và không mở link giả — khách bỏ qua sang màn cảm ơn.
+  bool get _hasGoogleMapsLink {
+    final url = widget.rateResult.reviewDirectUrl?.trim();
+    return url != null && url.isNotEmpty;
+  }
+
+  void _goToThankYou() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => M106ThankYouScreen(
+          surveyData: widget.surveyData,
+          rateResult: widget.rateResult,
+        ),
+      ),
+    );
+  }
+
   /// Mở trang viết đánh giá Google Maps của cơ sở
   /// Tiêu chí hoàn thành:
   /// 1. Tự động copy gợi ý vào clipboard
   /// 2. Ghi nhận lượt bấm chuyển sang Google (redirect_clicked_at)
   /// 3. Mở link Google Maps tạo từ Place ID (không chọn sẵn sao, không điền sẵn chữ)
   Future<void> _openGoogleReview() async {
+    // SCRUM-611: chưa cấu hình Google Maps thì dừng ngay — không copy, không gọi
+    // POST /surveys/google-redirect, không mở Place ID giả.
+    if (!_hasGoogleMapsLink) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cơ sở chưa cấu hình liên kết đánh giá Google Maps')),
+      );
+      return;
+    }
+
     // 1. Tự động copy câu gợi ý
     await Clipboard.setData(ClipboardData(text: _suggestedReview));
     if (mounted) setState(() => _isCopied = true);
@@ -100,10 +128,6 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
       }
     } catch (_) {
       // Fallback nếu lỗi kết nối
-    }
-
-    if (targetUrl.isEmpty) {
-      targetUrl = 'https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef';
     }
 
     if (!mounted) return;
@@ -126,6 +150,66 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     } catch (_) {
       await launchUrl(uri);
     }
+  }
+
+  /// SCRUM-185 (E30.1): Chỉ dẫn nhanh thao tác đánh giá trên Google Maps theo từng bước.
+  /// Cùng nội dung với bài viết help-center "chi-dan-nhanh-thao-tac-danh-gia-google"
+  /// (migration n6_e30_1); mở dạng bottom sheet để dùng được ngay cả khi chưa đăng nhập.
+  void _showQuickGuide() {
+    const steps = [
+      'Bấm nút "Đăng Đánh Giá Lên Google Maps" — câu gợi ý sẽ tự được sao chép.',
+      'Google Maps mở đúng trang của cơ sở; đăng nhập tài khoản Google nếu được hỏi.',
+      'Chọn số sao đánh giá (4–5 sao nếu hài lòng với trải nghiệm).',
+      'Dán câu gợi ý đã sao chép vào ô viết đánh giá và chỉnh sửa thêm trải nghiệm thật.',
+      'Bấm Gửi/Đăng để hoàn tất, rồi quay lại màn hình này để nhận ưu đãi.',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      // SCRUM-610 (E30.1): cho phép sheet cuộn trong tối đa 85% chiều cao màn hình
+      // để không tràn RenderFlex trên viewport di động nhỏ (360x640, 430x932).
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+              const Text(
+                'Chỉ dẫn nhanh thao tác đánh giá trên Google Maps',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              for (var i = 0; i < steps.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        child: Text('${i + 1}', style: const TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(steps[i], style: const TextStyle(height: 1.4))),
+                    ],
+                  ),
+                ),
+              const Text(
+                'Lưu ý: Đánh giá phải tự nguyện và trung thực theo chính sách của Google.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+              ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _handleBack() {
@@ -211,6 +295,15 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         color: Color(0xFF4B5563),
                         height: 1.4,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // SCRUM-185 (E30.1): Chỉ dẫn nhanh thao tác đánh giá Google ngay trong luồng khách.
+                    OutlinedButton.icon(
+                      key: const Key('google-review-guide-button'),
+                      onPressed: _showQuickGuide,
+                      icon: const Icon(Icons.help_outline, size: 18),
+                      label: const Text('Chỉ dẫn nhanh thao tác đánh giá'),
                     ),
                     const SizedBox(height: 20),
 
@@ -325,30 +418,65 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Nút mở Google Maps
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E3A8A),
-                          foregroundColor: Colors.white,
-                          elevation: 2,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                    // Nút mở Google Maps — SCRUM-611: chưa cấu hình thì hiện thông báo
+                    // rõ ràng và cho khách bỏ qua sang màn cảm ơn/nhận ưu đãi.
+                    if (_hasGoogleMapsLink)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          key: const Key('google-review-open-button'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E3A8A),
+                            foregroundColor: Colors.white,
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          onPressed: _openGoogleReview,
+                          icon: const Icon(Icons.rate_review_rounded, size: 20),
+                          label: const Text(
+                            'Đăng Đánh Giá Lên Google Maps',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        onPressed: _openGoogleReview,
-                        icon: const Icon(Icons.rate_review_rounded, size: 20),
-                        label: const Text(
-                          'Đăng Đánh Giá Lên Google Maps',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                      )
+                    else ...[
+                      const Text(
+                        'Cơ sở chưa cấu hình liên kết đánh giá Google Maps',
+                        key: Key('google-maps-not-configured-message'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: OutlinedButton.icon(
+                          key: const Key('google-review-skip-button'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF1E3A8A),
+                            side: const BorderSide(color: Color(0xFF1E3A8A)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          onPressed: _goToThankYou,
+                          icon: const Icon(Icons.card_giftcard, size: 20),
+                          label: const Text(
+                            'Bỏ qua — Nhận ưu đãi tri ân',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 12),
 
                     // Huy hiệu tuân thủ chính sách Google Review
