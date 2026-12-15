@@ -1,0 +1,1 @@
+vouchers: CX-4AFAEA (phone=0987654321, USED, id=fc539721-9a36-41e5-a58d-90f840da9034) & CX-C20E30 (phone=0987654322, ACTIVE, id=110533a2-7b8c-4cc7-acc0-abeceb47aa48)
