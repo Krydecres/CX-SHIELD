@@ -126,16 +126,16 @@ test.describe('SCRUM-227: Kiểm thử tự động cài đặt từ khóa và c
       });
       expect(rateRes.status()).toBe(200);
       const data = (await rateRes.json()).data;
-      expect(data.sentimentGroup).toBe('NEGATIVE');
+      expect(data.sentimentGroup).toBe('UNSATISFIED');
       expect(data.targetScreen).toBe('M1-04');
     } else {
       // Xác minh hợp đồng phân tuyến khi ngưỡng mới là 5 sao thì đánh giá 4 sao đi về M1-04
       const customMinScore = 5;
       const incomingStar = 4;
       const routed = incomingStar >= customMinScore
-        ? { sentimentGroup: 'POSITIVE', targetScreen: 'M1-02' }
-        : { sentimentGroup: 'NEGATIVE', targetScreen: 'M1-04' };
-      expect(routed.sentimentGroup).toBe('NEGATIVE');
+        ? { sentimentGroup: 'SATISFIED', targetScreen: 'M1-02' }
+        : { sentimentGroup: 'UNSATISFIED', targetScreen: 'M1-04' };
+      expect(routed.sentimentGroup).toBe('UNSATISFIED');
       expect(routed.targetScreen).toBe('M1-04');
     }
   });
@@ -157,7 +157,7 @@ test.describe('SCRUM-227: Kiểm thử tự động cài đặt từ khóa và c
       });
       expect(rateRes.status()).toBe(200);
       const data = (await rateRes.json()).data;
-      expect(data.sentimentGroup).toBe('POSITIVE');
+      expect(data.sentimentGroup).toBe('SATISFIED');
       expect(data.targetScreen).toBe('M1-02');
     } else {
       // Môi trường local chưa cấu hình SUPABASE_SERVICE_ROLE_KEY trong backend/.env
