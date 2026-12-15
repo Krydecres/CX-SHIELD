@@ -44,8 +44,12 @@ class ComplaintItem {
     this.commentText,
     this.transcriptText,
     this.sttStatus,
+    this.voiceRecordUrl,
     this.urgencyLevel,
     this.ticket,
+    this.overdue = false,
+    this.slaDueAt,
+    this.slaHours,
   });
 
   factory ComplaintItem.fromJson(Map<String, dynamic> json) {
@@ -62,10 +66,15 @@ class ComplaintItem {
       commentText: json['commentText'] as String?,
       transcriptText: json['transcriptText'] as String?,
       sttStatus: json['sttStatus'] as String?,
+      voiceRecordUrl: json['voiceRecordUrl'] as String?,
       urgentCallback: json['urgentCallback'] as bool? ?? false,
       urgencyLevel: json['urgencyLevel'] as int?,
       status: json['status'] as String? ?? 'NEW',
       ticket: ticket == null ? null : ComplaintTicket.fromJson(ticket),
+      // SCRUM-165 (E18.2): cờ quá SLA do backend tính (NEW > 24h / IN_PROGRESS > 72h).
+      overdue: json['overdue'] == true,
+      slaDueAt: _date(json['slaDueAt']),
+      slaHours: (json['slaHours'] as num?)?.toInt(),
     );
   }
 
@@ -80,10 +89,42 @@ class ComplaintItem {
   final String? commentText;
   final String? transcriptText;
   final String? sttStatus;
+  final String? voiceRecordUrl;
   final bool urgentCallback;
   final int? urgencyLevel;
   final String status;
   final ComplaintTicket? ticket;
+  final bool overdue;
+  final DateTime? slaDueAt;
+  final int? slaHours;
+}
+
+/// SCRUM-165 (E18.2): một dòng nhật ký tiến độ xử lý (ticket_logs) trên D4-05.
+class ComplaintLog {
+  const ComplaintLog({
+    required this.id,
+    this.actorUserId,
+    this.actorName,
+    required this.action,
+    this.createdAt,
+  });
+
+  factory ComplaintLog.fromJson(Map<String, dynamic> json) => ComplaintLog(
+        id: json['id'] as String? ?? '',
+        actorUserId: json['actorUserId'] as String?,
+        actorName: json['actorName'] as String?,
+        action: json['action'] as String? ?? '',
+        createdAt: _date(json['createdAt']),
+      );
+
+  final String id;
+  final String? actorUserId;
+  final String? actorName;
+  final String action;
+  final DateTime? createdAt;
+
+  String get actorLabel =>
+      actorName?.trim().isNotEmpty == true ? actorName!.trim() : 'Hệ thống';
 }
 
 class ComplaintStaff {

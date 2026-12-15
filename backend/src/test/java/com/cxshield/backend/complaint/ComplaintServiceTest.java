@@ -31,6 +31,7 @@ import com.cxshield.backend.complaint.ComplaintRepository.ComplaintRow;
 import com.cxshield.backend.complaint.ComplaintRepository.IncidentTicketRow;
 import com.cxshield.backend.complaint.ComplaintRepository.SurveyResponseSummary;
 import com.cxshield.backend.complaint.ComplaintRepository.SurveySessionSummary;
+import com.cxshield.backend.complaint.ComplaintRepository.TicketLogRow;
 
 class ComplaintServiceTest {
 
@@ -106,6 +107,65 @@ class ComplaintServiceTest {
 				new UpdateComplaintTicketRequest("CLOSED_WITH_NOTE", "NORMAL", null, null, null)))
 			.isInstanceOf(ApiException.class)
 			.hasFieldOrPropertyWithValue("code", "NOTE_REQUIRED");
+	}
+
+	// SCRUM-165 (E18.2): phân công người phụ trách mới phải tạo thông báo trong ứng dụng cho nhân sự đó.
+	@Test
+	void notifiesAssigneeWhenAssignmentChanges() {
+		service.updateTicket(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID,
+				new UpdateComplaintTicketRequest("IN_PROGRESS", "HIGH", USER_ID, "Đang kiểm tra", null));
+
+		ArgumentCaptor<Map<String, Object>> values = ArgumentCaptor.forClass(Map.class);
+		verify(complaintRepository).insertNotification(values.capture());
+		assertThat(values.getValue())
+			.containsEntry("user_id", USER_ID)
+			.containsEntry("type", "COMPLAINT_ASSIGNED")
+			.containsEntry("business_id", BUSINESS_ID)
+			.containsEntry("branch_id", BRANCH_ID)
+			.containsEntry("feedback_id", FEEDBACK_ID);
+	}
+
+	// SCRUM-165 (E18.2): leo thang tăng một mức ưu tiên (NORMAL→HIGH), chuyển NEW→IN_PROGRESS và ghi nhật ký.
+	@Test
+	void escalatesPriorityAndReopensTicketWithLog() {
+		ComplaintResponse result = service.escalate(TOKEN, USER_ID, BRANCH_ID, FEEDBACK_ID);
+
+		assertThat(result.ticket().priority()).isEqualTo("HIGH");
+		assertThat(result.ticket().status()).isEqualTo("IN_PROGRESS");
+		verify(complaintRepository).insertLog(eq(TOKEN), anyMap());
+	}
+
+	// SCRUM-165 (E18.2): endpoint nhật ký trả các dòng ticket_logs kèm tên người thao tác.
+	@Test
+	void returnsChronologicalTicketLogs() {
+		UUID ticketId = UUID.randomUUID();
+		when(complaintRepository.findTickets(TOKEN, List.of(FEEDBACK_ID))).thenReturn(List.of(
+				new IncidentTicketRow(ticketId, FEEDBACK_ID, USER_ID, "in_progress", "high", null, null,
+						Instant.now())));
+		when(complaintRepository.findLogs(TOKEN, ticketId)).thenReturn(List.of(
+				new TicketLogRow(UUID.randomUUID(), USER_ID, "Nguyễn Văn A",
+						"Ticket updated: status=IN_PROGRESS", Instant.parse("2026-11-06T04:00:00Z"))));
+
+		var logs = service.logs(TOKEN, BRANCH_ID, FEEDBACK_ID);
+
+		assertThat(logs).hasSize(1);
+		assertThat(logs.get(0).actorName()).isEqualTo("Nguyễn Văn A");
+		assertThat(logs.get(0).action()).contains("IN_PROGRESS");
+	}
+
+	// SCRUM-165 (E18.2): khiếu nại NEW gửi từ 2026-11-06, đồng hồ cố định 2026-11-08 → quá SLA 24h.
+	@Test
+	void marksOverdueWhenNewComplaintExceedsSla() {
+		ComplaintService fixedClockService = new ComplaintService(accountRepository, staffRepository,
+				complaintRepository,
+				java.time.Clock.fixed(Instant.parse("2026-11-08T03:00:00Z"), java.time.ZoneOffset.UTC));
+
+		ComplaintResponse result = fixedClockService.get(TOKEN, BRANCH_ID, FEEDBACK_ID);
+
+		assertThat(result.status()).isEqualTo("NEW");
+		assertThat(result.slaHours()).isEqualTo(24);
+		assertThat(result.slaDueAt()).isEqualTo(Instant.parse("2026-11-07T03:00:00Z"));
+		assertThat(result.overdue()).isTrue();
 	}
 
 	private static ComplaintRow complaint() {

@@ -42,7 +42,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light(), home: M201RewardScreen(businessId: 'b-1', apiClient: api)),
+        MaterialApp(theme: AppTheme.light(), home: M201RewardScreen(businessId: '11111111-2222-4333-8444-555555555555', apiClient: api)),
       );
 
       await tester.enterText(find.byType(TextFormField), '0901234567');
@@ -56,7 +56,7 @@ void main() {
 
     testWidgets('hiển thị lỗi validation khi SĐT không hợp lệ', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light(), home: const M201RewardScreen(businessId: 'b-1')),
+        MaterialApp(theme: AppTheme.light(), home: const M201RewardScreen(businessId: '11111111-2222-4333-8444-555555555555')),
       );
 
       await tester.enterText(find.byType(TextFormField), '123');
@@ -64,6 +64,17 @@ void main() {
       await tester.pump();
 
       expect(find.textContaining('Số điện thoại không hợp lệ'), findsOneWidget);
+    });
+
+    testWidgets('link thiếu/sai businessId hiện cảnh báo và vô hiệu nút nhận mã', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.light(), home: const M201RewardScreen(businessId: '')),
+      );
+      await tester.pump();
+
+      expect(find.textContaining('Liên kết nhận ưu đãi không hợp lệ'), findsWidgets);
+      final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Nhận mã ưu đãi'));
+      expect(button.onPressed, isNull);
     });
   });
 }
