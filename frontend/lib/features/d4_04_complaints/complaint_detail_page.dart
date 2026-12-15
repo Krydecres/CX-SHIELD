@@ -6,6 +6,8 @@ import '../../core/session/session_controller.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
 import '../../core/widgets/voice_audio_player.dart';
+import '../d6_01_rewards/reward_api.dart';
+import '../d6_01_rewards/reward_models.dart';
 import 'complaint_api.dart';
 import 'complaint_models.dart';
 
@@ -16,11 +18,13 @@ class ComplaintDetailPage extends StatefulWidget {
     required this.session,
     required this.feedbackId,
     this.api,
+    this.rewardApi,
   });
 
   final SessionController session;
   final String feedbackId;
   final ComplaintApi? api;
+  final RewardApi? rewardApi;
 
   @override
   State<ComplaintDetailPage> createState() => _ComplaintDetailPageState();
@@ -28,9 +32,9 @@ class ComplaintDetailPage extends StatefulWidget {
 
 class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   late final _api = widget.api ?? ComplaintApi(widget.session.api);
+  late final _rewardApi = widget.rewardApi ?? RewardApi(widget.session.api);
   final _formKey = GlobalKey<FormState>();
   final _noteController = TextEditingController();
-  final _voucherController = TextEditingController();
   String? _branchId;
   ComplaintItem? _item;
   List<ComplaintStaff> _staff = const [];
@@ -38,6 +42,11 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   // để vẫn hiển thị đúng tên người phụ trách đang được giao.
   List<ComplaintStaff> _allStaff = const [];
   bool _staffLoadFailed = false;
+  // SCRUM-606 (retest): gói voucher đền bù chọn từ danh sách rewards của doanh
+  // nghiệp thay vì nhập tay UUID. null = không đền bù.
+  List<Reward> _rewards = const [];
+  bool _rewardsLoadFailed = false;
+  String? _compensationVoucherId;
   List<ComplaintLog> _logs = const [];
   String _status = 'NEW';
   String _priority = 'NORMAL';
@@ -78,7 +87,6 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
     _noteController.dispose();
-    _voucherController.dispose();
     super.dispose();
   }
 
@@ -121,6 +129,20 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
       } else {
         staffFailed = true;
       }
+      // SCRUM-606 (retest): danh sách gói voucher đền bù — dữ liệu bổ trợ,
+      // lỗi tải không chặn nội dung chính nhưng phải báo rõ + nút tải lại.
+      List<Reward> rewards = const [];
+      var rewardsFailed = false;
+      if (businessId != null) {
+        try {
+          rewards = await _rewardApi.list(businessId);
+        } catch (_) {
+          rewards = const [];
+          rewardsFailed = true;
+        }
+      } else {
+        rewardsFailed = true;
+      }
       // SCRUM-165 (E18.2): nhật ký tiến độ là phần bổ trợ — lỗi tải không được làm hỏng trang,
       // nhưng phải phân biệt với "chưa có hoạt động" (audit).
       List<ComplaintLog> logs = const [];
@@ -139,6 +161,8 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         _staff = eligibleStaff;
         _allStaff = staff;
         _staffLoadFailed = staffFailed;
+        _rewards = rewards;
+        _rewardsLoadFailed = rewardsFailed;
         _logs = logs;
         _logsLoadFailed = logsFailed;
         _status = ticket?.status ?? item.status;
@@ -148,7 +172,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         // (xem mục nhân sự dự phòng trong build) thay vì trống về "Chưa phân công".
         _assignedToUserId = ticket?.assignedToUserId;
         _noteController.text = ticket?.resolutionNote ?? '';
-        _voucherController.text = ticket?.compensationVoucherId ?? '';
+        _compensationVoucherId = ticket?.compensationVoucherId;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -196,6 +220,22 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     }
   }
 
+  /// SCRUM-606 (retest): tải lại danh sách voucher đền bù khi lần tải đầu thất bại.
+  Future<void> _reloadRewards() async {
+    final businessId = _businessId;
+    if (businessId == null) return;
+    try {
+      final rewards = await _rewardApi.list(businessId);
+      if (!mounted) return;
+      setState(() {
+        _rewards = rewards;
+        _rewardsLoadFailed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _rewardsLoadFailed = true);
+    }
+  }
+
   Future<void> _save({String? statusOverride}) async {
     // Audit HIGH: loại trừ lẫn nhau với Escalate — PUT dùng snapshot trước khi escalate
     // chạy sau POST sẽ âm thầm hoàn nguyên mức ưu tiên vừa tăng.
@@ -216,9 +256,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         resolutionNote: _noteController.text.trim().isEmpty
             ? null
             : _noteController.text.trim(),
-        compensationVoucherId: _voucherController.text.trim().isEmpty
-            ? null
-            : _voucherController.text.trim(),
+        compensationVoucherId: _compensationVoucherId,
       );
       if (mounted) {
         setState(() {
@@ -227,6 +265,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
           if (ticket != null) {
             _status = ticket.status;
             _priority = ticket.priority;
+            _compensationVoucherId = ticket.compensationVoucherId;
           }
           _notice = 'Đã cập nhật tiến độ xử lý.';
           _noticeIsSuccess = true;
@@ -472,20 +511,57 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _voucherController,
-                enabled: _canEdit,
-                decoration: const InputDecoration(
-                  labelText: 'ID voucher đền bù (nếu có)',
+              DropdownButtonFormField<String>(
+                key: ValueKey('compensation-voucher-$_branchId-$_compensationVoucherId'),
+                initialValue: _compensationVoucherId ?? '',
+                decoration: InputDecoration(
+                  labelText: 'Voucher đền bù (nếu có)',
+                  helperText: _rewardsLoadFailed
+                      ? 'Không tải được danh sách voucher đền bù.'
+                      : (_rewards.isEmpty && _compensationVoucherId == null
+                          ? 'Doanh nghiệp chưa có gói voucher nào.'
+                          : null),
                 ),
-                validator: (value) {
-                  final text = value?.trim() ?? '';
-                  if (text.isEmpty) return null;
-                  return _isUuid(text)
-                      ? null
-                      : 'ID voucher phải là UUID hợp lệ.';
-                },
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Không đền bù')),
+                  for (final reward in _rewards)
+                    DropdownMenuItem(
+                      value: reward.id,
+                      child: Text(
+                        '${reward.name} · ${rewardTypeLabel(reward.type)} · ${rewardValueLabel(reward)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  // SCRUM-606 (retest): voucher đã gắn từ trước nhưng không còn
+                  // trong danh sách rewards (đã xóa/đổi gói) — vẫn hiển thị để
+                  // không mất lựa chọn cũ khi lưu.
+                  if (_compensationVoucherId != null &&
+                      !_rewards.any((r) => r.id == _compensationVoucherId))
+                    DropdownMenuItem(
+                      value: _compensationVoucherId,
+                      child: Text(
+                        'Voucher đã lưu trước đây ($_compensationVoucherId)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _canEdit
+                    ? (value) => setState(
+                        () => _compensationVoucherId =
+                            value == null || value.isEmpty ? null : value,
+                      )
+                    : null,
               ),
+              if (_rewardsLoadFailed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('complaint-compensation-reload-button'),
+                    onPressed: _reloadRewards,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Tải lại danh sách voucher'),
+                  ),
+                ),
               if (_notice != null) ...[
                 const SizedBox(height: 12),
                 NoticeBanner(
@@ -650,10 +726,6 @@ class _ComplaintSummary extends StatelessWidget {
     ),
   );
 }
-
-bool _isUuid(String value) => RegExp(
-  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
-).hasMatch(value);
 
 String _priorityLabel(String priority) => switch (priority) {
   'LOW' => 'Thấp',

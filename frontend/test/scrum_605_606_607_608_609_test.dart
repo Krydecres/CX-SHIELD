@@ -6,6 +6,7 @@ import 'package:cx_shield/core/models/account_models.dart';
 import 'package:cx_shield/core/session/session_controller.dart';
 import 'package:cx_shield/core/theme/app_theme.dart';
 import 'package:cx_shield/features/d4_04_complaints/complaint_detail_page.dart';
+import 'package:cx_shield/features/d4_04_complaints/complaints_page.dart';
 import 'package:cx_shield/features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import 'package:cx_shield/features/e35_1_mobile_app/review_inbox_page.dart';
 import 'package:flutter/material.dart';
@@ -57,7 +58,11 @@ void _bigViewport(WidgetTester tester) {
   addTearDown(() => tester.view.resetPhysicalSize());
 }
 
-Map<String, dynamic> _itemJson({required String status, String? assignedToUserId}) => {
+Map<String, dynamic> _itemJson({
+  required String status,
+  String? assignedToUserId,
+  String? compensationVoucherId,
+}) => {
       'id': 'fb-1',
       'branchId': 'br-1',
       'responseId': 'resp-1',
@@ -74,17 +79,40 @@ Map<String, dynamic> _itemJson({required String status, String? assignedToUserId
         'status': status,
         'priority': 'NORMAL',
         'assignedToUserId': assignedToUserId,
+        'compensationVoucherId': compensationVoucherId,
       },
     };
 
 void main() {
   group('SCRUM-606/607/608 trên D4-05', () {
+    final rewardFixtures = <Map<String, dynamic>>[
+      {
+        'id': 'reward-1',
+        'businessId': 'b-1',
+        'name': 'Giảm 10%',
+        'type': 'DISCOUNT_PERCENT',
+        'value': 10,
+        'pointsCost': 0,
+      },
+      {
+        'id': 'reward-2',
+        'businessId': 'b-1',
+        'name': 'Tặng trà đá',
+        'type': 'FREE_ITEM',
+        'value': 1,
+        'pointsCost': 0,
+      },
+    ];
+
     MockClient detailClient({
       required List<http.Request> log,
       required String ticketStatus,
       String? assignedToUserId,
+      String? compensationVoucherId,
       List<Map<String, dynamic>> staff = const [],
       bool staffFails = false,
+      List<Map<String, dynamic>> rewards = const [],
+      bool rewardsFails = false,
       List<Map<String, dynamic>> logs = const [],
     }) {
       return MockClient((request) async {
@@ -94,15 +122,24 @@ void main() {
           if (staffFails) return _json({'code': 'ERR', 'message': 'Lỗi máy chủ'}, status: 500);
           return _json(staff);
         }
+        if (path.endsWith('/rewards')) {
+          if (rewardsFails) return _json({'code': 'ERR', 'message': 'Lỗi máy chủ'}, status: 500);
+          return _json(rewards);
+        }
         if (path.endsWith('/logs')) return _json(logs);
         if (request.method == 'PUT' && path.contains('/complaints/')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           return _json(_itemJson(
             status: body['status'] as String,
             assignedToUserId: body['assignedToUserId'] as String?,
+            compensationVoucherId: body['compensationVoucherId'] as String?,
           ));
         }
-        return _json(_itemJson(status: ticketStatus, assignedToUserId: assignedToUserId));
+        return _json(_itemJson(
+          status: ticketStatus,
+          assignedToUserId: assignedToUserId,
+          compensationVoucherId: compensationVoucherId,
+        ));
       });
     }
 
@@ -219,6 +256,129 @@ void main() {
       expect(find.textContaining('Ticket updated:'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('SCRUM-606 retest: voucher đền bù là dropdown gói rewards, chọn gói thì lưu đúng id', (tester) async {
+      _bigViewport(tester);
+      final log = <http.Request>[];
+      final client = detailClient(log: log, ticketStatus: 'IN_PROGRESS', rewards: rewardFixtures);
+
+      await tester.pumpWidget(_wrap(ComplaintDetailPage(session: _session(client), feedbackId: 'fb-1')));
+      await tester.pumpAndSettle();
+
+      // Không còn ô nhập UUID tay.
+      expect(find.textContaining('ID voucher phải là UUID'), findsNothing);
+      expect(find.text('ID voucher đền bù (nếu có)'), findsNothing);
+      expect(find.text('Không đền bù'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Không đền bù'));
+      await tester.tap(find.text('Không đền bù'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Giảm 10%'), findsWidgets);
+      expect(find.textContaining('Tặng trà đá'), findsWidgets);
+
+      await tester.tap(find.textContaining('Giảm 10%').last);
+      await tester.pumpAndSettle();
+
+      final save = find.widgetWithText(FilledButton, 'Lưu xử lý');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final put = log.where((r) => r.method == 'PUT').single;
+      expect((jsonDecode(put.body) as Map<String, dynamic>)['compensationVoucherId'], 'reward-1');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SCRUM-606 retest: voucher cũ không còn trong danh sách vẫn hiển thị và được giữ khi lưu', (tester) async {
+      _bigViewport(tester);
+      final log = <http.Request>[];
+      final client = detailClient(
+        log: log,
+        ticketStatus: 'IN_PROGRESS',
+        compensationVoucherId: 'reward-old-9',
+        rewards: rewardFixtures,
+      );
+
+      await tester.pumpWidget(_wrap(ComplaintDetailPage(session: _session(client), feedbackId: 'fb-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Voucher đã lưu trước đây (reward-old-9)'), findsOneWidget);
+
+      final save = find.widgetWithText(FilledButton, 'Lưu xử lý');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      final put = log.where((r) => r.method == 'PUT').single;
+      expect((jsonDecode(put.body) as Map<String, dynamic>)['compensationVoucherId'], 'reward-old-9');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SCRUM-606 retest: tải rewards lỗi thì báo rõ + nút tải lại, vẫn chọn được Không đền bù', (tester) async {
+      _bigViewport(tester);
+      final log = <http.Request>[];
+      final client = detailClient(log: log, ticketStatus: 'IN_PROGRESS', rewardsFails: true);
+
+      await tester.pumpWidget(_wrap(ComplaintDetailPage(session: _session(client), feedbackId: 'fb-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không đền bù'), findsOneWidget);
+      expect(find.textContaining('Không tải được danh sách voucher đền bù.'), findsWidgets);
+      expect(find.byKey(const Key('complaint-compensation-reload-button')), findsOneWidget);
+      expect(find.textContaining('Phục vụ chậm'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('SCRUM-608 retest trên D4-04', () {
+    testWidgets('hiện badge Quá hạn cho mục overdue và sao đọc rõ bằng chữ trắng trên nền đậm', (tester) async {
+      _bigViewport(tester);
+      final client = MockClient((request) async {
+        return _json([
+          {
+            'id': 'fb-overdue',
+            'branchId': 'br-1',
+            'responseId': 'resp-1',
+            'starRating': 1,
+            'urgentCallback': true,
+            'status': 'NEW',
+            'submittedAt': '2026-12-10T03:30:00Z',
+            'commentText': 'Rất tệ',
+            'overdue': true,
+            'slaDueAt': '2026-12-11T03:30:00Z',
+            'slaHours': 24,
+          },
+          {
+            'id': 'fb-normal',
+            'branchId': 'br-1',
+            'responseId': 'resp-2',
+            'starRating': 3,
+            'urgentCallback': false,
+            'status': 'NEW',
+            'submittedAt': '2026-12-14T03:30:00Z',
+            'commentText': 'Bình thường',
+            'overdue': false,
+          },
+        ]);
+      });
+
+      await tester.pumpWidget(_wrap(ComplaintsPage(session: _session(client))));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('complaint-overdue-badge')), findsOneWidget);
+      expect(find.text('Quá hạn'), findsOneWidget);
+
+      CircleAvatar avatarOf(String starText) => tester.widget<CircleAvatar>(
+            find.ancestor(of: find.text(starText), matching: find.byType(CircleAvatar)),
+          );
+      expect(avatarOf('1★').backgroundColor, const Color(0xFFDC2626));
+      expect(avatarOf('1★').foregroundColor, Colors.white);
+      expect(avatarOf('3★').backgroundColor, const Color(0xFFD97706));
+      expect(avatarOf('3★').foregroundColor, Colors.white);
+      final starText = tester.widget<Text>(find.text('1★'));
+      expect(starText.style?.color, Colors.white);
+    });
   });
 
   group('SCRUM-609 trên D4-06 + mẫu trả lời', () {
@@ -251,6 +411,47 @@ void main() {
       await tester.pump();
 
       expect(find.text('Ngưỡng không hợp lệ'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('SCRUM-609 retest: sửa đúng ô thì errorText của ô đó tự mất, lỗi ô khác còn nguyên', (tester) async {
+      _bigViewport(tester);
+      final client = MockClient((request) async {
+        // Endpoint crisis trả config trần (không bọc success/data như ApiResponse).
+        return _json({
+          'branchId': 'br-1',
+          'oneStarCount': 3,
+          'timeWindowMinutes': 30,
+          'satisfactionThreshold': 70,
+          'enabled': true,
+        });
+      });
+
+      await tester.pumpWidget(_wrap(CrisisAlertsPage(session: _session(client))));
+      await tester.pumpAndSettle();
+
+      final oneStarField = find.widgetWithText(TextFormField, 'Số phản hồi 1 sao liên tiếp');
+      final windowField = find.widgetWithText(TextFormField, 'Khoảng thời gian (phút)');
+      await tester.ensureVisible(oneStarField);
+      await tester.enterText(oneStarField, '');
+      await tester.ensureVisible(windowField);
+      await tester.enterText(windowField, '');
+      await tester.pump();
+
+      final save = find.widgetWithText(FilledButton, 'Lưu ngưỡng');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nhập số nguyên từ 1 đến 100.'), findsOneWidget);
+      expect(find.text('Nhập số nguyên từ 1 đến 1440.'), findsOneWidget);
+
+      await tester.ensureVisible(oneStarField);
+      await tester.enterText(oneStarField, '5');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nhập số nguyên từ 1 đến 100.'), findsNothing);
+      expect(find.text('Nhập số nguyên từ 1 đến 1440.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
