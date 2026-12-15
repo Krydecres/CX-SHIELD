@@ -32,6 +32,11 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
   // SCRUM-609: phân loại thông báo tường minh thay vì đoán tiền tố "Đã lưu"
   // (thông báo lỗi backend bắt đầu bằng "Đã..." từng bị tô thành công xanh).
   bool _noticeIsSuccess = false;
+  // SCRUM-609 (retest): lỗi riêng từng ô — sửa đúng ô nào thì chỉ lỗi của ô đó
+  // tự biến mất, lỗi các ô còn lại giữ nguyên (thay vì một banner chung chung).
+  String? _oneStarError;
+  String? _timeWindowError;
+  String? _percentError;
 
   bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
 
@@ -40,10 +45,11 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
     super.initState();
     widget.session.addListener(_onSessionChanged);
     // SCRUM-609: bắt đầu sửa input là xóa thông báo cũ ngay, không để banner
-    // lỗi/thành công của lần thao tác trước bám trên màn hình.
-    for (final controller in [_oneStarCount, _timeWindow, _satisfactionThreshold]) {
-      controller.addListener(_clearNoticeOnEdit);
-    }
+    // lỗi/thành công của lần thao tác trước bám trên màn hình. Mỗi ô có listener
+    // riêng để tự xóa errorText của chính ô đó khi sửa thành giá trị hợp lệ.
+    _oneStarCount.addListener(_onOneStarEdited);
+    _timeWindow.addListener(_onTimeWindowEdited);
+    _satisfactionThreshold.addListener(_onThresholdEdited);
     _branchId = widget.session.selectedBranch?.id;
     _load();
   }
@@ -56,12 +62,39 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
     });
   }
 
+  // SCRUM-609 (retest): tính lại lỗi của đúng ô đang sửa — hợp lệ thì xóa
+  // errorText của ô đó ngay; ô khác không bị đụng vào. Chưa từng có lỗi ở ô
+  // này (chưa bấm Lưu) thì không tự hiện lỗi mới khi gõ, chỉ xóa banner chung.
+  void _onOneStarEdited() {
+    _clearNoticeOnEdit();
+    if (_oneStarError == null || !mounted) return;
+    final nextError = _validateInteger(_oneStarCount.text, min: 1, max: 100);
+    if (nextError == _oneStarError) return;
+    setState(() => _oneStarError = nextError);
+  }
+
+  void _onTimeWindowEdited() {
+    _clearNoticeOnEdit();
+    if (_timeWindowError == null || !mounted) return;
+    final nextError = _validateInteger(_timeWindow.text, min: 1, max: 1440);
+    if (nextError == _timeWindowError) return;
+    setState(() => _timeWindowError = nextError);
+  }
+
+  void _onThresholdEdited() {
+    _clearNoticeOnEdit();
+    if (_percentError == null || !mounted) return;
+    final nextError = _validatePercent(_satisfactionThreshold.text);
+    if (nextError == _percentError) return;
+    setState(() => _percentError = nextError);
+  }
+
   @override
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
-    for (final controller in [_oneStarCount, _timeWindow, _satisfactionThreshold]) {
-      controller.removeListener(_clearNoticeOnEdit);
-    }
+    _oneStarCount.removeListener(_onOneStarEdited);
+    _timeWindow.removeListener(_onTimeWindowEdited);
+    _satisfactionThreshold.removeListener(_onThresholdEdited);
     _oneStarCount.dispose();
     _timeWindow.dispose();
     _satisfactionThreshold.dispose();
@@ -83,6 +116,9 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
       _error = null;
       _notice = null;
       _noticeIsSuccess = false;
+      _oneStarError = null;
+      _timeWindowError = null;
+      _percentError = null;
     });
     if (branchId == null) {
       setState(() => _loading = false);
@@ -116,6 +152,19 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
 
   Future<void> _save() async {
     if (_saving) return;
+    // SCRUM-609 (retest): ghi lỗi vào state từng ô trước khi chặn lưu để
+    // errorText hiện đúng ô sai; sửa ô nào thì lỗi ô đó tự mất (listener ở trên).
+    final oneStarError = _validateInteger(_oneStarCount.text, min: 1, max: 100);
+    final timeWindowError = _validateInteger(_timeWindow.text, min: 1, max: 1440);
+    final percentError = _validatePercent(_satisfactionThreshold.text);
+    setState(() {
+      _oneStarError = oneStarError;
+      _timeWindowError = timeWindowError;
+      _percentError = percentError;
+    });
+    if (oneStarError != null || timeWindowError != null || percentError != null) {
+      return;
+    }
     if (!_formKey.currentState!.validate() || _branchId == null) return;
     setState(() {
       _saving = true;
@@ -217,10 +266,12 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
                     controller: _oneStarCount,
                     enabled: _canEdit,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: InputDecoration(
                       labelText: 'Số phản hồi 1 sao liên tiếp',
                       helperText:
                           'Ví dụ: 3 phản hồi trong khoảng thời gian đã chọn.',
+                      errorText: _oneStarError,
                     ),
                     validator: (value) =>
                         _validateInteger(value, min: 1, max: 100),
@@ -230,8 +281,10 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
                     controller: _timeWindow,
                     enabled: _canEdit,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: InputDecoration(
                       labelText: 'Khoảng thời gian (phút)',
+                      errorText: _timeWindowError,
                     ),
                     validator: (value) =>
                         _validateInteger(value, min: 1, max: 1440),
@@ -243,9 +296,11 @@ class _CrisisAlertsPageState extends State<CrisisAlertsPage> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: InputDecoration(
                       labelText: 'Ngưỡng hài lòng (%)',
                       helperText: 'Tỷ lệ đánh giá 4-5 sao thấp hơn mức này sẽ cảnh báo.',
+                      errorText: _percentError,
                     ),
                     validator: _validatePercent,
                   ),
