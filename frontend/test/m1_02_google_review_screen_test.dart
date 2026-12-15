@@ -5,6 +5,7 @@ import 'package:cx_shield/core/models/survey_init_model.dart';
 import 'package:cx_shield/core/services/survey_api_service.dart';
 import 'package:cx_shield/screens/m1_01_rating_screen.dart';
 import 'package:cx_shield/screens/m1_02_google_review_screen.dart';
+import 'package:cx_shield/screens/m1_06_thank_you_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,5 +257,79 @@ void main() {
       find.textContaining(RegExp(r'voucher|giảm giá|tặng quà|khuyến mãi', caseSensitive: false)),
       findsNothing,
     );
+  });
+
+  // SCRUM-610 (E30.1): bottom sheet chỉ dẫn không được tràn RenderFlex trên viewport di động nhỏ.
+  for (final size in const [Size(360, 640), Size(430, 932)]) {
+    testWidgets('SCRUM-610: Chỉ dẫn nhanh không overflow ở ${size.width}x${size.height}', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(createTestWidget());
+      await tester.pumpAndSettle();
+
+      final guideButton = find.byKey(const Key('google-review-guide-button'));
+      expect(guideButton, findsOneWidget);
+      await tester.ensureVisible(guideButton);
+      await tester.tap(guideButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chỉ dẫn nhanh thao tác đánh giá trên Google Maps'), findsOneWidget);
+      expect(find.textContaining('Bấm Gửi/Đăng để hoàn tất'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  // SCRUM-611 (E30.1): không có Place ID/link Google Maps thì không hiện nút chuyển hướng,
+  // không gọi API redirect, khách bỏ qua thẳng sang màn cảm ơn.
+  testWidgets('SCRUM-611: chưa cấu hình Google Maps thì hiện thông báo, ẩn nút mở Google và bỏ qua sang M1-06', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    var redirectApiCalled = false;
+    final mockClient = MockClient((request) async {
+      if (request.url.path.contains('/surveys/google-redirect')) {
+        redirectApiCalled = true;
+        return http.Response('{}', 200, headers: {'content-type': 'application/json'});
+      }
+      return http.Response('Not Found', 404);
+    });
+
+    const unconfiguredResult = RateResultModel(
+      responseId: 'resp-unconfigured',
+      sessionId: 'session-123',
+      starRating: 5,
+      sentimentGroup: 'POSITIVE',
+      targetScreen: 'M1-02',
+      allowUrgentCall: false,
+      message: 'Cảm ơn bạn đã chấm 5 sao!',
+      hotline: '02838221122',
+      suggestedKeywords: ['Ngon'],
+      publicReviewEnabled: false,
+      reviewDirectUrl: null,
+      placeName: null,
+    );
+
+    await tester.pumpWidget(createTestWidget(
+      rateResult: unconfiguredResult,
+      apiService: SurveyApiService(client: mockClient),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('google-maps-not-configured-message')), findsOneWidget);
+    expect(find.text('Cơ sở chưa cấu hình liên kết đánh giá Google Maps'), findsOneWidget);
+    expect(find.byKey(const Key('google-review-open-button')), findsNothing);
+    expect(find.text('Đăng Đánh Giá Lên Google Maps'), findsNothing);
+
+    final skipButton = find.byKey(const Key('google-review-skip-button'));
+    expect(skipButton, findsOneWidget);
+    await tester.ensureVisible(skipButton);
+    await tester.tap(skipButton);
+    await tester.pumpAndSettle();
+
+    expect(redirectApiCalled, isFalse);
+    expect(find.byType(M106ThankYouScreen), findsOneWidget);
   });
 }

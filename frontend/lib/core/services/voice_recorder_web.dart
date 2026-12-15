@@ -48,7 +48,8 @@ class WebVoiceRecorder implements VoiceRecorder {
     final stream = await mediaDevices.getUserMedia({'audio': true});
     _stream = stream;
     _chunks.clear();
-    final recorder = html.MediaRecorder(stream);
+    try {
+      final recorder = html.MediaRecorder(stream);
     _recorder = recorder;
     final declaredMime = recorder.mimeType?.trim() ?? '';
     _mimeType = declaredMime.isNotEmpty ? declaredMime : 'audio/webm';
@@ -72,6 +73,13 @@ class WebVoiceRecorder implements VoiceRecorder {
     _startedAt = DateTime.now();
     _isRecording = true;
     return true;
+    } catch (_) {
+      // Audit: MediaRecorder khởi tạo/start lỗi sau khi getUserMedia thành công
+      // phải dừng track ngay, tránh giữ micro âm thầm.
+      _releaseStreamAndRecorder();
+      _isRecording = false;
+      rethrow;
+    }
   }
 
   Future<void> _completeStop() async {

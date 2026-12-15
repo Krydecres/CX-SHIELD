@@ -232,18 +232,11 @@ public class SurveyServiceImpl implements SurveyService {
         result.setSuggestedKeywords(keywords);
         result.setPublicReviewEnabled(routingRule.isPublicReviewEnabled());
 
-        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
-                .orElseGet(() -> {
-                    ReviewPlatform fallback = new ReviewPlatform();
-                    fallback.setBranchId(session.getBranchId());
-                    fallback.setPlatformName("Google Maps");
-                    fallback.setReviewDirectUrl("https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef");
-                    fallback.setPlaceName("Maison Coffee & Bistro");
-                    fallback.setPlaceAddress("123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
-                    return fallback;
-                });
-        result.setReviewDirectUrl(platform.getReviewDirectUrl());
-        result.setPlaceName(platform.getPlaceName());
+        // SCRUM-611: không dùng fallback Place ID giả khi chi nhánh chưa cấu hình Google Maps —
+        // reviewDirectUrl để trống để frontend hiển thị thông báo chưa cấu hình và cho bỏ qua.
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
+        result.setReviewDirectUrl(platform != null ? platform.getReviewDirectUrl() : null);
+        result.setPlaceName(platform != null ? platform.getPlaceName() : null);
         if (surveyRewardIssuer != null) {
             try {
                 surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
@@ -256,9 +249,9 @@ public class SurveyServiceImpl implements SurveyService {
             result.setTargetScreen("M1-02");
             result.setAllowUrgentCall(false);
             result.setMessage("Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên Google Maps.");
-            String reviewUrl = platform.getReviewDirectUrl() != null
-                    ? platform.getReviewDirectUrl()
-                    : "https://maps.google.com";
+            String reviewUrl = platform != null && platform.getReviewDirectUrl() != null
+                    && !platform.getReviewDirectUrl().isBlank()
+                    ? platform.getReviewDirectUrl() : null;
             result.setGoogleReviewUrl(reviewUrl);
         } else {
             result.setTargetScreen("M1-04");
@@ -324,27 +317,35 @@ public class SurveyServiceImpl implements SurveyService {
             throw new IllegalArgumentException("Response ID không được để trống");
         }
 
+        // SCRUM-611: kiểm tra phiên tồn tại trước khi ghi redirect; thiếu phiên trả 404 sạch
+        // thay vì để FK violation (23503) nổi lên thành lỗi thượng nguồn.
         SurveyResponse response = surveyResponseRepository.findById(requestDto.responseId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy kết quả khảo sát"));
+                .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy kết quả khảo sát"));
 
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát tương ứng"));
+                .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng"));
 
+        // SCRUM-611: chi nhánh chưa cấu hình Google Maps thì báo rõ, không dùng Place ID giả.
         ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
-                .orElseGet(() -> {
-                    ReviewPlatform fallback = new ReviewPlatform();
-                    fallback.setBranchId(session.getBranchId());
-                    fallback.setPlatformName("Google Maps");
-                    fallback.setReviewDirectUrl("https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef");
-                    fallback.setPlaceName("Maison Coffee & Bistro");
-                    fallback.setPlaceAddress("123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
-                    return fallback;
-                });
+                .orElseThrow(() -> ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
+                        "Cơ sở chưa cấu hình liên kết đánh giá Google Maps"));
+        if (platform.getId() == null || platform.getReviewDirectUrl() == null
+                || platform.getReviewDirectUrl().isBlank()) {
+            throw ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
+                    "Cơ sở chưa cấu hình liên kết đánh giá Google Maps");
+        }
 
         response.setRedirectClickedAt(Instant.now());
         response.setReviewPlatformId(platform.getId());
         response.setUpdatedAt(Instant.now());
-        surveyResponseRepository.save(response);
+        try {
+            surveyResponseRepository.save(response);
+        } catch (com.cxshield.backend.db.DatabaseException ex) {
+            if (ex.isForeignKeyViolation()) {
+                throw ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng");
+            }
+            throw ex;
+        }
 
         log.info("Khách 4-5 sao bấm chuyển tiếp sang Google Maps (Response ID: {})", response.getId());
 

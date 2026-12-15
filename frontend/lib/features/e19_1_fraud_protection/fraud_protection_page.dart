@@ -34,6 +34,7 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
   bool _loading = false;
   bool _saving = false;
   bool _blocking = false;
+  String? _unblockingId;
   String? _loadError;
   ({String text, NoticeType type})? _notice;
 
@@ -102,9 +103,11 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
         _feedbackLimitController.text = settings.feedbackRequestsPerMinute.toString();
       });
     } on ApiException catch (e) {
-      if (mounted) setState(() => _loadError = e.message);
+      if (!mounted || businessId != _loadedBusinessId) return;
+      setState(() => _loadError = e.message);
     } catch (e) {
-      if (mounted) setState(() => _loadError = 'Không thể tải cấu hình chống gian lận: $e');
+      if (!mounted || businessId != _loadedBusinessId) return;
+      setState(() => _loadError = 'Không thể tải cấu hình chống gian lận: $e');
     } finally {
       if (mounted && businessId == _loadedBusinessId) setState(() => _loading = false);
     }
@@ -145,6 +148,11 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
       setState(() => _notice = (text: 'Vui lòng nhập địa chỉ IP cần chặn.', type: NoticeType.error));
       return;
     }
+    // Audit: chặn IP rác ("not-an-ip") tạo bản ghi chặn vô dụng kèm báo thành công giả.
+    if (!_isValidIp(ip)) {
+      setState(() => _notice = (text: 'Địa chỉ IP không hợp lệ (IPv4 hoặc IPv6).', type: NoticeType.error));
+      return;
+    }
     setState(() {
       _blocking = true;
       _notice = null;
@@ -174,8 +182,12 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
 
   Future<void> _unblock(BlockedIp blocked) async {
     final businessId = _loadedBusinessId;
-    if (businessId == null) return;
-    setState(() => _notice = null);
+    // Audit: chặn double-tap gửi 2 DELETE — lần 2 nhận 404 ghi đè thông báo thành công.
+    if (businessId == null || _unblockingId != null) return;
+    setState(() {
+      _unblockingId = blocked.id;
+      _notice = null;
+    });
     try {
       await _api.unblockIp(businessId, blocked.id);
       if (!mounted) return;
@@ -187,7 +199,17 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
       if (mounted) setState(() => _notice = (text: e.message, type: NoticeType.error));
     } catch (e) {
       if (mounted) setState(() => _notice = (text: 'Không thể mở chặn IP: $e', type: NoticeType.error));
+    } finally {
+      if (mounted) setState(() => _unblockingId = null);
     }
+  }
+
+  static bool _isValidIp(String value) {
+    final ipv4 = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(value);
+    if (ipv4 != null) {
+      return [for (var i = 1; i <= 4; i++) int.parse(ipv4.group(i)!)].every((o) => o <= 255);
+    }
+    return value.contains(':') && RegExp(r'^[0-9a-fA-F:]+$').hasMatch(value) && !value.contains(':::');
   }
 
   int? get _blockedForHours => switch (_durationKey) {
@@ -331,7 +353,10 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
                     children: [
                       for (var i = 0; i < _blocked.length; i++) ...[
                         if (i > 0) const Divider(height: AppSpace.xl),
-                        _BlockedIpTile(blocked: _blocked[i], onUnblock: () => _unblock(_blocked[i])),
+                        _BlockedIpTile(
+                          blocked: _blocked[i],
+                          onUnblock: _unblockingId != null ? null : () => _unblock(_blocked[i]),
+                        ),
                       ],
                     ],
                   ),
@@ -351,7 +376,7 @@ class _BlockedIpTile extends StatelessWidget {
   const _BlockedIpTile({required this.blocked, required this.onUnblock});
 
   final BlockedIp blocked;
-  final VoidCallback onUnblock;
+  final VoidCallback? onUnblock;
 
   @override
   Widget build(BuildContext context) {
