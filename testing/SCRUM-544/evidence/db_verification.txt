@@ -1,0 +1,1 @@
+support_tickets rows verified on Supabase (2 OPEN tickets: d0513d8a-e086-47a2-9db4-edef2062c7a1, 0395715c-0fd3-4fee-9c0c-9cdf1c742fea); platform_admins has 1 admin row
