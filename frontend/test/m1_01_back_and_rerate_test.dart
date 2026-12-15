@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cx_shield/core/services/survey_api_service.dart';
 import 'package:cx_shield/screens/m1_01_rating_screen.dart';
 import 'package:cx_shield/screens/m1_02_google_review_screen.dart';
@@ -14,10 +16,33 @@ void main() {
 
   setUp(() {
     rateCalls = 0;
-    // Backend trả lỗi để dịch vụ dùng quyết định cục bộ: 4-5 sao -> M1-02, 1-3 sao -> M1-04.
+    // Khởi tạo phiên QR thành công; chỉ gửi sao (/rate) trả lỗi để dịch vụ dùng
+    // quyết định cục bộ: 4-5 sao -> M1-02, 1-3 sao -> M1-04.
     apiService = SurveyApiService(
       client: MockClient((request) async {
-        if (request.method == 'POST' && request.url.path.endsWith('/rate')) rateCalls++;
+        if (request.method == 'POST' && request.url.path.endsWith('/rate')) {
+          rateCalls++;
+          return http.Response('{}', 503);
+        }
+        if (request.method == 'GET' && request.url.path.contains('/surveys/qr/')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'sessionId': 'session-123',
+                'qrCode': 'MC-B04',
+                'businessName': 'Maison Coffee & Bistro',
+                'branchName': 'Chi nhánh Quận 1',
+                'branchAddress': '123 Đồng Khởi, Q1',
+                'tableOrAreaCode': 'Bàn 04',
+                'primaryColor': '#2C1810',
+                'hotline': '02838221122',
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
         return http.Response('{}', 503);
       }),
     );

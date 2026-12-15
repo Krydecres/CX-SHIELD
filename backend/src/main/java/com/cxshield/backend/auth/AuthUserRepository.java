@@ -20,9 +20,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class AuthUserRepository {
 
 	private static final String USER_SELECT = """
-			select id, email, encrypted_password, email_confirmed_at, banned_until, deleted_at,
-			       raw_app_meta_data, raw_user_meta_data
-			from auth.users
+			select id, email, password_hash as encrypted_password, created_at as email_confirmed_at,
+			       null::timestamptz as banned_until, deleted_at,
+			       '{}'::jsonb as raw_app_meta_data,
+			       jsonb_build_object('full_name', full_name) as raw_user_meta_data
+			from public.users
 			""";
 
 	private final Db db;
@@ -49,26 +51,17 @@ public class AuthUserRepository {
 	 * người dùng liên kết thêm Google). Email coi như đã xác nhận.
 	 */
 	public void create(UUID id, String email, String passwordHash, Map<String, Object> userMetadata) {
+		String fullName = userMetadata != null && userMetadata.get("full_name") != null
+				? String.valueOf(userMetadata.get("full_name"))
+				: null;
 		db.update(db.system(), """
-				with u as (
-				  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-				                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-				                          confirmation_token, recovery_token, email_change_token_new, email_change)
-				  values ('00000000-0000-0000-0000-000000000000', ?, 'authenticated', 'authenticated', ?, ?, now(),
-				          '{"provider":"email","providers":["email"]}'::jsonb, ?::jsonb, now(), now(), '', '', '', '')
-				  returning id, email
-				)
-				insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at,
-				                             created_at, updated_at)
-				select id::text, id,
-				       jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true, 'phone_verified', false),
-				       'email', now(), now(), now()
-				from u
-				""", id, email, passwordHash, new Db.Json(userMetadata));
+				insert into public.users (id, email, password_hash, full_name, created_at, updated_at)
+				values (?, ?, ?, ?, now(), now())
+				""", id, email, passwordHash, fullName);
 	}
 
 	public void updatePassword(UUID id, String passwordHash) {
-		db.update(db.system(), "update auth.users set encrypted_password = ?, updated_at = now() where id = ?",
+		db.update(db.system(), "update public.users set password_hash = ?, updated_at = now() where id = ?",
 				passwordHash, id);
 	}
 
@@ -87,7 +80,7 @@ public class AuthUserRepository {
 	}
 
 	public void touchLastSignIn(UUID id) {
-		db.update(db.system(), "update auth.users set last_sign_in_at = now() where id = ?", id);
+		db.update(db.system(), "update public.users set updated_at = now() where id = ?", id);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

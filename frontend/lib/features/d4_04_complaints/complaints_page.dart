@@ -67,18 +67,20 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
       if (mounted && branchId == _branchId) {
         setState(() {
           _items = items;
+          _error = null;
           _loading = false;
         });
       }
     } on ApiException catch (e) {
-      if (mounted) {
+      // Audit: bỏ qua lỗi của lần tải cũ khi đã chuyển chi nhánh.
+      if (mounted && branchId == _branchId) {
         setState(() {
           _error = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && branchId == _branchId) {
         setState(() {
           _error = 'Không thể tải danh sách phản ánh: $e';
           _loading = false;
@@ -155,7 +157,8 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
                     ),
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/complaints/${item.id}'),
+                  // Audit: push (không thay stack như go) để nút Quay lại ở D4-05 hoạt động.
+                  onTap: () => context.push('/complaints/${item.id}'),
                 ),
               ),
           ],

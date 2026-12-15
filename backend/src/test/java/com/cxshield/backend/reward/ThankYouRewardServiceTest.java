@@ -47,6 +47,34 @@ class ThankYouRewardServiceTest {
 	}
 
 	@Test
+	void markVoucherUsedScopesLookupToBusinessSoCrossBusinessCodeIsNotFound() {
+		// Audit SCRUM-139: mã thuộc cơ sở khác không được tìm thấy qua đường scoped-theo-business.
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-OTHER1")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.markVoucherUsed(BUSINESS_ID,
+				UUID.fromString("66666666-6666-6666-6666-666666666666"), "CX-OTHER1"))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_NOT_FOUND");
+				assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+			});
+		verify(repository, never()).markVoucherUsed(any());
+	}
+
+	@Test
+	void markVoucherUsedMarksActiveVoucherOfSameBusiness() {
+		UUID branchId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-ABC123"))
+			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
+		when(repository.markVoucherUsed(VOUCHER_ID))
+			.thenReturn(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "USED"));
+
+		VoucherRow result = service.markVoucherUsed(BUSINESS_ID, branchId, "CX-ABC123");
+
+		assertThat(result.status()).isEqualTo("USED");
+		verify(repository).findVoucherByCode(BUSINESS_ID, "CX-ABC123");
+	}
+
+	@Test
 	void normalizesVietnamesePhoneNumbers() {
 		assertThat(ThankYouRewardService.normalizePhone(" +84901234567 ")).isEqualTo("0901234567");
 		assertThat(ThankYouRewardService.normalizePhone("0901234567")).isEqualTo("0901234567");
@@ -148,6 +176,44 @@ class ThankYouRewardServiceTest {
 		assertThatThrownBy(() -> service.claimReward(new ClaimRewardRequest(BUSINESS_ID, "0901234567", "ZALO", null, null)))
 			.isInstanceOf(ApiException.class)
 			.satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+	}
+
+	// SCRUM-167 (E19.2): SĐT đã nhận đủ số voucher tối đa trong cửa sổ tần suất (mặc định 1 lần/30 ngày)
+	// thì claim mới bị chặn 429 REWARD_FREQUENCY_LIMIT_EXCEEDED và không cấp voucher mới.
+	@Test
+	void blocksClaimWhenPhoneReachedFrequencyLimit() {
+		stubBusinessAndReward(0);
+		when(repository.findCustomerByPhone(BUSINESS_ID, "0901234567"))
+			.thenReturn(Optional.of(new CustomerRow(CUSTOMER_ID, BUSINESS_ID, "0901234567")));
+		when(repository.findActiveVoucher(CUSTOMER_ID, REWARD_ID)).thenReturn(Optional.empty());
+		when(repository.countVouchersByPhoneInWindow(eq(BUSINESS_ID), eq("0901234567"), any())).thenReturn(1L);
+
+		assertThatThrownBy(() -> service.claimReward(new ClaimRewardRequest(BUSINESS_ID, "0901234567", "ZALO", null, null)))
+			.isInstanceOf(ApiException.class)
+			.satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS))
+			.hasFieldOrPropertyWithValue("code", "REWARD_FREQUENCY_LIMIT_EXCEEDED");
+		verify(repository, never()).createVoucher(any(), any(), any());
+	}
+
+	// SCRUM-167 (E19.2): khách đã có voucher ACTIVE thì nhận lại đúng mã đó, không tính là claim mới
+	// nên không bị chặn tần suất dù số voucher trong cửa sổ đã vượt giới hạn.
+	@Test
+	void allowsClaimWhenActiveVoucherExistsEvenAtFrequencyLimit() {
+		stubBusinessAndReward(0);
+		when(repository.findCustomerByPhone(BUSINESS_ID, "0901234567"))
+			.thenReturn(Optional.of(new CustomerRow(CUSTOMER_ID, BUSINESS_ID, "0901234567")));
+		when(repository.findActiveVoucher(CUSTOMER_ID, REWARD_ID))
+			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-EXIST1", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
+		when(repository.findExistingMessage(eq(CUSTOMER_ID), eq("ZALO"), any())).thenReturn(Optional.of(
+				new OutboundMessageRow(MESSAGE_ID, CUSTOMER_ID, "ZALO", "msg", "SENT", OffsetDateTime.now(),
+						OffsetDateTime.now(), "msg-1")));
+		when(repository.countVouchersByPhoneInWindow(any(), any(), any())).thenReturn(99L);
+
+		ClaimRewardResponse res = service
+			.claimReward(new ClaimRewardRequest(BUSINESS_ID, "0901234567", "ZALO", null, null));
+
+		assertThat(res.voucherCode()).isEqualTo("CX-EXIST1");
+		verify(repository, never()).createVoucher(any(), any(), any());
 	}
 
 	private void stubBusinessAndReward(int delayMinutes) {
