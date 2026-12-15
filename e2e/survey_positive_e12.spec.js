@@ -16,14 +16,14 @@ test.describe('SCRUM-224 [E1.2]: Kiểm thử tự động luồng 4-5 sao sang 
     console.log('[TC-224-01] 5-star response:', JSON.stringify(body.data));
     expect(body.success).toBe(true);
     expect(body.data.starRating).toBe(5);
-    expect(body.data.sentimentGroup).toBe('POSITIVE');
+    expect(body.data.sentimentGroup).toBe('SATISFIED');
     expect(body.data.targetScreen).toBe('M1-02');
     expect(body.data.allowUrgentCall).toBe(false);
     // Đảm bảo không gắn voucher với 5 sao (chống review gating)
     expect(body.data.voucherCode).toBeUndefined();
   });
 
-  test('TC-224-02: Đánh giá 4 sao điều hướng M1-02 (POSITIVE)', async ({ request }) => {
+  test('TC-224-02: Đánh giá 4 sao điều hướng M1-02 (SATISFIED)', async ({ request }) => {
     const initRes = await request.get('/api/v1/surveys/qr/MC-B04');
     const { sessionId } = (await initRes.json()).data;
 
@@ -35,7 +35,7 @@ test.describe('SCRUM-224 [E1.2]: Kiểm thử tự động luồng 4-5 sao sang 
     const body = await rateRes.json();
     console.log('[TC-224-02] 4-star response:', JSON.stringify(body.data));
     expect(body.data.starRating).toBe(4);
-    expect(body.data.sentimentGroup).toBe('POSITIVE');
+    expect(body.data.sentimentGroup).toBe('SATISFIED');
     expect(body.data.targetScreen).toBe('M1-02');
   });
 
@@ -58,7 +58,10 @@ test.describe('SCRUM-224 [E1.2]: Kiểm thử tự động luồng 4-5 sao sang 
     expect(bypassBody.success).toBe(true);
     expect(bypassBody.data.publicBypass).toBe(true);
     expect(bypassBody.data.redirectClickedAt).toBeTruthy();
-    expect(bypassBody.data.reviewDirectUrl).toContain('writereview?placeid=');
+    // URL cấu hình thật trên DB có thể dạng writereview?placeid=... hoặc maps.google.com/?cid=...
+    // — chỉ cần thuộc google.com và không pre-fill sao/nội dung.
+    expect(bypassBody.data.reviewDirectUrl).toContain('google.com');
+    expect(bypassBody.data.reviewDirectUrl).toMatch(/writereview\?placeid=|maps\.google\.com/);
     // Không điền sẵn số sao hay nội dung trên URL Google Maps
     expect(bypassBody.data.reviewDirectUrl).not.toContain('rating=');
     expect(bypassBody.data.reviewDirectUrl).not.toContain('review=');

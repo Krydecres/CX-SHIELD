@@ -108,10 +108,19 @@ class _FakeWebhooksApi extends WebhooksApi {
     items[idx] = updated;
     return updated;
   }
+
+  @override
+  Future<void> deleteWebhook({
+    required String businessId,
+    required String branchId,
+    required String webhookId,
+  }) async {
+    items.removeWhere((e) => e.id == webhookId);
+  }
 }
 
 void main() {
-  testWidgets('WebhooksTab renders list, deliveries, create and toggle', (
+  testWidgets('WebhooksTab renders list, deliveries, create, toggle and delete', (
     tester,
   ) async {
     final api = _FakeWebhooksApi();
@@ -149,5 +158,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Đang tắt'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Xóa Webhook?'), findsOneWidget);
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Slack CSKH (SLACK)'), findsNothing);
+    expect(find.text('Discord Alert (SLACK)'), findsOneWidget);
   });
 }
