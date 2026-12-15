@@ -146,7 +146,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     if (!mounted) return recording;
     setState(() {
       _isRecording = false;
-      if (recording != null) {
+      // Audit: bản ghi rỗng (bytes trống) không coi là có ghi âm để tránh upload thất bại
+      // chặn cả góp ý dạng chữ hợp lệ.
+      if (recording != null && recording.bytes.isNotEmpty) {
         _hasAudioRecording = true;
         _audioPreviewUrl = recording.objectUrl;
         _recordingSeconds = recording.durationSeconds;
@@ -187,20 +189,28 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       return;
     }
 
-    // Giữ nguyên văn bản người dùng đã nhập; giọng nói chỉ được nối thêm vào sau.
-    final baseText = _commentController.text.trim();
+    // Giữ nguyên văn bản người dùng đã nhập; giọng nói chỉ được nối/thay vào sau.
+    // Audit: mỗi kết quả mới thay đúng đoạn giọng nói trước đó trong ô hiện tại
+    // (thay vì dựng lại từ baseText đóng băng) để không mất phần người dùng sửa tay.
     try {
       final started = await _voiceService.startTranscription(
         onResult: (text) {
           final voiceText = text.trim();
           if (!mounted || voiceText.isEmpty) return;
           setState(() {
-            _voiceTranscript = voiceText;
-            final prefix = baseText.isEmpty ? '' : '$baseText ';
-            var combined = '$prefix$voiceText';
+            final current = _commentController.text;
+            final previous = _voiceTranscript;
+            String combined;
+            if (previous.isNotEmpty && current.contains(previous)) {
+              combined = current.replaceFirst(previous, voiceText);
+            } else {
+              final separator = current.isEmpty || current.endsWith(' ') ? '' : ' ';
+              combined = '$current$separator$voiceText';
+            }
             if (combined.length > 1000) {
               combined = combined.substring(0, 1000);
             }
+            _voiceTranscript = voiceText;
             _commentController.value = TextEditingValue(
               text: combined,
               selection: TextSelection.collapsed(offset: combined.length),
@@ -219,7 +229,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
           }
         },
       );
-      if (!mounted) return;
+      if (!mounted) {
+        // Audit: rời màn hình khi đang xin quyền — dừng ngay để không ghi âm mồ côi.
+        await _voiceService.stopTranscription();
+        return;
+      }
       setState(() => _isTranscribing = started);
       if (started) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -240,13 +254,15 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
   /// Nút ghi âm tách riêng: bật/tắt ghi file âm thanh (MediaRecorder) độc lập với STT.
   Future<void> _toggleRecording() async {
     if (_isRecording) {
-      await _stopRecording();
+      final stopped = await _stopRecording();
       if (!mounted) return;
+      // Audit: chỉ báo thành công khi thật sự có dữ liệu âm thanh.
+      final hasAudio = stopped != null && stopped.bytes.isNotEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã dừng thu âm giọng nói.'),
-          backgroundColor: Color(0xFF059669),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(hasAudio ? 'Đã dừng thu âm giọng nói.' : 'Bản ghi âm trống, vui lòng thu lại nếu cần.'),
+          backgroundColor: hasAudio ? const Color(0xFF059669) : const Color(0xFFD97706),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -256,8 +272,13 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       final started = await _voiceService.startAudioRecording(
         onError: _showVoiceError,
       );
-      if (!started || !mounted) {
+      if (!started) {
         if (mounted) setState(() => _isRecording = false);
+        return;
+      }
+      if (!mounted) {
+        // Audit: rời màn hình khi đang xin quyền — dừng ngay để không ghi âm mồ côi.
+        await _voiceService.stopAudioRecording();
         return;
       }
       setState(() {
@@ -282,6 +303,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
   }
 
   Future<void> _submitFeedback() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -334,7 +356,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       // sau đó mới submit feedback kèm voiceRecordUrl + transcriptText + sttStatus.
       String? voiceRecordUrl;
       final recording = _voiceService.lastRecording;
-      if (recording != null && _hasAudioRecording) {
+      if (recording != null && _hasAudioRecording && recording.bytes.isNotEmpty) {
         voiceRecordUrl = await _apiService.uploadVoiceRecording(
           bytes: recording.bytes,
           fileName: recording.fileName,

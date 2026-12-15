@@ -78,3 +78,29 @@ CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_webhook_time
 
 ALTER TABLE webhooks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE webhook_deliveries ENABLE ROW LEVEL SECURITY;
+
+-- Bỏ ràng buộc NOT NULL ở các cột schema cũ (vd: webhooks.url, webhook_deliveries.event) (SCRUM-556)
+DO $$
+DECLARE
+    col RECORD;
+BEGIN
+    FOR col IN
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND is_nullable = 'NO'
+          AND (
+              (table_name = 'webhooks' AND column_name NOT IN (
+                  'id', 'business_id', 'branch_id', 'name', 'target_type',
+                  'endpoint_url', 'events', 'is_active', 'created_at', 'updated_at'
+              ))
+              OR
+              (table_name = 'webhook_deliveries' AND column_name NOT IN (
+                  'id', 'webhook_id', 'business_id', 'branch_id', 'event_type',
+                  'event_id', 'payload', 'status', 'attempt_count', 'created_at'
+              ))
+          )
+    LOOP
+        EXECUTE format('ALTER TABLE public.%I ALTER COLUMN %I DROP NOT NULL', col.table_name, col.column_name);
+    END LOOP;
+END $$;

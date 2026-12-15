@@ -39,6 +39,8 @@ class _M208CashierScreenState extends State<M208CashierScreen> {
     String? scannedCode,
     VoucherRedemptionMethod? method,
   }) async {
+    // Audit: chặn double-submit ngay trong hàm (kể cả quét QR burst cùng frame).
+    if (_isSubmitting) return;
     final businessId = widget.session.business?.id;
     final branchId = widget.session.selectedBranch?.id;
     final code = (scannedCode ?? _voucherCodeController.text).trim();
@@ -78,7 +80,6 @@ class _M208CashierScreenState extends State<M208CashierScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _isSubmitting = false;
         _voucherCodeController.clear();
         _tableGiftSelected = false;
         _success = result.method == 'POS'
@@ -89,10 +90,14 @@ class _M208CashierScreenState extends State<M208CashierScreen> {
       });
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() {
-        _isSubmitting = false;
-        _error = error.message;
-      });
+      setState(() => _error = error.message);
+    } catch (error) {
+      // Audit: lỗi parse/network không phải ApiException trước đây làm _isSubmitting
+      // không bao giờ reset → màn hình treo vô thời hạn.
+      if (!mounted) return;
+      setState(() => _error = 'Không thể đổi voucher. Vui lòng thử lại: $error');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
