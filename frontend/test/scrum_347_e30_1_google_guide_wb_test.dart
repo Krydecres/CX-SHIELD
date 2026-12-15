@@ -221,8 +221,7 @@ void main() {
 
     testWidgets('TC-WB-347-05: Xử lý khi cơ sở CHƯA cấu hình link Google (reviewDirectUrl null & API trả rỗng)',
         (tester) async {
-      // Tài liệu hóa hành vi thực tế: M102GoogleReviewScreen không crash khi reviewDirectUrl == null
-      // và API recordGoogleRedirect trả rỗng (nhưng fallback về URL placeholder ChIJ1234567890abcdef -> ghi nhận Bug).
+      // Sau khi SCRUM-611 được sửa trên dev: ẩn nút mở Google Maps, hiện thông báo chưa cấu hình & nút bỏ qua.
       await tester.pumpWidget(
         MaterialApp(
           home: M102GoogleReviewScreen(
@@ -232,14 +231,12 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
-      final cta = find.text('Đăng Đánh Giá Lên Google Maps');
-      await tester.ensureVisible(cta);
-      await tester.tap(cta);
-      await tester.pump();
-
-      expect(clipboardWrites.length, 1);
-      expect(find.textContaining('Đã sao chép nhận xét!'), findsOneWidget);
+      expect(find.byKey(const Key('google-maps-not-configured-message')), findsOneWidget);
+      expect(find.text('Cơ sở chưa cấu hình liên kết đánh giá Google Maps'), findsOneWidget);
+      expect(find.text('Đăng Đánh Giá Lên Google Maps'), findsNothing);
+      expect(find.byKey(const Key('google-review-skip-button')), findsOneWidget);
     });
 
     testWidgets('TC-WB-347-06: Xử lý khi API recordGoogleRedirect gặp lỗi mạng (graceful fallback)',
