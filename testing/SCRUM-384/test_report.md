@@ -43,3 +43,19 @@ Kiểm tra tab Webhooks màn D5-13 theo user story SCRUM-177: tạo / sửa / b�
 | Gửi sự kiện tới Slack/Lark/Discord | — | **BLOCKED** | Không tạo được webhook | — |
 
 **Kết luận:** Chưa đạt: SCRUM-556. Task giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+| TC | Nội dung | Kết quả |
+|---|---|---|
+| TC-01 | Tạo webhook Slack tới https://example.com/cx-shield-qa | PASS – `evidence/retest-15-12/TC-01_PASS_tao-webhook.jpg` |
+| TC-02 | URL trỏ về mạng nội bộ (https://localhost/hook) bị chặn 422, báo tiếng Việt | PASS – `TC-02_PASS_chan-url-noi-bo.jpg` |
+| TC-03 | Gửi thử → lịch sử ghi `new_review · FAILED (HTTP 405)` (example.com từ chối POST – đúng như dự kiến) | PASS – `TC-03_PASS_gui-thu-va-lich-su.jpg` |
+| TC-04 | Tắt webhook (có xác nhận) → "Đang tắt" | PASS – `TC-04_PASS_tat-webhook.jpg` |
+| TC-05 | Xoá webhook → vẫn còn trong danh sách, CSDL chỉ đổi is_active=false | **FAIL – SCRUM-613** – `TC-05_FAIL_*` |
+| TC-06 | Gửi thành công tới kênh thật (Slack/Discord) | BLOCKED – nhóm chưa có webhook Slack/Discord thử |
+
+Kết luận: chưa đạt 10.2 (SCRUM-613 Medium mở). Dữ liệu thử đã xoá khỏi Supabase.

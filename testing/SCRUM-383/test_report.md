@@ -66,3 +66,13 @@ Unit test: test webhook 12/12 đạt, Flutter 3/3 đạt.
 | Schema webhooks / webhook_deliveries | SCRUM-556 | **FAIL** | Migration chỉ ADD COLUMN; cột cũ url, event vẫn NOT NULL → không tạo được webhook | ../SCRUM-380/evidence/retest-13-12/migration-va-log.txt |
 
 **Kết luận:** Còn SCRUM-556. Task giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+- SCRUM-556: **ĐẠT** → Done. Migration mới bỏ NOT NULL ở cột cũ; tạo webhook ghi đúng `endpoint_url`, `target_type`, `events`, `url` = null; delivery ghi `event_type`, `status`, `http_status`, `attempt_count`.
+- Unit test webhook: WebhookServiceTest 7, WebhookDispatcherTest 3, WebhookPayloadFormatterTest 4, WebhookEventListenerTest 1, WebhookUrlValidatorTest 17 – đạt.
+- **Bug mới SCRUM-613** (Medium, gán Châu): `WebhookRepository.deleteWebhook` chỉ `update … is_active = false`, giống nút Tắt; `findByBranch` không lọc dòng đã xoá.
+- Kết luận: chưa đạt 10.2 – còn SCRUM-613 (Medium) mở, cần nhóm đồng ý chuyển sang sprint sau. Giữ Blocked.

@@ -80,3 +80,12 @@ Unit test: backend 605/605 đạt (sau khi tạm tách `SurveyRewardIssuerTest` 
 | Lỗi 500 lộ kỹ thuật | SCRUM-559 | **PASS** | Thiếu tham số 400, sai phương thức 405, đường dẫn lạ 404, thông báo tiếng Việt | evidence/retest-13-12/api-559.txt |
 
 **Kết luận:** SCRUM-555, 557, 558, 559 đạt → Done. SCRUM-553 còn phần customer_segments (migration n4_e9_2 chưa chạy) → giữ To Do. Task giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+- SCRUM-553: **ĐẠT** → Done. Tạo key trên giao diện, gọi `/external/customers` (mặc định, phân trang, lọc PROMOTERS/DETRACTORS) đều 200; tham số sai `size=abc` → 400 tiếng Việt; key sai/thu hồi → 401 INVALID_API_KEY. Bằng chứng: `evidence/retest-15-12/api-553.txt`.
+- Ghi chú: bảng `customer_segments` đang 0 dòng nên danh sách khách rỗng; chưa kiểm được dữ liệu thật trả về.
+- Kết luận: không còn bug mở cho E23.1 → **story đạt điều kiện kết thúc (10.2)**, chuyển Done.

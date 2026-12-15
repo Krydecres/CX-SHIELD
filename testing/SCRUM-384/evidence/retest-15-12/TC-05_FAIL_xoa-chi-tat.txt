@@ -1,0 +1,8 @@
+TC-05 Xoá webhook – FAIL (bug mới, gán Châu)
+Bước: Webhooks → webhook "QA webhook 15-12" → nút Xoá → hộp thoại "Xóa Webhook?" → Xóa.
+Mạng: DELETE /api/v1/businesses/{biz}/branches/{branch}/webhooks/6635a81f-… → 204
+Kết quả thực tế: webhook vẫn hiện trong danh sách với trạng thái "Đang tắt".
+CSDL sau khi xoá: public.webhooks còn dòng 6635a81f-…, is_active=false (không bị xoá).
+Nguyên nhân (đọc code): WebhookRepository.deleteWebhook chạy
+  "update webhooks set is_active = false" – giống hệt nút Tắt; findByBranch không lọc dòng đã xoá.
+Mong đợi: xoá hẳn (hoặc xoá mềm có cột riêng và ẩn khỏi danh sách), khác với Tắt.

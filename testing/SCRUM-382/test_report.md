@@ -63,3 +63,12 @@ Chưa đưa script vào `.github/workflows/smoke-test.yml`: CI chạy backend pr
 | CI | — | **Chưa đưa vào CI** | Backend smoke (CI) không có CSDL nên TC-04 luôn 502 | — |
 
 **Kết luận:** Script ổn định trên backend thật. Task giữ Blocked (nhóm B).
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+- `e2e/scrum_282_api_keys.spec.js` trên backend thật, 3 lần: 5 pass / 7 skip mỗi lần (skip = cần token OWNER trong biến môi trường). Bằng chứng: `testing/SCRUM-380/evidence/retest-15-12/playwright-backend-that.txt`.
+- Script vẫn chưa đưa vào CI vì TC-04/TC-05 cần CSDL (backend smoke của CI không có CSDL).
+- Kết luận: **đạt**, chuyển Done.

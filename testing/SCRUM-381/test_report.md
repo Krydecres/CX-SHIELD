@@ -70,3 +70,16 @@ Kiểm tra màn D5-13 Quản lý API Key chạy đúng user story SCRUM-176 từ
 | GET /external/customers bằng key | SCRUM-553 | **FAIL** | 502 — customer_segments thiếu branch_id | ../SCRUM-380/evidence/retest-13-12/migration-va-log.txt |
 
 **Kết luận:** Màn API Key dùng được. Còn /external/customers lỗi (SCRUM-553). Task giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+| TC | Nội dung | Kết quả |
+|---|---|---|
+| TC-01 | Tạo key, danh sách key + Request Logs hiện đủ 6 lệnh gọi | PASS – `evidence/retest-15-12/TC-01_PASS_danh-sach-key-va-request-logs.jpg` |
+| TC-02 | Thu hồi key (có hộp thoại xác nhận) → trạng thái REVOKED, gọi lại 401 | PASS – `evidence/retest-15-12/TC-02_PASS_thu-hoi-key.jpg` |
+
+Ghi chú (không tạo bug): Request Logs chỉ ghi các lệnh gọi thành công, lệnh 400/401 không xuất hiện.
+Kết luận: **đạt**, chuyển Done.

@@ -24,3 +24,13 @@
 | Script tự động webhook | — | **BLOCKED** | Chưa tạo được webhook (SCRUM-556) nên chưa viết script nhóm B; nhóm A sẽ viết khi bug được sửa | — |
 
 **Kết luận:** Task giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (lần 3, sau khi Châu báo đã sửa)
+
+- Môi trường: dev @ dbed074 (gồm PR #64 sửa migration webhook), backend thật cổng 8080 + Supabase nhóm, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- CSDL: bảng `customer_segments` đã có `branch_id`…, hai cột cũ `webhooks.url`, `webhook_deliveries.event` đã hết NOT NULL (migration đã được chạy trước khi kiểm thử, tester không chạy thêm).
+- Unit test: backend 894/894, Flutter 446/446 đạt.
+- Viết mới `e2e/scrum_283_webhooks.spec.js`: nhóm A TC-01..06 (401 khi chưa đăng nhập cho danh sách / tạo / lịch sử / gửi thử, token giả mạo 401, không lộ lỗi kỹ thuật) – chạy được trong CI; nhóm B TC-07..13 (URL http, URL nội bộ, bỏ trống tên/sự kiện, sự kiện lạ, tạo → gửi thử → lịch sử → xoá) – cần API_TOKEN/BUSINESS_ID/BRANCH_ID.
+- Kết quả trên backend thật, 3 lần: nhóm A 6/6 pass mỗi lần; nhóm B skip (không có token tài khoản thử).
+- Đã thêm script vào `.github/workflows/smoke-test.yml`.
+- Kết luận: chưa đạt 10.2 (SCRUM-613 Medium mở; nhóm B chưa chạy được vì chưa có tài khoản thử). Giữ Blocked.
