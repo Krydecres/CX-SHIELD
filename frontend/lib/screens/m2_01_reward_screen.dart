@@ -60,6 +60,12 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
   String? _error;
   ClaimRewardResult? _result;
 
+  /// Audit: link /reward thiếu hoặc sai businessId thì form không thể gửi thành công —
+  /// báo rõ liên kết không hợp lệ thay vì hiện lỗi binding khó hiểu từ backend.
+  bool get _hasValidBusinessId => RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      ).hasMatch(widget.businessId.trim());
+
   @override
   void dispose() {
     _phoneCtrl.dispose();
@@ -67,6 +73,11 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) return;
+    if (!_hasValidBusinessId) {
+      setState(() => _error = 'Liên kết nhận ưu đãi không hợp lệ. Vui lòng quét lại mã QR tại cơ sở.');
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _submitting = true;
@@ -162,6 +173,13 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                               style: theme.textTheme.bodyMedium?.copyWith(color: c.textSecondary),
                             ),
                             const SizedBox(height: 16),
+                            if (!_hasValidBusinessId) ...[
+                              const NoticeBanner(
+                                message: 'Liên kết nhận ưu đãi không hợp lệ. Vui lòng quét lại mã QR tại cơ sở.',
+                                type: NoticeType.warning,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                             if (_error != null) ...[
                               NoticeBanner(message: _error!, type: NoticeType.error),
                               const SizedBox(height: 16),
@@ -192,7 +210,7 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                             ),
                             const SizedBox(height: 20),
                             FilledButton(
-                              onPressed: _submitting ? null : _submit,
+                              onPressed: _submitting || !_hasValidBusinessId ? null : _submit,
                               child: _submitting
                                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                                   : const Text('Nhận mã ưu đãi'),

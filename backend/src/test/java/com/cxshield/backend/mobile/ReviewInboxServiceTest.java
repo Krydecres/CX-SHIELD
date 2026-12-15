@@ -160,4 +160,49 @@ class ReviewInboxServiceTest {
 
 		assertThat(service.templates(token, branchId)).isEmpty();
 	}
+
+	// SCRUM-155 (E12.1): chưa cấu hình OAuth GBP thì đồng bộ nhập đánh giá mẫu cục bộ,
+	// chạy lại không nhân bản (idempotent theo external_review_id).
+	@Test
+	void syncImportsSampleReviewsIdempotentlyInLocalMode() {
+		mockBranch();
+
+		var first = service.sync(token, userId, branchId);
+		var second = service.sync(token, userId, branchId);
+
+		assertThat(first.mode()).isEqualTo("LOCAL_SAMPLE");
+		assertThat(first.imported()).isEqualTo(5);
+		assertThat(first.skipped()).isZero();
+		assertThat(second.imported()).isZero();
+		assertThat(second.skipped()).isEqualTo(5);
+		assertThat(service.list(token, branchId, null, null).items()).hasSize(5);
+	}
+
+	// SCRUM-156 (E12.2): chưa đăng lên Google được (chưa có GBP) thì reply ở trạng thái QUEUED_LOCAL.
+	@Test
+	void replyMarksSyncStatusQueuedLocalWithoutGoogleCredentials() {
+		mockBranch();
+		ReviewRow review = seed("Lan", 5, "PENDING");
+
+		var replied = service.reply(token, userId, branchId, review.id(), "Cảm ơn bạn!");
+
+		assertThat(replied.replySyncStatus()).isEqualTo("QUEUED_LOCAL");
+	}
+
+	// SCRUM-156 (E12.2): CRUD mẫu trả lời hoạt động trọn vòng ở chế độ smoke.
+	@Test
+	void templateCrudRoundTripsInSmokeMode() {
+		mockBranch();
+
+		var created = service.createTemplate(token, branchId, "Cảm ơn bạn đã ghé thăm!");
+		assertThat(service.templates(token, branchId))
+			.anySatisfy(t -> assertThat(t.content()).isEqualTo("Cảm ơn bạn đã ghé thăm!"));
+
+		var updated = service.updateTemplate(token, branchId, created.id(), "Cảm ơn bạn rất nhiều!");
+		assertThat(updated.content()).isEqualTo("Cảm ơn bạn rất nhiều!");
+
+		service.deleteTemplate(token, branchId, created.id());
+		assertThat(service.templates(token, branchId))
+			.noneSatisfy(t -> assertThat(t.id()).isEqualTo(created.id()));
+	}
 }

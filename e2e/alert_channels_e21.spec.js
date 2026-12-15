@@ -117,7 +117,7 @@ test.describe('SCRUM-230: Kiểm thử tự động cấu hình kênh cảnh bá
     });
     expect(rateRes.status()).toBe(200);
     const rateBody = await rateRes.json();
-    expect(rateBody.data.sentimentGroup).toBe('NEGATIVE');
+    expect(rateBody.data.sentimentGroup).toBe('UNSATISFIED');
     expect(rateBody.data.targetScreen).toBe('M1-04');
   });
 

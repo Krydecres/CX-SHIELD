@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../../core/widgets/voice_audio_player.dart';
 import 'complaint_api.dart';
 import 'complaint_models.dart';
 
@@ -32,13 +34,19 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   String? _branchId;
   ComplaintItem? _item;
   List<ComplaintStaff> _staff = const [];
+  List<ComplaintLog> _logs = const [];
   String _status = 'NEW';
   String _priority = 'NORMAL';
   String? _assignedToUserId;
   bool _loading = true;
   bool _saving = false;
+  bool _escalating = false;
   String? _error;
   String? _notice;
+  // Audit: phân loại thông báo tường minh thay vì đoán tiền tố "Đã" (lỗi gateway
+  // "Đã có lỗi xảy ra..." từng hiển thị thành banner thành công xanh).
+  bool _noticeIsSuccess = false;
+  bool _logsLoadFailed = false;
 
   bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
 
@@ -82,9 +90,25 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     try {
       final item = await _api.get(branchId, widget.feedbackId);
       final businessId = widget.session.business?.id;
-      final staff = businessId == null
-          ? <ComplaintStaff>[]
-          : await _api.listStaff(businessId);
+      // Audit: danh sách nhân viên là dữ liệu bổ trợ — lỗi tải không được chặn nội dung chính.
+      List<ComplaintStaff> staff = const [];
+      if (businessId != null) {
+        try {
+          staff = await _api.listStaff(businessId);
+        } catch (_) {
+          staff = const [];
+        }
+      }
+      // SCRUM-165 (E18.2): nhật ký tiến độ là phần bổ trợ — lỗi tải không được làm hỏng trang,
+      // nhưng phải phân biệt với "chưa có hoạt động" (audit).
+      List<ComplaintLog> logs = const [];
+      var logsFailed = false;
+      try {
+        logs = await _api.logs(branchId, widget.feedbackId);
+      } catch (_) {
+        logs = const [];
+        logsFailed = true;
+      }
       if (!mounted || branchId != _branchId) return;
       final ticket = item.ticket;
       final eligibleStaff = staff
@@ -97,6 +121,8 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
       setState(() {
         _item = item;
         _staff = eligibleStaff;
+        _logs = logs;
+        _logsLoadFailed = logsFailed;
         _status = ticket?.status ?? item.status;
         _priority = ticket?.priority ?? 'NORMAL';
         _assignedToUserId =
@@ -110,27 +136,30 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         _loading = false;
       });
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.message;
-          _loading = false;
-        });
-      }
+      // Audit: bỏ qua lỗi của lần tải cũ khi người dùng đã chuyển chi nhánh.
+      if (!mounted || branchId != _branchId) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = 'Không thể tải chi tiết phản ánh: $e';
-          _loading = false;
-        });
-      }
+      if (!mounted || branchId != _branchId) return;
+      setState(() {
+        _error = 'Không thể tải chi tiết phản ánh: $e';
+        _loading = false;
+      });
     }
   }
 
   Future<void> _save() async {
+    // Audit HIGH: loại trừ lẫn nhau với Escalate — PUT dùng snapshot trước khi escalate
+    // chạy sau POST sẽ âm thầm hoàn nguyên mức ưu tiên vừa tăng.
+    if (_saving || _escalating) return;
     if (!_formKey.currentState!.validate() || _branchId == null) return;
     setState(() {
       _saving = true;
       _notice = null;
+      _noticeIsSuccess = false;
     });
     try {
       final updated = await _api.updateTicket(
@@ -150,14 +179,84 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         setState(() {
           _item = updated;
           _notice = 'Đã cập nhật tiến độ xử lý.';
+          _noticeIsSuccess = true;
         });
       }
+      await _refreshLogs();
     } on ApiException catch (e) {
-      if (mounted) setState(() => _notice = e.message);
+      if (mounted) {
+        setState(() {
+          _notice = e.message;
+          _noticeIsSuccess = false;
+        });
+      }
     } catch (e) {
-      if (mounted) setState(() => _notice = 'Không thể cập nhật phản ánh: $e');
+      if (mounted) {
+        setState(() {
+          _notice = 'Không thể cập nhật phản ánh: $e';
+          _noticeIsSuccess = false;
+        });
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _refreshLogs() async {
+    final branchId = _branchId;
+    if (branchId == null) return;
+    try {
+      final logs = await _api.logs(branchId, widget.feedbackId);
+      if (mounted) {
+        setState(() {
+          _logs = logs;
+          _logsLoadFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _logsLoadFailed = true);
+    }
+  }
+
+  /// SCRUM-165 (E18.2): leo thang xử lý — backend tăng ưu tiên, ghi nhật ký và thông báo người phụ trách.
+  Future<void> _escalate() async {
+    final branchId = _branchId;
+    if (branchId == null || _escalating || _saving) return;
+    setState(() {
+      _escalating = true;
+      _notice = null;
+      _noticeIsSuccess = false;
+    });
+    try {
+      final updated = await _api.escalate(branchId, widget.feedbackId);
+      if (!mounted) return;
+      setState(() {
+        _item = updated;
+        final ticket = updated.ticket;
+        if (ticket != null) {
+          _status = ticket.status;
+          _priority = ticket.priority;
+        }
+        _notice = 'Đã leo thang xử lý. Mức ưu tiên mới: ${_priorityLabel(_priority)}.';
+        _noticeIsSuccess = true;
+      });
+      await _refreshLogs();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = e.message;
+          _noticeIsSuccess = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = 'Không thể leo thang xử lý: $e';
+          _noticeIsSuccess = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _escalating = false);
     }
   }
 
@@ -166,7 +265,15 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     title: 'Chi tiết khiếu nại',
     subtitle: 'D4-05 · Phân công, ghi chú xử lý và gắn voucher đền bù.',
     actions: TextButton.icon(
-      onPressed: () => Navigator.of(context).maybePop(),
+      // Audit: mở trực tiếp bằng deep-link (không có stack) thì về danh sách
+      // thay vì maybePop() vô hiệu.
+      onPressed: () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          context.go('/complaints');
+        }
+      },
       icon: const Icon(Icons.arrow_back),
       label: const Text('Quay lại danh sách'),
     ),
@@ -288,28 +395,45 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                 const SizedBox(height: 12),
                 NoticeBanner(
                   message: _notice!,
-                  type: _notice!.startsWith('Đã cập nhật')
-                      ? NoticeType.success
-                      : NoticeType.error,
+                  type: _noticeIsSuccess ? NoticeType.success : NoticeType.error,
                 ),
               ],
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: !_canEdit || _saving ? null : _save,
-                  icon: _saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save_outlined),
-                  label: const Text('Lưu xử lý'),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton.tonalIcon(
+                      key: const Key('complaint-escalate-button'),
+                      onPressed: !_canEdit || _saving || _escalating ? null : _escalate,
+                      icon: _escalating
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.trending_up_outlined),
+                      label: const Text('Leo thang xử lý (Escalate)'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: !_canEdit || _saving || _escalating ? null : _save,
+                      icon: _saving
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: const Text('Lưu xử lý'),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        _ComplaintLogsSection(logs: _logs, loadFailed: _logsLoadFailed),
       ],
     ],
   );
@@ -332,6 +456,29 @@ class _ComplaintSummary extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
+          // SCRUM-165 (E18.2): badge quá SLA khi backend đánh dấu overdue.
+          if (item.overdue) ...[
+            Row(
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Quá SLA${item.slaDueAt == null ? '' : ' · hạn xử lý ${_formatDateTime(item.slaDueAt!)}'}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(
             'Thời gian: ${item.submittedAt == null ? 'Không rõ' : item.submittedAt!.toString()}',
           ),
@@ -344,6 +491,26 @@ class _ComplaintSummary extends StatelessWidget {
                 ? item.commentText!
                 : 'Khách chưa nhập nội dung.',
           ),
+          if (item.sttStatus?.isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Trạng thái STT:', style: Theme.of(context).textTheme.bodySmall),
+                Chip(label: Text(item.sttStatus!)),
+              ],
+            ),
+          ],
+          if (item.voiceRecordUrl?.isNotEmpty == true) ...[
+            const SizedBox(height: 12),
+            Text('Ghi âm của khách', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            VoiceAudioPlayer(
+              key: const Key('complaint-voice-player'),
+              url: resolveVoiceRecordUrl(item.voiceRecordUrl),
+            ),
+          ],
           if (item.transcriptText?.isNotEmpty == true) ...[
             const SizedBox(height: 12),
             Text(
@@ -361,3 +528,74 @@ class _ComplaintSummary extends StatelessWidget {
 bool _isUuid(String value) => RegExp(
   r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
 ).hasMatch(value);
+
+String _priorityLabel(String priority) => switch (priority) {
+  'LOW' => 'Thấp',
+  'HIGH' => 'Cao',
+  'URGENT' => 'Khẩn cấp',
+  _ => 'Bình thường',
+};
+
+String _formatDateTime(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} '
+    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+/// SCRUM-165 (E18.2): dòng thời gian nhật ký tiến độ xử lý (ticket_logs) trên D4-05.
+class _ComplaintLogsSection extends StatelessWidget {
+  const _ComplaintLogsSection({required this.logs, required this.loadFailed});
+
+  final List<ComplaintLog> logs;
+  final bool loadFailed;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Nhật ký tiến độ xử lý', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 12),
+          if (logs.isEmpty)
+            Text(
+              loadFailed
+                  ? 'Không tải được nhật ký tiến độ. Vui lòng tải lại trang.'
+                  : 'Chưa có hoạt động xử lý nào được ghi lại.',
+            )
+          else ...[
+            for (final entry in logs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Icon(Icons.circle, size: 8),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.actorLabel,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Text(entry.action),
+                          Text(
+                            entry.createdAt == null ? '' : _formatDateTime(entry.createdAt!),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
