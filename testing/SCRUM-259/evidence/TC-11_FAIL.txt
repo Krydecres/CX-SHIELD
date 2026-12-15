@@ -1,0 +1,8 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd frontend; flutter test test/scrum_259_voucher_source_test.dart
+Group: SRC-259-05 [BUG-SCRUM259-04] — CONFIRMED DEFECT
+1) M202VoucherScreen chỉ có nút "Sao chép mã voucher", không có nút Lưu/Tải ảnh PNG voucher hoặc lưu local.
+2) GoRouter sessionRedirect đẩy /voucher/... và /m2-02 về /login; không có route công khai hoặc API tra cứu lại voucher sau khi reload trang.
+
+--- Flutter Test Summary ---
+00:03 +33: All tests passed!

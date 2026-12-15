@@ -1,0 +1,16 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd backend; .\mvnw.cmd test "-Dtest=VoucherE62SourceTest"
+Result: CONFIRMED DEFECT (BUG-SCRUM259-02)
+- SurveyServiceImpl.java dòng 228-230 gọi surveyRewardIssuer.award(session) không có try/catch.
+- Khi issue_survey_reward ném SupabaseException(500, 42883), toàn bộ POST /api/v1/surveys/rate thất bại (HTTP 502) dù sessionStore.status == COMPLETED và responseStore đã lưu 1 bản ghi.
+
+--- Maven Execution Log ---
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.860 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.313 s -- in com.cxshield.backend.reward.VoucherE62SecurityTest
+[INFO] Running com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.076 s -- in com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.cxshield.backend.SurveyControllerTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

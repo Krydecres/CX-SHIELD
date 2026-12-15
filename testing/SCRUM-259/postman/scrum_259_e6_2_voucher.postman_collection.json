@@ -1,0 +1,230 @@
+{
+  "info": {
+    "_postman_id": "259e6200-1111-4000-8000-000000000259",
+    "name": "CX-SHIELD — SCRUM-259 [E6.2] Voucher Source Code Verification",
+    "description": "Postman collection phục vụ kiểm thử mã nguồn (qa-wb) cho SCRUM-259 (Story cha SCRUM-138 / Task code SCRUM-258) trên nhánh dev theo Test Plan v2.0 mục 5.2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Khởi tạo phiên khảo sát QR (MC-B04)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('success = true và có sessionId', () => {",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data.sessionId).to.be.a('string').and.not.empty;",
+              "});",
+              "if (json.data && json.data.sessionId) {",
+              "  pm.environment.set('sessionId', json.data.sessionId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/surveys/qr/{{qrCode}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "surveys", "qr", "{{qrCode}}"]
+        }
+      }
+    },
+    {
+      "name": "2. Đánh giá 5 sao — Cấp voucher kèm RateResultDto",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test('Phân luồng M1-02 và cấp voucher hợp lệ nếu cơ sở có cấu hình quà', () => {",
+              "  pm.expect(data.targetScreen).to.eql('M1-02');",
+              "  if (data.rewardAward) {",
+              "    pm.expect(data.rewardAward.voucherCode).to.match(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/);",
+              "    pm.environment.set('voucherCode', data.rewardAward.voucherCode);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"starRating\": 5\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/surveys/rate",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "surveys", "rate"]
+        }
+      }
+    },
+    {
+      "name": "3. Đánh giá sai dữ liệu (starRating = 6) — Phải trả 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Thông báo tiếng Việt chuẩn', () => {",
+              "  pm.expect(pm.response.text()).to.include('1 đến 5');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"starRating\": 6\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/surveys/rate",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "surveys", "rate"]
+        }
+      }
+    },
+    {
+      "name": "4. Kiểm tra bảo mật GET /surveys/session/{sessionId} không JWT (BUG-SCRUM259-06)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Kỳ vọng không lộ client_ip / user_agent khi không có JWT', () => {",
+              "  if (pm.response.code === 200) {",
+              "    const d = pm.response.json().data || {};",
+              "    pm.expect(d).to.not.have.property('client_ip');",
+              "    pm.expect(d).to.not.have.property('user_agent');",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/surveys/session/{{sessionId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "surveys", "session", "{{sessionId}}"]
+        }
+      }
+    },
+    {
+      "name": "5. Quản lý quà không có JWT — Phải trả 401 Unauthorized",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/rewards",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "businesses", "{{businessId}}", "rewards"]
+        }
+      }
+    },
+    {
+      "name": "6. Đổi voucher không có JWT — Phải trả 401 Unauthorized",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"voucherCode\": \"{{voucherCode}}\",\n  \"method\": \"QR_SCAN\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/voucher-redemptions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "businesses", "{{businessId}}", "voucher-redemptions"]
+        }
+      }
+    },
+    {
+      "name": "7. Đổi voucher bằng JWT sai vai trò hoặc khác cơ sở — Phải trả 403/404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Từ chối truy cập chéo cơ sở/vai trò (403 hoặc 404)', () => {",
+              "  pm.expect([401, 403, 404]).to.include(pm.response.code);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{unauthorizedJwt}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"voucherCode\": \"{{voucherCode}}\",\n  \"method\": \"QR_SCAN\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/businesses/{{businessId}}/voucher-redemptions",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "businesses", "{{businessId}}", "voucher-redemptions"]
+        }
+      }
+    }
+  ]
+}

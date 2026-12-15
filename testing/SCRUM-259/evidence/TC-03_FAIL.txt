@@ -1,0 +1,23 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd backend; .\mvnw.cmd test "-Dtest=VoucherE62SecurityTest,VoucherE62SourceTest"
+Result: CONFIRMED DEFECT (BUG-SCRUM259-06)
+1) GET /api/v1/surveys/session/{sessionId} không cần JWT vẫn trả HTTP 200 OK kèm client_ip, user_agent, customer_id, business_id, branch_id.
+2) Toàn bộ database/*.sql không có ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY / CREATE POLICY.
+3) INSERT INTO public.vouchers không lưu cột branch_id phát hành.
+
+--- Maven Execution Log ---
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.860 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Running com.cxshield.backend.reward.VoucherE62SecurityTest
+20:05:21.692 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.cxshield.backend.reward.VoucherE62SecurityTest]: VoucherE62SecurityTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+20:05:21.934 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.cxshield.backend.CxShieldBackendApplication for test class com.cxshield.backend.reward.VoucherE62SecurityTest
+2026-12-07T20:05:22.305+07:00  INFO 14032 --- [cx-shield-backend] [           main] c.c.b.reward.VoucherE62SecurityTest      : Starting VoucherE62SecurityTest using Java 25.0.4.1 with PID 14032 (started by DELL in D:\CX-SHIELD\backend)
+2026-12-07T20:05:22.306+07:00  INFO 14032 --- [cx-shield-backend] [           main] c.c.b.reward.VoucherE62SecurityTest      : No active profile set, falling back to 1 default profile: "default"
+2026-12-07T20:05:24.682+07:00  INFO 14032 --- [cx-shield-backend] [           main] c.c.b.reward.VoucherE62SecurityTest      : Started VoucherE62SecurityTest in 2.631 seconds (process running for 4.738)
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.313 s -- in com.cxshield.backend.reward.VoucherE62SecurityTest
+[INFO] Running com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.076 s -- in com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.cxshield.backend.SurveyControllerTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

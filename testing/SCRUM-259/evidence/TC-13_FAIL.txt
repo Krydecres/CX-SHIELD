@@ -1,0 +1,50 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd backend; .\mvnw.cmd test "-Dtest=VoucherE62SourceTest"
+Result: CONFIRMED DEFECT (BUG-SCRUM259-03)
+File: database/n6_e6_1_reward_issuance.sql (lines 68-84)
+Nhánh IF FOUND chỉ SELECT code INTO v_existing_code FROM public.vouchers WHERE id = p_voucher_id;
+sau đó trả 'expiresAt': v_expires_at (của bảng rewards hiện tại, không phải vouchers.expires_at) và bỏ qua vouchers.status (USED/EXPIRED).
+
+--- SQL Extract ---
+
+  database\n6_e6_1_reward_issuance.sql:35:  v_expires_at timestamptz;
+  database\n6_e6_1_reward_issuance.sql:36:  v_conditions text;
+> database\n6_e6_1_reward_issuance.sql:37:  v_existing_code text;
+  database\n6_e6_1_reward_issuance.sql:38:  v_issued_count bigint;
+  database\n6_e6_1_reward_issuance.sql:39:BEGIN
+  database\n6_e6_1_reward_issuance.sql:40:  SELECT s.business_id,
+  database\n6_e6_1_reward_issuance.sql:57:         v_conditions
+  database\n6_e6_1_reward_issuance.sql:58:    FROM public.survey_sessions s
+> database\n6_e6_1_reward_issuance.sql:59:    JOIN public.rewards r ON r.business_id = s.business_id
+  database\n6_e6_1_reward_issuance.sql:60:   WHERE s.id = p_session_id
+  database\n6_e6_1_reward_issuance.sql:61:     AND s.status = 'COMPLETED'
+  database\n6_e6_1_reward_issuance.sql:62:   FOR UPDATE OF s, r;
+  database\n6_e6_1_reward_issuance.sql:66:  END IF;
+  database\n6_e6_1_reward_issuance.sql:67:
+> database\n6_e6_1_reward_issuance.sql:68:  SELECT code
+> database\n6_e6_1_reward_issuance.sql:69:    INTO v_existing_code
+  database\n6_e6_1_reward_issuance.sql:70:    FROM public.vouchers
+  database\n6_e6_1_reward_issuance.sql:71:   WHERE id = p_voucher_id;
+  database\n6_e6_1_reward_issuance.sql:72:
+  database\n6_e6_1_reward_issuance.sql:80:      'conditions', v_conditions,
+  database\n6_e6_1_reward_issuance.sql:81:      'expiresAt', v_expires_at,
+> database\n6_e6_1_reward_issuance.sql:82:      'voucherCode', v_existing_code
+  database\n6_e6_1_reward_issuance.sql:83:    );
+  database\n6_e6_1_reward_issuance.sql:84:  END IF;
+  database\n6_e6_1_reward_issuance.sql:85:
+  database\n6_e6_1_reward_issuance.sql:108:   WHERE id = p_session_id;
+  database\n6_e6_1_reward_issuance.sql:109:
+> database\n6_e6_1_reward_issuance.sql:110:  INSERT INTO public.vouchers (id, code, reward_id, customer_id, source, 
+status, expires_at)
+  database\n6_e6_1_reward_issuance.sql:111:  VALUES (
+  database\n6_e6_1_reward_issuance.sql:112:    p_voucher_id,
+  database\n6_e6_1_reward_issuance.sql:113:    p_voucher_code,
+  database\n6_e6_1_reward_issuance.sql:132:$$;
+  database\n6_e6_1_reward_issuance.sql:133:
+> database\n6_e6_1_reward_issuance.sql:134:REVOKE ALL ON FUNCTION public.issue_survey_reward(uuid, uuid, uuid, text) 
+FROM PUBLIC, anon, authenticated;
+> database\n6_e6_1_reward_issuance.sql:135:GRANT EXECUTE ON FUNCTION public.issue_survey_reward(uuid, uuid, uuid, 
+text) TO service_role;
+
+
+
