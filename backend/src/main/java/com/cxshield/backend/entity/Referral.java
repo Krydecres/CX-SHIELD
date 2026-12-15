@@ -1,5 +1,6 @@
 package com.cxshield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -92,26 +93,34 @@ public class Referral {
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
     @Deprecated
+    @JsonIgnore
     public UUID getSurveySessionId() { return null; }
 
     @Deprecated
+    @JsonIgnore
     public void setSurveySessionId(UUID surveySessionId) { }
 
     @Deprecated
+    @JsonIgnore
     public UUID getBusinessId() { return null; }
 
     @Deprecated
+    @JsonIgnore
     public void setBusinessId(UUID businessId) { }
 
     @Deprecated
+    @JsonIgnore
     public UUID getBranchId() { return null; }
 
     @Deprecated
+    @JsonIgnore
     public void setBranchId(UUID branchId) { }
 
     @Deprecated
+    @JsonIgnore
     public String getReferralCode() { return code; }
 
     @Deprecated
+    @JsonIgnore
     public void setReferralCode(String referralCode) { this.code = referralCode; }
 }

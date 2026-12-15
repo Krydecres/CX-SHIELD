@@ -12,6 +12,9 @@ public class FeedbackResponseDto {
     private Instant submittedAt;
     private java.util.List<UUID> topicIds = new java.util.ArrayList<>();
     private java.util.List<String> topicNames = new java.util.ArrayList<>();
+    private String voiceRecordUrl;
+    private String transcriptText;
+    private String sttStatus;
 
     public FeedbackResponseDto() {}
 
@@ -40,5 +43,11 @@ public class FeedbackResponseDto {
     public void setTopicIds(java.util.List<UUID> topicIds) { this.topicIds = topicIds != null ? topicIds : new java.util.ArrayList<>(); }
     public java.util.List<String> getTopicNames() { return topicNames; }
     public void setTopicNames(java.util.List<String> topicNames) { this.topicNames = topicNames != null ? topicNames : new java.util.ArrayList<>(); }
+    public String getVoiceRecordUrl() { return voiceRecordUrl; }
+    public void setVoiceRecordUrl(String voiceRecordUrl) { this.voiceRecordUrl = voiceRecordUrl; }
+    public String getTranscriptText() { return transcriptText; }
+    public void setTranscriptText(String transcriptText) { this.transcriptText = transcriptText; }
+    public String getSttStatus() { return sttStatus; }
+    public void setSttStatus(String sttStatus) { this.sttStatus = sttStatus; }
 }
 

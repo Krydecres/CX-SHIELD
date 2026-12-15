@@ -59,7 +59,8 @@ class AdminPage extends StatelessWidget {
                 children: [
                   if (actions == null || compact) heading else Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [Expanded(child: heading), const SizedBox(width: AppSpace.xl), actions!],
+                    // Flexible (loose) để cụm nút hành động tự xuống dòng khi hẹp thay vì tràn ngang.
+                    children: [Expanded(child: heading), const SizedBox(width: AppSpace.xl), Flexible(child: actions!)],
                   ),
                   if (actions != null && compact) ...[const SizedBox(height: AppSpace.lg), actions!],
                   const SizedBox(height: AppSpace.xl),

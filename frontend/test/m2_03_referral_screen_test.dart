@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/app/router.dart';
-import '../lib/core/models/rate_result_model.dart';
-import '../lib/core/models/referral_model.dart';
-import '../lib/core/models/survey_init_model.dart';
-import '../lib/core/session/session_controller.dart';
-import '../lib/core/services/survey_api_service.dart';
-import '../lib/screens/m1_01_rating_screen.dart';
-import '../lib/screens/m1_02_google_review_screen.dart';
-import '../lib/screens/m1_06_thank_you_screen.dart';
-import '../lib/screens/m2_03_referral_screen.dart';
+import 'package:cx_shield/app/router.dart';
+import 'package:cx_shield/core/models/rate_result_model.dart';
+import 'package:cx_shield/core/models/referral_model.dart';
+import 'package:cx_shield/core/models/survey_init_model.dart';
+import 'package:cx_shield/core/session/session_controller.dart';
+import 'package:cx_shield/core/services/survey_api_service.dart';
+import 'package:cx_shield/screens/m1_01_rating_screen.dart';
+import 'package:cx_shield/screens/m1_02_google_review_screen.dart';
+import 'package:cx_shield/screens/m1_06_thank_you_screen.dart';
+import 'package:cx_shield/screens/m2_03_referral_screen.dart';
 
 class FakeReferralSurveyApiService extends SurveyApiService {
   final Future<ReferralModel> Function(String sessionId) onGetReferral;
@@ -149,6 +149,7 @@ void main() {
   testWidgets('Both 4-5 star (M102) and 1-3 star (M106) branches navigate to M203ReferralScreen', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
+        key: ValueKey('m102_branch'),
         home: M102GoogleReviewScreen(
           surveyData: sampleSurvey,
           rateResult: sampleRateResult,
@@ -157,6 +158,7 @@ void main() {
     );
 
     await tester.ensureVisible(find.text('Giới thiệu bạn bè (M2-03)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Giới thiệu bạn bè (M2-03)'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -164,13 +166,16 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
+        key: ValueKey('m106_branch'),
         home: M106ThankYouScreen(
           surveyData: sampleSurvey,
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Giới thiệu bạn bè (M2-03)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Giới thiệu bạn bè (M2-03)'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

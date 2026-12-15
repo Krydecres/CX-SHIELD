@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.cxshield.backend.reward.dto.RewardDtos.FrequencyLimitResponse;
 import com.cxshield.backend.reward.dto.RewardDtos.RewardResponse;
 import com.cxshield.backend.reward.dto.RewardDtos.SaveRewardRequest;
+import com.cxshield.backend.reward.dto.RewardDtos.UpdateFrequencyLimitRequest;
 
 import jakarta.validation.Valid;
 
@@ -46,6 +48,18 @@ public class RewardController {
 	public RewardResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
 			@PathVariable UUID rewardId, @Valid @RequestBody SaveRewardRequest request) {
 		return rewardService.update(jwt.getTokenValue(), businessId, rewardId, request);
+	}
+
+	/** SCRUM-167 (E19.2): giới hạn tần suất nhận voucher theo SĐT. */
+	@GetMapping("/frequency-limit")
+	public FrequencyLimitResponse getFrequencyLimit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId) {
+		return rewardService.getFrequencyLimit(jwt.getTokenValue(), businessId);
+	}
+
+	@PutMapping("/frequency-limit")
+	public FrequencyLimitResponse updateFrequencyLimit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
+			@Valid @RequestBody UpdateFrequencyLimitRequest request) {
+		return rewardService.updateFrequencyLimit(jwt.getTokenValue(), businessId, request);
 	}
 
 }

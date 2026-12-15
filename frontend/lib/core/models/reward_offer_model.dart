@@ -10,11 +10,11 @@ class RewardOffer {
   });
 
   factory RewardOffer.fromJson(Map<String, dynamic> json) => RewardOffer(
-        rewardId: json['rewardId'] as String,
-        name: json['name'] as String,
-        type: json['type'] as String,
-        value: (json['value'] as num).toInt(),
-        voucherCode: json['voucherCode'] as String,
+        rewardId: (json['rewardId'] as String?) ?? '',
+        name: (json['name'] as String?) ?? '',
+        type: (json['type'] as String?) ?? '',
+        value: (json['value'] as num?)?.toInt() ?? 0,
+        voucherCode: (json['voucherCode'] as String?) ?? '',
         conditions: json['conditions'] as String?,
         expiresAt: json['expiresAt'] as String?,
       );
