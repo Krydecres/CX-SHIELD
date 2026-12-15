@@ -59,3 +59,13 @@ Kiểm tra tab Webhooks màn D5-13 theo user story SCRUM-177: tạo / sửa / b�
 | TC-06 | Gửi thành công tới kênh thật (Slack/Discord) | BLOCKED – nhóm chưa có webhook Slack/Discord thử |
 
 Kết luận: chưa đạt 10.2 (SCRUM-613 Medium mở). Dữ liệu thử đã xoá khỏi Supabase.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (chiều, sau khi Châu báo đã sửa SCRUM-613)
+
+- dev @ 8385c7e (gồm PR #73). Unit test backend 904/904 (thêm WebhookRepositoryTest), Flutter 448/448.
+| TC | Nội dung | Kết quả |
+|---|---|---|
+| TC-05 | Tạo webhook, gửi thử, bấm Xóa → webhook và lịch sử gửi biến mất; CSDL còn 0 dòng webhooks / webhook_deliveries | **PASS** – `evidence/retest-15-12-chieu/` |
+| TC-06 | Gửi thành công tới kênh thật | BLOCKED (nhóm chưa có webhook Slack/Discord thử – không phải lỗi code) |
+
+Kết luận: không còn bug mở → **đạt 10.2**, chuyển Done.

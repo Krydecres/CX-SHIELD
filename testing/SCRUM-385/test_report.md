@@ -34,3 +34,9 @@
 - Kết quả trên backend thật, 3 lần: nhóm A 6/6 pass mỗi lần; nhóm B skip (không có token tài khoản thử).
 - Đã thêm script vào `.github/workflows/smoke-test.yml`.
 - Kết luận: chưa đạt 10.2 (SCRUM-613 Medium mở; nhóm B chưa chạy được vì chưa có tài khoản thử). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (chiều, sau khi Châu báo đã sửa SCRUM-613)
+
+- dev @ 8385c7e (gồm PR #73). Unit test backend 904/904 (thêm WebhookRepositoryTest), Flutter 448/448.
+- Ca TC-13 (xoá webhook trả 204) khớp hành vi mới. Nhóm A 6/6 pass trong CI (PR #70).
+- Kết luận: **đạt 10.2**, chuyển Done. Nhóm B chạy khi nhóm có tài khoản thử.

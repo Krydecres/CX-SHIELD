@@ -23,3 +23,12 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story theo Test Plan 2.1 (m�
 ## 5. Kết luận
 
 **Chưa đạt** điều kiện kết thúc (mục 10.2). Ngoài bug trên, điều kiện bắt đầu (mục 10.1) chưa đủ: task code chưa chuyển In Review / chưa có comment kết quả, và CI trên dev đang đỏ (do script kiểm thử cũ, đã sửa trên nhánh test). Task chuyển Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (chiều, sau khi Cường báo đã sửa)
+
+- Môi trường: dev @ 8385c7e, backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: backend 904/904, Flutter 448/448 đạt.
+- Commit mới của Cường từ 13/12 (`def69aa`, `bc7bde1`) sửa các bug E6 (SCRUM-549, 551, 564) và một phần màn khiếu nại; **không có thay đổi nào cho SCRUM-605, 606, 609**, bug trên Jira vẫn To Do, chưa có comment.
+- SCRUM-608: ⚠️ một phần – nút "Quay lại danh sách" đã chạy (cả khi mở bằng đường dẫn trực tiếp); **còn lỗi**: thời gian thô `2026-11-27 09:11:40.228007`, trạng thái STT `PENDING`, nhật ký `Escalated by <UUID>: priority NORMAL -> HIGH…` tiếng Anh, danh sách vẫn không hiện số sao và quá hạn SLA. Bằng chứng: `testing/SCRUM-318/evidence/retest-15-12/`, `testing/SCRUM-333/evidence/retest-15-12/TC-608_FAIL_*`.
+- Dữ liệu thử (leo thang 1 khiếu nại) đã xoá khỏi Supabase.
+- Kết luận: chưa đạt điều kiện kết thúc (10.2). Giữ Blocked.

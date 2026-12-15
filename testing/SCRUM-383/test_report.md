@@ -76,3 +76,9 @@ Unit test: test webhook 12/12 đạt, Flutter 3/3 đạt.
 - Unit test webhook: WebhookServiceTest 7, WebhookDispatcherTest 3, WebhookPayloadFormatterTest 4, WebhookEventListenerTest 1, WebhookUrlValidatorTest 17 – đạt.
 - **Bug mới SCRUM-613** (Medium, gán Châu): `WebhookRepository.deleteWebhook` chỉ `update … is_active = false`, giống nút Tắt; `findByBranch` không lọc dòng đã xoá.
 - Kết luận: chưa đạt 10.2 – còn SCRUM-613 (Medium) mở, cần nhóm đồng ý chuyển sang sprint sau. Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (chiều, sau khi Châu báo đã sửa SCRUM-613)
+
+- dev @ 8385c7e (gồm PR #73). Unit test backend 904/904 (thêm WebhookRepositoryTest), Flutter 448/448.
+- SCRUM-613: ✅ đạt – `WebhookRepository.deleteWebhook` xoá `webhook_deliveries` rồi `delete from webhooks` (có điều kiện business_id, branch_id).
+- Không còn bug mở cho E23.2 → **đạt điều kiện kết thúc (10.2)**, chuyển Done.
