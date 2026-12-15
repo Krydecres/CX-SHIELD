@@ -1,0 +1,9 @@
+=== Supabase Live Verification (15/12/2026 12:10+07:00) ===
+Table: public.customer_segments (14 columns verified):
+  id(uuid), business_id(uuid), name(text), rule(jsonb), created_at(timestamptz), updated_at(timestamptz),
+  branch_id(uuid), customer_id(uuid), customer_name(text), customer_phone(text),
+  segment(text), last_rating(integer), complaint_count(integer), last_interaction_at(timestamptz)
+Live API results (OWNER qa.donggun.s2b@cxshield.test):
+  GET /api/v1/customer-segments?branchId=785951d1-7059-450a-9b6e-8b9adba39ebe&page=0&size=20 -> HTTP 200 OK
+  GET /api/v1/customer-segments?branchId=785951d1-7059-450a-9b6e-8b9adba39ebe&segment=DETRACTORS&page=0&size=20 -> HTTP 200 OK
+  GET /api/v1/customer-segments?branchId=785951d1-7059-450a-9b6e-8b9adba39ebe&page=200000000&size=20 -> HTTP 200 OK (zero overflow, SCRUM-578 fixed)
