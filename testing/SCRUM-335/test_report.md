@@ -32,3 +32,12 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story theo Test Plan 2.1 (m�
 - SCRUM-605: ❌ vẫn lỗi – `ReviewInboxService` vẫn chèn `sampleReviews()` (chế độ LOCAL_SAMPLE) vào `google_reviews` khi chưa cấu hình Google; không chạy lại trên giao diện để tránh ghi thêm dữ liệu giả vào CSDL chung.
 - Dữ liệu thử (leo thang 1 khiếu nại) đã xoá khỏi Supabase.
 - Kết luận: chưa đạt điều kiện kết thúc (10.2). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (tối, sau commit b4c8fa3 của Cường)
+
+- Môi trường: dev @ b4c8fa3, backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: backend 913/913 (ComplaintServiceTest 14, ReviewInboxServiceTest 13), Flutter 457/457 (có `scrum_605_606_607_608_609_test.dart`).
+- Trạng thái mới `pending_approval` lưu vào cột varchar không ràng buộc nên không cần migration.
+- SCRUM-605: ✅ ĐẠT – bấm Đồng bộ khi chưa cấu hình Google: báo "Chưa cấu hình kết nối Google Business Profile nên chưa đồng bộ được đánh giá nào", không chèn dòng nào vào `google_reviews` của chi nhánh. Bằng chứng: `testing/SCRUM-336/evidence/retest-15-12-toi/`. Ghi chú: còn 5 đánh giá giả của một cơ sở khác (sinh ngày 13/12 bằng code cũ) – không xoá vì không phải dữ liệu thử của tester.
+- Dữ liệu thử (1 khiếu nại leo thang/duyệt, 1 mẫu trả lời) đã xoá khỏi Supabase.
+- Kết luận: không còn bug mở cho E12.1 → **đạt 10.2**, chuyển Done.

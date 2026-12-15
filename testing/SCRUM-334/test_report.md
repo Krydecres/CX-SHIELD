@@ -34,3 +34,13 @@ Script nhóm A ổn định 3 lần và đã đưa vào CI; nhóm B BLOCKED do t
 - SCRUM-608: ⚠️ một phần – nút "Quay lại danh sách" đã chạy (cả khi mở bằng đường dẫn trực tiếp); **còn lỗi**: thời gian thô `2026-11-27 09:11:40.228007`, trạng thái STT `PENDING`, nhật ký `Escalated by <UUID>: priority NORMAL -> HIGH…` tiếng Anh, danh sách vẫn không hiện số sao và quá hạn SLA. Bằng chứng: `testing/SCRUM-318/evidence/retest-15-12/`, `testing/SCRUM-333/evidence/retest-15-12/TC-608_FAIL_*`.
 - Dữ liệu thử (leo thang 1 khiếu nại) đã xoá khỏi Supabase.
 - Kết luận: chưa đạt điều kiện kết thúc (10.2). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (tối, sau commit b4c8fa3 của Cường)
+
+- Môi trường: dev @ b4c8fa3, backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: backend 913/913 (ComplaintServiceTest 14, ReviewInboxServiceTest 13), Flutter 457/457 (có `scrum_605_606_607_608_609_test.dart`).
+- Trạng thái mới `pending_approval` lưu vào cột varchar không ràng buộc nên không cần migration.
+- SCRUM-606: ⚠️ ĐẠT MỘT PHẦN – luồng duyệt chạy đúng: Đang xử lý → "Gửi quản lý duyệt" → "Chờ quản lý duyệt" (có nút Duyệt hoàn tất / Trả lại xử lý) → "Đã giải quyết"; nhật ký ghi đủ 3 bước bằng tiếng Việt. **Còn lỗi:** ô voucher đền bù vẫn là "ID voucher đền bù" phải gõ UUID. Ca nhân viên không được duyệt: BLOCKED (nhóm chưa có tài khoản nhân viên thử; unit test có kiểm tra). Bằng chứng: `testing/SCRUM-333/evidence/retest-15-12-toi/`.
+- SCRUM-608: ⚠️ ĐẠT MỘT PHẦN – chi tiết: giờ `27/11/2026 09:11`, STT "Đang chờ chuyển giọng nói", nhật ký tiếng Việt (✅). **Còn lỗi:** danh sách D4-04 vẫn không hiện cảnh báo quá hạn SLA (API trả `overdue: true`) và số sao trong vòng tròn gần như không nhìn thấy. Bằng chứng: `testing/SCRUM-318/evidence/retest-15-12-toi/`.
+- Dữ liệu thử (1 khiếu nại leo thang/duyệt, 1 mẫu trả lời) đã xoá khỏi Supabase.
+- Kết luận: chưa đạt 10.2 (còn bug mở). Giữ Blocked.

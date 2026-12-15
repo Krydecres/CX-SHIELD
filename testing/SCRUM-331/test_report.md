@@ -32,3 +32,12 @@ Script nhóm A ổn định 3 lần và đã đưa vào CI; nhóm B BLOCKED do t
 - SCRUM-609: ❌ vẫn lỗi – D4-06 nhập 0 → báo lỗi, sửa lại 3 thì thông báo lỗi cũ vẫn còn; xoá mẫu trả lời vẫn chưa có hộp xác nhận (code không đổi). Bằng chứng: `testing/SCRUM-330/evidence/retest-15-12/TC-609_FAIL_loi-cu-van-con.jpg`.
 - Dữ liệu thử (leo thang 1 khiếu nại) đã xoá khỏi Supabase.
 - Kết luận: chưa đạt điều kiện kết thúc (10.2). Giữ Blocked.
+
+## Kiểm thử lại trên dev ngày 15/12/2026 (tối, sau commit b4c8fa3 của Cường)
+
+- Môi trường: dev @ b4c8fa3, backend thật + Supabase, web cổng 3000, tài khoản OWNER Krydecres Stores.
+- Unit test: backend 913/913 (ComplaintServiceTest 14, ReviewInboxServiceTest 13), Flutter 457/457 (có `scrum_605_606_607_608_609_test.dart`).
+- Trạng thái mới `pending_approval` lưu vào cột varchar không ràng buộc nên không cần migration.
+- SCRUM-609: ⚠️ ĐẠT MỘT PHẦN – xoá mẫu trả lời đã có hộp xác nhận "Xóa mẫu trả lời?" (✅, `testing/SCRUM-339/evidence/retest-15-12-toi/`). **Còn lỗi:** D4-06 nhập 0 → lỗi "Nhập số nguyên từ 1 đến 100" dưới ô; sửa lại 3 thì dòng lỗi của ô vẫn còn (bản sửa mới xoá thông báo chung, chưa xoá lỗi của ô). Bằng chứng: `testing/SCRUM-330/evidence/retest-15-12-toi/`.
+- Dữ liệu thử (1 khiếu nại leo thang/duyệt, 1 mẫu trả lời) đã xoá khỏi Supabase.
+- Kết luận: chưa đạt 10.2 (còn bug mở). Giữ Blocked.
