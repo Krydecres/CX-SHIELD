@@ -47,6 +47,34 @@ class ThankYouRewardServiceTest {
 	}
 
 	@Test
+	void markVoucherUsedScopesLookupToBusinessSoCrossBusinessCodeIsNotFound() {
+		// Audit SCRUM-139: mã thuộc cơ sở khác không được tìm thấy qua đường scoped-theo-business.
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-OTHER1")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.markVoucherUsed(BUSINESS_ID,
+				UUID.fromString("66666666-6666-6666-6666-666666666666"), "CX-OTHER1"))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_NOT_FOUND");
+				assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+			});
+		verify(repository, never()).markVoucherUsed(any());
+	}
+
+	@Test
+	void markVoucherUsedMarksActiveVoucherOfSameBusiness() {
+		UUID branchId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-ABC123"))
+			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
+		when(repository.markVoucherUsed(VOUCHER_ID))
+			.thenReturn(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "USED"));
+
+		VoucherRow result = service.markVoucherUsed(BUSINESS_ID, branchId, "CX-ABC123");
+
+		assertThat(result.status()).isEqualTo("USED");
+		verify(repository).findVoucherByCode(BUSINESS_ID, "CX-ABC123");
+	}
+
+	@Test
 	void normalizesVietnamesePhoneNumbers() {
 		assertThat(ThankYouRewardService.normalizePhone(" +84901234567 ")).isEqualTo("0901234567");
 		assertThat(ThankYouRewardService.normalizePhone("0901234567")).isEqualTo("0901234567");

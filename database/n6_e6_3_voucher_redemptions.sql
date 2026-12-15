@@ -31,7 +31,7 @@ DECLARE
 BEGIN
   IF p_branch_id IS NULL THEN
     RETURN jsonb_build_object(
-      'errorCode', 'BRANCH_REQUIRED',
+      'ok', false, 'errorCode', 'INVALID_INPUT',
       'message', 'Vui lòng chọn chi nhánh để đổi quà.'
     );
   END IF;
@@ -42,7 +42,7 @@ BEGIN
     'QR_SCAN'::public.redeem_method
   ) THEN
     RETURN jsonb_build_object(
-      'errorCode', 'INVALID_REDEEM_METHOD',
+      'ok', false, 'errorCode', 'INVALID_INPUT',
       'message', 'Phương thức đổi quà không hợp lệ.'
     );
   END IF;
@@ -50,7 +50,7 @@ BEGIN
   IF COALESCE(p_table_gift, false) IS DISTINCT FROM
     (p_method = 'POS'::public.redeem_method) THEN
     RETURN jsonb_build_object(
-      'errorCode', 'INVALID_REDEEM_METHOD',
+      'ok', false, 'errorCode', 'INVALID_INPUT',
       'message', 'Phương thức đổi quà không khớp với thao tác tại quầy.'
     );
   END IF;
@@ -62,18 +62,21 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF NOT private.has_branch_access(
-    p_branch_id, ARRAY['OWNER', 'BRANCH_MANAGER', 'CASHIER']
-  ) THEN
-    RAISE EXCEPTION 'FORBIDDEN: Bạn không có quyền đổi quà tại chi nhánh này.'
-      USING ERRCODE = '42501';
-  END IF;
-
+  -- SCRUM-612: chi nhánh không tồn tại/không thuộc cơ sở trả JSONB có cấu trúc thay vì RAISE.
   IF NOT EXISTS (
     SELECT 1 FROM public.branches b
     WHERE b.id = p_branch_id AND b.business_id = p_business_id
   ) THEN
-    RAISE EXCEPTION 'FORBIDDEN: Chi nhánh không thuộc cơ sở này.'
+    RETURN jsonb_build_object(
+      'ok', false, 'errorCode', 'BRANCH_NOT_FOUND',
+      'message', 'Không tìm thấy chi nhánh thuộc cơ sở này.'
+    );
+  END IF;
+
+  IF NOT private.has_branch_access(
+    p_branch_id, ARRAY['OWNER', 'BRANCH_MANAGER', 'CASHIER']
+  ) THEN
+    RAISE EXCEPTION 'FORBIDDEN: Bạn không có quyền đổi quà tại chi nhánh này.'
       USING ERRCODE = '42501';
   END IF;
 
@@ -110,7 +113,7 @@ BEGIN
 
   IF p_voucher_code IS NULL OR btrim(p_voucher_code) = '' THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_CODE_REQUIRED',
+      'ok', false, 'errorCode', 'INVALID_INPUT',
       'message', 'Vui lòng nhập hoặc quét mã voucher.'
     );
   END IF;
@@ -125,7 +128,7 @@ BEGIN
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_NOT_FOUND',
+      'ok', false, 'errorCode', 'VOUCHER_NOT_FOUND',
       'message', 'Không tìm thấy voucher thuộc cơ sở này.'
     );
   END IF;
@@ -135,21 +138,28 @@ BEGIN
        SELECT 1 FROM public.voucher_redemptions vr WHERE vr.voucher_id = v_voucher_id
      ) THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_ALREADY_REDEEMED',
+      'ok', false, 'errorCode', 'VOUCHER_ALREADY_USED',
       'message', 'Voucher này đã được đổi trước đó.'
     );
   END IF;
 
   IF v_status = 'EXPIRED' OR (v_expires_at IS NOT NULL AND v_expires_at <= now()) THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_EXPIRED',
+      'ok', false, 'errorCode', 'VOUCHER_EXPIRED',
       'message', 'Voucher đã hết hạn sử dụng.'
+    );
+  END IF;
+
+  IF v_status = 'CANCELLED' THEN
+    RETURN jsonb_build_object(
+      'ok', false, 'errorCode', 'VOUCHER_CANCELLED',
+      'message', 'Voucher đã bị hủy và không thể đổi.'
     );
   END IF;
 
   IF v_status IS DISTINCT FROM 'ACTIVE' THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_INVALID',
+      'ok', false, 'errorCode', 'VOUCHER_INVALID',
       'message', 'Voucher hiện không thể đổi.'
     );
   END IF;
@@ -162,7 +172,7 @@ BEGIN
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object(
-      'errorCode', 'VOUCHER_ALREADY_REDEEMED',
+      'ok', false, 'errorCode', 'VOUCHER_ALREADY_USED',
       'message', 'Voucher này đã được đổi trước đó.'
     );
   END IF;
@@ -179,6 +189,7 @@ BEGIN
   RETURNING id, redeemed_at INTO v_redemption_id, v_redeemed_at;
 
   RETURN jsonb_build_object(
+    'ok', true,
     'redemptionId', v_redemption_id,
     'method', p_method,
     'voucherCode', v_code,
@@ -242,6 +253,43 @@ BEGIN
 END;
 $$;
 
+-- SCRUM-612: overload nhận p_method dạng text (chữ ký public.redeem_voucher trên Supabase
+-- mà backend/PostgREST gọi qua named notation ... p_method => ?::text). Giá trị không hợp lệ
+-- trả INVALID_INPUT có cấu trúc thay vì RAISE P0001.
+CREATE OR REPLACE FUNCTION public.redeem_voucher(
+  p_business_id uuid,
+  p_branch_id uuid,
+  p_voucher_code text,
+  p_table_gift boolean DEFAULT false,
+  p_method text DEFAULT 'MANUAL_CODE'::text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, pg_temp
+AS $$
+DECLARE
+  v_method public.redeem_method;
+BEGIN
+  BEGIN
+    v_method := p_method::public.redeem_method;
+  EXCEPTION WHEN OTHERS THEN
+    RETURN jsonb_build_object(
+      'ok', false, 'errorCode', 'INVALID_INPUT',
+      'message', 'Phương thức đổi quà không hợp lệ.'
+    );
+  END;
+
+  RETURN private.redeem_voucher_internal(
+    p_business_id,
+    p_branch_id,
+    p_voucher_code,
+    COALESCE(p_table_gift, false),
+    v_method
+  );
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.redeem_voucher(uuid, uuid, text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.redeem_voucher(uuid, uuid, text, boolean) TO authenticated;
 REVOKE ALL ON FUNCTION public.redeem_voucher(
@@ -249,4 +297,10 @@ REVOKE ALL ON FUNCTION public.redeem_voucher(
 ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.redeem_voucher(
   uuid, uuid, text, boolean, public.redeem_method
+) TO authenticated;
+REVOKE ALL ON FUNCTION public.redeem_voucher(
+  uuid, uuid, text, boolean, text
+) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.redeem_voucher(
+  uuid, uuid, text, boolean, text
 ) TO authenticated;

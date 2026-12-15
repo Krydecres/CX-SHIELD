@@ -54,12 +54,14 @@ public class ReviewPlatformRepository {
         UUID platformId = UUID.fromString("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380a44");
         UUID branchId = UUID.fromString("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22");
 
+        // SCRUM-611: dữ liệu smoke chỉ dùng khi db == null/smokeMode (không chạy production);
+        // dùng placeholder rõ ràng thay Place ID giả trông như thật.
         ReviewPlatform platform = new ReviewPlatform(
                 platformId,
                 branchId,
                 "Google Maps",
-                "ChIJ1234567890abcdef",
-                "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
+                "SMOKE-PLACE-ID",
+                "https://search.google.com/local/writereview?placeid=SMOKE-PLACE-ID",
                 "Maison Coffee & Bistro - Đồng Khởi",
                 "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh"
         );

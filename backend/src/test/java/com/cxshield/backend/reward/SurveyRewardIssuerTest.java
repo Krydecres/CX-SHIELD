@@ -45,6 +45,28 @@ class SurveyRewardIssuerTest {
 	}
 
 	@Test
+	void toDtoHandlesNullValueWithoutThrowing() {
+		// SCRUM-546: reward phát hành được nhưng value null (cấu hình thiếu) không được ném NPE.
+		UUID sessionId = UUID.randomUUID();
+		UUID rewardId = UUID.randomUUID();
+		OffsetDateTime expiresAt = OffsetDateTime.parse("2027-01-31T23:59:59Z");
+		SurveyRewardRepository repository = mock(SurveyRewardRepository.class);
+		when(repository.issue(eq(sessionId), any(UUID.class), any(UUID.class), any(String.class)))
+			.thenReturn(Optional.of(new SurveyRewardResult(true, rewardId, "Tặng món", "FREE_ITEM", null,
+					"Áp dụng tại cửa hàng", expiresAt, "ABCDEF2345")));
+
+		SurveySession session = new SurveySession();
+		session.setId(sessionId);
+
+		Optional<RewardAwardDto> result = new SurveyRewardIssuer(repository).award(session);
+
+		assertThat(result).isPresent();
+		assertThat(result.get().value()).isZero();
+		assertThat(result.get().rewardId()).isEqualTo(rewardId);
+		assertThat(result.get().voucherCode()).isEqualTo("ABCDEF2345");
+	}
+
+	@Test
 	void returnsEmptyWhenRewardCannotBeIssued() {
 		UUID sessionId = UUID.randomUUID();
 		SurveyRewardRepository repository = mock(SurveyRewardRepository.class);

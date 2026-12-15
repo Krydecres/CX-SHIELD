@@ -26,6 +26,14 @@ public class ThankYouRewardService {
 	private final ThankYouRewardRepository repository;
 	private final ThankYouSender sender;
 
+	// SCRUM-167 audit: khóa theo phone+business để enforceFrequencyLimit (đếm → so sánh → tạo)
+	// không bị race bởi 2 request song song cùng SĐT. Striped lock cố định, không phình bộ nhớ.
+	private static final Object[] CLAIM_LOCK_STRIPES = new Object[128];
+
+	static {
+		java.util.Arrays.setAll(CLAIM_LOCK_STRIPES, i -> new Object());
+	}
+
 	@org.springframework.beans.factory.annotation.Autowired(required = false)
 	private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
@@ -59,11 +67,16 @@ public class ThankYouRewardService {
 
 		final UUID targetRewardId = reward.id();
 		final UUID customerId = customer.id();
-		VoucherRow voucher = repository.findActiveVoucher(customerId, targetRewardId)
-			.orElseGet(() -> {
-				enforceFrequencyLimit(request.businessId(), phone, reward);
-				return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
-			});
+		Object claimLock = CLAIM_LOCK_STRIPES[Math.floorMod(
+				(request.businessId() + ":" + phone).hashCode(), CLAIM_LOCK_STRIPES.length)];
+		VoucherRow voucher;
+		synchronized (claimLock) {
+			voucher = repository.findActiveVoucher(customerId, targetRewardId)
+				.orElseGet(() -> {
+					enforceFrequencyLimit(request.businessId(), phone, reward);
+					return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
+				});
+		}
 
 		String brandName = business.brandName() != null ? business.brandName() : "CX-SHIELD";
 		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code();
@@ -105,7 +118,8 @@ public class ThankYouRewardService {
 		if (code == null || code.isBlank()) {
 			throw ApiException.unprocessable("INVALID_VOUCHER_CODE", "Mã voucher không được để trống.");
 		}
-		VoucherRow existing = repository.findVoucherByCode(code.trim())
+		// SCRUM-139 audit: voucher phải thuộc đúng cơ sở của thu ngân (qua rewards.business_id).
+		VoucherRow existing = repository.findVoucherByCode(businessId, code.trim())
 			.orElseThrow(() -> ApiException.notFound("VOUCHER_NOT_FOUND", "Không tìm thấy voucher."));
 		if (!"ACTIVE".equalsIgnoreCase(existing.status())) {
 			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
