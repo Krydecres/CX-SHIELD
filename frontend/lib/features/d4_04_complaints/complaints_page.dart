@@ -169,6 +169,8 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
 
 String _statusLabel(String status) => switch (status) {
   'IN_PROGRESS' => 'Đang xử lý',
+  // SCRUM-606: bước quản lý duyệt phải có nhãn riêng, không rơi về "Mới".
+  'PENDING_APPROVAL' => 'Chờ quản lý duyệt',
   'RESOLVED' => 'Đã giải quyết',
   'CLOSED_WITH_NOTE' => 'Đã đóng',
   _ => 'Mới',

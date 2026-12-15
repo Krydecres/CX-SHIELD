@@ -104,6 +104,38 @@ class RewardServiceTest {
 			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("INVALID_REWARD_VALUE"));
 	}
 
+	// SCRUM-564: type null/blank/không hợp lệ đều phải là 422 INVALID_REWARD_TYPE
+	// (không NPE 500, không 400 VALIDATION_ERROR) — DTO không còn @NotBlank trên type.
+	@Test
+	void rejectsNullRewardTypeAsUnprocessable() {
+		assertThatThrownBy(() -> service.create(TOKEN, BUSINESS_ID,
+				new SaveRewardRequest("Voucher", null, 10L, null, null, null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("INVALID_REWARD_TYPE");
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+			});
+	}
+
+	@Test
+	void rejectsBlankRewardTypeAsUnprocessable() {
+		assertThatThrownBy(() -> service.create(TOKEN, BUSINESS_ID,
+				new SaveRewardRequest("Voucher", "  ", 10L, null, null, null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("INVALID_REWARD_TYPE");
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+			});
+	}
+
+	@Test
+	void rejectsUnknownRewardTypeAsUnprocessable() {
+		assertThatThrownBy(() -> service.create(TOKEN, BUSINESS_ID,
+				new SaveRewardRequest("Voucher", "INVALID", 10L, null, null, null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("INVALID_REWARD_TYPE");
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+			});
+	}
+
 	private static RewardRow row(Map<String, Object> values) {
 		return new RewardRow(REWARD_ID, (UUID) values.get("business_id"), (String) values.get("name"),
 				(String) values.get("type"), ((Number) values.get("value")).longValue(),
