@@ -36,6 +36,10 @@ public class ThankYouSettingsService {
 	}
 
 	public RewardSettingsResponse updateDelayMinutes(String token, UUID userId, UUID businessId, int delayMinutes) {
+		// Audit: chặn giá trị âm lọt xuống DB (cột có CHECK >= 0 ở migration hardening).
+		if (delayMinutes < 0) {
+			throw ApiException.badRequest("INVALID_DELAY_MINUTES", "Thời gian gửi tin cảm ơn không được âm.");
+		}
 		MembershipRow membership = requireMembership(token, userId, businessId);
 		if (!OWNER.equals(membership.roleName())) {
 			throw ApiException.forbidden("Chỉ Chủ cơ sở được phép cấu hình thời gian gửi tin cảm ơn.");

@@ -10,10 +10,18 @@ import '../core/services/recaptcha_service.dart';
 import '../core/services/survey_api_service.dart';
 import '../core/services/voice_recognition_service.dart';
 import '../core/widgets/reward_offer_card.dart';
+import '../core/widgets/voice_audio_player.dart';
 import 'm1_01_rating_screen.dart';
 import 'm1_05_urgent_call_screen.dart';
 import 'm1_06_thank_you_screen.dart';
 import 'm2_02_voucher_screen.dart';
+
+/// Định dạng thời lượng ghi âm dạng `mm:ss` (ví dụ `00:00`, `01:05`).
+String formatRecordingElapsed(int totalSeconds) {
+  final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+  final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+  return '$minutes:$seconds';
+}
 
 /// Màn hình M1-04: Phân luồng Khách Chưa Hài lòng (1-3 sao) tới Form Góp ý Nội bộ
 /// User story 3: [E1.3] Phân luồng Khách Chưa Hài lòng tới Form Góp ý Nội bộ
@@ -46,8 +54,17 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   bool _consentToContact = true;
   bool _isRecording = false;
+  bool _isTranscribing = false;
   bool _hasVoiceTranscript = false;
   bool _isSubmitting = false;
+
+  // SCRUM-601/604: nút ghi âm tách riêng phía dưới ô góp ý; nút chuyển giọng nói
+  // thành chữ nằm trong suffix của ô nhập liệu. Hai luồng chạy độc lập, có thể chạy cùng lúc.
+  Timer? _recordingTimer;
+  int _recordingSeconds = 0;
+  String _voiceTranscript = '';
+  bool _hasAudioRecording = false;
+  String? _audioPreviewUrl;
 
   // Regex kiểm tra số điện thoại Việt Nam chuẩn (10 chữ số, đầu 03, 05, 07, 08, 09 hoặc +84)
   static final RegExp _vnPhoneRegex = RegExp(r'^(0|\+84)(3|5|7|8|9)[0-9]{8}$');
@@ -82,6 +99,11 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     super.initState();
     _apiService = widget.apiService ?? SurveyApiService();
     _voiceService = widget.voiceService ?? VoiceRecognitionService();
+    _commentController.addListener(() {
+      if (_hasVoiceTranscript && _commentController.text.trim().isEmpty && mounted) {
+        setState(() => _hasVoiceTranscript = false);
+      }
+    });
     _loadTopics();
   }
 
@@ -100,82 +122,201 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   @override
   void dispose() {
-    unawaited(_voiceService.stopListening());
+    _recordingTimer?.cancel();
+    unawaited(_voiceService.dispose());
     _commentController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
-  Future<void> _toggleRecording() async {
-    if (_isRecording) {
-      await _voiceService.stopListening();
-      if (!mounted) return;
-      setState(() => _isRecording = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã dừng thu âm giọng nói.'),
-          backgroundColor: Color(0xFF059669),
-          duration: Duration(seconds: 2),
-        ),
+  void _startRecordingTimer() {
+    _recordingTimer?.cancel();
+    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _recordingSeconds++);
+      }
+    });
+  }
+
+  /// Dừng ghi âm audio (nút ghi âm tách riêng), cập nhật preview để khách nghe lại trước khi gửi.
+  Future<VoiceRecording?> _stopRecording() async {
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    final recording = await _voiceService.stopAudioRecording();
+    if (!mounted) return recording;
+    setState(() {
+      _isRecording = false;
+      // Audit: bản ghi rỗng (bytes trống) không coi là có ghi âm để tránh upload thất bại
+      // chặn cả góp ý dạng chữ hợp lệ.
+      if (recording != null && recording.bytes.isNotEmpty) {
+        _hasAudioRecording = true;
+        _audioPreviewUrl = recording.objectUrl;
+        _recordingSeconds = recording.durationSeconds;
+      }
+    });
+    return recording;
+  }
+
+  /// Xóa bản ghi âm + preview và reset trạng thái transcript giọng nói.
+  /// Nội dung đã hiện trong ô góp ý được giữ nguyên như văn bản người dùng nhập.
+  void _deleteRecording() {
+    _voiceService.clearRecording();
+    setState(() {
+      _hasAudioRecording = false;
+      _audioPreviewUrl = null;
+      _recordingSeconds = 0;
+      _hasVoiceTranscript = false;
+      _voiceTranscript = '';
+    });
+  }
+
+  void _showVoiceError(String error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error),
+        backgroundColor: const Color(0xFFDC2626),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  /// Nút chuyển giọng nói thành chữ nằm trong ô góp ý: bật/tắt STT độc lập với ghi âm.
+  Future<void> _toggleTranscription() async {
+    if (_isTranscribing) {
+      await _voiceService.stopTranscription();
+      if (mounted) setState(() => _isTranscribing = false);
+      return;
+    }
+
+    // Giữ nguyên văn bản người dùng đã nhập; giọng nói chỉ được nối/thay vào sau.
+    // Audit: mỗi kết quả mới thay đúng đoạn giọng nói trước đó trong ô hiện tại
+    // (thay vì dựng lại từ baseText đóng băng) để không mất phần người dùng sửa tay.
+    try {
+      final started = await _voiceService.startTranscription(
+        onResult: (text) {
+          final voiceText = text.trim();
+          if (!mounted || voiceText.isEmpty) return;
+          setState(() {
+            final current = _commentController.text;
+            final previous = _voiceTranscript;
+            String combined;
+            if (previous.isNotEmpty && current.contains(previous)) {
+              combined = current.replaceFirst(previous, voiceText);
+            } else {
+              final separator = current.isEmpty || current.endsWith(' ') ? '' : ' ';
+              combined = '$current$separator$voiceText';
+            }
+            if (combined.length > 1000) {
+              combined = combined.substring(0, 1000);
+            }
+            _voiceTranscript = voiceText;
+            _commentController.value = TextEditingValue(
+              text: combined,
+              selection: TextSelection.collapsed(offset: combined.length),
+            );
+            _hasVoiceTranscript = true;
+          });
+        },
+        onError: (error) {
+          if (!mounted) return;
+          setState(() => _isTranscribing = false);
+          _showVoiceError(error);
+        },
+        onEnd: () {
+          if (mounted && _isTranscribing) {
+            setState(() => _isTranscribing = false);
+          }
+        },
       );
-    } else {
-      setState(() => _isRecording = true);
-      try {
-        final started = await _voiceService.startListening(
-          onResult: (text) {
-            if (mounted) {
-              setState(() {
-                _commentController.text = text;
-                _hasVoiceTranscript = true;
-              });
-            }
-          },
-          onError: (error) {
-            if (mounted) {
-              setState(() => _isRecording = false);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(error),
-                  backgroundColor: const Color(0xFFDC2626),
-                  duration: const Duration(seconds: 4),
-                ),
-              );
-            }
-          },
-          onEnd: () {
-            if (mounted) setState(() => _isRecording = false);
-          },
-        );
-        if (!started && mounted) setState(() => _isRecording = false);
-        if (started && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đang nhận dạng giọng nói. Hãy nói vào micro.'),
-              backgroundColor: Color(0xFFDC2626),
-              duration: Duration(seconds: 3),
-            ),
-          );
-        }
-      } on PlatformException catch (error) {
-        if (!mounted) return;
-        setState(() => _isRecording = false);
+      if (!mounted) {
+        // Audit: rời màn hình khi đang xin quyền — dừng ngay để không ghi âm mồ côi.
+        await _voiceService.stopTranscription();
+        return;
+      }
+      setState(() => _isTranscribing = started);
+      if (started) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message ?? 'Không thể truy cập micro.'), backgroundColor: const Color(0xFFDC2626)),
+          const SnackBar(
+            content: Text('Đang chuyển giọng nói thành chữ. Hãy nói vào micro.'),
+            backgroundColor: Color(0xFF2563EB),
+            duration: Duration(seconds: 3),
+          ),
         );
       }
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => _isTranscribing = false);
+      _showVoiceError(error.message ?? 'Không thể truy cập micro.');
+    }
+  }
+
+  /// Nút ghi âm tách riêng: bật/tắt ghi file âm thanh (MediaRecorder) độc lập với STT.
+  Future<void> _toggleRecording() async {
+    if (_isRecording) {
+      final stopped = await _stopRecording();
+      if (!mounted) return;
+      // Audit: chỉ báo thành công khi thật sự có dữ liệu âm thanh.
+      final hasAudio = stopped != null && stopped.bytes.isNotEmpty;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hasAudio ? 'Đã dừng thu âm giọng nói.' : 'Bản ghi âm trống, vui lòng thu lại nếu cần.'),
+          backgroundColor: hasAudio ? const Color(0xFF059669) : const Color(0xFFD97706),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final started = await _voiceService.startAudioRecording(
+        onError: _showVoiceError,
+      );
+      if (!started) {
+        if (mounted) setState(() => _isRecording = false);
+        return;
+      }
+      if (!mounted) {
+        // Audit: rời màn hình khi đang xin quyền — dừng ngay để không ghi âm mồ côi.
+        await _voiceService.stopAudioRecording();
+        return;
+      }
+      setState(() {
+        _isRecording = true;
+        _recordingSeconds = 0;
+        _hasAudioRecording = false;
+        _audioPreviewUrl = null;
+      });
+      _startRecordingTimer();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đang ghi âm. Hãy nói vào micro rồi bấm "Dừng thu âm".'),
+          backgroundColor: Color(0xFFDC2626),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => _isRecording = false);
+      _showVoiceError(error.message ?? 'Không thể truy cập micro.');
     }
   }
 
   Future<void> _submitFeedback() async {
+    if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     setState(() => _isSubmitting = true);
-    if (_isRecording) {
-      await _voiceService.stopListening();
+    if (_isTranscribing) {
+      await _voiceService.stopTranscription();
       if (!mounted) return;
-      setState(() => _isRecording = false);
+      setState(() => _isTranscribing = false);
+    }
+    if (_isRecording) {
+      await _stopRecording();
+      if (!mounted) return;
     }
 
     final comment = _commentController.text.trim();
@@ -211,13 +352,36 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
     // Gửi dữ liệu lưu vào bảng feedbacks, feedback_topic_links và kích hoạt sự kiện E2.2
     try {
+      // SCRUM-601: có bản ghi âm thì upload lên Spring Boot trước để lấy voiceRecordUrl,
+      // sau đó mới submit feedback kèm voiceRecordUrl + transcriptText + sttStatus.
+      String? voiceRecordUrl;
+      final recording = _voiceService.lastRecording;
+      if (recording != null && _hasAudioRecording && recording.bytes.isNotEmpty) {
+        voiceRecordUrl = await _apiService.uploadVoiceRecording(
+          bytes: recording.bytes,
+          fileName: recording.fileName,
+          mimeType: recording.mimeType,
+        );
+        if (!mounted) return;
+      }
+
+      final transcriptText = _voiceTranscript.trim().isNotEmpty
+          ? _voiceTranscript.trim()
+          : (_hasVoiceTranscript ? comment : null);
+      final sttStatus = (transcriptText != null && transcriptText.isNotEmpty)
+          ? 'COMPLETED'
+          : (voiceRecordUrl != null ? 'FAILED' : null);
+
       await _apiService.submitFeedback(
         responseId: widget.rateResult.responseId,
         commentText: comment,
         customerPhone: phone.isNotEmpty ? phone : null,
         consentToContact: _consentToContact,
         isUrgentCallback: widget.rateResult.allowUrgentCall,
-        transcriptText: _hasVoiceTranscript ? comment : null,
+        transcriptText: transcriptText,
+        voiceRecordUrl: voiceRecordUrl,
+        sttStatus: sttStatus,
+        voiceDurationSeconds: recording?.durationSeconds,
         topicIds: selectedIds.isNotEmpty ? selectedIds : null,
         recaptchaToken: recaptchaToken,
       );
@@ -546,6 +710,23 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                             fontSize: 13,
                             color: Color(0xFF9CA3AF),
                           ),
+                          suffixIcon: IconButton(
+                            key: const Key('voice-stt-button'),
+                            tooltip: _isTranscribing
+                                ? 'Dừng chuyển giọng nói thành chữ'
+                                : 'Chuyển giọng nói thành chữ',
+                            onPressed:
+                                _isSubmitting ? null : _toggleTranscription,
+                            icon: Icon(
+                              _isTranscribing
+                                  ? Icons.mic_rounded
+                                  : Icons.mic_none_rounded,
+                              size: 20,
+                              color: _isTranscribing
+                                  ? Colors.red
+                                  : const Color(0xFF6B7280),
+                            ),
+                          ),
                           filled: true,
                           fillColor: Colors.white,
                           border: OutlineInputBorder(
@@ -564,88 +745,180 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                       ),
                       const SizedBox(height: 10),
 
-                      // Nút thu âm giọng nói trực tiếp qua Micro (Epic 20: Voice Feedback - Speech to Text)
+                      if (_isTranscribing) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFFDE68A),
+                            ),
+                          ),
+                          child: const Row(
+                            children: [
+                              SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Đang chuyển giọng nói thành chữ (tiếng Việt)... Hãy nói vào mic, chữ sẽ tự động hiện lên ô góp ý phía trên!',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // Nút ghi âm file âm thanh tách riêng (SCRUM-601); nút chuyển giọng nói
+                      // thành chữ nằm trong ô góp ý phía trên (suffixIcon).
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _isRecording
-                                  ? Colors.red.shade700
-                                  : const Color(0xFF374151),
-                              backgroundColor: _isRecording
-                                  ? const Color(0xFFFEF2F2)
-                                  : Colors.white,
-                              side: BorderSide(
-                                color: _isRecording
-                                    ? Colors.red
-                                    : const Color(0xFFD1D5DB),
-                                width: _isRecording ? 1.8 : 1.0,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: _toggleRecording,
-                            icon: Icon(
-                              _isRecording
-                                  ? Icons.stop_circle_rounded
-                                  : Icons.mic_rounded,
-                              size: 20,
-                              color: _isRecording
-                                  ? Colors.red
-                                  : const Color(0xFF2563EB),
-                            ),
-                            label: Text(
-                              _isRecording ? '🔴 Đang nhận dạng... Bấm để dừng' : 'Nói vào Micro (Chuyển giọng nói thành chữ)',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: _isRecording
-                                    ? FontWeight.bold
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          if (_isRecording) ...[
-                            const SizedBox(height: 8),
+                          if (_isRecording)
                             Container(
+                              key: const Key('voice-recording-bar'),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
-                                vertical: 8,
+                                vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: const Color(0xFFFDE68A),
-                                ),
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.red, width: 1.8),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
-                                  SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFFD97706),
+                                  const Icon(
+                                    Icons.fiber_manual_record_rounded,
+                                    color: Colors.red,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    formatRecordingElapsed(_recordingSeconds),
+                                    key: const Key('voice-timer'),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.red,
+                                      fontFeatures: [FontFeature.tabularFigures()],
                                     ),
                                   ),
-                                  SizedBox(width: 8),
-                                  Expanded(
+                                  const SizedBox(width: 6),
+                                  const Expanded(
                                     child: Text(
-                                      'Đang nghe giọng nói của bạn (tiếng Việt)... Hãy nói vào mic, chữ sẽ tự động hiện lên ô trên!',
+                                      'Đang ghi âm...',
                                       style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF92400E),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red,
                                       ),
                                     ),
                                   ),
+                                  ElevatedButton.icon(
+                                    key: const Key('voice-stop-button'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red.shade700,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 6,
+                                      ),
+                                      textStyle: const TextStyle(fontSize: 12),
+                                    ),
+                                    onPressed: _toggleRecording,
+                                    icon: const Icon(Icons.stop_rounded, size: 16),
+                                    label: const Text('Dừng thu âm'),
+                                  ),
                                 ],
                               ),
+                            )
+                          else if (!_hasAudioRecording)
+                            OutlinedButton.icon(
+                              key: const Key('voice-record-button'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF374151),
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: _toggleRecording,
+                              icon: const Icon(
+                                Icons.mic_rounded,
+                                size: 20,
+                                color: Color(0xFF2563EB),
+                              ),
+                              label: const Text(
+                                'Ghi âm góp ý (lưu file âm thanh)',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          if (!_isRecording && _hasAudioRecording) ...[
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Bản ghi âm của bạn:',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            VoiceAudioPlayer(
+                              key: const Key('voice-preview'),
+                              url: _audioPreviewUrl ?? '',
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Thời lượng: ${formatRecordingElapsed(_recordingSeconds)}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF6B7280),
+                                    ),
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  key: const Key('voice-delete-button'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.red.shade700,
+                                    side: BorderSide(color: Colors.red.shade300),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
+                                    ),
+                                    textStyle: const TextStyle(fontSize: 12),
+                                  ),
+                                  onPressed: _deleteRecording,
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                                  label: const Text('Xóa / Ghi lại'),
+                                ),
+                              ],
                             ),
                           ],
                         ],

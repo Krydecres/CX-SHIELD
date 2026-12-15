@@ -18,3 +18,14 @@ CREATE INDEX IF NOT EXISTS idx_referrals_business_id
 
 CREATE INDEX IF NOT EXISTS idx_referrals_referral_code
     ON public.referrals (referral_code);
+
+-- Đồng bộ cột theo schema public.referrals thực tế trên Supabase (SCRUM-599)
+ALTER TABLE public.referrals
+    ADD COLUMN IF NOT EXISTS referrer_customer_id uuid,
+    ADD COLUMN IF NOT EXISTS code varchar(32),
+    ADD COLUMN IF NOT EXISTS share_channel text,
+    ADD COLUMN IF NOT EXISTS referee_customer_id uuid,
+    ADD COLUMN IF NOT EXISTS status text DEFAULT 'PENDING',
+    ADD COLUMN IF NOT EXISTS referrer_voucher_id uuid,
+    ADD COLUMN IF NOT EXISTS referee_voucher_id uuid,
+    ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();

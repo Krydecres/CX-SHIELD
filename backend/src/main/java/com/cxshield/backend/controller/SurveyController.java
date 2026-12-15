@@ -1,5 +1,6 @@
 package com.cxshield.backend.controller;
 
+import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.common.ApiResponse;
 import com.cxshield.backend.dto.*;
 import com.cxshield.backend.entity.SurveySession;
@@ -95,7 +96,11 @@ public class SurveyController {
         if (referralService == null) {
             throw new IllegalStateException("ReferralService chưa được cấu hình");
         }
-        ReferralResponseDto result = referralService.getOrCreateReferral(sessionId);
-        return ApiResponse.success("Tạo link giới thiệu thành công", result);
+        try {
+            ReferralResponseDto result = referralService.getOrCreateReferral(sessionId);
+            return ApiResponse.success("Tạo link giới thiệu thành công", result);
+        } catch (IllegalStateException ex) {
+            throw ApiException.conflict("REFERRAL_PRECONDITION_FAILED", ex.getMessage());
+        }
     }
 }
