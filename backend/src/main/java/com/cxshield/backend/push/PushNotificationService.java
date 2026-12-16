@@ -107,6 +107,12 @@ public class PushNotificationService {
 		if (row.userId() != null && !row.userId().equals(userId)) {
 			throw ApiException.forbidden("Thông báo này không phải của bạn.");
 		}
+		// SCRUM-616: thông báo phát chung (user_id NULL) chỉ người dùng là thành
+		// viên ACTIVE của đúng cơ sở phát mới đánh dấu đọc được — trước đây bước
+		// này bị bỏ qua nên user cơ sở A đọc được broadcast của cơ sở B (IDOR).
+		if (row.userId() == null && !repository.isActiveMember(row.businessId(), userId)) {
+			throw ApiException.forbidden("Thông báo này không thuộc cơ sở của bạn.");
+		}
 		if (row.readAt() == null) {
 			repository.markRead(notificationId, OffsetDateTime.now(clock));
 		}
@@ -151,6 +157,14 @@ public class PushNotificationService {
 		String category = request.category() == null || request.category().isBlank() ? "COMPLAINT"
 				: request.category().trim().toUpperCase(java.util.Locale.ROOT);
 		String deepLink = resolveDeepLink(request);
+
+		// SCRUM-616: thông báo nhắm tới một người cụ thể phải kiểm tra người nhận
+		// là thành viên ACTIVE của cơ sở — tuyệt đối không tạo thông báo chéo cơ sở.
+		if (request.userId() != null
+				&& !repository.isActiveMember(request.businessId(), request.userId())) {
+			throw ApiException.unprocessable("RECIPIENT_NOT_IN_BUSINESS",
+					"Người nhận không thuộc cơ sở này.");
+		}
 
 		List<UUID> recipients = request.userId() != null ? List.of(request.userId())
 				: repository.findActiveMemberIds(request.businessId());
