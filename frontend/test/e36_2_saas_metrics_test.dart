@@ -103,6 +103,29 @@ void main() {
     expect(find.text('12/2026'), findsWidgets);
   });
 
+  testWidgets('SCRUM-626 thẻ breakdown hiện nhãn, không hiện mã thô', (tester) async {
+    const rawMetrics = SaasMetrics(
+      summary: SaasMetricRow(month: '2026-12-01', plan: 'CHUA_CO_GOI', channel: 'DIRECT',
+          channelLabel: 'Trực tiếp', mrr: 50000),
+      rows: [
+        SaasMetricRow(month: '2026-12-01', plan: 'CHUA_CO_GOI', channel: 'DIRECT',
+            channelLabel: 'Trực tiếp', mrr: 50000),
+      ],
+      byPlan: {'CHUA_CO_GOI': 50000},
+      byChannel: {'DIRECT': 30000, 'ONLINE': 20000},
+      channelLabels: {'DIRECT': 'Trực tiếp', 'ONLINE': 'Online', 'PARTNER': 'Đối tác'},
+    );
+
+    await pumpPage(tester, FakeSaasApi(metrics: rawMetrics));
+
+    expect(find.text('CHUA_CO_GOI'), findsNothing);
+    expect(find.text('DIRECT'), findsNothing);
+    expect(find.text('ONLINE'), findsNothing);
+    expect(find.text('Chưa có gói'), findsWidgets);
+    expect(find.text('Trực tiếp'), findsWidgets);
+    expect(find.text('Online'), findsWidgets);
+  });
+
   testWidgets('đổi kênh bán gọi API và hiện thông báo', (tester) async {
     final api = FakeSaasApi(
       metrics: _metrics,
