@@ -13,11 +13,13 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -144,6 +146,49 @@ class SaasMetricsServiceTest {
 		});
 		assertThat(service.dashboard(jwt, 3).byChannel()).containsKey("PARTNER");
 		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void SCRUM626_ganTuOnlineSangPartner_ghiBeforeLaOnlineChuKhongPhaiPartner() {
+		repository.seed(List.of(business("Maison", "ACTIVE", "2026-12-03T00:00:00Z", null)),
+				List.of(), List.of(), List.of(), List.of(channel("ONLINE")));
+
+		service.assignChannel(jwt, businessId, new ChannelRequest("PARTNER", null));
+
+		var before = mapCaptor();
+		var after = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(),
+				after.capture(), any());
+		assertThat(before.getValue()).containsEntry("channel", "ONLINE");
+		assertThat(after.getValue()).containsEntry("channel", "PARTNER");
+	}
+
+	@Test
+	void SCRUM626_ganKenhKhongDoi_vanGhiBeforeDungKenhCu() {
+		repository.seed(List.of(business("Maison", "ACTIVE", "2026-12-03T00:00:00Z", null)),
+				List.of(), List.of(), List.of(), List.of(channel("ONLINE")));
+
+		service.assignChannel(jwt, businessId, new ChannelRequest("ONLINE", null));
+
+		var before = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(), any(),
+				any());
+		assertThat(before.getValue()).containsEntry("channel", "ONLINE");
+	}
+
+	@Test
+	void SCRUM626_chuaCoKenh_ghiBeforeLaDirectMacDinh() {
+		service.assignChannel(jwt, businessId, new ChannelRequest("ONLINE", null));
+
+		var before = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(), any(),
+				any());
+		assertThat(before.getValue()).containsEntry("channel", "DIRECT");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static ArgumentCaptor<Map<String, Object>> mapCaptor() {
+		return ArgumentCaptor.forClass((Class<Map<String, Object>>) (Class<?>) Map.class);
 	}
 
 	@Test
