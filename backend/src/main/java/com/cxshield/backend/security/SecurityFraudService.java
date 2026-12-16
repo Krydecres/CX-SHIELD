@@ -43,8 +43,11 @@ public class SecurityFraudService {
 
 	public static final String PUBLIC_PATTERN = "/api/v1/public/**";
 	public static final String FEEDBACKS_PATTERN = "/api/v1/feedbacks/**";
+	// SCRUM-614: luồng khảo sát công khai của khách cũng phải chịu chặn IP/rate-limit.
+	public static final String SURVEYS_PATTERN = "/api/v1/surveys/**";
 	public static final int DEFAULT_PUBLIC_RPM = 60;
 	public static final int DEFAULT_FEEDBACKS_RPM = 60;
+	public static final int DEFAULT_SURVEYS_RPM = 60;
 
 	private static final long CACHE_SECONDS = 30;
 
@@ -55,6 +58,8 @@ public class SecurityFraudService {
 	private final Object cacheLock = new Object();
 	private final AtomicBoolean warnedUnavailable = new AtomicBoolean(false);
 	private final ConcurrentHashMap<String, Deque<Instant>> counters = new ConcurrentHashMap<>();
+	// SCRUM-615: cache tra cứu businessId theo QR/session/response (30 giây như cache chặn IP).
+	private final ConcurrentHashMap<String, CachedBusiness> businessCache = new ConcurrentHashMap<>();
 
 	private volatile List<RateLimitConfigRow> cachedConfigs = List.of();
 	private volatile List<BlockedIpRow> cachedBlocks = List.of();
@@ -77,6 +82,9 @@ public class SecurityFraudService {
 	}
 
 	public record RateLimitDecision(boolean allowed, long retryAfterSeconds) {
+	}
+
+	private record CachedBusiness(UUID businessId, Instant expiresAt) {
 	}
 
 	// ------------------------------------------------------------------
@@ -117,6 +125,12 @@ public class SecurityFraudService {
 		String ip = request.ipAddress() == null ? "" : request.ipAddress().trim();
 		if (ip.isBlank()) {
 			throw ApiException.badRequest("INVALID_IP", "Địa chỉ IP không được để trống.");
+		}
+		// SCRUM-615: kiểm tra lại định dạng IPv4/IPv6 tại service (phòng khi gọi
+		// trực tiếp không qua @Valid của controller) — tuyệt đối không ghi DB khi sai.
+		if (!IpAddressValidator.isValidIpAddress(ip)) {
+			throw ApiException.badRequest("INVALID_IP_ADDRESS",
+					"Địa chỉ IP không đúng định dạng IPv4 hoặc IPv6.");
 		}
 		OffsetDateTime blockedUntil = request.blockedForHours() != null
 				? OffsetDateTime.now(clock).plusHours(request.blockedForHours())
@@ -170,11 +184,64 @@ public class SecurityFraudService {
 			return false;
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		// Bộ lọc chỉ bảo vệ các endpoint công khai nên lệnh chặn theo IP áp dụng
-		// toàn cục trên các đường dẫn đó; business_id chỉ dùng để quản lý theo cơ sở.
+		// SCRUM-615: lệnh chặn chỉ áp dụng cho đúng cơ sở bị chặn hoặc bản ghi
+		// toàn cục (business_id IS NULL) — IP bị chặn ở cơ sở A không chặn ở cơ sở B.
+		// businessId null (chưa xác định được cơ sở của request) chỉ khớp bản ghi toàn cục.
 		return activeBlocks().stream()
 			.anyMatch(block -> ip.equals(block.ipAddress())
+					&& (block.businessId() == null || block.businessId().equals(businessId))
 					&& (block.blockedUntil() == null || block.blockedUntil().isAfter(now)));
+	}
+
+	// ------------------------------------------------------------------
+	// SCRUM-615: xác định businessId của request công khai để áp chặn IP theo cơ sở.
+	// Kết quả tra được cache 30 giây trong bộ nhớ; không tra được trả null
+	// (khi đó chỉ bản ghi chặn toàn cục áp dụng).
+	// ------------------------------------------------------------------
+
+	public UUID resolveBusinessIdByQrCode(String qrCode) {
+		if (qrCode == null || qrCode.isBlank() || !repository.isEnabled()) {
+			return null;
+		}
+		return cachedBusiness("qr:" + qrCode.trim(), () -> repository.findBusinessIdByQrCode(qrCode.trim()));
+	}
+
+	public UUID resolveBusinessIdBySessionId(UUID sessionId) {
+		if (sessionId == null || !repository.isEnabled()) {
+			return null;
+		}
+		return cachedBusiness("session:" + sessionId, () -> repository.findBusinessIdBySessionId(sessionId));
+	}
+
+	public UUID resolveBusinessIdByResponseId(UUID responseId) {
+		if (responseId == null || !repository.isEnabled()) {
+			return null;
+		}
+		return cachedBusiness("response:" + responseId, () -> repository.findBusinessIdByResponseId(responseId));
+	}
+
+	private UUID cachedBusiness(String key, java.util.function.Supplier<UUID> lookup) {
+		Instant now = Instant.now(clock);
+		CachedBusiness cached = businessCache.get(key);
+		if (cached != null && now.isBefore(cached.expiresAt())) {
+			return cached.businessId();
+		}
+		UUID resolved;
+		try {
+			resolved = lookup.get();
+		}
+		catch (RuntimeException ex) {
+			// Tra cứu lỗi (vd. bảng chưa migrate) không được làm mất kiểm tra chặn toàn cục.
+			warnUnavailable(ex);
+			return null;
+		}
+		if (resolved != null) {
+			if (businessCache.size() >= 10_000) {
+				businessCache.clear();
+			}
+			businessCache.put(key, new CachedBusiness(resolved, now.plusSeconds(CACHE_SECONDS)));
+		}
+		return resolved;
 	}
 
 	public EffectiveRateLimit resolveRateLimit(String path, UUID businessId) {
@@ -283,24 +350,35 @@ public class SecurityFraudService {
 		return pattern.equals(path);
 	}
 
+	// SCRUM-614: khớp cả path trần ("/api/v1/feedbacks") lẫn path con ("/api/v1/feedbacks/...").
 	private static String defaultPatternFor(String path) {
-		if (path.startsWith("/api/v1/public/")) {
+		if (isUnder(path, "/api/v1/public")) {
 			return PUBLIC_PATTERN;
 		}
-		if (path.startsWith("/api/v1/feedbacks/")) {
+		if (isUnder(path, "/api/v1/feedbacks")) {
 			return FEEDBACKS_PATTERN;
+		}
+		if (isUnder(path, "/api/v1/surveys")) {
+			return SURVEYS_PATTERN;
 		}
 		return null;
 	}
 
 	private static int defaultRpmFor(String path) {
-		if (path.startsWith("/api/v1/public/")) {
+		if (isUnder(path, "/api/v1/public")) {
 			return DEFAULT_PUBLIC_RPM;
 		}
-		if (path.startsWith("/api/v1/feedbacks/")) {
+		if (isUnder(path, "/api/v1/feedbacks")) {
 			return DEFAULT_FEEDBACKS_RPM;
 		}
+		if (isUnder(path, "/api/v1/surveys")) {
+			return DEFAULT_SURVEYS_RPM;
+		}
 		return 0;
+	}
+
+	static boolean isUnder(String path, String prefix) {
+		return path != null && (path.equals(prefix) || path.startsWith(prefix + "/"));
 	}
 
 }

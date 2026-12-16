@@ -88,10 +88,59 @@ public class SecurityFraudRepository {
 		if (!db.isEnabled()) {
 			return false;
 		}
+		// SCRUM-615: chỉ xóa bản ghi thuộc đúng businessId của tenant — điều kiện
+		// "business_id = ?" chặt chẽ không bao giờ khớp bản ghi toàn cục
+		// (business_id IS NULL) hay của cơ sở khác kể cả khi businessId là null.
 		return db.update(db.service(), """
 				delete from blocked_ips
-				where id = ? and (business_id is not distinct from ? or business_id is null)
+				where id = ? and business_id = ?
 				""", id, businessId) > 0;
+	}
+
+	// ------------------------------------------------------------------
+	// SCRUM-615: tra businessId phục vụ scope của lệnh chặn IP theo cơ sở.
+	// ------------------------------------------------------------------
+
+	/** businessId của chi nhánh sở hữu mã QR (qr_codes.branch_id → branches.business_id). */
+	public UUID findBusinessIdByQrCode(String qrCode) {
+		if (!db.isEnabled() || qrCode == null || qrCode.isBlank()) {
+			return null;
+		}
+		return db.one(db.service(), BusinessIdRow.class, """
+				select br.business_id as business_id
+				from qr_codes q
+				join branches br on br.id = q.branch_id
+				where q.code = ?
+				limit 1
+				""", qrCode.trim())
+				.map(BusinessIdRow::businessId)
+				.orElse(null);
+	}
+
+	/** businessId của phiên khảo sát (survey_sessions.business_id). */
+	public UUID findBusinessIdBySessionId(UUID sessionId) {
+		if (!db.isEnabled() || sessionId == null) {
+			return null;
+		}
+		return db.one(db.service(), BusinessIdRow.class,
+				"select business_id as business_id from survey_sessions where id = ? limit 1", sessionId)
+				.map(BusinessIdRow::businessId)
+				.orElse(null);
+	}
+
+	/** businessId của phản hồi đã chấm sao (survey_responses.business_id). */
+	public UUID findBusinessIdByResponseId(UUID responseId) {
+		if (!db.isEnabled() || responseId == null) {
+			return null;
+		}
+		return db.one(db.service(), BusinessIdRow.class,
+				"select business_id as business_id from survey_responses where id = ? limit 1", responseId)
+				.map(BusinessIdRow::businessId)
+				.orElse(null);
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record BusinessIdRow(@JsonProperty("business_id") UUID businessId) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

@@ -39,8 +39,11 @@ public final class SecurityFraudDtos {
 	}
 
 	public record BlockIpRequest(
+			// SCRUM-615: validate định dạng IPv4/IPv6 ngay ở DTO — chuỗi rác/hostname
+			// bị trả 400 thay vì ghi vào blocked_ips.
 			@NotBlank(message = "Địa chỉ IP không được để trống.")
 			@Size(max = 64, message = "Địa chỉ IP quá dài.")
+			@ValidIpAddress(message = "Địa chỉ IP không đúng định dạng IPv4 hoặc IPv6.")
 			String ipAddress,
 			@Size(max = 500, message = "Lý do chặn quá dài.")
 			String reason,
