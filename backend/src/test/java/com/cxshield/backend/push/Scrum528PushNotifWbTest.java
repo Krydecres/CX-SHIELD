@@ -2,6 +2,7 @@ package com.cxshield.backend.push;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -28,12 +29,12 @@ import com.cxshield.backend.push.PushNotificationService.CreateRequest;
 
 /**
  * QA White-Box Test Suite — SCRUM-528 (E35.2: Thong bao day & deep link).
- * Kem characterization cho BUG SCRUM-616 (Medium — cross-tenant IDOR broadcast markRead).
+ * Da retest va xac minh sua xong BUG SCRUM-616 (Medium) tren dev@e4e0112.
  */
 class Scrum528PushNotifWbTest {
 
 	private static final String TOKEN = "qa-token";
-	private static final Instant NOW = Instant.parse("2026-12-15T14:00:00Z");
+	private static final Instant NOW = Instant.parse("2026-12-16T05:00:00Z");
 	private static final OffsetDateTime NOW_AT = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
 
 	private final UUID userA = UUID.randomUUID();
@@ -53,6 +54,11 @@ class Scrum528PushNotifWbTest {
 		deviceRepository = mock(PushDeviceRepository.class);
 		repository = spy(new PushNotificationRepository(null, true));
 		repository.clear();
+		doReturn(true).when(repository).isActiveMember(bizA, userA);
+		doReturn(true).when(repository).isActiveMember(bizB, userB);
+		doReturn(false).when(repository).isActiveMember(bizA, userB);
+		doReturn(false).when(repository).isActiveMember(bizB, userA);
+
 		PushSender noopSender = new NoopPushSender();
 		service = new PushNotificationService(accountRepository, repository, deviceRepository, noopSender,
 				Clock.fixed(NOW, ZoneOffset.UTC));
@@ -121,7 +127,7 @@ class Scrum528PushNotifWbTest {
 	}
 
 	@Test
-	void tc04_createRejectsBlankTitleOrCrossBusinessAccess() {
+	void tc04_createRejectsBlankTitleCrossBusinessAndNonMemberTarget() {
 		assertThatThrownBy(() -> service.create(TOKEN, userA, new CreateRequest(
 				bizA, branchA, userA, "COMPLAINT", "NORMAL",
 				"   ", "Body", "/today", null, null)))
@@ -133,22 +139,32 @@ class Scrum528PushNotifWbTest {
 				"Cross Biz", "Body", "/today", null, null)))
 			.isInstanceOfSatisfying(ApiException.class,
 					ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+		// Retest SCRUM-616: target userId khong thuoc bizA bi tu choi 422 RECIPIENT_NOT_IN_BUSINESS
+		assertThatThrownBy(() -> service.create(TOKEN, userA, new CreateRequest(
+				bizA, branchA, userB, "COMPLAINT", "NORMAL",
+				"Cross Target", "Body", "/today", null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+				assertThat(ex.getCode()).isEqualTo("RECIPIENT_NOT_IN_BUSINESS");
+			});
 	}
 
-	/**
-	 * Characterization test cho BUG SCRUM-616 (Medium):
-	 * markRead() hien bo qua kiem tra business membership khi row.userId() == null (broadcast),
-	 * khien userB (thuoc bizB) co the markRead thong bao broadcast cua bizA.
-	 */
 	@Test
-	void tc05_characterizeScrum616_broadcastMarkReadCurrentlySkipsBusinessMembershipCheck() {
+	void tc05_verifyScrum616Fixed_crossTenantBroadcastMarkReadRejected() {
 		PushRow broadcastBizA = repository.insert(new PushRow(
 				null, bizA, branchA, null, "COMPLAINT", "URGENT",
 				"Broadcast Biz A", "Internal", "/complaints/abc", "FEEDBACK", UUID.randomUUID(),
 				null, null, null, NOW_AT));
 
-		var result = service.markRead(userB, broadcastBizA.id());
-		assertThat(result.read()).isTrue();
+		// userB (bizB) bi chan 403 khi markRead thong bao broadcast cua bizA
+		assertThatThrownBy(() -> service.markRead(userB, broadcastBizA.id()))
+			.isInstanceOfSatisfying(ApiException.class,
+					ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+		// userA (thanh vien active cua bizA) duoc phep markRead
+		var ok = service.markRead(userA, broadcastBizA.id());
+		assertThat(ok.read()).isTrue();
 	}
 
 }

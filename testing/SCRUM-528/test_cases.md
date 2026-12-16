@@ -1,17 +1,15 @@
-# Test Cases — SCRUM-528 ([E35.2] qa-wb)
+# Test Cases — SCRUM-528 ([E35.2] qa-wb — Retest Passed)
 
-- **Story cha**: SCRUM-476 (E35.2)
-- **Task code**: SCRUM-492
+- **Story cha**: SCRUM-476 (E35.2) | **Task code**: SCRUM-492
 - **Người thực hiện**: Dong Gun Lê Ngô (QA Tester)
-- **Ngày thực hiện**: 2026-12-15
-- **Nhánh nền**: `dev` (commit `747746c`)
+- **Ngày retest**: 2026-12-16 | **Nhánh nền**: `dev` (commit `e4e0112`)
 
-## Danh sách Test Cases
+## Danh sách Test Cases (5/5 PASS)
 
-| Mã TC | Kịch bản kiểm thử | Kết quả mong đợi / thực tế | Kết quả |
+| Mã TC | Kịch bản kiểm thử | Kết quả thực tế sau fix (`e4e0112`) | Kết quả |
 |---|---|---|---|
-| TC-528-01 | Tạo thông báo URGENT có deepLink /complaints/{id}, kiểm tra unreadCount và markRead | Đếm chưa đọc chính xác 1 -> 0 sau khi đọc | **PASS** |
-| TC-528-02 | User B không thể markRead hoặc delete thông báo riêng của User A | Trả 403 FORBIDDEN | **PASS** |
-| TC-528-03 | markAllRead() và delete() trên hộp thư cá nhân | Cập nhật toàn bộ đã đọc và xóa đúng bản ghi | **PASS** |
-| TC-528-04 | Chặn tiêu đề rỗng (400) và tạo thông báo sang cơ sở khác (403) | Kiểm tra validation & quyền quản lý cơ sở đúng | **PASS** |
-| TC-528-05 | [BUG SCRUM-616 Medium] Cross-tenant IDOR trong markRead() khi thông báo broadcast (userId=null) | FAIL (đã log SCRUM-616): User B ở cơ sở B vẫn markRead được thông báo broadcast của cơ sở A | **FAIL** |
+| TC-528-01 | Tạo thông báo URGENT có deepLink `/complaints/{id}`, kiểm tra unreadCount và markRead | Đếm chưa đọc 1 -> 0 sau khi đọc | **PASS** |
+| TC-528-02 | User B không thể markRead hoặc delete thông báo riêng của User A | Trả HTTP 403 FORBIDDEN | **PASS** |
+| TC-528-03 | `markAllRead()` và `delete()` trên hộp thư cá nhân | Cập nhật toàn bộ đã đọc và xóa đúng bản ghi | **PASS** |
+| TC-528-04 | [Retest SCRUM-616] Chặn tiêu đề rỗng (400), tạo chéo cơ sở (403) và gửi target `userId` không thuộc cơ sở (422 `RECIPIENT_NOT_IN_BUSINESS`) | Xác minh đầy đủ cả unit test lẫn live API trên `localhost:8080` | **PASS** |
+| TC-528-05 | [Retest SCRUM-616] Chặn cross-tenant `markRead()` trên thông báo broadcast (`userId=null`) | User B (cơ sở B) bị chặn **403 FORBIDDEN**; User A (thành viên ACTIVE cơ sở A) đánh dấu đọc thành công | **PASS** |

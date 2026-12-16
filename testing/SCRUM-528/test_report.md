@@ -1,34 +1,19 @@
-# Báo cáo Kết quả Kiểm thử — SCRUM-528 ([E35.2] qa-wb)
+# Báo cáo Kết quả Kiểm thử — SCRUM-528 ([E35.2] qa-wb — Retest Done)
 
-- **Story cha**: SCRUM-476 (E35.2)
-- **Task code**: SCRUM-492
+- **Story cha**: SCRUM-476 (E35.2) | **Task code**: SCRUM-492
 - **Người kiểm thử**: Dong Gun Lê Ngô
-- **Ngày kiểm thử**: 2026-12-15
-- **Môi trường**: Nhánh `dev` (`747746c`), Backend Spring Boot (`localhost:8080`), Flutter Web (`localhost:3000`), Supabase Postgres thật
+- **Ngày retest**: 2026-12-16 | **Commit xác minh**: `dev@e4e0112`
 
-## Tổng hợp Kết quả
+## Tổng hợp Kết quả (Sau Retest)
 
 | Hạng mục | Số lượng |
 |---|---|
 | Tổng số Test Case | **5** |
-| Pass | **4** |
-| Fail | **1** |
-| Bug phát hiện | **1** (SCRUM-616) |
+| Pass | **5** |
+| Fail | **0** |
+| Bug đã phát hiện & xác minh sửa xong | **1** ([SCRUM-616](https://nhom3qnu.atlassian.net/browse/SCRUM-616) -> **Done**) |
 
-## Tóm tắt thực hiện
-
-Kiểm thử hộp trắng `PushNotificationService` (hộp thư, đếm chưa đọc, đánh dấu đã đọc, xóa, phân quyền). Phát hiện 1 bug Medium (`SCRUM-616` — cross-tenant IDOR trên broadcast `markRead()`).
-
-## Test Script
-
-- File: `backend/src/test/java/com/cxshield/backend/push/Scrum528PushNotifWbTest.java`
-- Lệnh chạy: `mvnw.cmd -B test -Dtest=Scrum528PushNotifWbTest`
-- Kết quả chạy tự động: **PASS (0 errors, 0 failures)**
-
-## Danh sách Bug đã tạo trên Jira
-
-- [SCRUM-616](https://nhom3qnu.atlassian.net/browse/SCRUM-616)
-
-## Kết luận
-
-Hoàn thành kiểm thử và đã log bug (SCRUM-616); chuyển **In Review** chờ Dev khắc phục để retest.
+## Bằng chứng Retest
+- Maven Surefire (`Scrum528PushNotifWbTest`, `PushNotificationServiceTest`): **100% PASS (0 failures)**.
+- Live API trên `localhost:8080` + Supabase thật: `POST /api/v1/push/notifications` gửi tới `userId` không thuộc cơ sở -> **HTTP 422 `RECIPIENT_NOT_IN_BUSINESS`**.
+- Kết luận: Đạt tiêu chí hoàn thành (**Done**).
