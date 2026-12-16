@@ -1,0 +1,10 @@
+npx playwright test e2e/scrum_275*.spec.js — khong-token — dev @ e4e0112 + spec trên nhánh test, 16/12/2026
+Token tài khoản thử truyền qua biến môi trường (không ghi vào file).
+ok 25 e2e\scrum_275_e9_1_thank_you.spec.js:17:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-01 SĐT sai định dạng trả 400 với lỗi ô phone (844ms)
+ok 26 e2e\scrum_275_e9_1_thank_you.spec.js:23:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-02 Kênh không hỗ trợ (EMAIL) trả 400 (9ms)
+ok 27 e2e\scrum_275_e9_1_thank_you.spec.js:29:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-03 Thiếu mã cơ sở trả 400 (9ms)
+ok 28 e2e\scrum_275_e9_1_thank_you.spec.js:34:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-04 Cấu hình thời gian gửi khi chưa đăng nhập bị từ chối 401 (8ms)
+-  29 e2e\scrum_275_e9_1_thank_you.spec.js:43:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-05 Nhận ưu đãi cấp mã voucher, nhận lại cùng SĐT trả lại đúng mã cũ
+-  30 e2e\scrum_275_e9_1_thank_you.spec.js:53:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-06 Tin cảm ơn được gửi thật (không ở chế độ mô phỏng)
+-  31 e2e\scrum_275_e9_1_thank_you.spec.js:60:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-07 Khách không tự đặt được thời điểm gửi (delayMinutes bị bỏ qua)
+-  32 e2e\scrum_275_e9_1_thank_you.spec.js:70:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-08 Chủ cơ sở đặt thời gian gửi > 1440 phút bị từ chối 400

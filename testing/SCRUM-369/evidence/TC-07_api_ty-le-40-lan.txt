@@ -1,0 +1,3 @@
+40 lần GET /surveys/qr/MC-1EB194BB rồi POST /surveys/rate (5 sao), cấu hình TripAdvisor 60% / Fanpage 40%
+     11 https://www.facebook.com/qa.cxshield.1612
+     29 https://www.tripadvisor.com/qa-cxshield-1612

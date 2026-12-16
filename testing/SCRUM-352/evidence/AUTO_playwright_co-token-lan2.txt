@@ -1,0 +1,10 @@
+npx playwright test e2e/scrum_272*.spec.js — co-token-lan2 — dev @ e4e0112 + spec trên nhánh test, 16/12/2026
+Token tài khoản thử truyền qua biến môi trường (không ghi vào file).
+ok  1 e2e\scrum_272_e7_2_branches.spec.js:17:3 › SCRUM-272 [E7.2] Chi nhánh — không cần tài khoản › TC-01 Thêm chi nhánh khi chưa đăng nhập bị từ chối 401 (44ms)
+ok  2 e2e\scrum_272_e7_2_branches.spec.js:21:3 › SCRUM-272 [E7.2] Chi nhánh — không cần tài khoản › TC-02 Sửa chi nhánh khi chưa đăng nhập bị từ chối 401 (8ms)
+ok  3 e2e\scrum_272_e7_2_branches.spec.js:25:3 › SCRUM-272 [E7.2] Chi nhánh — không cần tài khoản › TC-03 JWT giả bị từ chối 401 (13ms)
+ok  4 e2e\scrum_272_e7_2_branches.spec.js:34:3 › SCRUM-272 [E7.2] Chi nhánh — có tài khoản › TC-04 Dữ liệu sai (mã 1 ký tự, thiếu tên, hotline sai) trả 400 kèm lỗi từng ô (1.6s)
+ok  5 e2e\scrum_272_e7_2_branches.spec.js:43:3 › SCRUM-272 [E7.2] Chi nhánh — có tài khoản › TC-05 Trùng mã (khác hoa thường) trả 409 DUPLICATE_BRANCH_CODE (4.0s)
+ok  6 e2e\scrum_272_e7_2_branches.spec.js:52:3 › SCRUM-272 [E7.2] Chi nhánh — có tài khoản › TC-06 Quản lý chi nhánh không được thêm chi nhánh (403) (1.6s)
+ok  7 e2e\scrum_272_e7_2_branches.spec.js:58:3 › SCRUM-272 [E7.2] Chi nhánh — có tài khoản › TC-07 Quản lý chỉ thấy và sửa được chi nhánh được giao (4.7s)
+ok  8 e2e\scrum_272_e7_2_branches.spec.js:68:3 › SCRUM-272 [E7.2] Chi nhánh — có tài khoản › TC-08 Thu ngân không được sửa chi nhánh (403) (1.9s)

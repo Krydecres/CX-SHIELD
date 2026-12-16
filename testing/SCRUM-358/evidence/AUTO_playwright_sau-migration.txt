@@ -1,0 +1,9 @@
+Kiểm thử lại sau khi áp dụng migration n5_e24_1_audit_logs — 16/12/2026
+ok 1 e2e\scrum_274_e24_1_audit_logs.spec.js:14:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-01 Xem nhật ký khi chưa đăng nhập bị từ chối 401 (33ms)
+ok 2 e2e\scrum_274_e24_1_audit_logs.spec.js:18:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-02 Xuất Excel khi chưa đăng nhập bị từ chối 401 (5ms)
+ok 3 e2e\scrum_274_e24_1_audit_logs.spec.js:26:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-03 Chủ cơ sở thấy nhật ký tạo/sửa chi nhánh và nhân sự (9.7s)
+ok 4 e2e\scrum_274_e24_1_audit_logs.spec.js:33:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-04 Khoảng thời gian ngược (from > to) trả 400 INVALID_DATE_RANGE (2.4s)
+x  5 e2e\scrum_274_e24_1_audit_logs.spec.js:41:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-05 Xuất Excel trả file .xlsx (3.4s)
+ok 6 e2e\scrum_274_e24_1_audit_logs.spec.js:48:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-06 Quản lý chi nhánh chỉ thấy nhật ký có branch_id thuộc chi nhánh của mình (4.6s)
+ok 7 e2e\scrum_274_e24_1_audit_logs.spec.js:54:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-07 Thu ngân không được xem nhật ký (403) (4.3s)
+7 passed (24.8s)

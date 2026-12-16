@@ -1,0 +1,39 @@
+## Nhận lại cùng SĐT, cùng kênh (mong đợi: trả lại mã cũ, không gửi thêm tin)
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","phone":"0900001612","channel":"ZALO"}
+< HTTP 201
+{"customerId":"dc7d1535-c1a9-40d0-aac4-1537dbdf27ce","voucherId":"f14e22bb-4197-4aef-aafe-833aac212e0e","voucherCode":"CX-7E1908","messageId":"4d7cc0ea-13d5-48cc-98fd-1bbbae892699","channel":"ZALO","messageStatus":"PENDING","simulated":false,"scheduledAt":"2026-12-16T05:13:33.136876Z","sentAt":null,"messagePreview":"Cảm ơn bạn đã ghé thăm QA Kiem Thu 1612! Mã ưu đãi của bạn là: CX-7E1908","notice":"Yêu cầu đã được ghi nhận trước đó."}
+
+## Cùng SĐT dạng +84, kênh SMS
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","phone":"+84900001612","channel":"SMS"}
+< HTTP 201
+{"customerId":"dc7d1535-c1a9-40d0-aac4-1537dbdf27ce","voucherId":"f14e22bb-4197-4aef-aafe-833aac212e0e","voucherCode":"CX-7E1908","messageId":"1092453e-c69a-4308-9a6b-326171f08aec","channel":"SMS","messageStatus":"PENDING","simulated":true,"scheduledAt":"2026-12-16T12:13:52.1398468+07:00","sentAt":null,"messagePreview":"Cảm ơn bạn đã ghé thăm QA Kiem Thu 1612! Mã ưu đãi của bạn là: CX-7E1908","notice":"Đã cấp mã ưu đãi. Tin nhắn đang ở chế độ mô phỏng (chưa cấu hình nhà cung cấp SMS)."}
+
+## Khách tự đặt delayMinutes (chủ cơ sở cấu hình 0 phút)
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","phone":"0900002612","channel":"ZALO","delayMinutes":525600}
+< HTTP 201
+{"customerId":"3f89367a-b3c0-4325-a3f6-662ce5777959","voucherId":"1b2295a7-8df8-4ce5-80c1-4978f42cd77c","voucherCode":"CX-D594E6","messageId":"168c638f-6f76-4647-9d68-1228763c72eb","channel":"ZALO","messageStatus":"PENDING","simulated":false,"scheduledAt":"2027-12-16T12:13:54.845276+07:00","sentAt":null,"messagePreview":"Cảm ơn bạn đã ghé thăm QA Kiem Thu 1612! Mã ưu đãi của bạn là: CX-D594E6","notice":"Tin nhắn cảm ơn sẽ được gửi sau 525600 phút."}
+
+## Chủ cơ sở đặt thời gian gửi 2000 phút (vượt 1440)
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/reward-settings  body={"thankYouDelayMinutes":2000}
+< HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"thankYouDelayMinutes":"Thời gian gửi tối đa là 1440 phút (24 giờ)."}}
+
+## Chủ cơ sở đặt 15 phút
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/reward-settings  body={"thankYouDelayMinutes":15}
+< HTTP 200
+{"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","thankYouDelayMinutes":15}
+
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","phone":"0900003612","channel":"SMS"}
+< HTTP 201
+{"customerId":"13e652b5-352a-4dbc-92e6-494aba049c04","voucherId":"268db89a-7402-4336-b922-75cdad4af11c","voucherCode":"CX-2CBB1E","messageId":"c1b71f88-d242-4aa7-9b30-c83ad300a619","channel":"SMS","messageStatus":"PENDING","simulated":false,"scheduledAt":"2026-12-16T12:29:02.183735+07:00","sentAt":null,"messagePreview":"Cảm ơn bạn đã ghé thăm QA Kiem Thu 1612! Mã ưu đãi của bạn là: CX-2CBB1E","notice":"Tin nhắn cảm ơn sẽ được gửi sau 15 phút."}
+
+## Kênh không hỗ trợ
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","phone":"0900004612","channel":"EMAIL"}
+< HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"channel":"Kênh nhận tin chỉ hỗ trợ ZALO hoặc SMS."}}
+
+## Cơ sở không tồn tại
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId":"00000000-0000-0000-0000-000000000001","phone":"0900004612","channel":"SMS"}
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+

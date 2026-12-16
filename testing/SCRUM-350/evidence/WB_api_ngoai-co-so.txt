@@ -1,0 +1,28 @@
+> [BM] GET /api/v1/businesses/<cơ sở thật Krydecres Stores>/staff 
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+
+> [BM] POST /api/v1/businesses/<cơ sở thật Krydecres Stores>/branches  body={"code":"QAX","name":"QA hack"}
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+
+> [BM] GET /api/v1/businesses/<cơ sở thật Krydecres Stores>/audit-logs 
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+
+> [BM] PUT /api/v1/businesses/<cơ sở thật Krydecres Stores>/reward-settings  body={"thankYouDelayMinutes":5}
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+
+> [NONE] GET /api/v1/businesses/<cơ sở thật Krydecres Stores>/staff 
+< HTTP 401
+
+
+> [NONE] GET /api/v1/platform/saas-metrics 
+< HTTP 401
+
+
+> [BM] GET /api/v1/platform/saas-metrics 
+< HTTP 403
+{"code":"PLATFORM_ADMIN_REQUIRED","message":"Chỉ nhân sự vận hành nền tảng mới được xem chỉ số SaaS."}
+

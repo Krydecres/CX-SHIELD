@@ -1,0 +1,100 @@
+package com.cxshield.backend.platform;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.oauth2.jwt.Jwt;
+
+import com.cxshield.backend.audit.AuditLogService;
+import com.cxshield.backend.platform.SaasMetricsRepository.BusinessRow;
+import com.cxshield.backend.platform.SaasMetricsRepository.ChannelRow;
+import com.cxshield.backend.platform.SaasMetricsRepository.PaymentRow;
+import com.cxshield.backend.platform.SaasMetricsRepository.PlanRow;
+import com.cxshield.backend.platform.SaasMetricsRepository.SubscriptionRow;
+import com.cxshield.backend.platform.SaasMetricsService.ChannelRequest;
+import com.cxshield.backend.support.PlatformAdminRepository;
+
+/**
+ * Ca thăm dò hộp trắng (SCRUM-537) — KHÔNG commit vào mã nguồn, chỉ dùng để tái hiện lỗi.
+ */
+@ExtendWith(MockitoExtension.class)
+class QaProbeSaasMetricsTest {
+
+	@Mock
+	PlatformAdminRepository adminRepository;
+
+	@Mock
+	AuditLogService auditLogService;
+
+	@Mock
+	Jwt jwt;
+
+	@Test
+	void wb06_thanhToanNamPhaiTinhMrrChoCacThangSau() {
+		UUID biz = UUID.randomUUID();
+		UUID plan = UUID.randomUUID();
+		SaasMetricsRepository repo = new SaasMetricsRepository(null, true);
+		SaasMetricsService service = new SaasMetricsService(adminRepository, repo, auditLogService,
+				Clock.fixed(Instant.parse("2026-12-10T03:00:00Z"), ZoneOffset.UTC));
+		lenient().when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		repo.seed(
+				List.of(new BusinessRow(biz, "QA", "QA", "F&B", "ACTIVE", OffsetDateTime.parse("2026-10-01T00:00:00Z"),
+						null, null)),
+				List.of(new SubscriptionRow(UUID.randomUUID(), biz, plan, "YEARLY", "ACTIVE",
+						LocalDate.parse("2026-10-05"), LocalDate.parse("2027-10-05"),
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"))),
+				List.of(new PaymentRow(UUID.randomUUID(), biz, plan, 1_200_000L, "PAID", "YEARLY",
+						OffsetDateTime.parse("2026-10-05T01:00:00Z"), OffsetDateTime.parse("2026-10-05T01:00:00Z"))),
+				List.of(new PlanRow(plan, "Cơ bản", true)), List.of(new ChannelRow(biz, "DIRECT", null, null)));
+
+		var view = service.dashboard(jwt, 3);
+		System.out.println("QA-PROBE WB-06 rows=" + view.rows());
+		System.out.println("QA-PROBE WB-06 summary(12/2026) mrr=" + view.summary().mrr() + " active="
+				+ view.summary().activeBusinesses() + " arpu=" + view.summary().arpu());
+		// Thuê bao năm 1.200.000 còn hiệu lực đến 10/2027 → MRR tháng 12/2026 phải là 100.000.
+		assertThat(view.summary().mrr()).isEqualTo(100_000L);
+	}
+
+	@Test
+	void wb07_auditGanKenhBanPhaiGhiGiaTriTruoc() {
+		UUID biz = UUID.randomUUID();
+		SaasMetricsRepository repo = new SaasMetricsRepository(null, true);
+		SaasMetricsService service = new SaasMetricsService(adminRepository, repo, auditLogService,
+				Clock.fixed(Instant.parse("2026-12-10T03:00:00Z"), ZoneOffset.UTC));
+		lenient().when(adminRepository.isPlatformAdmin(jwt)).thenReturn(true);
+		lenient().when(jwt.getSubject()).thenReturn(UUID.randomUUID().toString());
+		repo.seed(
+				List.of(new BusinessRow(biz, "QA", "QA", "F&B", "ACTIVE", OffsetDateTime.parse("2026-10-01T00:00:00Z"),
+						null, null)),
+				List.of(), List.of(), List.of(), List.of(new ChannelRow(biz, "ONLINE", null, null)));
+
+		service.assignChannel(jwt, biz, new ChannelRequest("PARTNER", "qa"));
+
+		@SuppressWarnings({ "unchecked", "rawtypes" })
+		ArgumentCaptor<Map<String, Object>> before = (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
+		verify(auditLogService).record(eq(biz), any(), anyString(), eq("UPDATE"), eq("SALES_CHANNEL"), anyString(),
+				any(), before.capture(), any(), any());
+		System.out.println("QA-PROBE WB-07 before_data=" + before.getValue());
+		// Kênh cũ là ONLINE, before_data phải ghi ONLINE.
+		assertThat(before.getValue()).containsEntry("channel", "ONLINE");
+	}
+
+}

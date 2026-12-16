@@ -1,0 +1,7 @@
+Tái hiện (16/12/2026, cơ sở thử QA Kiem Thu 1612, chi nhánh CN01):
+1. PUT /api/v1/branches/{CN01}/review-platforms với platformName "GOOGLE" (đúng tên mà luồng kết nối Google Place và dữ liệu cũ đang dùng, ví dụ cơ sở Krydecres Stores) → HTTP 200.
+2. Mở D3-08, KHÔNG sửa gì, bấm "Lưu cấu hình".
+3. Supabase: select platform_name from review_platforms where branch_id = CN01
+   → Fanpage | Google Maps (is_active=true, google_place_id=ChIJqaTest1612) | TripAdvisor
+   → dòng GOOGLE đã bị đổi tên thành "Google Maps".
+4. GoogleMetricsSnapshotJob.java:59 chỉ lấy "where platform_name = 'GOOGLE' and is_active = true" → chi nhánh này không còn được chụp số liệu Google.

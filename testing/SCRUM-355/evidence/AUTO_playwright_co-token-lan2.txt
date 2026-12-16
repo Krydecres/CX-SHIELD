@@ -1,0 +1,11 @@
+npx playwright test e2e/scrum_273*.spec.js — co-token-lan2 — dev @ e4e0112 + spec trên nhánh test, 16/12/2026
+Token tài khoản thử truyền qua biến môi trường (không ghi vào file).
+ok  9 e2e\scrum_273_e7_3_staff.spec.js:16:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-01 Xem vai trò khi chưa đăng nhập bị từ chối 401 (8ms)
+ok 10 e2e\scrum_273_e7_3_staff.spec.js:20:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-02 Xem danh sách nhân sự khi chưa đăng nhập bị từ chối 401 (8ms)
+ok 11 e2e\scrum_273_e7_3_staff.spec.js:24:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-03 Thêm nhân sự khi chưa đăng nhập bị từ chối 401 (7ms)
+ok 12 e2e\scrum_273_e7_3_staff.spec.js:33:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-04 Ma trận đủ 6 vai trò theo thứ tự cố định (2.3s)
+ok 13 e2e\scrum_273_e7_3_staff.spec.js:38:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-05 Thêm email chưa đăng ký trả 404 USER_NOT_FOUND (2.5s)
+ok 14 e2e\scrum_273_e7_3_staff.spec.js:47:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-06 Vai trò không hợp lệ trả 400 INVALID_ROLE (1.9s)
+ok 15 e2e\scrum_273_e7_3_staff.spec.js:54:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-07 Không hạ quyền / vô hiệu hoá Chủ cơ sở cuối cùng (409) (2.2s)
+ok 16 e2e\scrum_273_e7_3_staff.spec.js:63:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-08 Quản lý chi nhánh xem được nhưng không thêm được nhân sự (403) (3.8s)
+ok 17 e2e\scrum_273_e7_3_staff.spec.js:72:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-09 Thu ngân bị chặn cấu hình (thời gian gửi tin cảm ơn, nhật ký) (3.6s)

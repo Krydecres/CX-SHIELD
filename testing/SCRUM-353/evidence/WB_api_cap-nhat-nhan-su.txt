@@ -1,0 +1,30 @@
+## Hạ quyền Chủ cơ sở duy nhất
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff/20106e06-31db-46a9-9fe5-5351c20acffe  body={"role":"CASHIER","status":"ACTIVE","branchIds":["c6894a05-a98a-44ea-8134-04bd05ff28f9"]}
+< HTTP 409
+{"code":"LAST_OWNER_REQUIRED","message":"Không thể vô hiệu hóa hoặc hạ quyền Chủ cơ sở cuối cùng."}
+
+## Vô hiệu hoá Chủ cơ sở duy nhất
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff/20106e06-31db-46a9-9fe5-5351c20acffe  body={"role":"OWNER","status":"INACTIVE"}
+< HTTP 409
+{"code":"LAST_OWNER_REQUIRED","message":"Không thể vô hiệu hóa hoặc hạ quyền Chủ cơ sở cuối cùng."}
+
+## Vai trò không hợp lệ
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff/9ea59de8-5dc7-48ad-aa85-e48016338474  body={"role":"ADMIN","status":"ACTIVE","branchIds":["c6894a05-a98a-44ea-8134-04bd05ff28f9"]}
+< HTTP 400
+{"code":"INVALID_ROLE","message":"Vai trò không hợp lệ."}
+
+## Gán chi nhánh của cơ sở khác
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff/9ea59de8-5dc7-48ad-aa85-e48016338474  body={"role":"CASHIER","status":"ACTIVE","branchIds":["97618787-d5a5-4cce-9a66-8503e65ac74c"]}
+< HTTP 400
+{"code":"INVALID_BRANCH","message":"Chi nhánh được gán không tồn tại hoặc không thuộc cơ sở."}
+
+## Ngừng kích hoạt thu ngân
+> [OW] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff/9ea59de8-5dc7-48ad-aa85-e48016338474  body={"role":"CASHIER","status":"INACTIVE"}
+< HTTP 200
+{"membershipId":"9ea59de8-5dc7-48ad-aa85-e48016338474","userId":"c4b71b6f-fd89-43a4-b6ad-9c8c515624b5","email":"qa.cx.cashier.1612@example.test","fullName":"QA CS 1612","staffCode":null,"role":"CASHIER","status":"INACTIVE","branchIds":["c6894a05-a98a-44ea-8134-04bd05ff28f9"],"branchNames":["QA Chi nhanh 2 - Q3"]}
+
+## Thu ngân đã INACTIVE gọi lại API
+> [CS] GET /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches 
+< HTTP 404
+{"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở."}
+
