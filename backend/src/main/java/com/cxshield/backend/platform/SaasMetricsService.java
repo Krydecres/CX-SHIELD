@@ -97,10 +97,13 @@ public class SaasMetricsService {
 		String channel = normalizeChannel(request == null ? null : request.channel());
 		String note = request == null || request.note() == null ? null : request.note().trim();
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		repository.upsertChannel(businessId, channel, note, now);
 
+		// SCRUM-626: phải đọc kênh cũ TRƯỚC khi ghi đè, nếu không before_data sẽ
+		// trùng after_data (audit log mất hoàn toàn lịch sử thay đổi).
 		Map<String, Object> before = new LinkedHashMap<>();
 		before.put("channel", currentChannel(businessId));
+		repository.upsertChannel(businessId, channel, note, now);
+
 		Map<String, Object> after = new LinkedHashMap<>();
 		after.put("channel", channel);
 		auditLogService.record(businessId, userId(jwt), "PLATFORM_ADMIN", "UPDATE", "SALES_CHANNEL",
