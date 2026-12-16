@@ -70,7 +70,8 @@ public class ReviewInboxController {
 			@RequestParam(required = false) UUID branchId,
 			@RequestBody(required = false) TemplateRequest request) {
 		return ApiResponse.success("Đã tạo mẫu trả lời.",
-				service.createTemplate(jwt.getTokenValue(), branchId, request == null ? null : request.content()));
+				service.createTemplate(jwt.getTokenValue(), UUID.fromString(jwt.getSubject()), branchId,
+						request == null ? null : request.content()));
 	}
 
 	/** SCRUM-156 (E12.2): sửa nội dung mẫu trả lời. */
@@ -79,14 +80,15 @@ public class ReviewInboxController {
 			@RequestParam(required = false) UUID branchId, @PathVariable UUID id,
 			@RequestBody(required = false) TemplateRequest request) {
 		return ApiResponse.success("Đã cập nhật mẫu trả lời.",
-				service.updateTemplate(jwt.getTokenValue(), branchId, id, request == null ? null : request.content()));
+				service.updateTemplate(jwt.getTokenValue(), UUID.fromString(jwt.getSubject()), branchId, id,
+						request == null ? null : request.content()));
 	}
 
 	/** SCRUM-156 (E12.2): xóa mẫu trả lời. */
 	@DeleteMapping("/templates/{id}")
 	public ApiResponse<Void> deleteTemplate(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) UUID branchId, @PathVariable UUID id) {
-		service.deleteTemplate(jwt.getTokenValue(), branchId, id);
+		service.deleteTemplate(jwt.getTokenValue(), UUID.fromString(jwt.getSubject()), branchId, id);
 		return ApiResponse.success("Đã xóa mẫu trả lời.", null);
 	}
 }

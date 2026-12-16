@@ -34,7 +34,10 @@ public class ReviewPlatformController {
 	@PutMapping
 	public ReviewPlatformsResponse save(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID branchId,
 			@Valid @RequestBody SaveReviewPlatformsRequest request) {
-		return reviewPlatformService.savePlatforms(jwt.getTokenValue(), branchId, request);
+		UUID actorUserId = jwt.getSubject() != null && !jwt.getSubject().isBlank()
+				? UUID.fromString(jwt.getSubject())
+				: null;
+		return reviewPlatformService.savePlatforms(jwt.getTokenValue(), actorUserId, branchId, request);
 	}
 
 }

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReplyRow;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReviewRow;
@@ -67,6 +68,9 @@ public class ReviewInboxService {
 
 	private final String googleLocationId;
 
+	@Autowired(required = false)
+	private AuditLogService auditLogService;
+
 	@Autowired
 	public ReviewInboxService(AccountRepository accountRepository, ReviewInboxRepository repository,
 			FeatureFlagService featureFlagService,
@@ -112,7 +116,7 @@ public class ReviewInboxService {
 	}
 
 	public ReviewView reply(String token, UUID userId, UUID branchId, UUID reviewId, String content) {
-		requireBranch(token, branchId);
+		BranchRow branch = requireBranch(token, branchId);
 		if (!repository.isAvailable()) {
 			throw ApiException.badRequest("REVIEW_INBOX_UNAVAILABLE",
 					"Hộp thư đánh giá Google chưa được kết nối (chờ E12.1).");
@@ -132,6 +136,9 @@ public class ReviewInboxService {
 		String syncStatus = syncReplyToGoogle(review, text) ? "SYNCED" : "QUEUED_LOCAL";
 		ReplyRow saved = repository.insertReply(new ReplyRow(UUID.randomUUID(), review.id(), null, text,
 				userId.toString(), OffsetDateTime.now(clock), syncStatus));
+		recordAudit(token, branch.businessId(), userId, "CREATE", "REVIEW_REPLY", review.id().toString(),
+				branchId, null, Map.of("replyContent", text, "syncStatus", syncStatus),
+				"Trả lời đánh giá Google của khách hàng");
 		return view(review, saved);
 	}
 
@@ -145,25 +152,65 @@ public class ReviewInboxService {
 
 	/** SCRUM-156 (E12.2): tạo mẫu trả lời chuẩn hóa mới cho cơ sở. */
 	public TemplateView createTemplate(String token, UUID branchId, String content) {
+		return createTemplate(token, null, branchId, content);
+	}
+
+	public TemplateView createTemplate(String token, UUID userId, UUID branchId, String content) {
 		BranchRow branch = requireBranch(token, branchId);
-		TemplateRow created = repository.insertTemplate(branch.businessId(), validateTemplateContent(content));
+		String validated = validateTemplateContent(content);
+		TemplateRow created = repository.insertTemplate(branch.businessId(), validated);
+		recordAudit(token, branch.businessId(), userId, "CREATE", "REPLY_TEMPLATE", created.id().toString(),
+				branchId, null, Map.of("content", created.content()), "Tạo mẫu trả lời đánh giá");
 		return new TemplateView(created.id(), created.content());
 	}
 
 	/** SCRUM-156 (E12.2): sửa nội dung mẫu trả lời. */
 	public TemplateView updateTemplate(String token, UUID branchId, UUID templateId, String content) {
+		return updateTemplate(token, null, branchId, templateId, content);
+	}
+
+	public TemplateView updateTemplate(String token, UUID userId, UUID branchId, UUID templateId, String content) {
 		BranchRow branch = requireBranch(token, branchId);
-		TemplateRow updated = repository.updateTemplate(branch.businessId(), templateId,
-				validateTemplateContent(content))
+		String validated = validateTemplateContent(content);
+		String previousContent = findTemplateContent(branch.businessId(), templateId);
+		TemplateRow updated = repository.updateTemplate(branch.businessId(), templateId, validated)
 			.orElseThrow(() -> ApiException.notFound("TEMPLATE_NOT_FOUND", "Không tìm thấy mẫu trả lời."));
+		recordAudit(token, branch.businessId(), userId, "UPDATE", "REPLY_TEMPLATE", updated.id().toString(),
+				branchId, previousContent == null ? null : Map.of("content", previousContent),
+				Map.of("content", updated.content()), "Sửa mẫu trả lời đánh giá");
 		return new TemplateView(updated.id(), updated.content());
 	}
 
 	/** SCRUM-156 (E12.2): xóa mẫu trả lời. */
 	public void deleteTemplate(String token, UUID branchId, UUID templateId) {
+		deleteTemplate(token, null, branchId, templateId);
+	}
+
+	public void deleteTemplate(String token, UUID userId, UUID branchId, UUID templateId) {
 		BranchRow branch = requireBranch(token, branchId);
+		String previousContent = findTemplateContent(branch.businessId(), templateId);
 		if (!repository.deleteTemplate(branch.businessId(), templateId)) {
 			throw ApiException.notFound("TEMPLATE_NOT_FOUND", "Không tìm thấy mẫu trả lời.");
+		}
+		recordAudit(token, branch.businessId(), userId, "DELETE", "REPLY_TEMPLATE", templateId.toString(),
+				branchId, previousContent == null ? null : Map.of("content", previousContent), null,
+				"Xóa mẫu trả lời đánh giá");
+	}
+
+	private String findTemplateContent(UUID businessId, UUID templateId) {
+		return repository.findTemplates(businessId).stream()
+			.filter(t -> templateId.equals(t.id()))
+			.map(TemplateRow::content)
+			.findFirst()
+			.orElse(null);
+	}
+
+	private void recordAudit(String token, UUID businessId, UUID userId, String action, String objectType,
+			String objectId, UUID branchId, Map<String, Object> beforeData, Map<String, Object> afterData,
+			String reason) {
+		if (auditLogService != null && userId != null) {
+			auditLogService.recordForUser(token, businessId, userId, action, objectType, objectId, branchId,
+					beforeData, afterData, reason);
 		}
 	}
 

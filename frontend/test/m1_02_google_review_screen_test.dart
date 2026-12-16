@@ -332,4 +332,30 @@ void main() {
     expect(redirectApiCalled, isFalse);
     expect(find.byType(M106ThankYouScreen), findsOneWidget);
   });
+
+  testWidgets('SCRUM-622: hiển thị đúng tên kênh TripAdvisor thay vì Google Maps khi được phân luồng sang TripAdvisor', (tester) async {
+    const tripAdvisorResult = RateResultModel(
+      responseId: 'resp-trip',
+      sessionId: 'session-trip',
+      starRating: 5,
+      sentimentGroup: 'POSITIVE',
+      targetScreen: 'M1-02',
+      allowUrgentCall: false,
+      message: 'Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên TripAdvisor.',
+      hotline: '02838221122',
+      suggestedKeywords: ['Đồ ăn ngon'],
+      publicReviewEnabled: true,
+      reviewDirectUrl: 'https://www.tripadvisor.com/Restaurant_Review-demo',
+      placeName: 'Maison Coffee',
+      platformName: 'TripAdvisor',
+    );
+
+    await tester.pumpWidget(createTestWidget(rateResult: tripAdvisorResult));
+    await tester.pumpAndSettle();
+
+    expect(find.text('M1-02: Đánh giá TripAdvisor'), findsOneWidget);
+    expect(find.text('Đăng Đánh Giá Lên TripAdvisor'), findsOneWidget);
+    expect(find.textContaining('trên TripAdvisor giúp'), findsOneWidget);
+    expect(find.text('Đăng Đánh Giá Lên Google Maps'), findsNothing);
+  });
 }
