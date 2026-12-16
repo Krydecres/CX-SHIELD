@@ -32,3 +32,18 @@ Không phát hiện bug qua kịch bản tự động.
 ## 5. Kết luận
 
 **Đạt.** Kịch bản chạy ổn định, đã đưa vào CI.
+
+## 6. Kiểm thử lại ngày 16/12/2026 (Hiếu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `8cba9bc` — `5e69835` sửa SCRUM-626, `93021be` sửa SCRUM-625 (đã merge vào `dev`, nhánh test đã gộp `dev`).
+- **Unit test:** backend 946/946 (SaasMetricsServiceTest 13, PlatformControllersSecurityTest 16), Flutter 463/463.
+- **Ca thăm dò hộp trắng** (`evidence/QaProbeSaasMetricsTest.java.txt`, chạy tạm rồi gỡ): WB-06 thuê bao năm trả 10/2026 → MRR 10, 11, 12/2026 đều 100.000; WB-07 before_data = kênh cũ (ONLINE). Cả 2 ca **PASS**.
+- **Giao diện D6-11** (tài khoản thử PLATFORM_ADMIN tạm, cơ sở thử "QA CN 1612b"): thẻ "Theo gói" hiện "Chưa có gói", thẻ "Theo kênh bán" hiện "Trực tiếp" / "Online"; gán Online → audit_logs `before {"channel":"DIRECT"}` → `after {"channel":"ONLINE"}`. **PASS**.
+- **Playwright** `e2e/scrum_495_e36_2_saas_metrics.spec.js`: 9 đạt, 1 bỏ qua (TC-04 cần token tài khoản thường, đã đạt ở lần chạy trước).
+
+| Bug | Kết quả kiểm lại | Bằng chứng |
+| :-- | :-- | :-- |
+| SCRUM-625 MRR thanh toán năm / quý; công thức churn | **PASS** — trải đều theo chu kỳ, chỉ tính tháng cơ sở còn hoạt động; tổng hợp dùng churned / activeStart giống từng dòng | ../SCRUM-537/evidence/retest-16-12/WB_probe_saas_metrics_PASS.txt |
+| SCRUM-626 audit before_data; nhãn thẻ | **PASS** | ../SCRUM-538/evidence/retest-16-12/ |
+
+**Kết luận lần 2:** không còn bug mở của E36.2 → **đạt** điều kiện kết thúc (mục 10.2), chuyển Done.
