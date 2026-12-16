@@ -140,4 +140,72 @@ class ReviewPlatformServiceTest {
 				.isInstanceOf(ResponseStatusException.class)
 				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
 	}
+
+	@Test
+	void savePlatforms_urlWithoutHost_throwsBadRequest() {
+		var request = new SaveReviewPlatformsRequest(List.of(
+				new ReviewPlatformItemDto(null, "TripAdvisor", null, "https://", null, null, null,
+						new BigDecimal("100.00"), true)));
+
+		assertThatThrownBy(() -> service.savePlatforms(TOKEN, BRANCH_ID, request))
+				.isInstanceOf(ResponseStatusException.class)
+				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void savePlatforms_preservesGooglePlatformNameAndDeactivatesOmittedRows() {
+		UUID googleId = UUID.randomUUID();
+		UUID tripId = UUID.randomUUID();
+		UUID fanpageId = UUID.randomUUID();
+		ReviewPlatformRow existingGoogle = new ReviewPlatformRow(
+				googleId, BUSINESS_ID, BRANCH_ID, "GOOGLE", "ChIJ-real", "https://g.page/r/old",
+				"CN01", null, "CONNECTED", new BigDecimal("100.00"), true, OffsetDateTime.now());
+		when(platformRepository.findAllByBranchId(TOKEN, BRANCH_ID)).thenReturn(List.of(existingGoogle));
+		when(platformRepository.update(eq(TOKEN), any(), any())).thenAnswer(inv -> {
+			UUID id = inv.getArgument(1);
+			var map = (java.util.Map<String, Object>) inv.getArgument(2);
+			return Optional.of(new ReviewPlatformRow(
+					id, BUSINESS_ID, BRANCH_ID,
+					(String) map.getOrDefault("platform_name", "GOOGLE"),
+					(String) map.get("google_place_id"),
+					(String) map.get("review_direct_url"),
+					(String) map.get("place_name"),
+					(String) map.get("place_address"),
+					(String) map.get("connection_status"),
+					(BigDecimal) map.get("routing_weight_percent"),
+					(Boolean) map.get("is_active"),
+					OffsetDateTime.now()));
+		});
+		when(platformRepository.insert(eq(TOKEN), any())).thenAnswer(inv -> {
+			var map = (java.util.Map<String, Object>) inv.getArgument(1);
+			UUID id = "TripAdvisor".equals(map.get("platform_name")) ? tripId : fanpageId;
+			return Optional.of(new ReviewPlatformRow(
+					id, BUSINESS_ID, BRANCH_ID,
+					(String) map.get("platform_name"), null, (String) map.get("review_direct_url"),
+					(String) map.get("place_name"), null, (String) map.get("connection_status"),
+					(BigDecimal) map.get("routing_weight_percent"), (Boolean) map.get("is_active"),
+					OffsetDateTime.now()));
+		});
+
+		// SCRUM-623: gửi Google Maps kèm id cũ vẫn phải giữ platform_name = GOOGLE
+		var updateGoogleReq = new SaveReviewPlatformsRequest(List.of(
+				new ReviewPlatformItemDto(googleId, "Google Maps", "ChIJ-real", "https://g.page/r/new",
+						null, null, null, new BigDecimal("100.00"), true)));
+		var resGoogle = service.savePlatforms(TOKEN, BRANCH_ID, updateGoogleReq);
+		assertThat(resGoogle.platforms().getFirst().platformName()).isEqualTo("GOOGLE");
+
+		// SCRUM-628: gửi thiếu Google Maps phải tự động tắt bản ghi GOOGLE cũ trong DB
+		var replaceReq = new SaveReviewPlatformsRequest(List.of(
+				new ReviewPlatformItemDto(null, "TripAdvisor", null, "https://tripadvisor.com/1",
+						null, null, null, new BigDecimal("60.00"), true),
+				new ReviewPlatformItemDto(null, "Fanpage", null, "https://facebook.com/page",
+						null, null, null, new BigDecimal("40.00"), true)));
+		service.savePlatforms(TOKEN, BRANCH_ID, replaceReq);
+
+		org.mockito.Mockito.verify(platformRepository).update(eq(TOKEN), eq(googleId),
+				org.mockito.ArgumentMatchers.argThat(m ->
+						Boolean.FALSE.equals(m.get("is_active"))
+								&& BigDecimal.ZERO.compareTo((BigDecimal) m.get("routing_weight_percent")) == 0));
+	}
 }

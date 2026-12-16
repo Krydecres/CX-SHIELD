@@ -28,6 +28,7 @@ class _StaffPageState extends State<StaffPage> {
 
   String? _loadedBusinessId;
   List<StaffMember> _staff = const [];
+  List<StaffInvitation> _invitations = const [];
   List<RoleDefinition> _roles = const [];
   List<Branch> _branches = const [];
   bool _loading = false;
@@ -37,6 +38,7 @@ class _StaffPageState extends State<StaffPage> {
   final _searchCtrl = TextEditingController();
   String _roleFilter = 'ALL';
   String _statusFilter = 'ALL';
+  String _branchFilter = 'ALL';
 
   bool get _isOwner => widget.session.membership?.isOwner ?? false;
 
@@ -62,6 +64,7 @@ class _StaffPageState extends State<StaffPage> {
         setState(() {
           _loading = false;
           _staff = const [];
+          _invitations = const [];
           _roles = const [];
           _branches = const [];
         });
@@ -91,10 +94,21 @@ class _StaffPageState extends State<StaffPage> {
       ]);
       if (!mounted || businessId != _loadedBusinessId) return;
       final branches = results[2] as List<Branch>;
+      List<StaffInvitation> invitations = const [];
+      try {
+        invitations = await _staffApi.listInvitations(businessId);
+      } catch (_) {
+        // Bỏ qua nếu backend/mock chưa bật staff-invitations.
+      }
+      if (!mounted || businessId != _loadedBusinessId) return;
       setState(() {
         _staff = results[0] as List<StaffMember>;
+        _invitations = invitations;
         _roles = results[1] as List<RoleDefinition>;
         _branches = branches;
+        if (_branchFilter != 'ALL' && !branches.any((b) => b.id == _branchFilter)) {
+          _branchFilter = 'ALL';
+        }
         _loading = false;
       });
       widget.session.syncBranches(branches);
@@ -118,6 +132,9 @@ class _StaffPageState extends State<StaffPage> {
     return _staff.where((member) {
       if (_roleFilter != 'ALL' && member.role != _roleFilter) return false;
       if (_statusFilter != 'ALL' && member.status != _statusFilter) return false;
+      if (_branchFilter != 'ALL' && !member.isOwner && !member.branchIds.contains(_branchFilter)) {
+        return false;
+      }
       if (query.isEmpty) return true;
       final haystack = [
         member.displayName,
@@ -132,7 +149,7 @@ class _StaffPageState extends State<StaffPage> {
     final businessId = _loadedBusinessId;
     if (businessId == null) return;
 
-    final saved = await showDialog<StaffMember>(
+    final saved = await showDialog<Object>(
       context: context,
       barrierDismissible: false,
       builder: (context) => _StaffFormDialog(
@@ -146,14 +163,45 @@ class _StaffPageState extends State<StaffPage> {
 
     await _load();
     if (!mounted) return;
-    setState(() {
-      _notice = (
-        text: member == null
-            ? 'Đã thêm nhân sự "${saved.displayName}".'
-            : 'Đã cập nhật phân quyền cho "${saved.displayName}".',
-        type: NoticeType.success,
-      );
-    });
+    if (saved is StaffInvitation) {
+      setState(() {
+        _notice = (
+          text: saved.emailSent
+              ? 'Đã gửi lời mời qua email tới "${saved.email}". Khi đăng ký, tài khoản sẽ tự động nhận quyền.'
+              : 'Đã tạo lời mời chờ đăng ký cho "${saved.email}". Nhân viên sẽ tự động nhận quyền khi đăng ký.',
+          type: NoticeType.success,
+        );
+      });
+      return;
+    }
+    if (saved is StaffMember) {
+      setState(() {
+        _notice = (
+          text: member == null
+              ? 'Đã thêm nhân sự "${saved.displayName}".'
+              : 'Đã cập nhật phân quyền cho "${saved.displayName}".',
+          type: NoticeType.success,
+        );
+      });
+    }
+  }
+
+  Future<void> _cancelInvitation(StaffInvitation inv) async {
+    final businessId = _loadedBusinessId;
+    if (businessId == null || !_isOwner) return;
+    try {
+      await _staffApi.cancelInvitation(businessId, inv.id);
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _notice = (text: 'Đã hủy lời mời gửi tới "${inv.email}".', type: NoticeType.info);
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() => _notice = (text: e.message, type: NoticeType.error));
+      }
+    }
   }
 
   @override
@@ -165,7 +213,7 @@ class _StaffPageState extends State<StaffPage> {
       title: 'Nhân sự & phân quyền',
       subtitle: business == null
           ? 'Quản lý danh sách nhân sự, chi nhánh phụ trách và ma trận vai trò.'
-          : 'Danh sách nhân sự và phân quyền của ${business.displayName ?? business.brandName}.',
+          : 'Danh sách nhân sự và phân quyền toàn cơ sở ${business.displayName ?? business.brandName}.',
       actions: _isOwner && business != null
           ? FilledButton.icon(
               onPressed: _loading ? null : () => _openFormDialog(),
@@ -213,6 +261,14 @@ class _StaffPageState extends State<StaffPage> {
               ],
             ),
           const SizedBox(height: AppSpace.xl),
+          if (_invitations.isNotEmpty) ...[
+            _PendingInvitationsSection(
+              invitations: _invitations,
+              canManage: _isOwner,
+              onCancel: _cancelInvitation,
+            ),
+            const SizedBox(height: AppSpace.xl),
+          ],
           _RolePermissionsMatrix(roles: _roles),
         ],
       ],
@@ -272,10 +328,27 @@ class _StaffPageState extends State<StaffPage> {
           },
         );
 
+        final branchDropdown = DropdownButtonFormField<String>(
+          initialValue: _branchFilter,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Chi nhánh'),
+          items: [
+            const DropdownMenuItem(value: 'ALL', child: Text('Tất cả chi nhánh', overflow: TextOverflow.ellipsis)),
+            for (final branch in _branches)
+              DropdownMenuItem(value: branch.id, child: Text(branch.name, overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() => _branchFilter = value);
+          },
+        );
+
         if (compact) {
           return Column(
             children: [
               searchField,
+              const SizedBox(height: AppSpace.md),
+              branchDropdown,
               const SizedBox(height: AppSpace.md),
               roleDropdown,
               const SizedBox(height: AppSpace.md),
@@ -287,6 +360,8 @@ class _StaffPageState extends State<StaffPage> {
         return Row(
           children: [
             Expanded(flex: 2, child: searchField),
+            const SizedBox(width: AppSpace.md),
+            Expanded(child: branchDropdown),
             const SizedBox(width: AppSpace.md),
             Expanded(child: roleDropdown),
             const SizedBox(width: AppSpace.md),
@@ -535,22 +610,36 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
 
     setState(() => _submitting = true);
     try {
-      final result = _isEdit
-          ? await widget.api.updateStaff(
-              widget.businessId,
-              widget.member!.membershipId,
-              role: _role,
-              status: _status,
-              branchIds: _selectedBranchIds.toList(),
-              staffCode: _staffCodeCtrl.text,
-            )
-          : await widget.api.addStaff(
-              widget.businessId,
-              email: _emailCtrl.text,
-              role: _role,
-              branchIds: _selectedBranchIds.toList(),
-              staffCode: _staffCodeCtrl.text,
-            );
+      Object result;
+      if (_isEdit) {
+        result = await widget.api.updateStaff(
+          widget.businessId,
+          widget.member!.membershipId,
+          role: _role,
+          status: _status,
+          branchIds: _selectedBranchIds.toList(),
+          staffCode: _staffCodeCtrl.text,
+        );
+      } else {
+        try {
+          result = await widget.api.addStaff(
+            widget.businessId,
+            email: _emailCtrl.text,
+            role: _role,
+            branchIds: _selectedBranchIds.toList(),
+            staffCode: _staffCodeCtrl.text,
+          );
+        } on ApiException catch (e) {
+          if (e.code != 'USER_NOT_FOUND') rethrow;
+          result = await widget.api.inviteStaff(
+            widget.businessId,
+            email: _emailCtrl.text,
+            role: _role,
+            branchIds: _selectedBranchIds.toList(),
+            staffCode: _staffCodeCtrl.text,
+          );
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(result);
     } on ApiException catch (e) {
@@ -592,12 +681,15 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
                     Text(widget.member!.email!, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textSecondary)),
                   const SizedBox(height: AppSpace.md),
                 ] else ...[
-                  const FormLabel('Email tài khoản đã đăng ký', required: true),
+                  const FormLabel('Email nhân sự (đã có tài khoản hoặc mời mới)', required: true),
                   TextFormField(
                     controller: _emailCtrl,
                     enabled: !_submitting,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(hintText: 'nhanvien@example.com'),
+                    decoration: const InputDecoration(
+                      hintText: 'nhanvien@example.com',
+                      helperText: 'Nếu email chưa đăng ký, hệ thống sẽ tạo lời mời chờ đăng ký.',
+                    ),
                     validator: validateStaffEmail,
                   ),
                   const SizedBox(height: AppSpace.md),
@@ -707,6 +799,58 @@ class _StaffFormDialogState extends State<_StaffFormDialog> {
               : Text(_isEdit ? 'Lưu thay đổi' : 'Thêm nhân sự'),
         ),
       ],
+    );
+  }
+}
+
+class _PendingInvitationsSection extends StatelessWidget {
+  const _PendingInvitationsSection({
+    required this.invitations,
+    required this.canManage,
+    required this.onCancel,
+  });
+
+  final List<StaffInvitation> invitations;
+  final bool canManage;
+  final void Function(StaffInvitation) onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Lời mời đang chờ đăng ký (${invitations.length})', style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              'Nhân sự sau khi đăng ký bằng email bên dưới sẽ tự động được gán vai trò và chi nhánh.',
+              style: theme.textTheme.bodySmall?.copyWith(color: context.colors.textSecondary),
+            ),
+            const SizedBox(height: AppSpace.md),
+            for (var i = 0; i < invitations.length; i++) ...[
+              if (i > 0) const Divider(height: AppSpace.lg),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(invitations[i].email),
+                subtitle: Text(
+                  '${staffRoleLabel(invitations[i].role)}'
+                  '${invitations[i].branchNames.isNotEmpty ? " · ${invitations[i].branchNames.join(", ")}" : ""}',
+                ),
+                trailing: canManage
+                    ? TextButton.icon(
+                        onPressed: () => onCancel(invitations[i]),
+                        icon: const Icon(Icons.close, size: 16),
+                        label: const Text('Hủy lời mời'),
+                      )
+                    : null,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

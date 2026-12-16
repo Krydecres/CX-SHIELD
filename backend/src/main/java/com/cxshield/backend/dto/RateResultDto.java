@@ -19,6 +19,7 @@ public class RateResultDto {
     private boolean publicReviewEnabled = true;
     private String reviewDirectUrl;
     private String placeName;
+    private String platformName;
     private RewardAwardDto rewardAward;
 
     public RateResultDto() {}
@@ -49,6 +50,8 @@ public class RateResultDto {
     public void setReviewDirectUrl(String reviewDirectUrl) { this.reviewDirectUrl = reviewDirectUrl; }
     public String getPlaceName() { return placeName; }
     public void setPlaceName(String placeName) { this.placeName = placeName; }
+    public String getPlatformName() { return platformName; }
+    public void setPlatformName(String platformName) { this.platformName = platformName; }
     public RewardAwardDto getRewardAward() { return rewardAward; }
     public void setRewardAward(RewardAwardDto rewardAward) { this.rewardAward = rewardAward; }
 }

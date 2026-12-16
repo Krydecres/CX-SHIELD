@@ -61,8 +61,12 @@ public class ThankYouMessageScheduler {
 		try {
 			SendOutcome outcome = sender.send(message.channel(), phone, message.content(), null);
 			if (outcome.simulated()) {
-				// Chế độ mô phỏng: giữ PENDING và ghi rõ lý do, không báo SENT.
-				repository.updateOutboundMessageStatus(message.id(), "PENDING", null, null, outcome.errorMessage());
+				// SCRUM-619: tin hẹn giờ đã đến hạn nhưng vẫn chưa có credentials thật -> đánh dấu FAILED
+				// để tránh kẹt PENDING và scheduler lặp lại vô hạn mỗi phút.
+				String reason = outcome.errorMessage() != null && !outcome.errorMessage().isBlank()
+						? outcome.errorMessage()
+						: "Chưa cấu hình nhà cung cấp gửi tin " + message.channel() + ".";
+				repository.updateOutboundMessageStatus(message.id(), "FAILED", null, null, reason);
 				return;
 			}
 			OffsetDateTime sentAt = "SENT".equals(outcome.status()) ? OffsetDateTime.now() : null;

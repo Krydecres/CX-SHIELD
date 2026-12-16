@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -49,6 +50,9 @@ public class AuthService {
 	private final String dummyHash;
 
 	private final Map<String, Deque<Instant>> failedLogins = new ConcurrentHashMap<>();
+
+	@Autowired(required = false)
+	private com.cxshield.backend.account.StaffService staffService;
 
 	@Autowired
 	public AuthService(AuthUserRepository users, JwtTokenService tokens) {
@@ -116,6 +120,9 @@ public class AuthService {
 		}
 		AuthUserRepository.AuthUserRow created = users.findById(id)
 			.orElseThrow(() -> new IllegalStateException("Không đọc lại được tài khoản vừa tạo " + id));
+		if (staffService != null) {
+			staffService.claimPendingInvitations(created.id(), created.email());
+		}
 		return tokens.issue(created, UUID.randomUUID());
 	}
 

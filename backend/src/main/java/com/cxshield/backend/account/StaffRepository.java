@@ -79,6 +79,137 @@ public class StaffRepository {
 				branchIds == null ? List.of() : branchIds, replaceBranches);
 	}
 
+	public boolean isDbEnabled() {
+		return db.isEnabled();
+	}
+
+	public List<StaffInvitationRow> findPendingInvitations(UUID businessId) {
+		if (!db.isEnabled()) {
+			return List.of();
+		}
+		return db.list(db.service(), StaffInvitationRow.class, """
+				select i.id, i.business_id, i.email, i.role_id, i.branch_ids, i.staff_code, i.status,
+				       i.invited_by, i.created_at, i.accepted_at,
+				       (select r.name from roles r where r.id = i.role_id) as role_name
+				from staff_invitations i
+				where i.business_id = ? and i.status = 'PENDING'
+				order by i.created_at desc
+				""", businessId);
+	}
+
+	public StaffInvitationRow savePendingInvitation(UUID businessId, String normalizedEmail, UUID roleId,
+			List<UUID> branchIds, String staffCode, UUID invitedBy) {
+		Optional<StaffInvitationRow> existing = db.one(db.service(), StaffInvitationRow.class, """
+				select i.id, i.business_id, i.email, i.role_id, i.branch_ids, i.staff_code, i.status,
+				       i.invited_by, i.created_at, i.accepted_at,
+				       (select r.name from roles r where r.id = i.role_id) as role_name
+				from staff_invitations i
+				where i.business_id = ? and lower(i.email) = lower(?) and i.status = 'PENDING'
+				limit 1
+				""", businessId, normalizedEmail);
+		List<UUID> safeBranches = branchIds == null ? List.of() : branchIds;
+		if (existing.isPresent()) {
+			Map<String, Object> values = new LinkedHashMap<>();
+			values.put("role_id", roleId);
+			values.put("branch_ids", safeBranches);
+			values.put("staff_code", staffCode);
+			values.put("invited_by", invitedBy);
+			db.updateColumns(db.service(), "staff_invitations", values, "id = ?", existing.get().id());
+		}
+		else {
+			Map<String, Object> body = new LinkedHashMap<>();
+			body.put("business_id", businessId);
+			body.put("email", normalizedEmail);
+			body.put("role_id", roleId);
+			body.put("branch_ids", safeBranches);
+			body.put("staff_code", staffCode);
+			body.put("status", "PENDING");
+			body.put("invited_by", invitedBy);
+			db.insert(db.service(), "staff_invitations", body);
+		}
+		return db.one(db.service(), StaffInvitationRow.class, """
+				select i.id, i.business_id, i.email, i.role_id, i.branch_ids, i.staff_code, i.status,
+				       i.invited_by, i.created_at, i.accepted_at,
+				       (select r.name from roles r where r.id = i.role_id) as role_name
+				from staff_invitations i
+				where i.business_id = ? and lower(i.email) = lower(?) and i.status = 'PENDING'
+				limit 1
+				""", businessId, normalizedEmail).orElseThrow();
+	}
+
+	public boolean cancelPendingInvitation(UUID businessId, UUID invitationId) {
+		int updated = db.update(db.service(), """
+				update staff_invitations set status = 'CANCELLED'
+				where id = ? and business_id = ? and status = 'PENDING'
+				""", invitationId, businessId);
+		return updated > 0;
+	}
+
+	public List<StaffInvitationRow> findPendingInvitationsByEmail(String normalizedEmail) {
+		if (!db.isEnabled()) {
+			return List.of();
+		}
+		return db.list(db.service(), StaffInvitationRow.class, """
+				select i.id, i.business_id, i.email, i.role_id, i.branch_ids, i.staff_code, i.status,
+				       i.invited_by, i.created_at, i.accepted_at,
+				       (select r.name from roles r where r.id = i.role_id) as role_name
+				from staff_invitations i
+				where lower(i.email) = lower(?) and i.status = 'PENDING'
+				order by i.created_at asc
+				""", normalizedEmail);
+	}
+
+	public void acceptPendingInvitationForUser(StaffInvitationRow invitation, UUID userId) {
+		Optional<StaffMembershipRow> existing = db.one(db.service(), StaffMembershipRow.class,
+				STAFF_MEMBERSHIP_SELECT + " where m.business_id = ? and m.user_id = ? limit 1",
+				invitation.businessId(), userId);
+		UUID membershipId;
+		if (existing.isPresent()) {
+			membershipId = existing.get().id();
+			Map<String, Object> update = new LinkedHashMap<>();
+			update.put("role_id", invitation.roleId());
+			update.put("status", "ACTIVE");
+			update.put("deleted_at", null);
+			if (invitation.staffCode() != null) {
+				update.put("staff_code", invitation.staffCode());
+			}
+			db.updateColumns(db.service(), "memberships", update, "id = ?", membershipId);
+			db.update(db.service(), "delete from branch_access where membership_id = ?", membershipId);
+		}
+		else {
+			Map<String, Object> insert = new LinkedHashMap<>();
+			insert.put("business_id", invitation.businessId());
+			insert.put("user_id", userId);
+			insert.put("role_id", invitation.roleId());
+			insert.put("status", "ACTIVE");
+			if (invitation.staffCode() != null) {
+				insert.put("staff_code", invitation.staffCode());
+			}
+			UUID createdId = db.one(db.service(), IdRef.class, """
+					insert into memberships (business_id, user_id, role_id, status, staff_code)
+					values (?, ?, ?, 'ACTIVE', ?)
+					returning id
+					""", invitation.businessId(), userId, invitation.roleId(), invitation.staffCode())
+				.map(IdRef::id)
+				.orElseThrow();
+			membershipId = createdId;
+		}
+		if (invitation.branchIds() != null) {
+			for (UUID branchId : invitation.branchIds()) {
+				if (branchId != null) {
+					db.update(db.service(), """
+							insert into branch_access (membership_id, branch_id)
+							values (?, ?) on conflict do nothing
+							""", membershipId, branchId);
+				}
+			}
+		}
+		db.update(db.service(), """
+				update staff_invitations set status = 'ACCEPTED', accepted_at = now()
+				where id = ? and status = 'PENDING'
+				""", invitation.id());
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record RoleRow(UUID id, String name, List<String> permissions) {
 	}
@@ -106,6 +237,25 @@ public class StaffRepository {
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record BranchSummaryRef(UUID id, String name, @JsonProperty("deleted_at") OffsetDateTime deletedAt) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record StaffInvitationRow(
+			UUID id,
+			@JsonProperty("business_id") UUID businessId,
+			String email,
+			@JsonProperty("role_id") UUID roleId,
+			@JsonProperty("branch_ids") List<UUID> branchIds,
+			@JsonProperty("staff_code") String staffCode,
+			String status,
+			@JsonProperty("invited_by") UUID invitedBy,
+			@JsonProperty("created_at") OffsetDateTime createdAt,
+			@JsonProperty("accepted_at") OffsetDateTime acceptedAt,
+			@JsonProperty("role_name") String roleName) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record IdRef(UUID id) {
 	}
 
 }

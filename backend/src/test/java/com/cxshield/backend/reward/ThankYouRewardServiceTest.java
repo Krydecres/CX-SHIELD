@@ -216,6 +216,30 @@ class ThankYouRewardServiceTest {
 		verify(repository, never()).createVoucher(any(), any(), any());
 	}
 
+	@Test
+	void ignoresClientSuppliedDelayMinutesAndUsesBusinessConfig() {
+		stubBusinessAndReward(0);
+		when(repository.findCustomerByPhone(BUSINESS_ID, "0901234567")).thenReturn(Optional.empty());
+		when(repository.createCustomer(BUSINESS_ID, "0901234567"))
+			.thenReturn(new CustomerRow(CUSTOMER_ID, BUSINESS_ID, "0901234567"));
+		when(repository.findActiveVoucher(CUSTOMER_ID, REWARD_ID)).thenReturn(Optional.empty());
+		when(repository.createVoucher(eq(CUSTOMER_ID), eq(REWARD_ID), any()))
+			.thenReturn(new VoucherRow(VOUCHER_ID, "CX-NOW01", REWARD_ID, CUSTOMER_ID, "ACTIVE"));
+		when(repository.findExistingMessage(eq(CUSTOMER_ID), eq("ZALO"), any())).thenReturn(Optional.empty());
+		when(sender.send(eq("ZALO"), eq("0901234567"), any(), eq("CX-NOW01")))
+			.thenReturn(SendOutcome.sent("zalo-now-1"));
+		when(repository.createOutboundMessage(eq(CUSTOMER_ID), eq("ZALO"), any(), eq("SENT"), any(), any(),
+				eq("zalo-now-1"), any()))
+			.thenReturn(new OutboundMessageRow(MESSAGE_ID, CUSTOMER_ID, "ZALO", "msg", "SENT", OffsetDateTime.now(),
+					OffsetDateTime.now(), "zalo-now-1"));
+
+		ClaimRewardResponse res = service
+			.claimReward(new ClaimRewardRequest(BUSINESS_ID, "0901234567", "ZALO", null, 525600));
+
+		assertThat(res.messageStatus()).isEqualTo("SENT");
+		verify(sender).send(eq("ZALO"), eq("0901234567"), any(), eq("CX-NOW01"));
+	}
+
 	private void stubBusinessAndReward(int delayMinutes) {
 		when(repository.findBusiness(BUSINESS_ID))
 			.thenReturn(Optional.of(new BusinessDelayRow(BUSINESS_ID, "Phở Demo", delayMinutes)));

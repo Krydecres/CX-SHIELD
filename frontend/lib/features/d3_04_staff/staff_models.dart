@@ -52,6 +52,42 @@ class StaffMember {
       );
 }
 
+class StaffInvitation {
+  const StaffInvitation({
+    required this.id,
+    required this.businessId,
+    required this.email,
+    required this.role,
+    required this.status,
+    required this.branchIds,
+    required this.branchNames,
+    this.staffCode,
+    this.emailSent = false,
+  });
+
+  final String id;
+  final String businessId;
+  final String email;
+  final String role;
+  final String? staffCode;
+  final String status;
+  final List<String> branchIds;
+  final List<String> branchNames;
+  final bool emailSent;
+
+  factory StaffInvitation.fromJson(Map<String, dynamic> json) => StaffInvitation(
+        id: json['id'] as String,
+        businessId: json['businessId'] as String,
+        email: json['email'] as String,
+        role: json['role'] as String,
+        staffCode: json['staffCode'] as String?,
+        status: json['status'] as String? ?? 'PENDING',
+        branchIds: (json['branchIds'] as List<dynamic>? ?? const []).map((e) => e as String).toList(),
+        branchNames: (json['branchNames'] as List<dynamic>? ?? const []).map((e) => e as String).toList(),
+        emailSent: json['emailSent'] as bool? ?? false,
+      );
+}
+
 const staffRoleOrder = ['OWNER', 'BRANCH_MANAGER', 'SHIFT_MANAGER', 'CS_STAFF', 'CASHIER', 'SERVER'];
 
 String staffRoleLabel(String role) => switch (role) {

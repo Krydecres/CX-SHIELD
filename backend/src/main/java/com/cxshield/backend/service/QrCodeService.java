@@ -2,6 +2,7 @@ package com.cxshield.backend.service;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.db.Db;
 import com.cxshield.backend.dto.QrCodeRequestDto;
@@ -33,6 +34,9 @@ public class QrCodeService {
     private final AccountRepository accountRepository;
     private final Db db;
     private final boolean strictValidation;
+
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
 
     public QrCodeService(QrCodeRepository qrCodeRepository) {
         this(qrCodeRepository, null, null, null, true);
@@ -141,6 +145,10 @@ public class QrCodeService {
         qrCode.setShiftId(request.shiftId());
 
         QrCode saved = qrCodeRepository.save(qrCode);
+        recordQrAudit(jwt, saved.getBranchId(), "CREATE", saved.getId().toString(), null,
+                Map.of("code", saved.getCode(), "type", saved.getType(), "name", saved.getName(),
+                        "status", saved.getStatus()),
+                "Tạo mã QR mới");
         return toDto(saved);
     }
 
@@ -174,15 +182,23 @@ public class QrCodeService {
                     "Đối tượng này đã có một mã QR đang hoạt động trong chi nhánh");
         }
 
+        Map<String, Object> before = Map.of("name", existing.getName(), "status", existing.getStatus());
         existing.setName(name);
         existing.setMembershipId(membershipId);
         existing.setShiftId(shiftId);
         existing.setUpdatedAt(Instant.now());
 
-        return toDto(qrCodeRepository.save(existing));
+        QrCode saved = qrCodeRepository.save(existing);
+        recordQrAudit(jwt, saved.getBranchId(), "UPDATE", saved.getId().toString(), before,
+                Map.of("name", saved.getName(), "status", saved.getStatus()), "Cập nhật thông tin mã QR");
+        return toDto(saved);
     }
 
     public QrCodeResponseDto updateStatus(Jwt jwt, UUID id, String status) {
+        return applyStatus(jwt, id, status, "UPDATE", "Cập nhật trạng thái mã QR");
+    }
+
+    private QrCodeResponseDto applyStatus(Jwt jwt, UUID id, String status, String auditAction, String reason) {
         QrCode existing = findOrThrow(id);
         authorizeBranchAccess(jwt, existing.getBranchId());
 
@@ -198,9 +214,14 @@ public class QrCodeService {
                     "Đối tượng này đã có một mã QR đang hoạt động trong chi nhánh");
         }
 
+        String previousStatus = existing.getStatus();
         existing.setStatus(normalizedStatus);
         existing.setUpdatedAt(Instant.now());
-        return toDto(qrCodeRepository.save(existing));
+        QrCode saved = qrCodeRepository.save(existing);
+        recordQrAudit(jwt, saved.getBranchId(), auditAction, saved.getId().toString(),
+                Map.of("code", saved.getCode(), "status", previousStatus),
+                Map.of("code", saved.getCode(), "status", saved.getStatus()), reason);
+        return toDto(saved);
     }
 
     public QrCodeResponseDto regenerateQrCode(Jwt jwt, UUID id) {
@@ -246,7 +267,27 @@ public class QrCodeService {
     }
 
     public QrCodeResponseDto deleteQrCode(Jwt jwt, UUID id) {
-        return updateStatus(jwt, id, "INACTIVE");
+        return applyStatus(jwt, id, "INACTIVE", "DELETE", "Xóa (ngưng kích hoạt) mã QR");
+    }
+
+    private void recordQrAudit(Jwt jwt, UUID branchId, String action, String objectId,
+            Map<String, Object> beforeData, Map<String, Object> afterData, String reason) {
+        if (auditLogService == null || jwt == null || jwt.getSubject() == null || branchId == null) {
+            return;
+        }
+        UUID businessId = null;
+        if (branchRepository != null) {
+            businessId = branchRepository.findById(branchId).map(Branch::getBusinessId).orElse(null);
+        }
+        if (businessId == null && accountRepository != null) {
+            businessId = accountRepository.findBranch(jwt.getTokenValue(), branchId)
+                    .map(AccountRepository.BranchRow::businessId)
+                    .orElse(null);
+        }
+        if (businessId != null) {
+            auditLogService.recordForUser(jwt.getTokenValue(), businessId, UUID.fromString(jwt.getSubject()),
+                    action, "QR_CODE", objectId, branchId, beforeData, afterData, reason);
+        }
     }
 
     public QrCodeResponseDto ensureDefaultQrCode(Jwt jwt, UUID branchId) {
