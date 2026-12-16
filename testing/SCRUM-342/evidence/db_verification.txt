@@ -1,1 +1,4 @@
-security_rate_limit_configs saved (public=30, feedback=15); blocked_ips verified & cleaned up after live test
+Retest 2026-12-16 on dev@e4e0112 (localhost:8080 + Supabase):
+- SCRUM-615 invalid IP "not-an-ip-abc" -> HTTP 400 VALIDATION_ERROR
+- SCRUM-614 blocked local IP -> GET /api/v1/surveys/qr/MC-BAN846 HTTP 403 IP_BLOCKED; POST /api/v1/feedbacks HTTP 403 IP_BLOCKED
+- After DELETE blocked IP -> GET /api/v1/surveys/qr/MC-BAN846 HTTP 200 OK
