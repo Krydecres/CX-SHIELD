@@ -34,11 +34,11 @@ import com.cxshield.backend.security.SecurityFraudRepository.RateLimitConfigRow;
 
 /**
  * QA White-Box Test Suite — SCRUM-341 (E19.1: Gioi han tan suat & chan IP).
- * Kem characterization cho 2 bug da tao tren Jira: SCRUM-614 (High) va SCRUM-615 (Medium).
+ * Da retest va xac minh sua xong 2 bug SCRUM-614 (High) va SCRUM-615 (Medium) tren dev@e4e0112.
  */
 class Scrum341FraudProtectionWbTest {
 
-	private static final Instant NOW = Instant.parse("2026-12-15T14:00:00Z");
+	private static final Instant NOW = Instant.parse("2026-12-16T05:00:00Z");
 	private static final String TOKEN = "qa-token";
 	private static final UUID USER_ID = UUID.randomUUID();
 	private static final UUID BIZ_A = UUID.randomUUID();
@@ -102,12 +102,16 @@ class Scrum341FraudProtectionWbTest {
 	}
 
 	@Test
-	void tc04_blankIpRejectedAndMissingBlockOnUnblockReturns404() {
+	void tc04_blankOrMalformedIpRejectedAndMissingBlockReturns404() {
 		stubRole(BIZ_A, "ADMIN");
 		assertThatThrownBy(() -> service.blockIp(TOKEN, USER_ID, BIZ_A, new BlockIpRequest("   ", "test", 1)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+		// Retest SCRUM-615: chuoi rac khong phai IPv4/IPv6 bi tu choi 400 INVALID_IP_ADDRESS
+		assertThatThrownBy(() -> service.blockIp(TOKEN, USER_ID, BIZ_A, new BlockIpRequest("not-an-ip-abc", "test", 1)))
 			.isInstanceOfSatisfying(ApiException.class, ex -> {
 				assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-				assertThat(ex.getCode()).isEqualTo("INVALID_IP");
+				assertThat(ex.getCode()).isEqualTo("INVALID_IP_ADDRESS");
 			});
 
 		UUID missingId = UUID.randomUUID();
@@ -118,15 +122,16 @@ class Scrum341FraudProtectionWbTest {
 	}
 
 	@Test
-	void tc05_filterBlocksListedIpAndEnforcesRateLimitOnPublicAndFeedbackSubpaths() throws Exception {
+	void tc05_filterBlocksListedIpOnSurveyQrAndExactFeedbacksEndpoint() throws Exception {
 		String blockedIp = "203.0.113.55";
+		when(fraudRepository.findBusinessIdByQrCode("MC-BAN846")).thenReturn(BIZ_A);
 		when(fraudRepository.findActiveBlocks()).thenReturn(List.of(new BlockedIpRow(
 				UUID.randomUUID(), BIZ_A, blockedIp, "flood",
 				OffsetDateTime.ofInstant(NOW.plusSeconds(3600), ZoneOffset.UTC),
 				OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC))));
 		when(fraudRepository.findConfigs()).thenReturn(List.of());
 
-		MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/feedbacks/urgent-callback");
+		MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/v1/surveys/qr/MC-BAN846");
 		req.setRemoteAddr(blockedIp);
 		MockHttpServletResponse res = new MockHttpServletResponse();
 		AtomicBoolean chained = new AtomicBoolean(false);
@@ -148,31 +153,24 @@ class Scrum341FraudProtectionWbTest {
 		assertThat(service.isBlocked(expiredIp, BIZ_A)).isFalse();
 	}
 
-	/**
-	 * Characterization test cho BUG SCRUM-614 (High):
-	 * RateLimitIpBlockFilter.shouldNotFilter() hien bo sot /api/v1/surveys/** va exact POST /api/v1/feedbacks.
-	 */
 	@Test
-	void tc07_characterizeScrum614_filterCurrentlySkipsSurveysAndExactFeedbacksRoot() {
-		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/v1/surveys/qr/MC-BAN846"))).isTrue();
-		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/surveys/rate"))).isTrue();
-		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/feedbacks"))).isTrue();
+	void tc07_verifyScrum614Fixed_filterCoversSurveysAndExactFeedbacksRoot() {
+		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/v1/surveys/qr/MC-BAN846"))).isFalse();
+		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/surveys/rate"))).isFalse();
+		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/feedbacks"))).isFalse();
 		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/public/rewards/claim"))).isFalse();
+		assertThat(filter.shouldNotFilter(new MockHttpServletRequest("OPTIONS", "/api/v1/surveys/qr/MC-BAN846"))).isTrue();
 	}
 
-	/**
-	 * Characterization test cho BUG SCRUM-615 (Medium):
-	 * isBlocked() hien khong loc theo businessId nen lenh chan IP cua BIZ_A anh huong ca BIZ_B.
-	 */
 	@Test
-	void tc08_characterizeScrum615_blockCurrentlyAppliesAcrossTenants() {
+	void tc08_verifyScrum615Fixed_blockIsolatedPerBusinessTenant() {
 		String ip = "198.51.100.99";
 		when(fraudRepository.findActiveBlocks()).thenReturn(List.of(new BlockedIpRow(
 				UUID.randomUUID(), BIZ_A, ip, "tenant A block", null,
 				OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC))));
 
 		assertThat(service.isBlocked(ip, BIZ_A)).isTrue();
-		assertThat(service.isBlocked(ip, BIZ_B)).isTrue();
+		assertThat(service.isBlocked(ip, BIZ_B)).isFalse();
 	}
 
 }

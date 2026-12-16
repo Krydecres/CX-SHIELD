@@ -1,35 +1,18 @@
-# Báo cáo Kết quả Kiểm thử — SCRUM-341 ([E19.1] qa-wb)
+# Báo cáo Kết quả Kiểm thử — SCRUM-341 ([E19.1] qa-wb — Retest Done)
 
-- **Story cha**: SCRUM-166 (E19.1)
-- **Task code**: SCRUM-269
+- **Story cha**: SCRUM-166 (E19.1) | **Task code**: SCRUM-269
 - **Người kiểm thử**: Dong Gun Lê Ngô
-- **Ngày kiểm thử**: 2026-12-15
-- **Môi trường**: Nhánh `dev` (`747746c`), Backend Spring Boot (`localhost:8080`), Flutter Web (`localhost:3000`), Supabase Postgres thật
+- **Ngày retest**: 2026-12-16 | **Commit xác minh**: `dev@e4e0112`
 
-## Tổng hợp Kết quả
+## Tổng hợp Kết quả (Sau Retest)
 
 | Hạng mục | Số lượng |
 |---|---|
 | Tổng số Test Case | **8** |
-| Pass | **6** |
-| Fail | **2** |
-| Bug phát hiện | **2** (SCRUM-614, SCRUM-615) |
+| Pass | **8** |
+| Fail | **0** |
+| Bug đã phát hiện & xác minh sửa xong | **2** ([SCRUM-614](https://nhom3qnu.atlassian.net/browse/SCRUM-614), [SCRUM-615](https://nhom3qnu.atlassian.net/browse/SCRUM-615) -> **Done**) |
 
-## Tóm tắt thực hiện
-
-Kiểm thử hộp trắng `SecurityFraudService`, `RateLimitIpBlockFilter`, `SecurityFraudDtos` & `SecurityFraudRepository`. Phát hiện 2 bug thật (`SCRUM-614` High, `SCRUM-615` Medium); test suite chạy xanh 8/8 trong CI nhờ 2 characterization test ghi nhận lỗi.
-
-## Test Script
-
-- File: `backend/src/test/java/com/cxshield/backend/security/Scrum341FraudProtectionWbTest.java`
-- Lệnh chạy: `mvnw.cmd -B test -Dtest=Scrum341FraudProtectionWbTest`
-- Kết quả chạy tự động: **PASS (0 errors, 0 failures)**
-
-## Danh sách Bug đã tạo trên Jira
-
-- [SCRUM-614](https://nhom3qnu.atlassian.net/browse/SCRUM-614)
-- [SCRUM-615](https://nhom3qnu.atlassian.net/browse/SCRUM-615)
-
-## Kết luận
-
-Hoàn thành kiểm thử và đã log bug (SCRUM-614, SCRUM-615); chuyển **In Review** chờ Dev khắc phục để retest.
+## Kết quả chạy tự động
+- `mvnw.cmd -B test -Dtest=Scrum341FraudProtectionWbTest,RateLimitIpBlockFilterTest,SecurityFraudServiceTest,IpAddressValidatorTest` -> **100% PASS (0 failures, 0 errors)**.
+- Kết luận: Đạt tiêu chí hoàn thành (**Done**).
