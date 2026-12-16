@@ -7,7 +7,7 @@
 
 const { test, expect } = require('@playwright/test');
 
-const { OWNER_TOKEN, CS_TOKEN, BRANCH_ID, QR_CODE } = process.env;
+const { OWNER_TOKEN, CS_TOKEN, BRANCH_ID, BRANCH2_ID, QR_CODE } = process.env;
 const FAKE = '00000000-0000-0000-0000-000000000001';
 const bearer = (t) => ({ Authorization: `Bearer ${t}` });
 const url = (branch) => `/api/v1/branches/${branch}/review-platforms`;
@@ -39,7 +39,6 @@ test.describe('SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản', () => 
   });
 
   test('TC-04 Tổng tỷ lệ các kênh bật khác 100% trả 400', async ({ request }) => {
-    test.fail(true, 'SCRUM-623 — ResponseStatusException đang thành 500');
     const res = await request.put(url(BRANCH_ID), {
       headers: bearer(OWNER_TOKEN), data: { platforms: [item('TripAdvisor', TRIP, 90)] },
     });
@@ -47,7 +46,6 @@ test.describe('SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản', () => 
   });
 
   test('TC-05 URL chỉ có "https://" bị từ chối', async ({ request }) => {
-    test.fail(true, 'SCRUM-623 — chỉ kiểm tra tiền tố http(s)://');
     const res = await request.put(url(BRANCH_ID), {
       headers: bearer(OWNER_TOKEN), data: { platforms: [item('TripAdvisor', 'https://', 100)] },
     });
@@ -68,7 +66,7 @@ test.describe('SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản', () => 
 
   test('TC-07 Khách chấm 5 sao được điều hướng tới một trong các kênh đang bật', async ({ request }) => {
     test.skip(!QR_CODE, 'Cần QR_CODE của BRANCH_ID');
-    test.fail(true, 'SCRUM-628 — kênh cũ không có trong yêu cầu lưu vẫn đang bật');
+    test.setTimeout(120000); // 10 lượt khảo sát, mỗi lượt 2 lần gọi API tới CSDL từ xa
     const seen = new Set();
     for (let i = 0; i < 10; i += 1) {
       const session = (await (await request.get(`/api/v1/surveys/qr/${QR_CODE}`)).json()).data;
@@ -82,9 +80,8 @@ test.describe('SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản', () => 
   });
 
   test('TC-08 Người không có quyền xem chi nhánh nhận 403/404 (không phải 500)', async ({ request }) => {
-    test.skip(!CS_TOKEN, 'Cần CS_TOKEN');
-    test.fail(true, 'SCRUM-623 — đang trả 500');
-    const res = await request.get(url(BRANCH_ID), { headers: bearer(CS_TOKEN) });
+    test.skip(!CS_TOKEN || !BRANCH2_ID, 'Cần CS_TOKEN và BRANCH2_ID (chi nhánh thu ngân không thuộc)');
+    const res = await request.get(url(BRANCH2_ID), { headers: bearer(CS_TOKEN) });
     expect([403, 404]).toContain(res.status());
   });
 });

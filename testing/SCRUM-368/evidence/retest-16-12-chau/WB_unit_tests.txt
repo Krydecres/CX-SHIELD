@@ -1,0 +1,4 @@
+Unit test 16/12/2026 trên dev @ 014f35d (gộp vào nhánh test)
+Backend ./mvnw test: 955 tests, 0 failures, 0 errors (113 lớp test)
+Flutter flutter test --no-pub:
+00:40 +467: All tests passed!

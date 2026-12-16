@@ -32,3 +32,18 @@ Không phát hiện bug qua kịch bản tự động.
 ## 5. Kết luận
 
 **Đạt.** Kịch bản chạy ổn định, đã đưa vào CI.
+
+## 6. Kiểm thử lại ngày 16/12/2026 (Châu báo đã sửa)
+
+- **Mã nguồn:** `dev` @ `014f35d` (PR #93, commit `28736af` của Châu sửa SCRUM-618…624, 627, 628), nhánh test đã gộp `dev`.
+- **Môi trường:** backend local cổng 8080 nối Supabase nhóm; web Flutter cổng 3000. Cơ sở thử mới "QA Kiem Thu Chau 1612" (Chi nhánh A, Chi nhánh B) với các tài khoản thử `qa.cx.*.c1612@example.test` (chủ cơ sở / quản lý chi nhánh A / thu ngân chi nhánh A / người ngoài cơ sở). SĐT thử 09000161xx. Dữ liệu thử đã xoá sau kiểm thử.
+- **Unit test:** backend **955/955**, Flutter **467/467** đều đạt.
+- **Playwright** (`e2e/scrum_273…`, `scrum_274…`, `scrum_275…`, `scrum_278…`, `scrum_212…`): có token 40/40 đạt (lần chạy cả bộ, TC-07 E21.1 bị quá thời gian chờ 30 s vì 10 lượt khảo sát tới CSDL ở xa, tăng lên 120 s và chạy lại thì đạt). Không token (giống CI): 14 đạt, 26 bỏ qua. Đã bỏ các `test.fail` của bug đã sửa.
+- **Ghi chú:** máy kiểm thử không cấu hình SMTP (`MAIL_HOST` trống) nên `emailSent = false`. Đã kiểm tra lời mời được lưu và tự kích hoạt quyền khi đăng ký; **chưa kiểm tra thư mời đến hộp thư thật**. Nhóm cần điền MAIL_* trên môi trường chạy thật (dùng chung cấu hình với cảnh báo E2.1).
+- Kịch bản tự động bổ sung TC-10, TC-11, TC-12 cho lời mời.
+
+| Bug | Kết quả kiểm lại | Bằng chứng |
+| :-- | :-- | :-- |
+| SCRUM-624 Mời nhân sự qua email; phụ đề D3-04 | **PASS**. `POST /staff/invitations` với email chưa đăng ký tạo lời mời PENDING; mời lại (khác hoa/thường) không nhân bản; người được mời đăng ký xong được tự gán CS_STAFF ở Chi nhánh B, lời mời biến khỏi danh sách; huỷ lời mời trả 204; quản lý chi nhánh mời bị 403; mời email đã là nhân sự trả 409. D3-04: phụ đề "toàn cơ sở …", có bộ lọc Chi nhánh, nhập email chưa đăng ký tự chuyển thành lời mời, có mục "Lời mời đang chờ đăng ký" và nút huỷ | ../SCRUM-354/evidence/retest-16-12-chau/624_api_1.txt, ../SCRUM-354/evidence/retest-16-12-chau/624_api_2.txt, ../SCRUM-354/evidence/retest-16-12-chau/624_d3-04_phu-de.jpg, ../SCRUM-354/evidence/retest-16-12-chau/624_d3-04_loi-moi.jpg |
+
+**Kết luận lần 2:** các bug của E7.3 đều đạt, không còn bug mở thuộc story → **đạt** điều kiện kết thúc (mục 10.2), chuyển Done.

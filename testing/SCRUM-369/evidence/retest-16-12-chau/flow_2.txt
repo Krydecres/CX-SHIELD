@@ -1,0 +1,117 @@
+======== SCRUM-623: mã lỗi đúng, URL chặt, giữ tên GOOGLE ========
+### 623-1 URL chỉ có "https://" bị từ chối 400 (trước: 200)
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://", "routingWeightPercent": 100, "isActive": true}]}
+< HTTP 400
+{"code": "BAD_REQUEST", "message": "Kênh đang bật (TripAdvisor) phải có đường dẫn đánh giá hợp lệ (http/https)."}
+
+### 623-2 Tổng tỷ lệ 90% bị từ chối 400 (trước: 500)
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "routingWeightPercent": 50, "isActive": true}, {"id": null, "platformName": "Fanpage", "googlePlaceId": null, "reviewDirectUrl": "https://www.facebook.com/qa.test.page/reviews", "routingWeightPercent": 40, "isActive": true}]}
+< HTTP 400
+{"code": "BAD_REQUEST", "message": "Tổng tỷ lệ điều hướng của các kênh đang bật phải bằng 100% (hiện tại: 90%)."}
+
+### 623-3 URL không phải http(s) bị từ chối 400
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "ftp://qa.test/x", "routingWeightPercent": 100, "isActive": true}]}
+< HTTP 400
+{"code": "BAD_REQUEST", "message": "Kênh đang bật (TripAdvisor) phải có đường dẫn đánh giá hợp lệ (http/https)."}
+
+### 623-4 Thu ngân chi nhánh A lưu cấu hình bị từ chối 403 (trước: 500)
+> [CS] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "routingWeightPercent": 100, "isActive": true}]}
+< HTTP 403
+{"code": "FORBIDDEN", "message": "Bạn không có quyền thực hiện thao tác này."}
+
+### 623-5 Thu ngân xem cấu hình chi nhánh B (không thuộc) 403/404 (trước: 500)
+> [CS] GET /api/v1/branches/{brB}/review-platforms
+< HTTP 404
+{"code": "NOT_FOUND", "message": "Không tìm thấy chi nhánh."}
+
+### 623-6 Chi nhánh không tồn tại 404 (trước: 500)
+> [OWNER] GET /api/v1/branches/00000000-0000-0000-0000-000****00099/review-platforms
+< HTTP 404
+{"code": "NOT_FOUND", "message": "Không tìm thấy chi nhánh."}
+
+### 623-7 Lưu kênh GOOGLE 100% (giả lập dòng do màn Google Place tạo)
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "GOOGLE", "googlePlaceId": "ChIJqaTest1612", "reviewDirectUrl": "https://search.google.com/local/writereview?placeid=ChIJqaTest1612", "routingWeightPercent": 100, "isActive": true}]}
+< HTTP 200
+{"branchId": "{brA}", "platforms": [{"id": "12712ada-cd38-45af-99c8-6db9df0f551c", "platformName": "GOOGLE", "googlePlaceId": "ChIJqaTest1612", "reviewDirectUrl": "https://search.google.com/local/writereview?placeid=ChIJqaTest1612", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 100.0, "isActive": true}]}
+
+### 623-8 D3-08 lưu lại dòng đó với tên hiển thị "Google Maps" + thêm TripAdvisor
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": "12712ada-cd38-45af-99c8-6db9df0f551c", "platformName": "Google Maps", "googlePlaceId": "ChIJqaTest1612", "reviewDirectUrl": "https://search.google.com/local/writereview?placeid=ChIJqaTest1612", "routingWeightPercent": 50, "isActive": true}, {"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "routingWeightPercent": 50, "isActive": true}]}
+< HTTP 200
+{"branchId": "{brA}", "platforms": [{"id": "12712ada-cd38-45af-99c8-6db9df0f551c", "platformName": "GOOGLE", "googlePlaceId": "ChIJqaTest1612", "reviewDirectUrl": "https://search.google.com/local/writereview?placeid=ChIJqaTest1612", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 50.0, "isActive": true}, {"id": "2debc1bb-f691-4aa3-a973-d631c7538e49", "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 50.0, "isActive": true}]}
+
+======== SCRUM-628: kênh vắng mặt trong yêu cầu phải bị tắt ========
+### 628-1 Lưu chỉ TripAdvisor 60% + Fanpage 40% (không gửi Google)
+> [OWNER] PUT /api/v1/branches/{brA}/review-platforms  body={"platforms": [{"id": null, "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "routingWeightPercent": 60, "isActive": true}, {"id": null, "platformName": "Fanpage", "googlePlaceId": null, "reviewDirectUrl": "https://www.facebook.com/qa.test.page/reviews", "routingWeightPercent": 40, "isActive": true}]}
+< HTTP 200
+{"branchId": "{brA}", "platforms": [{"id": "2debc1bb-f691-4aa3-a973-d631c7538e49", "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 60.0, "isActive": true}, {"id": "8aed59a7-39bb-4b35-937e-c1a389494785", "platformName": "Fanpage", "googlePlaceId": null, "reviewDirectUrl": "https://www.facebook.com/qa.test.page/reviews", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 40.0, "isActive": true}]}
+
+### 628-2 Đọc lại cấu hình chi nhánh A
+> [OWNER] GET /api/v1/branches/{brA}/review-platforms
+< HTTP 200
+{"branchId": "{brA}", "platforms": [{"id": "12712ada-cd38-45af-99c8-6db9df0f551c", "platformName": "GOOGLE", "googlePlaceId": "ChIJqaTest1612", "reviewDirectUrl": "https://search.google.com/local/writereview?placeid=ChIJqaTest1612", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "DISCONNECTED", "routingWeightPercent": 0.0, "isActive": false}, {"id": "2debc1bb-f691-4aa3-a973-d631c7538e49", "platformName": "TripAdvisor", "googlePlaceId": null, "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 60.0, "isActive": true}, {"id": "8aed59a7-39bb-4b35-937e-c1a389494785", "platformName": "Fanpage", "googlePlaceId": null, "reviewDirectUrl": "https://www.facebook.com/qa.test.page/reviews", "placeName": "Chi nhanh A", "placeAddress": null, "connectionStatus": "CONNECTED", "routingWeightPercent": 40.0, "isActive": true}]}
+
+======== SCRUM-622: M1-02 hiển thị đúng tên kênh ========
+### 622-1 8 lượt khách chấm 5 sao qua QR chi nhánh A → (platformName, reviewDirectUrl): số lượt
+  ('TripAdvisor', 'https://www.tripadvisor.com.vn/Restaurant_Review-qa-test') 5
+  ('Fanpage', 'https://www.facebook.com/qa.test.page/reviews') 3
+  ví dụ phản hồi: {"allowUrgentCall": false, "googleReviewUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "hotline": null, "message": "Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên TripAdvisor.", "placeName": "Chi nhanh A", "platformName": "TripAdvisor", "publicReviewEnabled": true, "responseId": "54642e32-e625-4fed-8a58-7253e477638e", "reviewDirectUrl": "https://www.tripadvisor.com.vn/Restaurant_Review-qa-test", "rewardAward": {"rewardId": "639a7dbc-86c3-4a19-b14d-28ef740da004", "name": "QA Giam 10k", "type": "DISCOUNT_AMOUNT", "value": 10000, "conditions": null, "expiresAt": 
+
+======== SCRUM-618: nhật ký các thao tác ========
+### 618-1 Thu ngân xác nhận dùng voucher tại quầy
+> [CS] POST /api/v1/businesses/{biz}/voucher-redemptions  body={"branchId": "{brA}", "voucherCode": "CX-0CB482", "method": "MANUAL_CODE"}
+< HTTP 200
+{"redemptionId": "9374680a-f845-4a80-9978-7e479013be95", "method": "MANUAL_CODE", "voucherCode": "CX-0CB482", "rewardName": "QA Giam 10k", "rewardType": "DISCOUNT_AMOUNT", "rewardValue": 10000, "redeemedAt": "2026-12-16T12:26:34.288473Z"}
+
+### 618-2 Quản lý chi nhánh tạo mẫu trả lời
+> [BM] POST /api/v1/reviews/templates?branchId={brA}  body={"content": "Cam on quy khach da danh gia (QA)"}
+< HTTP 200
+{"success": true, "message": "Đã tạo mẫu trả lời.", "data": {"id": "4b496c40-b9c4-410a-baed-4daa698d4143", "content": "Cam on quy khach da danh gia (QA)"}, "timestamp": "2026-12-16T12:26:39.402437700Z"}
+
+### 618-3 Quản lý chi nhánh sửa mẫu trả lời
+> [BM] PUT /api/v1/reviews/templates/4b496c40-b9c4-410a-baed-4daa698d4143?branchId={brA}  body={"content": "Cam on quy khach (QA sua)"}
+< HTTP 200
+{"success": true, "message": "Đã cập nhật mẫu trả lời.", "data": {"id": "4b496c40-b9c4-410a-baed-4daa698d4143", "content": "Cam on quy khach (QA sua)"}, "timestamp": "2026-12-16T12:26:43.235378Z"}
+
+### 618-4 Quản lý chi nhánh xoá mẫu trả lời
+> [BM] DELETE /api/v1/reviews/templates/4b496c40-b9c4-410a-baed-4daa698d4143?branchId={brA}
+< HTTP 200
+{"success": true, "message": "Đã xóa mẫu trả lời.", "data": null, "timestamp": "2026-12-16T12:26:46.511182100Z"}
+
+### 618-5 Chủ đổi quy tắc phân luồng
+> [OWNER] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 200
+{"success": true, "message": "Cập nhật quy tắc phân luồng cảm xúc thành công", "data": {"id": "c9a94909-c21d-4425-bc79-0a42318f814d", "businessId": "{biz}", "satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-16T12:26:13.282575700Z", "updatedAt": "2026-12-16T12:26:47.774010Z"}, "timestamp": "2026-12-16T12:26:48.479611200Z"}
+
+### 618-6 Thu ngân đổi quy tắc phân luồng (phải bị chặn)
+> [CS] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 200
+{"success": true, "message": "Cập nhật quy tắc phân luồng cảm xúc thành công", "data": {"id": "c9a94909-c21d-4425-bc79-0a42318f814d", "businessId": "{biz}", "satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-16T12:26:13.282575700Z", "updatedAt": "2026-12-16T12:26:49.544429100Z"}, "timestamp": "2026-12-16T12:26:50.301356500Z"}
+
+### 618-7 Chủ xem nhật ký thao tác — HTTP 200
+   2026-12-16T12:26:49 | CASHIER | UPDATE | FUNNEL_ROUTING_RULE | 
+   2026-12-16T12:26:47 | OWNER | UPDATE | FUNNEL_ROUTING_RULE | 
+   2026-12-16T12:26:45 | BRANCH_MANAGER | DELETE | REPLY_TEMPLATE | 
+   2026-12-16T12:26:42 | BRANCH_MANAGER | UPDATE | REPLY_TEMPLATE | 
+   2026-12-16T12:26:38 | BRANCH_MANAGER | CREATE | REPLY_TEMPLATE | 
+   2026-12-16T12:26:34 | CASHIER | APPROVE | VOUCHER_REDEMPTION | 
+   2026-12-16T12:26:08 | OWNER | UPDATE | REVIEW_PLATFORMS | 
+   2026-12-16T12:26:05 | OWNER | UPDATE | REVIEW_PLATFORMS | 
+   2026-12-16T12:26:02 | OWNER | UPDATE | REVIEW_PLATFORMS | 
+   2026-12-16T12:22:57 | OWNER | UPDATE | REWARD_SETTINGS | 
+   2026-12-16T12:22:45 | OWNER | UPDATE | REWARD_SETTINGS | 
+   2026-12-16T12:22:43 | OWNER | DELETE | QR_CODE | 
+   2026-12-16T12:22:40 | OWNER | UPDATE | QR_CODE | 
+   2026-12-16T12:22:37 | OWNER | CREATE | QR_CODE | 
+   2026-12-16T12:22:34 | OWNER | CREATE | QR_CODE | 
+   2026-12-16T12:21:31 | OWNER | DELETE | STAFF_INVITATION | 
+   2026-12-16T12:20:55 | OWNER | CREATE | STAFF_INVITATION | 
+   2026-12-16T12:20:43 | OWNER | CREATE | STAFF_INVITATION | 
+   2026-12-16T12:20:40 | OWNER | CREATE | STAFF_INVITATION | 
+   2026-12-16T12:20:35 | OWNER | CREATE | MEMBERSHIP | 
+   2026-12-16T12:20:31 | OWNER | CREATE | MEMBERSHIP | 
+   2026-12-16T12:20:01 | OWNER | CREATE | BRANCH | 
+
+======== SCRUM-627: xuất Excel nhật ký ========
+### 627-1 Chủ xuất Excel — HTTP 200 kích thước 5800 byte, đầu tệp b'PK'
+### 627-2 Quản lý chi nhánh xuất Excel — HTTP 200 4758 byte
+### 627-3 Thu ngân xuất Excel — HTTP 403 {"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được xem nhật ký thao tác."}

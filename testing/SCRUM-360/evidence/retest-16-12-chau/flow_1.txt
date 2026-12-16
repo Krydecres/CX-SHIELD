@@ -1,0 +1,68 @@
+======== CHUẨN BỊ ========
+### Tạo quà tri ân
+> [OWNER] POST /api/v1/businesses/{biz}/rewards  body={"name": "QA Giam 10k", "type": "DISCOUNT_AMOUNT", "value": 10000, "quantityLimit": 100}
+< HTTP 201
+{"id": "639a7dbc-86c3-4a19-b14d-28ef740da004", "businessId": "{biz}", "name": "QA Giam 10k", "type": "DISCOUNT_AMOUNT", "value": 10000, "quantityLimit": 100, "expiresAt": null, "conditions": null, "pointsCost": 0, "createdAt": "2026-12-16T12:22:30.898527Z", "updatedAt": "2026-12-16T12:22:30.898527Z", "maxClaimsPerPhone": 1, "claimWindowDays": 30}
+
+### Tạo mã QR bàn 1 chi nhánh A
+> [OWNER] POST /api/v1/qr-codes  body={"branchId": "{brA}", "type": "TABLE", "name": "QA Ban 1"}
+< HTTP 200
+{"success": true, "message": "Tạo mã QR thành công", "data": {"id": "63944618-5351-4adc-bd57-04e26f886a2c", "branchId": "{brA}", "code": "MC-BAN311", "type": "TABLE", "name": "QA Ban 1", "shiftId": null, "membershipId": null, "status": "ACTIVE", "targetUrl": "https://cxshield.vn/survey?qr=MC-BAN311", "createdAt": "2026-12-16T12:22:33.789553600Z", "updatedAt": "2026-12-16T12:22:33.789553600Z"}, "timestamp": "2026-12-16T12:22:34.904653500Z"}
+
+### Tạo mã QR tạm (để xoá)
+> [OWNER] POST /api/v1/qr-codes  body={"branchId": "{brA}", "type": "TABLE", "name": "QA Xoa"}
+< HTTP 200
+{"success": true, "message": "Tạo mã QR thành công", "data": {"id": "7776cb28-bd17-4263-ab2e-e6a731586789", "branchId": "{brA}", "code": "MC-BAN903", "type": "TABLE", "name": "QA Xoa", "shiftId": null, "membershipId": null, "status": "ACTIVE", "targetUrl": "https://cxshield.vn/survey?qr=MC-BAN903", "createdAt": "2026-12-16T12:22:37.085033Z", "updatedAt": "2026-12-16T12:22:37.085033Z"}, "timestamp": "2026-12-16T12:22:38.242868900Z"}
+
+### 618 Đổi trạng thái QR tạm
+> [OWNER] PATCH /api/v1/qr-codes/7776cb28-bd17-4263-ab2e-e6a731586789/status  body={"status": "INACTIVE"}
+< HTTP 200
+{"success": true, "message": "Cập nhật trạng thái mã QR thành công", "data": {"id": "7776cb28-bd17-4263-ab2e-e6a731586789", "branchId": "{brA}", "code": "MC-BAN903", "type": "TABLE", "name": "QA Xoa", "shiftId": null, "membershipId": null, "status": "INACTIVE", "targetUrl": "https://cxshield.vn/survey?qr=MC-BAN903", "createdAt": "2026-12-16T12:22:37.085033Z", "updatedAt": "2026-12-16T12:22:40.016309900Z"}, "timestamp": "2026-12-16T12:22:41.069363700Z"}
+
+### 618 Xoá QR tạm
+> [OWNER] DELETE /api/v1/qr-codes/7776cb28-bd17-4263-ab2e-e6a731586789
+< HTTP 200
+{"success": true, "message": "Đã vô hiệu hóa mã QR", "data": {"id": "7776cb28-bd17-4263-ab2e-e6a731586789", "branchId": "{brA}", "code": "MC-BAN903", "type": "TABLE", "name": "QA Xoa", "shiftId": null, "membershipId": null, "status": "INACTIVE", "targetUrl": "https://cxshield.vn/survey?qr=MC-BAN903", "createdAt": "2026-12-16T12:22:37.085033Z", "updatedAt": "2026-12-16T12:22:42.946846100Z"}, "timestamp": "2026-12-16T12:22:44.112121200Z"}
+
+======== SCRUM-620: thời gian gửi do chủ cơ sở cài ========
+### 620-1 Chủ đặt thời gian gửi 0 phút
+> [OWNER] PUT /api/v1/businesses/{biz}/reward-settings  body={"thankYouDelayMinutes": 0}
+< HTTP 200
+{"businessId": "{biz}", "thankYouDelayMinutes": 0}
+
+### 620-2 Chủ đặt 2000 phút (> 1440) bị từ chối
+> [OWNER] PUT /api/v1/businesses/{biz}/reward-settings  body={"thankYouDelayMinutes": 2000}
+< HTTP 400
+{"code": "VALIDATION_ERROR", "message": "Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.", "fieldErrors": {"thankYouDelayMinutes": "Thời gian gửi tối đa là 1440 phút (24 giờ)."}}
+
+### 620-3 Thu ngân không được đổi thời gian gửi
+> [CS] PUT /api/v1/businesses/{biz}/reward-settings  body={"thankYouDelayMinutes": 5}
+< HTTP 403
+{"code": "FORBIDDEN", "message": "Chỉ Chủ cơ sở được phép cấu hình thời gian gửi tin cảm ơn."}
+
+======== SCRUM-619: gửi tin thật qua nhà cung cấp (máy chủ giả localhost:9099) ========
+### 619-1 Khách nhận quà qua SMS, gửi ngay
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId": "{biz}", "phone": "090****121", "channel": "SMS"}
+< HTTP 201
+{"customerId": "3284ecbf-2415-45e8-aea1-7e835757cc6e", "voucherId": "2beb5e87-5706-4ace-a5e3-0a9c5d32c906", "voucherCode": "CX-0CB482", "messageId": "4f11a875-a6a1-4742-8f44-37d74d1d8248", "channel": "SMS", "messageStatus": "SENT", "simulated": false, "scheduledAt": "2026-12-16T19:22:51.3387329+07:00", "sentAt": "2026-12-16T19:22:51.3387329+07:00", "messagePreview": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-0CB482", "notice": "Đã gửi tin nhắn cảm ơn kèm mã ưu đãi."}
+
+### 619-2 Khách nhận quà qua Zalo ZNS, gửi ngay
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId": "{biz}", "phone": "090****122", "channel": "ZALO"}
+< HTTP 201
+{"customerId": "b4c0c2ab-91ff-4a66-a81f-fda2b78435a6", "voucherId": "741a3db6-8b74-43a5-a518-23991e058673", "voucherCode": "CX-E654F3", "messageId": "d2539e81-82aa-47bc-8d81-05bd6575d4b3", "channel": "ZALO", "messageStatus": "SENT", "simulated": false, "scheduledAt": "2026-12-16T19:22:53.296586+07:00", "sentAt": "2026-12-16T19:22:53.296586+07:00", "messagePreview": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-E654F3", "notice": "Đã gửi tin nhắn cảm ơn kèm mã ưu đãi."}
+
+### 620-4 Khách gửi delayMinutes=525600 (bị bỏ qua, dùng cấu hình 0 phút)
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId": "{biz}", "phone": "090****123", "channel": "SMS", "delayMinutes": 525600}
+< HTTP 201
+{"customerId": "1a7ec486-c7e4-445c-9f09-6d4a46da2ed2", "voucherId": "5509d948-3d11-45f9-8846-43c2ea26faa6", "voucherCode": "CX-28F66A", "messageId": "4659ca8a-4cf2-4b31-af3c-f84715044598", "channel": "SMS", "messageStatus": "SENT", "simulated": false, "scheduledAt": "2026-12-16T19:22:55.2834599+07:00", "sentAt": "2026-12-16T19:22:55.2834599+07:00", "messagePreview": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-28F66A", "notice": "Đã gửi tin nhắn cảm ơn kèm mã ưu đãi."}
+
+### 620-5 Chủ đặt thời gian gửi 1 phút
+> [OWNER] PUT /api/v1/businesses/{biz}/reward-settings  body={"thankYouDelayMinutes": 1}
+< HTTP 200
+{"businessId": "{biz}", "thankYouDelayMinutes": 1}
+
+### 620-6 Khách nhận quà khi cấu hình 1 phút, gửi kèm delayMinutes=0
+> [NONE] POST /api/v1/public/rewards/claim  body={"businessId": "{biz}", "phone": "090****124", "channel": "ZALO", "delayMinutes": 0}
+< HTTP 201
+{"customerId": "af006682-0180-4752-bd41-4014b9369589", "voucherId": "dac5985c-6fa6-4e75-879d-34adf4b58934", "voucherCode": "CX-487EA9", "messageId": "6e025dc6-7dab-4eeb-b94d-288ebd75fdb6", "channel": "ZALO", "messageStatus": "PENDING", "simulated": false, "scheduledAt": "2026-12-16T19:23:59.5477933+07:00", "sentAt": null, "messagePreview": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-487EA9", "notice": "Tin nhắn cảm ơn sẽ được gửi sau 1 phút."}
+

@@ -25,7 +25,7 @@ test.describe('SCRUM-274 [E24.1] Nhật ký — có tài khoản', () => {
 
   test('TC-03 Chủ cơ sở thấy nhật ký tạo/sửa chi nhánh và nhân sự', async ({ request }) => {
     // Cần migration database/n5_e24_1_audit_logs.sql (SCRUM-617, đã áp dụng lên CSDL nhóm 16/12/2026).
-    const body = await (await request.get(logs(BUSINESS_ID), { headers: bearer(OWNER_TOKEN) })).json();
+    const body = await (await request.get(`${logs(BUSINESS_ID)}?size=100`, { headers: bearer(OWNER_TOKEN) })).json();
     const types = body.items.map((i) => i.objectType);
     expect(types).toEqual(expect.arrayContaining(['BRANCH', 'MEMBERSHIP']));
   });
@@ -39,7 +39,6 @@ test.describe('SCRUM-274 [E24.1] Nhật ký — có tài khoản', () => {
   });
 
   test('TC-05 Xuất Excel trả file .xlsx', async ({ request }) => {
-    test.fail(true, 'SCRUM-627 — export truyền size 5000 nên bị INVALID_PAGE_SIZE');
     const res = await request.get(`${logs(BUSINESS_ID)}/export`, { headers: bearer(OWNER_TOKEN) });
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain('spreadsheetml');

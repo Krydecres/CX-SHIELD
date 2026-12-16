@@ -51,14 +51,17 @@ test.describe('SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL', () => {
   });
 
   test('TC-06 Tin cảm ơn được gửi thật (không ở chế độ mô phỏng)', async ({ request }) => {
-    test.fail(true, 'SCRUM-619 — chưa có tích hợp nhà cung cấp Zalo/SMS');
+    // SCRUM-619 đã sửa 16/12: cần backend có SMS_API_KEY + SMS_API_URL (nhà cung cấp thật hoặc máy chủ giả localhost).
+    test.skip(!process.env.MESSAGING_PROVIDER || !OWNER_TOKEN, 'Cần MESSAGING_PROVIDER=1 (backend đã cấu hình nhà cung cấp SMS) và OWNER_TOKEN');
+    await request.put(`/api/v1/businesses/${BUSINESS_ID}/reward-settings`, {
+      headers: bearer(OWNER_TOKEN), data: { thankYouDelayMinutes: 0 },
+    });
     const res = await request.post(CLAIM, { data: { businessId: BUSINESS_ID, phone: testPhone(), channel: 'SMS' } });
     const body = await res.json();
     expect(body.messageStatus).toBe('SENT');
   });
 
   test('TC-07 Khách không tự đặt được thời điểm gửi (delayMinutes bị bỏ qua)', async ({ request }) => {
-    test.fail(true, 'SCRUM-620 — API công khai đang nhận delayMinutes từ khách');
     const res = await request.post(CLAIM, {
       data: { businessId: BUSINESS_ID, phone: testPhone(), channel: 'ZALO', delayMinutes: 525600 },
     });

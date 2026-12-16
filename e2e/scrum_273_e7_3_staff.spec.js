@@ -25,6 +25,11 @@ test.describe('SCRUM-273 [E7.3] Nhân sự — không cần tài khoản', () =>
     const res = await request.post(`${biz(FAKE)}/staff`, { data: { email: 'a@example.test', role: 'CASHIER' } });
     expect(res.status()).toBe(401);
   });
+
+  test('TC-10 Gửi lời mời nhân sự khi chưa đăng nhập bị từ chối 401 (SCRUM-624)', async ({ request }) => {
+    const res = await request.post(`${biz(FAKE)}/staff/invitations`, { data: { email: 'a@example.test', role: 'CASHIER' } });
+    expect(res.status()).toBe(401);
+  });
 });
 
 test.describe('SCRUM-273 [E7.3] Nhân sự — có tài khoản', () => {
@@ -76,5 +81,28 @@ test.describe('SCRUM-273 [E7.3] Nhân sự — có tài khoản', () => {
     });
     expect(put.status()).toBe(403);
     expect((await request.get(`${biz(BUSINESS_ID)}/audit-logs`, { headers: bearer(CS_TOKEN) })).status()).toBe(403);
+  });
+
+  test('TC-11 Email chưa đăng ký được tạo lời mời PENDING, mời lại không nhân bản, huỷ được (SCRUM-624)', async ({ request }) => {
+    const email = `moi.qa.${Date.now()}@example.test`;
+    const data = { email, role: 'CASHIER', branchIds: [BRANCH2_ID] };
+    const first = await request.post(`${biz(BUSINESS_ID)}/staff/invitations`, { headers: bearer(OWNER_TOKEN), data });
+    expect(first.status()).toBe(201);
+    const inv = await first.json();
+    expect(inv.status).toBe('PENDING');
+    const again = await (await request.post(`${biz(BUSINESS_ID)}/staff/invitations`, {
+      headers: bearer(OWNER_TOKEN), data: { ...data, email: email.toUpperCase() },
+    })).json();
+    expect(again.id).toBe(inv.id);
+    const del = await request.delete(`${biz(BUSINESS_ID)}/staff-invitations/${inv.id}`, { headers: bearer(OWNER_TOKEN) });
+    expect(del.status()).toBe(204);
+  });
+
+  test('TC-12 Quản lý chi nhánh không gửi được lời mời (403) (SCRUM-624)', async ({ request }) => {
+    test.skip(!BM_TOKEN, 'Cần BM_TOKEN');
+    const res = await request.post(`${biz(BUSINESS_ID)}/staff/invitations`, {
+      headers: bearer(BM_TOKEN), data: { email: `bm.moi.${Date.now()}@example.test`, role: 'CASHIER', branchIds: [BRANCH2_ID] },
+    });
+    expect(res.status()).toBe(403);
   });
 });
