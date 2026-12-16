@@ -4,8 +4,11 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+
+import com.cxshield.backend.audit.AuditLogService;
 
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
@@ -34,8 +37,11 @@ public class ThankYouRewardService {
 		java.util.Arrays.setAll(CLAIM_LOCK_STRIPES, i -> new Object());
 	}
 
-	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	@Autowired(required = false)
 	private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+	@Autowired(required = false)
+	private AuditLogService auditLogService;
 
 	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender) {
 		this.repository = repository;
@@ -88,7 +94,9 @@ public class ThankYouRewardService {
 					"Yêu cầu đã được ghi nhận trước đó.");
 		}
 
-		int delayMinutes = resolveDelayMinutes(request.delayMinutes(), business.thankYouDelayMinutes());
+		// SCRUM-620: API công khai luôn dùng cấu hình thank_you_delay_minutes của cơ sở (0..1440),
+		// bỏ qua delayMinutes do client ẩn danh gửi lên.
+		int delayMinutes = resolveDelayMinutes(business.thankYouDelayMinutes());
 		OffsetDateTime now = OffsetDateTime.now();
 		OffsetDateTime scheduledAt = now.plusMinutes(delayMinutes);
 
@@ -115,6 +123,10 @@ public class ThankYouRewardService {
 	}
 
 	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {
+		return markVoucherUsed(null, null, businessId, branchId, code);
+	}
+
+	public VoucherRow markVoucherUsed(String token, UUID actorUserId, UUID businessId, UUID branchId, String code) {
 		if (code == null || code.isBlank()) {
 			throw ApiException.unprocessable("INVALID_VOUCHER_CODE", "Mã voucher không được để trống.");
 		}
@@ -137,12 +149,19 @@ public class ThankYouRewardService {
 					updated.customerId(),
 					java.time.Instant.now()));
 		}
+		if (auditLogService != null && actorUserId != null) {
+			auditLogService.recordForUser(token, businessId, actorUserId, "APPROVE", "VOUCHER",
+					updated.id().toString(), branchId,
+					java.util.Map.of("code", existing.code(), "status", existing.status()),
+					java.util.Map.of("code", updated.code(), "status", updated.status()),
+					"Xác nhận sử dụng voucher tại quầy");
+		}
 		return updated;
 	}
 
-	private static int resolveDelayMinutes(Integer overrideDelay, Integer businessDelay) {
-		int value = overrideDelay != null ? overrideDelay : (businessDelay != null ? businessDelay : 0);
-		return Math.max(0, value);
+	static int resolveDelayMinutes(Integer businessDelay) {
+		int value = businessDelay != null ? businessDelay : 0;
+		return Math.max(0, Math.min(value, 1440));
 	}
 
 	/**

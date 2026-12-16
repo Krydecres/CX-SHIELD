@@ -1,19 +1,23 @@
 package com.cxshield.backend.funnel;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.funnel.ReviewPlatformRepository.ReviewPlatformRow;
 import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformItemDto;
 import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformsResponse;
@@ -37,10 +41,18 @@ public class ReviewPlatformService {
 
 	private final AccountRepository accountRepository;
 	private final ReviewPlatformRepository platforms;
+	private final AuditLogService auditLogService;
 
 	public ReviewPlatformService(AccountRepository accountRepository, ReviewPlatformRepository platforms) {
+		this(accountRepository, platforms, null);
+	}
+
+	@Autowired
+	public ReviewPlatformService(AccountRepository accountRepository, ReviewPlatformRepository platforms,
+			@Autowired(required = false) AuditLogService auditLogService) {
 		this.accountRepository = accountRepository;
 		this.platforms = platforms;
+		this.auditLogService = auditLogService;
 	}
 
 	public ReviewPlatformsResponse getPlatforms(String token, UUID branchId) {
@@ -53,6 +65,11 @@ public class ReviewPlatformService {
 	}
 
 	public ReviewPlatformsResponse savePlatforms(String token, UUID branchId, SaveReviewPlatformsRequest request) {
+		return savePlatforms(token, null, branchId, request);
+	}
+
+	public ReviewPlatformsResponse savePlatforms(String token, UUID actorUserId, UUID branchId,
+			SaveReviewPlatformsRequest request) {
 		var branch = accountRepository.findBranch(token, branchId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
 
@@ -63,9 +80,14 @@ public class ReviewPlatformService {
 		for (ReviewPlatformRow row : existing) {
 			if (row.platformName() != null) {
 				byName.put(row.platformName().toLowerCase(), row);
+				if (isGoogle(row.platformName())) {
+					byName.putIfAbsent("google", row);
+					byName.putIfAbsent("google maps", row);
+				}
 			}
 		}
 
+		Set<UUID> touchedIds = new HashSet<>();
 		List<ReviewPlatformItemDto> saved = new ArrayList<>();
 		for (ReviewPlatformItemDto item : request.platforms()) {
 			String normalizedName = normalizePlatformName(item.platformName());
@@ -75,8 +97,20 @@ public class ReviewPlatformService {
 				directUrl = "https://search.google.com/local/writereview?placeid=" + item.googlePlaceId().trim();
 			}
 
+			ReviewPlatformRow existingRow = item.id() != null
+					? existing.stream().filter(r -> r.id().equals(item.id())).findFirst().orElse(null)
+					: byName.get(normalizedName.toLowerCase());
+			if (existingRow == null && isGoogle(normalizedName)) {
+				existingRow = byName.get("google");
+			}
+
+			// SCRUM-623: giữ nguyên platform_name = 'GOOGLE' để GoogleMetricsSnapshotJob không mất dữ liệu chi nhánh.
+			String persistedName = (existingRow != null && isGoogle(existingRow.platformName()) && isGoogle(normalizedName))
+					? existingRow.platformName()
+					: normalizedName;
+
 			Map<String, Object> values = new HashMap<>();
-			values.put("platform_name", normalizedName);
+			values.put("platform_name", persistedName);
 			values.put("google_place_id", item.googlePlaceId());
 			values.put("review_direct_url", directUrl);
 			values.put("place_name", item.placeName() != null ? item.placeName() : branch.name());
@@ -84,10 +118,6 @@ public class ReviewPlatformService {
 			values.put("connection_status", item.isActive() ? "CONNECTED" : "DISCONNECTED");
 			values.put("routing_weight_percent", item.routingWeightPercent());
 			values.put("is_active", item.isActive());
-
-			ReviewPlatformRow existingRow = item.id() != null
-					? existing.stream().filter(r -> r.id().equals(item.id())).findFirst().orElse(null)
-					: byName.get(normalizedName.toLowerCase());
 
 			ReviewPlatformRow resultRow;
 			if (existingRow != null) {
@@ -101,7 +131,47 @@ public class ReviewPlatformService {
 						.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
 								"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được lưu cấu hình kênh đánh giá."));
 			}
+			touchedIds.add(resultRow.id());
 			saved.add(toDto(resultRow));
+		}
+
+		// SCRUM-628: kênh hiện có nhưng không nằm trong yêu cầu mới phải tắt để tổng tỷ lệ active trong DB không vượt 100%.
+		for (ReviewPlatformRow row : existing) {
+			if (touchedIds.contains(row.id())) {
+				continue;
+			}
+			boolean currentlyActive = Boolean.TRUE.equals(row.isActive());
+			boolean positiveWeight = row.routingWeightPercent() != null
+					&& row.routingWeightPercent().compareTo(BigDecimal.ZERO) > 0;
+			if (currentlyActive || positiveWeight) {
+				Map<String, Object> deactivateValues = new LinkedHashMap<>();
+				deactivateValues.put("is_active", false);
+				deactivateValues.put("connection_status", "DISCONNECTED");
+				deactivateValues.put("routing_weight_percent", BigDecimal.ZERO);
+				platforms.update(token, row.id(), deactivateValues)
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+								"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được lưu cấu hình kênh đánh giá."));
+			}
+		}
+
+		if (auditLogService != null && actorUserId != null) {
+			List<Map<String, Object>> beforeList = existing.stream()
+					.map(r -> Map.<String, Object>of(
+							"platform", r.platformName() != null ? r.platformName() : "",
+							"active", Boolean.TRUE.equals(r.isActive()),
+							"weight", r.routingWeightPercent() != null ? r.routingWeightPercent() : BigDecimal.ZERO))
+					.toList();
+			List<Map<String, Object>> afterList = saved.stream()
+					.map(s -> Map.<String, Object>of(
+							"platform", s.platformName() != null ? s.platformName() : "",
+							"active", s.isActive(),
+							"weight", s.routingWeightPercent() != null ? s.routingWeightPercent() : BigDecimal.ZERO))
+					.toList();
+			auditLogService.recordForUser(token, branch.businessId(), actorUserId, "UPDATE", "REVIEW_PLATFORMS",
+					branchId.toString(), branchId,
+					Map.of("platforms", beforeList),
+					Map.of("platforms", afterList),
+					"Cập nhật cấu hình kênh đánh giá đa nền tảng");
 		}
 
 		return new ReviewPlatformsResponse(branchId, saved);
@@ -172,7 +242,20 @@ public class ReviewPlatformService {
 	}
 
 	private boolean isValidHttpUrl(String url) {
-		return url.startsWith("https://") || url.startsWith("http://");
+		if (url == null || url.isBlank()) {
+			return false;
+		}
+		try {
+			URI uri = URI.create(url.trim());
+			String scheme = uri.getScheme();
+			String host = uri.getHost();
+			return scheme != null
+					&& ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+					&& host != null && !host.isBlank();
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
 	}
 
 	private ReviewPlatformItemDto toDto(ReviewPlatformRow row) {

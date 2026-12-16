@@ -1,5 +1,6 @@
 package com.cxshield.backend.account.dto;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -93,6 +94,12 @@ public final class AccountDtos {
 			List<UUID> branchIds,
 			@Size(max = 50, message = "Mã nhân sự tối đa 50 ký tự.")
 			String staffCode) {
+	}
+
+	/** SCRUM-624 (E7.3): lời mời nhân sự qua email dành cho người chưa có tài khoản. */
+	public record StaffInvitationResponse(UUID id, UUID businessId, String email, String role, String staffCode,
+			String status, List<UUID> branchIds, List<String> branchNames, boolean emailSent,
+			OffsetDateTime createdAt) {
 	}
 
 }

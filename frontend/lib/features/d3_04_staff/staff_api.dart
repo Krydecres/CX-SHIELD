@@ -49,4 +49,31 @@ class StaffApi {
     }) as Map<String, dynamic>;
     return StaffMember.fromJson(response);
   }
+
+  /// SCRUM-624 (E7.3): mời nhân sự qua email nếu chưa có tài khoản và quản lý lời mời PENDING.
+  Future<List<StaffInvitation>> listInvitations(String businessId) async {
+    final rows = await _api.get('/businesses/$businessId/staff-invitations') as List<dynamic>;
+    return rows.map((row) => StaffInvitation.fromJson(row as Map<String, dynamic>)).toList();
+  }
+
+  Future<StaffInvitation> inviteStaff(
+    String businessId, {
+    required String email,
+    required String role,
+    required List<String> branchIds,
+    String? staffCode,
+  }) async {
+    final code = staffCode?.trim();
+    final response = await _api.post('/businesses/$businessId/staff/invitations', {
+      'email': email.trim().toLowerCase(),
+      'role': role,
+      'branchIds': role == 'OWNER' ? const <String>[] : branchIds,
+      if (code != null && code.isNotEmpty) 'staffCode': code,
+    }) as Map<String, dynamic>;
+    return StaffInvitation.fromJson(response);
+  }
+
+  Future<void> cancelInvitation(String businessId, String invitationId) async {
+    await _api.delete('/businesses/$businessId/staff-invitations/$invitationId');
+  }
 }

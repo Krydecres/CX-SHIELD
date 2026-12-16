@@ -34,11 +34,15 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
       _urlControllers[name] = TextEditingController();
       _weightControllers[name] = TextEditingController(text: name == 'Google Maps' ? '100' : '0');
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    widget.session.addListener(_onSessionChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onSessionChanged();
+    });
   }
 
   @override
   void dispose() {
+    widget.session.removeListener(_onSessionChanged);
     for (final c in _urlControllers.values) {
       c.dispose();
     }
@@ -48,10 +52,25 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
     super.dispose();
   }
 
+  void _onSessionChanged() {
+    final branches = widget.session.branches;
+    final nextBranchId =
+        widget.session.selectedBranch?.id ?? (branches.isNotEmpty ? branches.first.id : null);
+    if (nextBranchId == null) {
+      setState(() {
+        _loading = false;
+        _error = 'Chưa có chi nhánh nào được cấu hình.';
+      });
+      return;
+    }
+    if (nextBranchId != _branchId || (_existingItems.isEmpty && _loading)) {
+      _branchId = nextBranchId;
+      _loadData();
+    }
+  }
+
   Future<void> _loadData() async {
-    final session = widget.session;
-    final branches = session.branches;
-    final branchId = _branchId ?? (branches.isNotEmpty ? branches.first.id : null);
+    final branchId = _branchId;
     if (branchId == null) {
       setState(() {
         _loading = false;
@@ -61,16 +80,15 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
     }
 
     setState(() {
-      _branchId = branchId;
       _loading = true;
       _error = null;
       _success = null;
     });
 
     try {
-      final api = ReviewPlatformsApi(session.api);
+      final api = ReviewPlatformsApi(widget.session.api);
       final items = await api.load(branchId);
-      if (!mounted) return;
+      if (!mounted || branchId != _branchId) return;
 
       setState(() {
         _existingItems.clear();
@@ -144,9 +162,9 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
       final weight = double.tryParse(_weightControllers[name]!.text.trim()) ?? 0;
       final existing = _existingItems[name];
 
-      if (isActive && !url.startsWith('http://') && !url.startsWith('https://')) {
+      if (isActive && !_isValidHttpUrl(url)) {
         setState(() {
-          _error = 'Kênh "$name" đang bật phải có URL đánh giá hợp lệ (bắt đầu bằng http:// hoặc https://).';
+          _error = 'Kênh "$name" đang bật phải có URL đánh giá hợp lệ (bắt đầu bằng http:// hoặc https:// và có tên miền).';
           _success = null;
         });
         return;
@@ -209,9 +227,10 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Kênh đánh giá đa nền tảng (D3-08)', style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Cấu hình các kênh điều hướng khách hàng đánh giá 4–5 sao (Google Maps, TripAdvisor, Fanpage, Bing Maps, Apple Maps) và tỷ lệ phân bổ.',
+                  const SizedBox(height: 4),
+                  Text(
+                    'Chi nhánh đang cấu hình: ${widget.session.selectedBranch?.name ?? 'Mặc định'} · '
+                    'Cấu hình các kênh điều hướng khách hàng đánh giá 4–5 sao và tỷ lệ phân bổ.',
                   ),
                   const SizedBox(height: 16),
                   if (_error != null)
@@ -312,5 +331,12 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
               ),
             ),
     );
+  }
+
+  static bool _isValidHttpUrl(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.trim().isNotEmpty;
   }
 }

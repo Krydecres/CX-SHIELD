@@ -49,7 +49,7 @@ class ThankYouMessageSchedulerTest {
 	}
 
 	@Test
-	void keepsPendingWhenSimulated() {
+	void marksFailedWhenSimulatedOnDueScheduleToAvoidInfiniteRetry() {
 		when(repository.findDuePendingMessages(any(), anyInt())).thenReturn(List.of(
 				new DueMessageRow(MSG_ID, CUSTOMER_ID, "SMS", "Cảm ơn!", "PENDING", OffsetDateTime.now().minusMinutes(1),
 						new CustomerPhoneRef("0901234567"))));
@@ -58,7 +58,7 @@ class ThankYouMessageSchedulerTest {
 
 		scheduler.processDueMessages();
 
-		verify(repository).updateOutboundMessageStatus(eq(MSG_ID), eq("PENDING"), isNull(), isNull(),
+		verify(repository).updateOutboundMessageStatus(eq(MSG_ID), eq("FAILED"), isNull(), isNull(),
 				eq("Chưa cấu hình SMS credentials."));
 	}
 

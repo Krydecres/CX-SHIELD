@@ -5,8 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.db.Db;
 import com.cxshield.backend.db.DatabaseException;
@@ -17,12 +19,23 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class VoucherRedemptionService {
 
 	private final Db db;
+	private final AuditLogService auditLogService;
 
 	public VoucherRedemptionService(Db db) {
+		this(db, null);
+	}
+
+	@Autowired
+	public VoucherRedemptionService(Db db, @Autowired(required = false) AuditLogService auditLogService) {
 		this.db = db;
+		this.auditLogService = auditLogService;
 	}
 
 	public RedemptionResponse redeem(String token, UUID businessId, RedemptionRequest request) {
+		return redeem(token, null, businessId, request);
+	}
+
+	public RedemptionResponse redeem(String token, UUID actorUserId, UUID businessId, RedemptionRequest request) {
 		if (request.branchId() == null) {
 			throw ApiException.badRequest("BRANCH_REQUIRED", "Vui lòng chọn chi nhánh để đổi quà.");
 		}
@@ -57,8 +70,19 @@ public class VoucherRedemptionService {
 			throw mapErrorCode(result.errorCode(), result.message());
 		}
 
-		return new RedemptionResponse(result.redemptionId(), result.method(), result.voucherCode(),
-				result.rewardName(), result.rewardType(), result.rewardValue(), result.redeemedAt());
+		RedemptionResponse response = new RedemptionResponse(result.redemptionId(), result.method(),
+				result.voucherCode(), result.rewardName(), result.rewardType(), result.rewardValue(),
+				result.redeemedAt());
+		if (auditLogService != null && actorUserId != null) {
+			auditLogService.recordForUser(token, businessId, actorUserId, "APPROVE", "VOUCHER_REDEMPTION",
+					result.redemptionId() != null ? result.redemptionId().toString() : result.voucherCode(),
+					request.branchId(),
+					Map.of("voucherCode", request.voucherCode().trim(), "status", "ACTIVE"),
+					Map.of("voucherCode", response.voucherCode() != null ? response.voucherCode() : "",
+							"status", "REDEEMED", "method", response.method() != null ? response.method() : ""),
+					"Đổi voucher cho khách tại quầy");
+		}
+		return response;
 	}
 
 	/** SCRUM-612: ánh xạ errorCode của RPC sang HTTP sạch — 404 không tìm thấy, 409 đã dùng, 400 còn lại. */

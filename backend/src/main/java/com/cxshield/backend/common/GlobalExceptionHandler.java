@@ -18,6 +18,7 @@ import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.cxshield.backend.db.DatabaseException;
@@ -42,6 +43,25 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ApiErrorResponse> handleApi(ApiException ex) {
 		return ResponseEntity.status(ex.getStatus()).body(new ApiErrorResponse(ex.getCode(), ex.getMessage()));
+	}
+
+	/** SCRUM-623: ánh xạ ResponseStatusException thành HTTP status gốc thay vì rơi vào handler 500. */
+	@ExceptionHandler(ResponseStatusException.class)
+	ResponseEntity<ApiErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+		HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+		if (status == null) {
+			status = HttpStatus.BAD_REQUEST;
+		}
+		String code = switch (status) {
+			case NOT_FOUND -> "NOT_FOUND";
+			case FORBIDDEN -> "FORBIDDEN";
+			case UNAUTHORIZED -> "UNAUTHORIZED";
+			case CONFLICT -> "CONFLICT";
+			case UNPROCESSABLE_ENTITY -> "UNPROCESSABLE_ENTITY";
+			default -> "BAD_REQUEST";
+		};
+		String message = ex.getReason() != null && !ex.getReason().isBlank() ? ex.getReason() : status.getReasonPhrase();
+		return ResponseEntity.status(status).body(new ApiErrorResponse(code, message));
 	}
 
 	@ExceptionHandler(IllegalArgumentException.class)

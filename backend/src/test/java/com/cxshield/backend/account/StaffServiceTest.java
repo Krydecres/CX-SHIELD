@@ -122,6 +122,29 @@ class StaffServiceTest {
 	}
 
 	@Test
+	void inviteStaffCreatesPendingInvitationForUnregisteredEmail() {
+		stubOwnerAndSetup();
+		when(staffRepository.findRegisteredUserByEmail("invitee@example.com")).thenReturn(Optional.empty());
+		UUID invitationId = UUID.randomUUID();
+		when(staffRepository.savePendingInvitation(eq(BUSINESS_ID), eq("invitee@example.com"), eq(ROLE_MANAGER_ID),
+				eq(List.of(BRANCH_1)), eq("NV09"), eq(OWNER_USER_ID)))
+			.thenReturn(new StaffRepository.StaffInvitationRow(
+					invitationId, BUSINESS_ID, "invitee@example.com", ROLE_MANAGER_ID,
+					List.of(BRANCH_1), "NV09", "PENDING", OWNER_USER_ID,
+					OffsetDateTime.now(), null, "BRANCH_MANAGER"));
+
+		var res = staffService.inviteStaff(TOKEN, OWNER_USER_ID, BUSINESS_ID,
+				new AddStaffRequest("Invitee@Example.com", "BRANCH_MANAGER", List.of(BRANCH_1), "NV09"));
+
+		assertThat(res.id()).isEqualTo(invitationId);
+		assertThat(res.email()).isEqualTo("invitee@example.com");
+		assertThat(res.status()).isEqualTo("PENDING");
+		assertThat(res.role()).isEqualTo("BRANCH_MANAGER");
+		verify(auditLogService).record(eq(BUSINESS_ID), eq(OWNER_USER_ID), eq("OWNER"), eq("CREATE"),
+				eq("STAFF_INVITATION"), eq(invitationId.toString()), isNull(), isNull(), any(), any());
+	}
+
+	@Test
 	void addStaffRejectsUnregisteredEmail() {
 		stubOwnerAndSetup();
 		when(staffRepository.findRegisteredUserByEmail("missing@example.com")).thenReturn(Optional.empty());

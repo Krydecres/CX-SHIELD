@@ -25,6 +25,7 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.StaffRepository;
 import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 
 @Service
@@ -44,6 +45,9 @@ public class ComplaintService {
 	private final StaffRepository staffRepository;
 	private final ComplaintRepository complaintRepository;
 	private final Clock clock;
+
+	@Autowired(required = false)
+	private AuditLogService auditLogService;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -137,6 +141,28 @@ public class ComplaintService {
 		// SCRUM-606: vừa gửi duyệt → thông báo cho mọi quản lý (OWNER/BRANCH_MANAGER) của cơ sở.
 		if ("PENDING_APPROVAL".equals(status) && !"PENDING_APPROVAL".equals(currentStatus)) {
 			notifyManagersPendingApproval(token, branch, saved, userId);
+		}
+		if (auditLogService != null) {
+			String auditAction = ("RESOLVED".equals(status) || "CLOSED_WITH_NOTE".equals(status))
+					? "APPROVE"
+					: "UPDATE";
+			Map<String, Object> before = new LinkedHashMap<>();
+			before.put("status", currentStatus);
+			before.put("priority", existing != null && existing.priority() != null
+					? existing.priority().toUpperCase(java.util.Locale.ROOT)
+					: "NORMAL");
+			before.put("assignedToUserId", previousAssignee);
+			before.put("compensationVoucherId", existing == null ? null : existing.compensationVoucherId());
+			Map<String, Object> after = new LinkedHashMap<>();
+			after.put("status", status);
+			after.put("priority", priority);
+			after.put("assignedToUserId", request.assignedToUserId());
+			after.put("compensationVoucherId", request.compensationVoucherId());
+			if (resolutionNote != null) {
+				after.put("resolutionNote", resolutionNote);
+			}
+			auditLogService.recordForUser(token, branch.businessId(), userId, auditAction, "COMPLAINT",
+					feedbackId.toString(), branchId, before, after, "Cập nhật xử lý khiếu nại");
 		}
 		return toResponse(row, saved);
 	}
@@ -279,6 +305,13 @@ public class ComplaintService {
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",
 					"Khiếu nại được leo thang lên mức ưu tiên " + newPriority + ". Vui lòng tiếp tục xử lý.");
+		}
+		if (auditLogService != null) {
+			auditLogService.recordForUser(token, branch.businessId(), userId, "UPDATE", "COMPLAINT",
+					feedbackId.toString(), branchId,
+					Map.of("priority", currentPriority, "status", currentStatus),
+					Map.of("priority", newPriority, "status", newStatus),
+					"Leo thang mức ưu tiên xử lý khiếu nại");
 		}
 		return toResponse(row, saved);
 	}

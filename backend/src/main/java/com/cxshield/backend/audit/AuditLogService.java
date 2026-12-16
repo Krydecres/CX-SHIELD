@@ -120,11 +120,43 @@ public class AuditLogService {
 	}
 
 	/**
+	 * Tự động tra vai trò của người thực hiện rồi ghi nhật ký thao tác (best-effort).
+	 */
+	public void recordForUser(String token, UUID businessId, UUID actorUserId, String action, String objectType,
+			String objectId, UUID branchId, Map<String, Object> beforeData, Map<String, Object> afterData,
+			String reason) {
+		if (businessId == null || actorUserId == null) {
+			return;
+		}
+		String roleName = resolveActorRole(token, actorUserId, businessId);
+		record(businessId, actorUserId, roleName, action, objectType, objectId, branchId, beforeData, afterData,
+				reason);
+	}
+
+	private String resolveActorRole(String token, UUID actorUserId, UUID businessId) {
+		if (token == null || token.isBlank()) {
+			return "STAFF";
+		}
+		try {
+			return accountRepository.findActiveMemberships(token, actorUserId).stream()
+					.filter(m -> businessId.equals(m.businessId()))
+					.map(MembershipRow::roleName)
+					.filter(r -> r != null && !r.isBlank())
+					.findFirst()
+					.orElse("STAFF");
+		}
+		catch (RuntimeException ex) {
+			log.debug("Không tra được vai trò actorUserId={} cho audit log: {}", actorUserId, ex.getMessage());
+			return "STAFF";
+		}
+	}
+
+	/**
 	 * Lấy danh sách nhật ký thao tác có phân trang và lọc theo quyền của người dùng.
 	 */
 	public AuditLogPageResponse listLogs(String token, UUID userId, UUID businessId, AuditLogFilter rawFilter) {
 		AccessScope scope = resolveAccessScope(token, userId, businessId, rawFilter);
-		AuditLogFilter filter = normalizeFilter(rawFilter);
+		AuditLogFilter filter = normalizeFilter(rawFilter, true);
 
 		int offset = filter.page() * filter.size();
 		List<AuditLogRow> rows = auditLogRepository.findLogs(token, businessId, filter, scope.allowedBranchIds(),
@@ -143,7 +175,8 @@ public class AuditLogService {
 	 */
 	public byte[] exportExcel(String token, UUID userId, UUID businessId, AuditLogFilter rawFilter) {
 		AccessScope scope = resolveAccessScope(token, userId, businessId, rawFilter);
-		AuditLogFilter filter = normalizeFilter(rawFilter);
+		// SCRUM-627: luồng xuất Excel dùng MAX_EXPORT_ROWS (5.000), không bị giới hạn MAX_PAGE_SIZE (100) của phân trang.
+		AuditLogFilter filter = normalizeFilter(rawFilter, false);
 
 		List<AuditLogRow> rows = auditLogRepository.findLogs(token, businessId, filter, scope.allowedBranchIds(),
 				scope.ownerAccess(), MAX_EXPORT_ROWS + 1, 0);
@@ -193,7 +226,7 @@ public class AuditLogService {
 		return new AccessScope(roleName, false, Set.copyOf(allowedBranchIds));
 	}
 
-	private static AuditLogFilter normalizeFilter(AuditLogFilter raw) {
+	private static AuditLogFilter normalizeFilter(AuditLogFilter raw, boolean enforcePageSize) {
 		if (raw == null) {
 			return new AuditLogFilter(null, null, null, null, null, null, null, 0, DEFAULT_PAGE_SIZE);
 		}
@@ -201,8 +234,11 @@ public class AuditLogService {
 			throw ApiException.badRequest("INVALID_PAGE", "Số trang phải lớn hơn hoặc bằng 0.");
 		}
 		int size = raw.size() <= 0 ? DEFAULT_PAGE_SIZE : raw.size();
-		if (size > MAX_PAGE_SIZE) {
+		if (enforcePageSize && size > MAX_PAGE_SIZE) {
 			throw ApiException.badRequest("INVALID_PAGE_SIZE", "Kích thước trang tối đa là " + MAX_PAGE_SIZE + ".");
+		}
+		if (!enforcePageSize && size > MAX_EXPORT_ROWS) {
+			size = MAX_EXPORT_ROWS;
 		}
 		String action = raw.action() == null || raw.action().isBlank() ? null
 				: raw.action().trim().toUpperCase(Locale.ROOT);

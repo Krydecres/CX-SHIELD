@@ -10,6 +10,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository.BranchRow;
@@ -17,13 +24,16 @@ import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.StaffRepository.BranchAccessRef;
 import com.cxshield.backend.account.StaffRepository.RegisteredUserRow;
 import com.cxshield.backend.account.StaffRepository.RoleRow;
+import com.cxshield.backend.account.StaffRepository.StaffInvitationRow;
 import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
 import com.cxshield.backend.account.dto.AccountDtos.AddStaffRequest;
 import com.cxshield.backend.account.dto.AccountDtos.RoleResponse;
+import com.cxshield.backend.account.dto.AccountDtos.StaffInvitationResponse;
 import com.cxshield.backend.account.dto.AccountDtos.StaffMemberResponse;
 import com.cxshield.backend.account.dto.AccountDtos.UpdateStaffRequest;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.config.CxShieldProperties;
 import com.cxshield.backend.db.DatabaseException;
 
 /**
@@ -31,6 +41,8 @@ import com.cxshield.backend.db.DatabaseException;
  */
 @Service
 public class StaffService {
+
+	private static final Logger log = LoggerFactory.getLogger(StaffService.class);
 
 	static final String OWNER = "OWNER";
 	static final String ACTIVE = "ACTIVE";
@@ -42,11 +54,26 @@ public class StaffService {
 	private final StaffRepository staffRepository;
 	private final AuditLogService auditLogService;
 
+	@Autowired(required = false)
+	private ObjectProvider<JavaMailSender> mailSenderProvider;
+
+	@Autowired(required = false)
+	private CxShieldProperties properties;
+
+	@Autowired
 	public StaffService(AccountRepository accountRepository, StaffRepository staffRepository,
 			AuditLogService auditLogService) {
 		this.accountRepository = accountRepository;
 		this.staffRepository = staffRepository;
 		this.auditLogService = auditLogService;
+	}
+
+	StaffService(AccountRepository accountRepository, StaffRepository staffRepository,
+			AuditLogService auditLogService, ObjectProvider<JavaMailSender> mailSenderProvider,
+			CxShieldProperties properties) {
+		this(accountRepository, staffRepository, auditLogService);
+		this.mailSenderProvider = mailSenderProvider;
+		this.properties = properties;
 	}
 
 	/**
@@ -107,6 +134,125 @@ public class StaffService {
 		auditLogService.record(businessId, userId, actorMembership.roleName(), "CREATE", "MEMBERSHIP",
 				saved.membershipId().toString(), null, null, staffSnapshot(saved), null);
 		return saved;
+	}
+
+	/**
+	 * SCRUM-624 (E7.3): danh sách lời mời nhân sự qua email đang chờ người được mời đăng ký.
+	 */
+	public List<StaffInvitationResponse> listInvitations(String token, UUID userId, UUID businessId) {
+		requireMembership(token, userId, businessId);
+		Map<UUID, String> branchNameById = branchNames(token, businessId);
+		return staffRepository.findPendingInvitations(businessId).stream()
+			.map(row -> toInvitationResponse(row, branchNameById, false))
+			.toList();
+	}
+
+	/**
+	 * SCRUM-624 (E7.3): mời nhân sự qua email (dùng cho email chưa có tài khoản; khi người dùng đăng ký/đăng nhập lần đầu sẽ tự nhận quyền).
+	 */
+	public StaffInvitationResponse inviteStaff(String token, UUID userId, UUID businessId, AddStaffRequest request) {
+		MembershipRow actorMembership = requireOwner(token, userId, businessId);
+
+		String roleName = normalizeRole(request.role());
+		RoleRow role = requireBusinessRole(token, businessId, roleName);
+		List<UUID> resolvedBranchIds = validateBranchAssignments(token, businessId, roleName, ACTIVE,
+				request.branchIds());
+		String staffCode = blankToNull(request.staffCode());
+		String email = request.email().trim().toLowerCase(Locale.ROOT);
+
+		if (staffRepository.findRegisteredUserByEmail(email).isPresent()) {
+			throw ApiException.conflict("USER_ALREADY_REGISTERED",
+					"Email này đã có tài khoản, vui lòng thêm trực tiếp vào danh sách nhân sự.");
+		}
+
+		StaffInvitationRow saved = staffRepository.savePendingInvitation(businessId, email, role.id(),
+				resolvedBranchIds, staffCode, userId);
+		String brandName = actorMembership.businesses() != null && actorMembership.businesses().brandName() != null
+				? actorMembership.businesses().brandName()
+				: "CX-SHIELD";
+		boolean emailSent = sendInvitationEmail(email, brandName, roleName);
+
+		auditLogService.record(businessId, userId, actorMembership.roleName(), "CREATE", "STAFF_INVITATION",
+				saved.id().toString(), null, null,
+				Map.of("email", email, "role", roleName, "branchIds", resolvedBranchIds, "emailSent", emailSent),
+				"Gửi lời mời nhân sự qua email");
+
+		Map<UUID, String> branchNameById = branchNames(token, businessId);
+		return toInvitationResponse(saved, branchNameById, emailSent);
+	}
+
+	public void cancelInvitation(String token, UUID userId, UUID businessId, UUID invitationId) {
+		MembershipRow actorMembership = requireOwner(token, userId, businessId);
+		if (!staffRepository.cancelPendingInvitation(businessId, invitationId)) {
+			throw ApiException.notFound("INVITATION_NOT_FOUND", "Không tìm thấy lời mời đang chờ hoặc đã được hủy.");
+		}
+		auditLogService.record(businessId, userId, actorMembership.roleName(), "DELETE", "STAFF_INVITATION",
+				invitationId.toString(), null, Map.of("status", "PENDING"), Map.of("status", "CANCELLED"),
+				"Hủy lời mời nhân sự qua email");
+	}
+
+	/** Tự động kích hoạt mọi lời mời PENDING khớp email khi nhân viên mới đăng ký / đăng nhập. */
+	public void claimPendingInvitations(UUID userId, String rawEmail) {
+		if (userId == null || rawEmail == null || rawEmail.isBlank() || !staffRepository.isDbEnabled()) {
+			return;
+		}
+		String email = rawEmail.trim().toLowerCase(Locale.ROOT);
+		try {
+			for (StaffInvitationRow invitation : staffRepository.findPendingInvitationsByEmail(email)) {
+				staffRepository.acceptPendingInvitationForUser(invitation, userId);
+			}
+		}
+		catch (RuntimeException ex) {
+			log.warn("Không tự động kích hoạt lời mời cho {}: {}", email, ex.getMessage());
+		}
+	}
+
+	private boolean sendInvitationEmail(String email, String brandName, String roleName) {
+		if (mailSenderProvider == null || properties == null || properties.mail() == null
+				|| !properties.mail().enabled()) {
+			return false;
+		}
+		JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
+		if (mailSender == null) {
+			return false;
+		}
+		String registerBase = properties.frontend() != null && properties.frontend().url() != null
+				&& !properties.frontend().url().isBlank()
+						? properties.frontend().url().trim()
+						: "http://localhost:3000";
+		SimpleMailMessage msg = new SimpleMailMessage();
+		msg.setFrom(properties.mail().from());
+		msg.setTo(email);
+		msg.setSubject("Lời mời tham gia đội ngũ " + brandName + " trên CX-SHIELD");
+		msg.setText("Xin chào,\n\nBạn được mời tham gia cơ sở " + brandName + " với vai trò " + roleName
+				+ ".\nVui lòng đăng ký hoặc đăng nhập bằng email " + email + " tại " + registerBase
+				+ " để hệ thống tự động kích hoạt quyền truy cập của bạn.");
+		try {
+			mailSender.send(msg);
+			return true;
+		}
+		catch (MailException ex) {
+			log.warn("Không gửi được email mời nhân sự tới {}: {}", email, ex.getMessage());
+			return false;
+		}
+	}
+
+	private Map<UUID, String> branchNames(String token, UUID businessId) {
+		Map<UUID, String> map = new LinkedHashMap<>();
+		for (BranchRow b : accountRepository.findBranches(token, businessId)) {
+			map.put(b.id(), b.name());
+		}
+		return map;
+	}
+
+	private static StaffInvitationResponse toInvitationResponse(StaffInvitationRow row, Map<UUID, String> branchNameById,
+			boolean emailSent) {
+		List<UUID> ids = row.branchIds() == null ? List.of() : List.copyOf(row.branchIds());
+		List<String> names = ids.stream()
+			.map(id -> branchNameById.getOrDefault(id, id.toString()))
+			.toList();
+		return new StaffInvitationResponse(row.id(), row.businessId(), row.email(), row.roleName(), row.staffCode(),
+				row.status(), ids, names, emailSent, row.createdAt());
 	}
 
 	/**
