@@ -72,9 +72,6 @@ jobs:
           retention-days: 14
 
   smoke-test:
-    # The full Playwright smoke suite runs on dev and PRs; feature branches run
-    # the backend and Flutter test jobs above for quicker per-branch feedback.
-    if: github.event_name != 'push' || github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
