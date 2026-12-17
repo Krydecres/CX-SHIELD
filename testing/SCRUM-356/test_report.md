@@ -61,3 +61,18 @@ Châu sửa ở commit c3b1bd9 (PR #94): `FunnelSettingsController` kiểm tra n
 Kịch bản `e2e/scrum_212_e4_3_routing_rules_authz.spec.js` đã bỏ các dòng `test.fail`: 5/5 đạt khi có token, 2 đạt + 3 bỏ qua khi không có token (CI).
 
 **Kết luận:** SCRUM-629 **đạt**, đóng bug.
+
+## 8. Kiểm thử SCRUM-630 ngày 17/12/2026 (phát hiện khi xem CI dev, Cường đã sửa)
+
+Bug: commit dbb1571 (SCRUM-270) gộp việc tải cấu hình voucher theo SĐT vào chung khối tải của trang D3-14. Cơ sở chưa có phần thưởng thì cả trang báo lỗi, mất phần giới hạn tần suất và chặn IP; CI frontend trên dev đỏ. Cường sửa ở 8225d67: tách riêng hai khối tải.
+
+| Ca | Kết quả | Bằng chứng |
+| :-- | :-- | :-- |
+| Cơ sở chưa có phần thưởng mở D3-14: phần giới hạn tần suất và chặn IP vẫn hiện, lưu giới hạn tần suất thành công | **PASS** | evidence/retest-17-12-630/630-1_luu-rate-limit_co-so-chua-co-phan-thuong.jpg |
+| Cùng cơ sở đó: mục "Giới hạn voucher theo SĐT" chỉ báo lỗi trong mục của nó | **PASS** (ghi chú: thông báo còn tiền tố kỹ thuật "Exception:") | evidence/retest-17-12-630/630-2_muc-voucher-SDT-bao-loi-rieng.jpg |
+| Tạo phần thưởng (2 lần / 14 ngày), bấm Làm mới: mục voucher hiện đúng 2 và 14, có nút lưu | **PASS** | evidence/retest-17-12-630/630-3_co-phan-thuong_hien-2-lan-14-ngay.jpg |
+| Widget test SCRUM-166 và D3-14 | **PASS** 9/9 | evidence/retest-17-12-630/630_flutter_fraud_tests.txt |
+| Toàn bộ Flutter test | **PASS** 469/469 | evidence/retest-17-12-630/630_flutter_all.txt |
+| CI trên dev @ 8225d67 | **PASS** cả 3 job (backend, frontend, smoke), lượt 50007874599 | — |
+
+**Kết luận:** SCRUM-630 **đạt**, đóng bug.

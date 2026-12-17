@@ -1,0 +1,4 @@
+flutter test (toàn bộ frontend, dev @ 8225d67, 17/12/2026)
+00:36 +467: test/widgets_test.dart: AppColors chuyển dần giữa hai bảng màu
+00:36 +468: test/widgets_test.dart: AppColors nhãn trên nút accent đạt tương phản 4.5:1 ở cả hai giao diện
+00:36 +469: All tests passed!
