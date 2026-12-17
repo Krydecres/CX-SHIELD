@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import jakarta.validation.Valid;
 
@@ -20,6 +24,19 @@ import jakarta.validation.Valid;
 public class LoyaltyController {
     private final LoyaltyService service;
     public LoyaltyController(LoyaltyService service) { this.service = service; }
+
+    @RestController
+    @RequestMapping("/api/v1/public/loyalty-card")
+    public static class PublicCardController {
+        private final LoyaltyCardService cards;
+        public PublicCardController(LoyaltyCardService cards) { this.cards = cards; }
+        @GetMapping public LoyaltyCardService.CardData load(@RequestParam String token) { return cards.load(token); }
+        @PostMapping("/redeem") @ResponseStatus(HttpStatus.CREATED)
+        public LoyaltyCardService.RedeemResult redeem(@RequestParam String token, @RequestBody RedeemRequest request) {
+            return cards.redeem(token, request.rewardId());
+        }
+        public record RedeemRequest(UUID rewardId) {}
+    }
 
     @GetMapping("/rules")
     public List<LoyaltyService.Rule> rules(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId) {

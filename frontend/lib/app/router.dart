@@ -58,6 +58,7 @@ import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
+import '../screens/member_card_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -160,7 +161,8 @@ String? sessionRedirect(
       path.startsWith('/s/') ||
       path == '/reward' ||
       path == '/voucher' ||
-      path == '/referral') {
+      path == '/referral' ||
+      path == '/member-card') {
     return null;
   }
 
@@ -186,7 +188,9 @@ String? sessionRedirect(
       if (path == _onboarding) return '$_googlePlace?step=onboarding';
       if (path == _splash || path == _login || path == _mfa) return _dashboard;
       // D6-12: cờ tính năng tắt thì chặn cả đường dẫn trực tiếp, không chỉ ẩn menu.
-      if (path == _reviews && features['google_review_inbox'] == false) return _dashboard;
+      if (path == _reviews && features['google_review_inbox'] == false) {
+        return _dashboard;
+      }
       return null;
   }
 }
@@ -248,15 +252,18 @@ GoRouter createRouter(SessionController session) {
         },
       ),
       GoRoute(
+        path: '/member-card',
+        builder: (context, state) =>
+            MemberCardScreen(token: state.uri.queryParameters['token'] ?? ''),
+      ),
+      GoRoute(
         path: _splash,
         builder: (context, state) => SplashPage(session: session),
       ),
       GoRoute(
         path: _login,
-        builder: (context, state) => AuthPage(
-          session: session,
-          securityApi: SecurityApi(session.api),
-        ),
+        builder: (context, state) =>
+            AuthPage(session: session, securityApi: SecurityApi(session.api)),
       ),
       GoRoute(
         path: _mfa,
@@ -276,7 +283,8 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _dashboard,
             // E35.1: trên điện thoại, màn mặc định sau đăng nhập là M6-02 (trang chủ trong ngày).
-            builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
+            builder: (context, state) =>
+                MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
                 ? MobileTodayPage(session: session)
                 : DashboardPage(session: session),
           ),
@@ -350,7 +358,8 @@ GoRouter createRouter(SessionController session) {
           ),
           GoRoute(
             path: _notifications,
-            builder: (context, state) => NotificationInboxPage(session: session),
+            builder: (context, state) =>
+                NotificationInboxPage(session: session),
           ),
           GoRoute(
             path: _reviews,
