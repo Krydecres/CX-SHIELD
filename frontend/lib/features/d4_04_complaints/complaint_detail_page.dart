@@ -46,7 +46,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   // nghiệp thay vì nhập tay UUID. null = không đền bù.
   List<Reward> _rewards = const [];
   bool _rewardsLoadFailed = false;
-  String? _compensationVoucherId;
+  String? _compensationRewardId;
   List<ComplaintLog> _logs = const [];
   String _status = 'NEW';
   String _priority = 'NORMAL';
@@ -172,7 +172,8 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         // (xem mục nhân sự dự phòng trong build) thay vì trống về "Chưa phân công".
         _assignedToUserId = ticket?.assignedToUserId;
         _noteController.text = ticket?.resolutionNote ?? '';
-        _compensationVoucherId = ticket?.compensationVoucherId;
+        _compensationRewardId =
+            ticket?.compensationRewardId ?? ticket?.compensationVoucherId;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -194,7 +195,10 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   /// SCRUM-607: nhân sự đủ điều kiện phân công tại chi nhánh — đang hoạt động và
   /// là Chủ cơ sở (mọi chi nhánh) hoặc được phân quyền vào chi nhánh này.
   /// (Khớp điều kiện validateAssignee phía backend.)
-  List<ComplaintStaff> _eligibleStaff(List<ComplaintStaff> all, String branchId) => all
+  List<ComplaintStaff> _eligibleStaff(
+    List<ComplaintStaff> all,
+    String branchId,
+  ) => all
       .where(
         (member) =>
             member.active &&
@@ -256,7 +260,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
         resolutionNote: _noteController.text.trim().isEmpty
             ? null
             : _noteController.text.trim(),
-        compensationVoucherId: _compensationVoucherId,
+        compensationVoucherId: _compensationRewardId,
       );
       if (mounted) {
         setState(() {
@@ -265,7 +269,8 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
           if (ticket != null) {
             _status = ticket.status;
             _priority = ticket.priority;
-            _compensationVoucherId = ticket.compensationVoucherId;
+            _compensationRewardId =
+                ticket.compensationRewardId ?? _compensationRewardId;
           }
           _notice = 'Đã cập nhật tiến độ xử lý.';
           _noticeIsSuccess = true;
@@ -326,7 +331,8 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
           _status = ticket.status;
           _priority = ticket.priority;
         }
-        _notice = 'Đã leo thang xử lý. Mức ưu tiên mới: ${_priorityLabel(_priority)}.';
+        _notice =
+            'Đã leo thang xử lý. Mức ưu tiên mới: ${_priorityLabel(_priority)}.';
         _noticeIsSuccess = true;
       });
       await _refreshLogs();
@@ -512,18 +518,23 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                key: ValueKey('compensation-voucher-$_branchId-$_compensationVoucherId'),
-                initialValue: _compensationVoucherId ?? '',
+                key: ValueKey(
+                  'compensation-voucher-$_branchId-$_compensationRewardId',
+                ),
+                initialValue: _compensationRewardId ?? '',
                 decoration: InputDecoration(
                   labelText: 'Voucher đền bù (nếu có)',
                   helperText: _rewardsLoadFailed
                       ? 'Không tải được danh sách voucher đền bù.'
-                      : (_rewards.isEmpty && _compensationVoucherId == null
-                          ? 'Doanh nghiệp chưa có gói voucher nào.'
-                          : null),
+                      : (_rewards.isEmpty && _compensationRewardId == null
+                            ? 'Doanh nghiệp chưa có gói voucher nào.'
+                            : 'Voucher được phát hành và gửi khi quản lý duyệt hoàn tất.'),
                 ),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('Không đền bù')),
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('Không đền bù'),
+                  ),
                   for (final reward in _rewards)
                     DropdownMenuItem(
                       value: reward.id,
@@ -535,23 +546,40 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                   // SCRUM-606 (retest): voucher đã gắn từ trước nhưng không còn
                   // trong danh sách rewards (đã xóa/đổi gói) — vẫn hiển thị để
                   // không mất lựa chọn cũ khi lưu.
-                  if (_compensationVoucherId != null &&
-                      !_rewards.any((r) => r.id == _compensationVoucherId))
+                  if (_compensationRewardId != null &&
+                      !_rewards.any((r) => r.id == _compensationRewardId))
                     DropdownMenuItem(
-                      value: _compensationVoucherId,
+                      value: _compensationRewardId,
                       child: Text(
-                        'Voucher đã lưu trước đây ($_compensationVoucherId)',
+                        'Voucher đã lưu trước đây ($_compensationRewardId)',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                 ],
-                onChanged: _canEdit
+                onChanged:
+                    _canEdit && _item?.ticket?.compensationVoucherId == null
                     ? (value) => setState(
-                        () => _compensationVoucherId =
+                        () => _compensationRewardId =
                             value == null || value.isEmpty ? null : value,
                       )
                     : null,
               ),
+              if (_item?.ticket?.compensationVoucherCode case final code?) ...[
+                const SizedBox(height: 8),
+                SelectableText('Mã voucher đã phát hành: $code'),
+              ],
+              if (_item?.ticket?.compensationDeliveryStatus
+                  case final delivery?) ...[
+                const SizedBox(height: 4),
+                Text('Gửi voucher: ${_compensationStatusLabel(delivery)}'),
+                if (_item?.ticket?.compensationDeliveryError case final error?)
+                  Text(
+                    error,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
               if (_rewardsLoadFailed)
                 Align(
                   alignment: Alignment.centerLeft,
@@ -566,7 +594,9 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                 const SizedBox(height: 12),
                 NoticeBanner(
                   message: _notice!,
-                  type: _noticeIsSuccess ? NoticeType.success : NoticeType.error,
+                  type: _noticeIsSuccess
+                      ? NoticeType.success
+                      : NoticeType.error,
                 ),
               ],
               const SizedBox(height: 16),
@@ -576,6 +606,20 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                   spacing: 12,
                   runSpacing: 12,
                   children: [
+                    if (_isManager &&
+                        (_item?.ticket?.compensationDeliveryStatus ==
+                                'FAILED' ||
+                            _item?.ticket?.compensationDeliveryStatus ==
+                                'BLOCKED_CONSENT' ||
+                            _item?.ticket?.compensationDeliveryStatus ==
+                                'BLOCKED_CONTACT'))
+                      OutlinedButton.icon(
+                        onPressed: _saving || _escalating
+                            ? null
+                            : () => _save(statusOverride: _status),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Thử gửi lại voucher'),
+                      ),
                     // SCRUM-606: gửi quản lý duyệt khi đang xử lý.
                     if (_canEdit && _status == 'IN_PROGRESS')
                       FilledButton.tonalIcon(
@@ -607,7 +651,9 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                     ],
                     FilledButton.tonalIcon(
                       key: const Key('complaint-escalate-button'),
-                      onPressed: !_canEdit || _saving || _escalating ? null : _escalate,
+                      onPressed: !_canEdit || _saving || _escalating
+                          ? null
+                          : _escalate,
                       icon: _escalating
                           ? const SizedBox.square(
                               dimension: 18,
@@ -617,7 +663,9 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                       label: const Text('Leo thang xử lý (Escalate)'),
                     ),
                     FilledButton.icon(
-                      onPressed: !_canEdit || _saving || _escalating ? null : _save,
+                      onPressed: !_canEdit || _saving || _escalating
+                          ? null
+                          : _save,
                       icon: _saving
                           ? const SizedBox.square(
                               dimension: 18,
@@ -638,6 +686,17 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     ],
   );
 }
+
+String _compensationStatusLabel(String status) => switch (status) {
+  'PENDING_APPROVAL' => 'Chờ quản lý duyệt',
+  'QUEUED' => 'Đang chờ gửi',
+  'SENT' => 'Đã gửi',
+  'FAILED' => 'Gửi thất bại',
+  'BLOCKED_CONSENT' => 'Chưa có đồng ý nhận tin',
+  'BLOCKED_CONTACT' => 'Thiếu thông tin liên hệ',
+  'CANCELLED' => 'Đã hủy',
+  _ => status,
+};
 
 class _ComplaintSummary extends StatelessWidget {
   const _ComplaintSummary({required this.item});
@@ -698,7 +757,10 @@ class _ComplaintSummary extends StatelessWidget {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Trạng thái STT:', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'Trạng thái STT:',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 // SCRUM-608: nhãn STT tiếng Việt thay vì enum thô.
                 Chip(label: Text(_sttLabel(item.sttStatus!))),
               ],
@@ -706,7 +768,10 @@ class _ComplaintSummary extends StatelessWidget {
           ],
           if (item.voiceRecordUrl?.isNotEmpty == true) ...[
             const SizedBox(height: 12),
-            Text('Ghi âm của khách', style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              'Ghi âm của khách',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             VoiceAudioPlayer(
               key: const Key('complaint-voice-player'),
@@ -796,7 +861,10 @@ class _ComplaintLogsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nhật ký tiến độ xử lý', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            'Nhật ký tiến độ xử lý',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 12),
           if (logs.isEmpty)
             Text(
@@ -820,12 +888,16 @@ class _ComplaintLogsSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(entry.actorLabel,
-                              style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(
+                            entry.actorLabel,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                           // SCRUM-608: Việt hóa nhật ký cũ (tiếng Anh) lưu trong DB.
                           Text(_localizeLogAction(entry.action)),
                           Text(
-                            entry.createdAt == null ? '' : _formatDateTime(entry.createdAt!),
+                            entry.createdAt == null
+                                ? ''
+                                : _formatDateTime(entry.createdAt!),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],

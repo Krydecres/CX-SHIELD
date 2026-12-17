@@ -6,6 +6,10 @@ class ComplaintTicket {
     this.assignedToUserId,
     this.resolutionNote,
     this.compensationVoucherId,
+    this.compensationRewardId,
+    this.compensationVoucherCode,
+    this.compensationDeliveryStatus,
+    this.compensationDeliveryError,
     this.updatedAt,
   });
 
@@ -17,6 +21,11 @@ class ComplaintTicket {
         assignedToUserId: json['assignedToUserId'] as String?,
         resolutionNote: json['resolutionNote'] as String?,
         compensationVoucherId: json['compensationVoucherId'] as String?,
+        compensationRewardId: json['compensationRewardId'] as String?,
+        compensationVoucherCode: json['compensationVoucherCode'] as String?,
+        compensationDeliveryStatus:
+            json['compensationDeliveryStatus'] as String?,
+        compensationDeliveryError: json['compensationDeliveryError'] as String?,
         updatedAt: _date(json['updatedAt']),
       );
 
@@ -26,6 +35,10 @@ class ComplaintTicket {
   final String? assignedToUserId;
   final String? resolutionNote;
   final String? compensationVoucherId;
+  final String? compensationRewardId;
+  final String? compensationVoucherCode;
+  final String? compensationDeliveryStatus;
+  final String? compensationDeliveryError;
   final DateTime? updatedAt;
 }
 
@@ -110,12 +123,12 @@ class ComplaintLog {
   });
 
   factory ComplaintLog.fromJson(Map<String, dynamic> json) => ComplaintLog(
-        id: json['id'] as String? ?? '',
-        actorUserId: json['actorUserId'] as String?,
-        actorName: json['actorName'] as String?,
-        action: json['action'] as String? ?? '',
-        createdAt: _date(json['createdAt']),
-      );
+    id: json['id'] as String? ?? '',
+    actorUserId: json['actorUserId'] as String?,
+    actorName: json['actorName'] as String?,
+    action: json['action'] as String? ?? '',
+    createdAt: _date(json['createdAt']),
+  );
 
   final String id;
   final String? actorUserId;
