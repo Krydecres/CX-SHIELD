@@ -45,6 +45,7 @@ import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
+import '../features/d5_09_shift_report/shift_report_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
@@ -76,6 +77,7 @@ const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
 const _apiKeys = '/api-keys';
 const _posIntegrations = '/pos-integrations';
+const _shiftReport = '/reports/shifts';
 const _security = '/settings/security';
 const _fraud = '/fraud';
 const _mfa = '/mfa';
@@ -112,6 +114,7 @@ const _builtPages = {
   _auditLogs,
   _apiKeys,
   _posIntegrations,
+  _shiftReport,
   _security,
   _fraud,
   _helpCenter,
@@ -354,6 +357,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _apiKeys,
             builder: (context, state) => ApiKeysPage(session: session),
+          ),
+          GoRoute(
+            path: _shiftReport,
+            builder: (context, state) => ShiftReportPage(session: session),
           ),
           GoRoute(
             path: _posIntegrations,

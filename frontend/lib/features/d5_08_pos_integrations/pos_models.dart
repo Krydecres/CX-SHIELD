@@ -230,6 +230,7 @@ const posMappingLabels = <String, String>{
   'customerName': 'Tên khách',
   'externalId': 'ID hoá đơn bên POS',
   'branchId': 'ID chi nhánh bên POS',
+  'cashierCode': 'Mã nhân viên thu ngân (trùng mã nhân viên ở màn Nhân sự để tính báo cáo theo thu ngân)',
   'status': 'Trạng thái',
   'cancelledValues': 'Giá trị trạng thái coi là đã huỷ (cách nhau dấu phẩy, * = mọi giá trị)',
 };
