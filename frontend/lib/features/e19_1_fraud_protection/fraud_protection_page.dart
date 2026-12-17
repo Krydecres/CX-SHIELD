@@ -36,6 +36,7 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
   bool _blocking = false;
   String? _unblockingId;
   String? _loadError;
+  String? _rewardLoadError;
   ({String text, NoticeType type})? _notice;
 
   // SCRUM-167 (E19.2): cấu hình giới hạn tần suất voucher theo SĐT.
@@ -81,6 +82,7 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
           _loading = false;
           _loadingFrequency = false;
           _loadError = null;
+          _rewardLoadError = null;
         });
       }
       return;
@@ -88,6 +90,7 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     if (businessId != _loadedBusinessId) {
       _loadedBusinessId = businessId;
       _rewardFrequency = null;
+      _rewardLoadError = null;
       if (_canEdit) {
         _load();
       }
@@ -103,21 +106,19 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
       _loading = true;
       _loadingFrequency = true;
       _loadError = null;
+      _rewardLoadError = null;
       _notice = null;
     });
+    // E19.1: giới hạn tốc độ + danh sách IP bị chặn — không được làm mất do lỗi E19.2.
     try {
       final settings = await _api.getSettings(businessId);
       final blocked = await _api.listBlocked(businessId);
-      final frequency = await _api.getRewardFrequency(businessId);
       if (!mounted || businessId != _loadedBusinessId) return;
       setState(() {
         _settings = settings;
         _blocked = blocked;
-        _rewardFrequency = frequency;
         _publicLimitController.text = settings.publicRequestsPerMinute.toString();
         _feedbackLimitController.text = settings.feedbackRequestsPerMinute.toString();
-        _maxClaimsController.text = frequency.maxClaimsPerPhone.toString();
-        _windowDaysController.text = frequency.claimWindowDays.toString();
       });
     } on ApiException catch (e) {
       if (!mounted || businessId != _loadedBusinessId) return;
@@ -125,6 +126,24 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     } catch (e) {
       if (!mounted || businessId != _loadedBusinessId) return;
       setState(() => _loadError = 'Không thể tải cấu hình chống gian lận: $e');
+    }
+    // E19.2: giới hạn voucher theo SĐT — lỗi ở đây chỉ hiện thông báo trong section của nó,
+    // không làm ảnh hưởng đến E19.1.
+    try {
+      final frequency = await _api.getRewardFrequency(businessId);
+      if (!mounted || businessId != _loadedBusinessId) return;
+      setState(() {
+        _rewardFrequency = frequency;
+        _rewardLoadError = null;
+        _maxClaimsController.text = frequency.maxClaimsPerPhone.toString();
+        _windowDaysController.text = frequency.claimWindowDays.toString();
+      });
+    } catch (e) {
+      if (!mounted || businessId != _loadedBusinessId) return;
+      setState(() {
+        _rewardFrequency = null;
+        _rewardLoadError = e.toString();
+      });
     } finally {
       if (mounted && businessId == _loadedBusinessId) {
         setState(() {
@@ -433,7 +452,12 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
             subtitle: 'Số lần nhận tối đa mỗi SĐT trong cửa sổ thời gian (mặc định 1 lần / 30 ngày).',
             child: _loadingFrequency
                 ? const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-                : Column(
+                : _rewardLoadError != null
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+                        child: Center(child: Text(_rewardLoadError!)),
+                      )
+                    : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_rewardFrequency == null)
