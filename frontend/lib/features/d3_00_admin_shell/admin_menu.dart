@@ -164,6 +164,12 @@ const adminMenu = [
     screenCode: 'D5-09',
   ),
   AdminMenuItem(
+    label: 'KPI & bảng đua',
+    path: '/reports/kpi',
+    icon: Icons.emoji_events_outlined,
+    screenCode: 'D5-05',
+  ),
+  AdminMenuItem(
     label: 'API Key',
     path: '/api-keys',
     icon: Icons.vpn_key_outlined,
