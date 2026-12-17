@@ -1,0 +1,10 @@
+npx playwright test e2e/scrum_278*.spec.js — co-token-lan2 — dev @ e4e0112 + spec trên nhánh test, 16/12/2026
+Token tài khoản thử truyền qua biến môi trường (không ghi vào file).
+ok 33 e2e\scrum_278_e21_1_review_platforms.spec.js:21:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-01 Xem cấu hình khi chưa đăng nhập bị từ chối 401 (11ms)
+ok 34 e2e\scrum_278_e21_1_review_platforms.spec.js:25:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-02 Lưu cấu hình khi chưa đăng nhập bị từ chối 401 (7ms)
+ok 35 e2e\scrum_278_e21_1_review_platforms.spec.js:34:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-03 Tỷ lệ > 100 cho một kênh trả 400 VALIDATION_ERROR (1.6s)
+x  36 e2e\scrum_278_e21_1_review_platforms.spec.js:41:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-04 Tổng tỷ lệ các kênh bật khác 100% trả 400 (1.7s)
+x  37 e2e\scrum_278_e21_1_review_platforms.spec.js:49:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-05 URL chỉ có "https://" bị từ chối (2.2s)
+ok 38 e2e\scrum_278_e21_1_review_platforms.spec.js:57:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-06 Lưu TripAdvisor 60% + Fanpage 40% thành công và đọc lại đúng (2.5s)
+x  39 e2e\scrum_278_e21_1_review_platforms.spec.js:69:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-07 Khách chấm 5 sao được điều hướng tới một trong các kênh đang bật (11.8s)
+x  40 e2e\scrum_278_e21_1_review_platforms.spec.js:84:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-08 Người không có quyền xem chi nhánh nhận 403/404 (không phải 500) (2.0s)

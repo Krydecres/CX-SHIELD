@@ -1,0 +1,50 @@
+### Chuẩn bị: thêm quản lý chi nhánh A (tài khoản đã đăng ký)
+> [OWNER] POST /api/v1/businesses/{biz}/staff  body={"email": "qa.cx.bm.c1612@example.test", "role": "BRANCH_MANAGER", "branchIds": ["8ddfd2b6-f72b-4490-b943-1fcc1f42f542"]}
+< HTTP 201
+{"membershipId": "19013227-94c4-4722-83ee-362d0e2aefac", "userId": "ecdfd24e-1707-4508-ac8d-ca03a55d5643", "email": "qa.cx.bm.c1612@example.test", "fullName": "QA BM", "staffCode": null, "role": "BRANCH_MANAGER", "status": "ACTIVE", "branchIds": ["{brA}"], "branchNames": ["Chi nhanh A"]}
+
+### Chuẩn bị: thêm thu ngân chi nhánh A
+> [OWNER] POST /api/v1/businesses/{biz}/staff  body={"email": "qa.cx.cs.c1612@example.test", "role": "CASHIER", "branchIds": ["8ddfd2b6-f72b-4490-b943-1fcc1f42f542"]}
+< HTTP 201
+{"membershipId": "766e9c0b-7696-4620-a344-9c7421fff63c", "userId": "5ba9c534-53f1-48cf-ad75-61c201a9bb4b", "email": "qa.cx.cs.c1612@example.test", "fullName": "QA CS", "staffCode": null, "role": "CASHIER", "status": "ACTIVE", "branchIds": ["{brA}"], "branchNames": ["Chi nhanh A"]}
+
+### 624-1 POST /staff với email chưa đăng ký (trước 16/12: 404 USER_NOT_FOUND)
+> [OWNER] POST /api/v1/businesses/{biz}/staff  body={"email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "branchIds": ["e4dd02e4-c540-4024-b383-b7b58c473a66"], "staffCode": "NV09"}
+< HTTP 404
+{"code": "USER_NOT_FOUND", "message": "Không tìm thấy tài khoản đã đăng ký với email này."}
+
+### 624-2 Gửi lời mời qua email cho người chưa có tài khoản
+> [OWNER] POST /api/v1/businesses/{biz}/staff/invitations  body={"email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "branchIds": ["e4dd02e4-c540-4024-b383-b7b58c473a66"], "staffCode": "NV09"}
+< HTTP 201
+{"id": "4ac59d3e-15f8-4d64-8b63-fc86b9b9d11a", "businessId": "{biz}", "email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "staffCode": "NV09", "status": "PENDING", "branchIds": ["{brB}"], "branchNames": ["Chi nhanh B"], "emailSent": false, "createdAt": "2026-12-16T12:20:40.034064Z"}
+
+### 624-3 Mời trùng email (khác hoa/thường) khi lời mời cũ còn PENDING
+> [OWNER] POST /api/v1/businesses/{biz}/staff/invitations  body={"email": "QA.CX.NEW.c1612@example.test", "role": "CS_STAFF", "branchIds": ["e4dd02e4-c540-4024-b383-b7b58c473a66"]}
+< HTTP 201
+{"id": "4ac59d3e-15f8-4d64-8b63-fc86b9b9d11a", "businessId": "{biz}", "email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "staffCode": null, "status": "PENDING", "branchIds": ["{brB}"], "branchNames": ["Chi nhanh B"], "emailSent": false, "createdAt": "2026-12-16T12:20:40.034064Z"}
+
+### 624-4 Mời email đã là nhân sự
+> [OWNER] POST /api/v1/businesses/{biz}/staff/invitations  body={"email": "qa.cx.bm.c1612@example.test", "role": "CASHIER", "branchIds": ["8ddfd2b6-f72b-4490-b943-1fcc1f42f542"]}
+< HTTP 409
+{"code": "USER_ALREADY_REGISTERED", "message": "Email này đã có tài khoản, vui lòng thêm trực tiếp vào danh sách nhân sự."}
+
+### 624-5 Quản lý chi nhánh gửi lời mời (phải bị chặn)
+> [BM] POST /api/v1/businesses/{biz}/staff/invitations  body={"email": "qa.cx.x.c1612@example.test", "role": "CASHIER", "branchIds": ["8ddfd2b6-f72b-4490-b943-1fcc1f42f542"]}
+< HTTP 403
+{"code": "FORBIDDEN", "message": "Chỉ Chủ cơ sở được phép quản lý nhân sự và phân quyền."}
+
+### 624-6 Thu ngân xem danh sách lời mời
+> [CS] GET /api/v1/businesses/{biz}/staff-invitations
+< HTTP 200
+[{"id": "4ac59d3e-15f8-4d64-8b63-fc86b9b9d11a", "businessId": "{biz}", "email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "staffCode": null, "status": "PENDING", "branchIds": ["{brB}"], "branchNames": ["{brB}"], "emailSent": false, "createdAt": "2026-12-16T12:20:40.034064Z"}]
+
+### 624-7 Chủ xem danh sách lời mời
+> [OWNER] GET /api/v1/businesses/{biz}/staff-invitations
+< HTTP 200
+[{"id": "4ac59d3e-15f8-4d64-8b63-fc86b9b9d11a", "businessId": "{biz}", "email": "qa.cx.new.c1612@example.test", "role": "CS_STAFF", "staffCode": null, "status": "PENDING", "branchIds": ["{brB}"], "branchNames": ["Chi nhanh B"], "emailSent": false, "createdAt": "2026-12-16T12:20:40.034064Z"}]
+
+### 624-8 Chủ gửi lời mời với vai trò OWNER (không được phép)
+> [OWNER] POST /api/v1/businesses/{biz}/staff/invitations  body={"email": "qa.cx.y.c1612@example.test", "role": "OWNER", "branchIds": ["8ddfd2b6-f72b-4490-b943-1fcc1f42f542"]}
+< HTTP 201
+{"id": "c5abc334-975d-4ddd-bec5-2376e3d435d4", "businessId": "{biz}", "email": "qa.cx.y.c1612@example.test", "role": "OWNER", "staffCode": null, "status": "PENDING", "branchIds": [], "branchNames": [], "emailSent": false, "createdAt": "2026-12-16T12:20:55.384072Z"}
+

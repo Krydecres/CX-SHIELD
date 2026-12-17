@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 e2e\scrum_278_e21_1_review_platforms.spec.js:21:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-01 Xem cấu hình khi chưa đăng nhập bị từ chối 401 (28ms)
+  ok 2 e2e\scrum_278_e21_1_review_platforms.spec.js:25:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-02 Lưu cấu hình khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 3 e2e\scrum_278_e21_1_review_platforms.spec.js:34:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-03 Tỷ lệ > 100 cho một kênh trả 400 VALIDATION_ERROR (1.9s)
+  ok 4 e2e\scrum_278_e21_1_review_platforms.spec.js:41:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-04 Tổng tỷ lệ các kênh bật khác 100% trả 400 (1.7s)
+  ok 5 e2e\scrum_278_e21_1_review_platforms.spec.js:48:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-05 URL chỉ có "https://" bị từ chối (1.8s)
+  ok 6 e2e\scrum_278_e21_1_review_platforms.spec.js:55:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-06 Lưu TripAdvisor 60% + Fanpage 40% thành công và đọc lại đúng (3.2s)
+  ok 7 e2e\scrum_278_e21_1_review_platforms.spec.js:67:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-07 Khách chấm 5 sao được điều hướng tới một trong các kênh đang bật (30.1s)
+  ok 8 e2e\scrum_278_e21_1_review_platforms.spec.js:82:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-08 Người không có quyền xem chi nhánh nhận 403/404 (không phải 500) (2.0s)
+
+  8 passed (41.3s)

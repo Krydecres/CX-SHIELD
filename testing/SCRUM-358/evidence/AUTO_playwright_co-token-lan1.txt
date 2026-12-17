@@ -1,0 +1,9 @@
+npx playwright test e2e/scrum_274*.spec.js — co-token-lan1 — dev @ e4e0112 + spec trên nhánh test, 16/12/2026
+Token tài khoản thử truyền qua biến môi trường (không ghi vào file).
+ok 18 e2e\scrum_274_e24_1_audit_logs.spec.js:14:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-01 Xem nhật ký khi chưa đăng nhập bị từ chối 401 (10ms)
+ok 19 e2e\scrum_274_e24_1_audit_logs.spec.js:18:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-02 Xuất Excel khi chưa đăng nhập bị từ chối 401 (15ms)
+x  20 e2e\scrum_274_e24_1_audit_logs.spec.js:26:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-03 Chủ cơ sở thấy nhật ký tạo/sửa chi nhánh và nhân sự (2.5s)
+ok 21 e2e\scrum_274_e24_1_audit_logs.spec.js:34:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-04 Khoảng thời gian ngược (from > to) trả 400 INVALID_DATE_RANGE (1.9s)
+x  22 e2e\scrum_274_e24_1_audit_logs.spec.js:42:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-05 Xuất Excel trả file .xlsx (1.8s)
+ok 23 e2e\scrum_274_e24_1_audit_logs.spec.js:49:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-06 Quản lý chi nhánh chỉ thấy nhật ký có branch_id thuộc chi nhánh của mình (2.7s)
+ok 24 e2e\scrum_274_e24_1_audit_logs.spec.js:55:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-07 Thu ngân không được xem nhật ký (403) (3.5s)

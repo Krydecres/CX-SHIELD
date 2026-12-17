@@ -1,0 +1,50 @@
+### Quản lý chi nhánh (BM, gán CN01)
+> [BM] GET /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches 
+< HTTP 200
+[{"id":"1eb194bb-30a8-43ce-9ccb-84f7e3b6df41","businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","code":"CN01","name":"QA Chi nhanh 1","address":null,"hotline":null,"status":"ACTIVE"}]
+
+> [BM] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41  body={"code":"CN01","name":"QA Chi nhanh 1","hotline":"0901111111"}
+< HTTP 200
+{"id":"1eb194bb-30a8-43ce-9ccb-84f7e3b6df41","businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","code":"CN01","name":"QA Chi nhanh 1","address":null,"hotline":"0901111111","status":"ACTIVE"}
+
+> [BM] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches/c6894a05-a98a-44ea-8134-04bd05ff28f9  body={"code":"CN02","name":"BM sua trai phep"}
+< HTTP 404
+{"code":"BRANCH_NOT_FOUND","message":"Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."}
+
+> [BM] POST /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches  body={"code":"CN09","name":"BM tao"}
+< HTTP 403
+{"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở được thêm chi nhánh mới."}
+
+> [BM] GET /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff 
+< HTTP 200
+[{"membershipId":"20106e06-31db-46a9-9fe5-5351c20acffe","userId":"bfd551b3-ee49-4c04-9111-05e16b2429ca","email":"qa.cx.owner.1612@example.test","fullName":"QA Owner 1612","staffCode":null,"role":"OWNER","status":"ACTIVE","branchIds":[],"branchNames":[]},{"membershipId":"e4555903-5f86-4d20-b5e4-d016aa9ec985","userId":"ba5f15bb-2f90-4ed3-b154-7d05785308a8","email":"qa.cx.bm.1612@example.test","fullName":"QA BM 1612","staffCode":"QL01","role":"BRANCH_MANAGER","status":"ACTIVE","branchIds":["1eb194bb-30a8-43ce-9ccb-84f7e3b6df41"],"branchNames":["QA Chi nhanh 1"]},{"membershipId":"9ea59de8-5dc7-48ad-aa85-e48016338474","userId":"c4b71b6f-fd89-43a4-b6ad-9c8c515624b5","email":"qa.cx.cashier.1612@example.test","fullName":"QA CS 1612","staffCode":null,"role":"CASHIER","status":"ACTIVE","branchIds":[],"branchNames":[]}]
+
+> [BM] POST /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/staff  body={"email":"qa.cx.owner.1612@example.test","role":"CASHIER","branchIds":["1eb194bb-30a8-43ce-9ccb-84f7e3b6df41"]}
+< HTTP 403
+{"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở được phép quản lý nhân sự và phân quyền."}
+
+> [BM] GET /api/v1/branches/c6894a05-a98a-44ea-8134-04bd05ff28f9/review-platforms 
+< HTTP 500
+{"code":"INTERNAL_ERROR","message":"Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."}
+
+### Thu ngân (CS, gán CN02)
+> [CS] GET /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches 
+< HTTP 200
+[{"id":"c6894a05-a98a-44ea-8134-04bd05ff28f9","businessId":"86d9aa5a-8f47-41b9-b02f-aa213265c4de","code":"CN02","name":"QA Chi nhanh 2 - Q3","address":"12 Duong Thu Nghiem, Quan 3","hotline":"0901234567","status":"INACTIVE"}]
+
+> [CS] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/branches/c6894a05-a98a-44ea-8134-04bd05ff28f9  body={"code":"CN02","name":"CS sua"}
+< HTTP 403
+{"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được chỉnh sửa thông tin chi nhánh."}
+
+> [CS] GET /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/audit-logs 
+< HTTP 403
+{"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được xem nhật ký thao tác."}
+
+> [CS] PUT /api/v1/businesses/86d9aa5a-8f47-41b9-b02f-aa213265c4de/reward-settings  body={"thankYouDelayMinutes":5}
+< HTTP 403
+{"code":"FORBIDDEN","message":"Chỉ Chủ cơ sở được phép cấu hình thời gian gửi tin cảm ơn."}
+
+> [CS] GET /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms 
+< HTTP 500
+{"code":"INTERNAL_ERROR","message":"Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."}
+

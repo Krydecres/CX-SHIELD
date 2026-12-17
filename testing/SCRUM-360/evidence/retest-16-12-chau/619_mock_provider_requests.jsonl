@@ -1,0 +1,6 @@
+{"path": "/sms", "auth": true, "access_token": false, "body": null}
+{"path": "/zns", "auth": false, "access_token": true, "body": null}
+{"path": "/sms", "auth": true, "access_token": false, "body": null}
+{"path": "/zns", "auth": false, "access_token": true, "body": {"phone": "849****6124", "template_id": "999", "template_data": {"message": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-487EA9"}, "tracking_id": "cxs-e2ce82d5-c607-4ec5-9855-bd61f221f75e"}}
+{"path": "/sms", "auth": true, "access_token": false, "body": {"to": "090****550", "from": "ReviewFunnel", "content": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-501BDB"}}
+{"path": "/zns", "auth": false, "access_token": true, "body": {"phone": "849****1563", "template_id": "999", "template_data": {"message": "Cảm ơn bạn đã ghé thăm QA Kiem Thu Chau 1612! Mã ưu đãi của bạn là: CX-C15B84", "voucher_code": "CX-C15B84"}, "tracking_id": "cxs-80992ce8-b6c6-4c83-9ded-2b74033a5676"}}

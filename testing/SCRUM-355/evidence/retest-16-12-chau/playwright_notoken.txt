@@ -1,0 +1,46 @@
+
+Running 40 tests using 1 worker
+
+  ok  1 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:20:3 › SCRUM-212 [E4.3] Phân quyền phễu — không cần tài khoản › TC-01 Sửa quy tắc phân luồng khi chưa đăng nhập bị từ chối 401 (27ms)
+  ok  2 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:24:3 › SCRUM-212 [E4.3] Phân quyền phễu — không cần tài khoản › TC-02 Thêm từ khóa khi chưa đăng nhập bị từ chối 401 (5ms)
+  -   3 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:32:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-03 Người ngoài cơ sở không sửa được quy tắc phân luồng (403/404)
+  -   4 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:39:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-04 Người ngoài cơ sở không đọc được từ khóa phễu (403/404)
+  -   5 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:46:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-05 Thu ngân không sửa được quy tắc phân luồng (403)
+  ok  6 e2e\scrum_273_e7_3_staff.spec.js:16:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-01 Xem vai trò khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok  7 e2e\scrum_273_e7_3_staff.spec.js:20:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-02 Xem danh sách nhân sự khi chưa đăng nhập bị từ chối 401 (4ms)
+  ok  8 e2e\scrum_273_e7_3_staff.spec.js:24:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-03 Thêm nhân sự khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok  9 e2e\scrum_273_e7_3_staff.spec.js:29:3 › SCRUM-273 [E7.3] Nhân sự — không cần tài khoản › TC-10 Gửi lời mời nhân sự khi chưa đăng nhập bị từ chối 401 (SCRUM-624) (8ms)
+  -  10 e2e\scrum_273_e7_3_staff.spec.js:38:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-04 Ma trận đủ 6 vai trò theo thứ tự cố định
+  -  11 e2e\scrum_273_e7_3_staff.spec.js:43:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-05 Thêm email chưa đăng ký trả 404 USER_NOT_FOUND
+  -  12 e2e\scrum_273_e7_3_staff.spec.js:52:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-06 Vai trò không hợp lệ trả 400 INVALID_ROLE
+  -  13 e2e\scrum_273_e7_3_staff.spec.js:59:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-07 Không hạ quyền / vô hiệu hoá Chủ cơ sở cuối cùng (409)
+  -  14 e2e\scrum_273_e7_3_staff.spec.js:68:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-08 Quản lý chi nhánh xem được nhưng không thêm được nhân sự (403)
+  -  15 e2e\scrum_273_e7_3_staff.spec.js:77:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-09 Thu ngân bị chặn cấu hình (thời gian gửi tin cảm ơn, nhật ký)
+  -  16 e2e\scrum_273_e7_3_staff.spec.js:86:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-11 Email chưa đăng ký được tạo lời mời PENDING, mời lại không nhân bản, huỷ được (SCRUM-624)
+  -  17 e2e\scrum_273_e7_3_staff.spec.js:101:3 › SCRUM-273 [E7.3] Nhân sự — có tài khoản › TC-12 Quản lý chi nhánh không gửi được lời mời (403) (SCRUM-624)
+  ok 18 e2e\scrum_274_e24_1_audit_logs.spec.js:14:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-01 Xem nhật ký khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 19 e2e\scrum_274_e24_1_audit_logs.spec.js:18:3 › SCRUM-274 [E24.1] Nhật ký — không cần tài khoản › TC-02 Xuất Excel khi chưa đăng nhập bị từ chối 401 (10ms)
+  -  20 e2e\scrum_274_e24_1_audit_logs.spec.js:26:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-03 Chủ cơ sở thấy nhật ký tạo/sửa chi nhánh và nhân sự
+  -  21 e2e\scrum_274_e24_1_audit_logs.spec.js:33:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-04 Khoảng thời gian ngược (from > to) trả 400 INVALID_DATE_RANGE
+  -  22 e2e\scrum_274_e24_1_audit_logs.spec.js:41:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-05 Xuất Excel trả file .xlsx
+  -  23 e2e\scrum_274_e24_1_audit_logs.spec.js:47:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-06 Quản lý chi nhánh chỉ thấy nhật ký có branch_id thuộc chi nhánh của mình
+  -  24 e2e\scrum_274_e24_1_audit_logs.spec.js:53:3 › SCRUM-274 [E24.1] Nhật ký — có tài khoản › TC-07 Thu ngân không được xem nhật ký (403)
+  ok 25 e2e\scrum_275_e9_1_thank_you.spec.js:17:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-01 SĐT sai định dạng trả 400 với lỗi ô phone (8ms)
+  ok 26 e2e\scrum_275_e9_1_thank_you.spec.js:23:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-02 Kênh không hỗ trợ (EMAIL) trả 400 (6ms)
+  ok 27 e2e\scrum_275_e9_1_thank_you.spec.js:29:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-03 Thiếu mã cơ sở trả 400 (5ms)
+  ok 28 e2e\scrum_275_e9_1_thank_you.spec.js:34:3 › SCRUM-275 [E9.1] Nhận ưu đãi — kiểm tra dữ liệu (không cần tài khoản) › TC-04 Cấu hình thời gian gửi khi chưa đăng nhập bị từ chối 401 (4ms)
+  -  29 e2e\scrum_275_e9_1_thank_you.spec.js:43:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-05 Nhận ưu đãi cấp mã voucher, nhận lại cùng SĐT trả lại đúng mã cũ
+  -  30 e2e\scrum_275_e9_1_thank_you.spec.js:53:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-06 Tin cảm ơn được gửi thật (không ở chế độ mô phỏng)
+  -  31 e2e\scrum_275_e9_1_thank_you.spec.js:64:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-07 Khách không tự đặt được thời điểm gửi (delayMinutes bị bỏ qua)
+  -  32 e2e\scrum_275_e9_1_thank_you.spec.js:73:3 › SCRUM-275 [E9.1] Nhận ưu đãi — có CSDL › TC-08 Chủ cơ sở đặt thời gian gửi > 1440 phút bị từ chối 400
+  ok 33 e2e\scrum_278_e21_1_review_platforms.spec.js:21:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-01 Xem cấu hình khi chưa đăng nhập bị từ chối 401 (10ms)
+  ok 34 e2e\scrum_278_e21_1_review_platforms.spec.js:25:3 › SCRUM-278 [E21.1] Kênh đánh giá — không cần tài khoản › TC-02 Lưu cấu hình khi chưa đăng nhập bị từ chối 401 (4ms)
+  -  35 e2e\scrum_278_e21_1_review_platforms.spec.js:34:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-03 Tỷ lệ > 100 cho một kênh trả 400 VALIDATION_ERROR
+  -  36 e2e\scrum_278_e21_1_review_platforms.spec.js:41:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-04 Tổng tỷ lệ các kênh bật khác 100% trả 400
+  -  37 e2e\scrum_278_e21_1_review_platforms.spec.js:48:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-05 URL chỉ có "https://" bị từ chối
+  -  38 e2e\scrum_278_e21_1_review_platforms.spec.js:55:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-06 Lưu TripAdvisor 60% + Fanpage 40% thành công và đọc lại đúng
+  -  39 e2e\scrum_278_e21_1_review_platforms.spec.js:67:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-07 Khách chấm 5 sao được điều hướng tới một trong các kênh đang bật
+  -  40 e2e\scrum_278_e21_1_review_platforms.spec.js:81:3 › SCRUM-278 [E21.1] Kênh đánh giá — có tài khoản › TC-08 Người không có quyền xem chi nhánh nhận 403/404 (không phải 500)
+
+  26 skipped
+  14 passed (631ms)

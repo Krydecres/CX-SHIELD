@@ -1,0 +1,10 @@
+
+Running 5 tests using 1 worker
+
+  ok 1 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:20:3 › SCRUM-212 [E4.3] Phân quyền phễu — không cần tài khoản › TC-01 Sửa quy tắc phân luồng khi chưa đăng nhập bị từ chối 401 (36ms)
+  ok 2 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:24:3 › SCRUM-212 [E4.3] Phân quyền phễu — không cần tài khoản › TC-02 Thêm từ khóa khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 3 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:32:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-03 Người ngoài cơ sở không sửa được quy tắc phân luồng (403/404) (1.9s)
+  ok 4 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:38:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-04 Người ngoài cơ sở không đọc được từ khóa phễu (403/404) (1.4s)
+  ok 5 e2e\scrum_212_e4_3_routing_rules_authz.spec.js:44:3 › SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản › TC-05 Thu ngân không sửa được quy tắc phân luồng (403) (2.2s)
+
+  5 passed (6.1s)

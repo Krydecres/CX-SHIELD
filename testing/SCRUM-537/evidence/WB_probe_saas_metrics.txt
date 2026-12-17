@@ -1,0 +1,17 @@
+QA-PROBE WB-06 rows=[MetricRow[month=2026-12-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=0, newBusinesses=0, churned=0, churnRate=0.0, arpu=0, activeBusinesses=1], MetricRow[month=2026-11-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=0, newBusinesses=0, churned=0, churnRate=0.0, arpu=0, activeBusinesses=1], MetricRow[month=2026-10-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=100000, newBusinesses=1, churned=0, churnRate=0.0, arpu=100000, activeBusinesses=1]]
+QA-PROBE WB-06 summary(12/2026) mrr=0 active=1 arpu=0
+QA-PROBE WB-07 before_data={channel=PARTNER}
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 1.641 s <<< FAILURE! -- in com.cxshield.backend.platform.QaProbeSaasMetricsTest
+expected: 100000L
+ but was: 0L
+Expecting map:
+  {"channel"="PARTNER"}
+  ["channel"="ONLINE"]
+  ["channel"="PARTNER" (expected: "ONLINE")]
+expected: 100000L
+ but was: 0L
+Expecting map:
+  {"channel"="PARTNER"}
+  ["channel"="ONLINE"]
+  ["channel"="PARTNER" (expected: "ONLINE")]
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0
