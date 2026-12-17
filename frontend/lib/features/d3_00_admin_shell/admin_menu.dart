@@ -33,6 +33,12 @@ const adminMenu = [
     screenCode: 'D5-01',
   ),
   AdminMenuItem(
+    label: 'So sánh chi nhánh',
+    path: '/reports/branch-comparison',
+    icon: Icons.compare_arrows_outlined,
+    screenCode: 'D5-02',
+  ),
+  AdminMenuItem(
     label: 'Chi nhánh',
     path: '/branches',
     icon: Icons.store_outlined,
