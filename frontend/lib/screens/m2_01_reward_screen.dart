@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
@@ -22,6 +23,7 @@ class ClaimRewardResult {
     required this.messageStatus,
     required this.simulated,
     required this.notice,
+    this.portalLink,
   });
 
   final String voucherCode;
@@ -29,6 +31,7 @@ class ClaimRewardResult {
   final String messageStatus;
   final bool simulated;
   final String notice;
+  final String? portalLink;
 
   factory ClaimRewardResult.fromJson(Map<String, dynamic> json) => ClaimRewardResult(
         voucherCode: json['voucherCode'] as String,
@@ -36,6 +39,7 @@ class ClaimRewardResult {
         messageStatus: json['messageStatus'] as String,
         simulated: json['simulated'] as bool? ?? false,
         notice: json['notice'] as String? ?? 'Đã ghi nhận yêu cầu nhận ưu đãi.',
+        portalLink: json['portalLink'] as String?,
       );
 }
 
@@ -149,6 +153,17 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                                 Text('Mã Voucher của bạn', style: theme.textTheme.bodySmall),
                                 const SizedBox(height: 4),
                                 SelectableText(_result!.voucherCode, style: theme.textTheme.headlineMedium),
+                                if (_result!.portalLink != null && _result!.portalLink!.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  SelectableText(_result!.portalLink!),
+                                  const SizedBox(height: 8),
+                                  FilledButton.icon(
+                                    onPressed: () => launchUrl(Uri.parse(_result!.portalLink!),
+                                        mode: LaunchMode.externalApplication),
+                                    icon: const Icon(Icons.account_box_outlined),
+                                    label: const Text('Mở ví voucher và lịch sử khảo sát'),
+                                  ),
+                                ],
                                 const SizedBox(height: 4),
                                 Text(
                                   'Kênh: ${_result!.channel} · Trạng thái: ${_result!.messageStatus}'

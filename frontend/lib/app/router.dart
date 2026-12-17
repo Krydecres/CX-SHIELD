@@ -56,6 +56,7 @@ import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
+import '../screens/customer_portal_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -158,6 +159,7 @@ String? sessionRedirect(
       path.startsWith('/s/') ||
       path == '/reward' ||
       path == '/voucher' ||
+      path == '/customer-portal' ||
       path == '/referral') {
     return null;
   }
@@ -244,6 +246,12 @@ GoRouter createRouter(SessionController session) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/customer-portal',
+        builder: (context, state) => CustomerPortalScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
       ),
       GoRoute(
         path: _splash,
