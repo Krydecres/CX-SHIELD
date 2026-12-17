@@ -1,0 +1,28 @@
+# Test Cases — SCRUM-320: [E20.1] Kiểm thử mã nguồn nút ghi âm góp ý
+
+- **Mã task Jira:** `SCRUM-320` (`qa-wb`, `Sau-MVP`)
+- **Story cha:** `SCRUM-169` (`[E20.1] Nút ghi âm góp ý bằng giọng nói`)
+- **Task code kiểm thử:** `SCRUM-262` (`origin/dev@70bcfeb`)
+- **Nhánh kiểm thử:** `test/SCRUM-320-e20-1-voice-record`
+- **Người thực hiện:** Dong Gun Lê Ngô
+- **Ngày thực hiện:** `09/12/2026`
+- **Test scripts:**
+  - Frontend: `frontend/test/scrum_320_voice_feedback_source_test.dart`
+  - Backend: `backend/src/test/java/com/cxshield/backend/FeedbackE201SourceTest.java`
+
+---
+
+## Bảng Test Cases Kiểm thử mã nguồn (10 TC: 7 PASS | 3 FAIL | 0 BLOCKED)
+
+| ID | Nhóm | Tên test case | Điều kiện đầu vào | Các bước | Kết quả mong đợi | Kết quả thực tế | Trạng thái | Bằng chứng | Bug ID |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| `TC-01` | Unit Test Coverage | Kiểm tra độ phủ unit/widget test của task code `SCRUM-262` | Thư mục `frontend/test/` trên `origin/dev@70bcfeb` | 1. Tìm kiếm test cho `VoiceRecognitionService` và nút ghi âm trên `M104FeedbackScreen`. | Task code có unit/widget test phủ tối thiểu luồng bật/tắt ghi âm và xử lý lỗi micro. | FAIL: 0 unit/widget test cho `VoiceRecognitionService` và nút ghi âm `M104FeedbackScreen` trên `origin/dev@70bcfeb`. | `FAIL` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | `SCRUM-569` |
+| `TC-02` | Logic (Voice UI) | Bật ghi âm trên `M104FeedbackScreen` chuyển trạng thái đang thu âm và điền kết quả vào ô góp ý | `M104FeedbackScreen` với `VoiceRecognitionService` giả lập | 1. Bấm nút `Nói vào Micro (Chuyển giọng nói thành chữ)`.<br>2. Trả về văn bản tiếng Việt từ `onResult`.<br>3. Kiểm tra hiển thị văn bản trong ô góp ý và snackbar. | Trạng thái chuyển sang đang ghi âm, hiện snackbar hướng dẫn và văn bản tiếng Việt hiển thị trong ô `Chi tiết góp ý`. | PASS (`TC-02`). | `PASS` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | — |
+| `TC-03` | Logic (Overwrite Defect) | Kiểm tra hành vi khi khách đã nhập góp ý bằng tay rồi bấm ghi âm thêm | Ô góp ý đã có sẵn `"Cà phê ngon nhưng "` | 1. Nhập sẵn `"Cà phê ngon nhưng "` vào ô góp ý.<br>2. Bấm ghi âm và nhận kết quả `"chờ hơi lâu"`.<br>3. Kiểm tra nội dung trong ô góp ý. | Phải giữ lại phần nội dung khách đã nhập tay (nối thêm), không ghi đè mất dữ liệu cũ của người dùng. | FAIL: `m1_04_feedback_screen.dart:124` (`_commentController.text = text;`) ghi đè toàn bộ ô góp ý thành `"chờ hơi lâu"`, làm mất `"Cà phê ngon nhưng "`. | `FAIL` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | `SCRUM-570` |
+| `TC-04` | Logic (Stop & Cleanup) | Kiểm tra dừng ghi âm thủ công và tự động dừng ghi âm khi hủy màn hình (`dispose`) | `M104FeedbackScreen` đang ở trạng thái `_isRecording = true` | 1. Bấm lại nút dừng ghi âm → kiểm tra gọi `stopListening()`.<br>2. Unmount widget → kiểm tra `dispose()` gọi `stopListening()`. | `stopListening()` được gọi cả khi bấm dừng thủ công lẫn khi thoát màn hình. | PASS (`TC-04`). | `PASS` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | — |
+| `TC-05` | Error Handling (Voice) | Kiểm tra xử lý khi thiết bị/trình duyệt từ chối quyền micro (`PlatformException`) | `VoiceRecognitionService` ném `PlatformException` | 1. Bấm nút ghi âm khi bị từ chối quyền micro.<br>2. Kiểm tra trạng thái nút ghi âm và snackbar lỗi. | Reset `_isRecording = false`, hiển thị snackbar lỗi màu đỏ, không crash ứng dụng. | PASS (`TC-05`). | `PASS` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | — |
+| `TC-06` | Service Guard | Kiểm tra `VoiceRecognitionService.stopListening()` an toàn khi chưa khởi động | `VoiceRecognitionService` | 1. Gọi `stopListening()` khi chưa bật.<br>2. Xác minh `isListening == false`. | Không ném exception, `isListening == false`. | PASS (`TC-06`). | `PASS` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | — |
+| `TC-07` | Coding Conventions | Chạy `flutter analyze` trên `voice_recognition_service.dart` và `m1_04_feedback_screen.dart` | `origin/dev@70bcfeb` | 1. Chạy `flutter analyze lib/core/services/voice_recognition_service.dart lib/screens/m1_04_feedback_screen.dart`. | 0 lỗi và 0 cảnh báo lint. | FAIL: `flutter analyze` báo 1 cảnh báo `non_constant_identifier_names` tại `voice_recognition_service.dart:116:8` (`_onEnd_has_value`). | `FAIL` | `evidence/TC-01_to_TC-07_frontend_wb.txt` | `SCRUM-571` |
+| `TC-08` | Backend Persistence | Kiểm tra `POST /api/v1/feedbacks` tiếp nhận và lưu nội dung góp ý tiếng Việt chuyển từ giọng nói vào bảng `feedbacks` | `MockMvc` với `FeedbackService` | 1. Gửi `POST /api/v1/feedbacks` với nội dung tiếng Việt có dấu và `responseId` hợp lệ. | Trả HTTP `200 OK`, `data.targetScreen = M1-06`. | PASS (`acceptsVietnameseVoiceTranscribedFeedback`). | `PASS` | `evidence/TC-08_to_TC-10_backend_wb.txt` | — |
+| `TC-09` | Backend Validation | Kiểm tra `POST /api/v1/feedbacks` trả `400 Bad Request` khi service từ chối nội dung không hợp lệ | `MockMvc` với `FeedbackController` | 1. Gửi `POST /api/v1/feedbacks` với nội dung rỗng khi service ném `IllegalArgumentException`. | Trả HTTP `400 Bad Request`. | PASS (`rejectsBlankOrOverlongVoiceTranscript`). | `PASS` | `evidence/TC-08_to_TC-10_backend_wb.txt` | — |
+| `TC-10` | Security & Privacy | Xác minh âm thanh không gửi lên backend (chỉ gửi text sau STT), không hardcode secrets và `FeedbackControllerTest` sẵn có PASS | `voice_recognition_service.dart`, `FeedbackControllerTest.java` | 1. Rà soát mã nguồn `VoiceRecognitionService`.<br>2. Chạy `FeedbackControllerTest`. | Không truyền file audio/secret cứng; `FeedbackControllerTest` PASS 100%. | PASS: Backend `14/14 PASS` (`FeedbackControllerTest` 12/12 + `FeedbackE201SourceTest` 2/2, `BUILD SUCCESS`). | `PASS` | `evidence/TC-08_to_TC-10_backend_wb.txt` | — |
