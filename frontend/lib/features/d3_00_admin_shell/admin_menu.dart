@@ -164,6 +164,12 @@ const adminMenu = [
     screenCode: 'D6-05',
   ),
   AdminMenuItem(
+    label: 'Chỉ số NPS',
+    path: '/nps-analytics',
+    icon: Icons.analytics_outlined,
+    screenCode: 'D6-08',
+  ),
+  AdminMenuItem(
     label: 'Yêu cầu hỗ trợ',
     path: '/support/tickets',
     icon: Icons.support_agent_outlined,
