@@ -44,6 +44,7 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
+import '../features/d6_09_ab_tests/ab_tests_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
@@ -97,6 +98,7 @@ const _builtPages = {
   _staff,
   _googlePlace,
   _reviewPlatforms,
+  '/funnel/ab-tests',
   _brandSettings,
   _funnelKeywords,
   _printMaterials,
@@ -280,6 +282,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _reviewPlatforms,
             builder: (context, state) => ReviewPlatformsPage(session: session),
+          ),
+          GoRoute(
+            path: '/funnel/ab-tests',
+            builder: (context, state) => AbTestsPage(session: session),
           ),
           GoRoute(
             path: _printMaterials,

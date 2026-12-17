@@ -57,6 +57,12 @@ const adminMenu = [
     screenCode: 'D3-08',
   ),
   AdminMenuItem(
+    label: 'A/B test phễu',
+    path: '/funnel/ab-tests',
+    icon: Icons.science_outlined,
+    screenCode: 'D6-09',
+  ),
+  AdminMenuItem(
     label: 'Thương hiệu khảo sát',
     path: '/brand-settings',
     icon: Icons.palette_outlined,
