@@ -38,7 +38,7 @@ Kiểm thử mã nguồn cho story SCRUM-146 [E9.1] Thu thập SĐT & Tự độ
 - **Môi trường:** backend local cổng 8080 nối Supabase nhóm; web Flutter cổng 3000. Cơ sở thử mới "QA Kiem Thu Chau 1612" (Chi nhánh A, Chi nhánh B) với các tài khoản thử `qa.cx.*.c1612@example.test` (chủ cơ sở / quản lý chi nhánh A / thu ngân chi nhánh A / người ngoài cơ sở). SĐT thử 09000161xx. Dữ liệu thử đã xoá sau kiểm thử.
 - **Unit test:** backend **955/955**, Flutter **467/467** đều đạt.
 - **Playwright** (`e2e/scrum_273…`, `scrum_274…`, `scrum_275…`, `scrum_278…`, `scrum_212…`): có token 40/40 đạt (lần chạy cả bộ, TC-07 E21.1 bị quá thời gian chờ 30 s vì 10 lượt khảo sát tới CSDL ở xa, tăng lên 120 s và chạy lại thì đạt). Không token (giống CI): 14 đạt, 26 bỏ qua. Đã bỏ các `test.fail` của bug đã sửa.
-- **Ghi chú:** nhóm chưa có khoá nhà cung cấp SMS / Zalo ZNS thật nên **chưa kiểm tra tin đến điện thoại thật**. Mã nguồn đã gọi HTTP API theo cấu hình `SMS_API_URL`, `SMS_API_KEY`, `ZALO_ZNS_TOKEN`, `ZALO_ZNS_TEMPLATE_ID`; khi triển khai cần điền các biến này. Kịch bản TC-06 chỉ chạy khi đặt `MESSAGING_PROVIDER=1`.
+- **Ca BLOCKED (theo Test Plan 2.2 mục 5.3):** "tin cảm ơn đến điện thoại thật" — nhóm chưa có khoá nhà cung cấp SMS / Zalo ZNS (thiếu `SMS_API_KEY`, `SMS_API_URL`, `ZALO_ZNS_TOKEN`, `ZALO_ZNS_TEMPLATE_ID`); chạy lại khi có khoá. Không chặn kết luận vì bug SCRUM-619 (hệ thống không gọi nhà cung cấp) đã được kiểm bằng máy chủ giả. Mã nguồn đã gọi HTTP API theo cấu hình `SMS_API_URL`, `SMS_API_KEY`, `ZALO_ZNS_TOKEN`, `ZALO_ZNS_TEMPLATE_ID`; khi triển khai cần điền các biến này. Kịch bản TC-06 chỉ chạy khi đặt `MESSAGING_PROVIDER=1`.
 
 | Bug | Kết quả kiểm lại | Bằng chứng |
 | :-- | :-- | :-- |

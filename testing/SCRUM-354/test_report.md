@@ -37,7 +37,7 @@ Kiểm thử chức năng cho story SCRUM-142 [E7.3] Phân quyền Vai trò Ngư
 - **Môi trường:** backend local cổng 8080 nối Supabase nhóm; web Flutter cổng 3000. Cơ sở thử mới "QA Kiem Thu Chau 1612" (Chi nhánh A, Chi nhánh B) với các tài khoản thử `qa.cx.*.c1612@example.test` (chủ cơ sở / quản lý chi nhánh A / thu ngân chi nhánh A / người ngoài cơ sở). SĐT thử 09000161xx. Dữ liệu thử đã xoá sau kiểm thử.
 - **Unit test:** backend **955/955**, Flutter **467/467** đều đạt.
 - **Playwright** (`e2e/scrum_273…`, `scrum_274…`, `scrum_275…`, `scrum_278…`, `scrum_212…`): có token 40/40 đạt (lần chạy cả bộ, TC-07 E21.1 bị quá thời gian chờ 30 s vì 10 lượt khảo sát tới CSDL ở xa, tăng lên 120 s và chạy lại thì đạt). Không token (giống CI): 14 đạt, 26 bỏ qua. Đã bỏ các `test.fail` của bug đã sửa.
-- **Ghi chú:** máy kiểm thử không cấu hình SMTP (`MAIL_HOST` trống) nên `emailSent = false`. Đã kiểm tra lời mời được lưu và tự kích hoạt quyền khi đăng ký; **chưa kiểm tra thư mời đến hộp thư thật**. Nhóm cần điền MAIL_* trên môi trường chạy thật (dùng chung cấu hình với cảnh báo E2.1).
+- **Ca BLOCKED (theo Test Plan 2.2 mục 5.3):** "thư mời đến hộp thư thật" — máy kiểm thử không cấu hình SMTP (`MAIL_HOST` trống) nên `emailSent = false`; chạy lại khi có SMTP. Lời mời được lưu và tự kích hoạt quyền khi đăng ký đã kiểm tra đạt. Nhóm cần điền MAIL_* trên môi trường chạy thật (dùng chung cấu hình với cảnh báo E2.1).
 - Kịch bản tự động bổ sung TC-10, TC-11, TC-12 cho lời mời.
 
 | Bug | Kết quả kiểm lại | Bằng chứng |
