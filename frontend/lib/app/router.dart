@@ -36,6 +36,7 @@ import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
+import '../features/d4_10_retention_campaigns/retention_campaigns_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
@@ -119,6 +120,7 @@ const _builtPages = {
   _platformSaas,
   _platformFlags,
   '/customers/segments',
+  '/customers/retention',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -343,6 +345,11 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/customers/segments',
             builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: '/customers/retention',
+            builder: (context, state) =>
+                RetentionCampaignsPage(session: session),
           ),
           GoRoute(
             path: _brandSettings,

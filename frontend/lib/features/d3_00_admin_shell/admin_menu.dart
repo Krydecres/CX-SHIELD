@@ -94,6 +94,12 @@ const adminMenu = [
     screenCode: 'D4-09',
   ),
   AdminMenuItem(
+    label: 'Chăm sóc tự động',
+    path: '/customers/retention',
+    icon: Icons.mark_chat_read_outlined,
+    screenCode: 'D4-10',
+  ),
+  AdminMenuItem(
     label: 'Ấn phẩm QR / NFC',
     path: '/print-materials',
     icon: Icons.qr_code_2_outlined,
