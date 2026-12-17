@@ -94,6 +94,12 @@ const adminMenu = [
     screenCode: 'D4-06',
   ),
   AdminMenuItem(
+    label: 'Cảnh báo khẩn',
+    path: '/alerts/urgent',
+    icon: Icons.phone_in_talk_outlined,
+    screenCode: 'X4-03',
+  ),
+  AdminMenuItem(
     label: 'Khách hàng phân nhóm',
     path: '/customers/segments',
     icon: Icons.group_work_outlined,
