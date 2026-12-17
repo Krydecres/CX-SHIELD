@@ -120,6 +120,8 @@ class PosTransaction {
     this.customerPhone,
     this.customerName,
     required this.source,
+    this.surveyChannel,
+    this.surveyStatus,
   });
 
   factory PosTransaction.fromJson(Map<String, dynamic> json) => PosTransaction(
@@ -131,6 +133,8 @@ class PosTransaction {
         customerPhone: json['customerPhone'] as String?,
         customerName: json['customerName'] as String?,
         source: json['source'] as String? ?? 'WEBHOOK',
+        surveyChannel: json['surveyChannel'] as String?,
+        surveyStatus: json['surveyStatus'] as String?,
       );
 
   final String id;
@@ -141,7 +145,67 @@ class PosTransaction {
   final String? customerPhone;
   final String? customerName;
   final String source;
+  final String? surveyChannel;
+  final String? surveyStatus;
 }
+
+/// Trạng thái khảo sát của hoá đơn (SCRUM-285).
+String posSurveyStatusLabel(String? status, String? channel) {
+  final via = channel == 'SMS' ? ' (SMS)' : (channel == 'ZALO' ? ' (ZNS)' : '');
+  return switch (status) {
+    null => '—',
+    'SCHEDULED' || 'PENDING' => 'Chờ gửi tin$via',
+    'SENT' || 'DELIVERED' => 'Đã gửi tin$via',
+    'FAILED' => 'Gửi tin lỗi$via',
+    'OPENED' => 'Khách đã mở khảo sát',
+    'RATED' => 'Khách đã đánh giá',
+    _ => status,
+  };
+}
+
+/// Cấu hình khảo sát sau thanh toán của một kết nối POS (SCRUM-285).
+class PosSurveySettings {
+  const PosSurveySettings({
+    required this.surveyMode,
+    required this.delayMinutes,
+    required this.smsFallback,
+    required this.messageTemplate,
+    required this.billUrlPattern,
+    required this.sampleInvoiceCode,
+    required this.sampleUrl,
+    required this.znsConfigured,
+    required this.smsConfigured,
+  });
+
+  factory PosSurveySettings.fromJson(Map<String, dynamic> json) => PosSurveySettings(
+        surveyMode: json['surveyMode'] as String? ?? 'BILL_QR',
+        delayMinutes: (json['delayMinutes'] as num?)?.toInt() ?? 0,
+        smsFallback: json['smsFallback'] as bool? ?? true,
+        messageTemplate: json['messageTemplate'] as String? ?? '',
+        billUrlPattern: json['billUrlPattern'] as String? ?? '',
+        sampleInvoiceCode: json['sampleInvoiceCode'] as String? ?? '',
+        sampleUrl: json['sampleUrl'] as String? ?? '',
+        znsConfigured: json['znsConfigured'] as bool? ?? false,
+        smsConfigured: json['smsConfigured'] as bool? ?? false,
+      );
+
+  final String surveyMode;
+  final int delayMinutes;
+  final bool smsFallback;
+  final String messageTemplate;
+  final String billUrlPattern;
+  final String sampleInvoiceCode;
+  final String sampleUrl;
+  final bool znsConfigured;
+  final bool smsConfigured;
+}
+
+const posSurveyModes = {
+  'NONE': 'Tắt khảo sát sau thanh toán',
+  'BILL_QR': 'In QR trên bill',
+  'ZNS': 'Gửi Zalo ZNS sau thanh toán',
+  'BOTH': 'In QR trên bill và gửi Zalo ZNS',
+};
 
 class PosSyncResult {
   const PosSyncResult({required this.received, required this.saved, required this.skipped, required this.messages});

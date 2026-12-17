@@ -270,4 +270,73 @@ void main() {
       expect(input.toJson()['externalAccount'], 'shop');
     });
   });
+
+  group('SCRUM-285 (E10.2) QR trên bill & Zalo ZNS', () {
+    Map<String, dynamic> survey({String mode = 'BILL_QR', bool zns = false}) => {
+          'surveyMode': mode,
+          'delayMinutes': 5,
+          'smsFallback': true,
+          'messageTemplate': '{brand} mời bạn đánh giá: {link}',
+          'billUrlPattern': 'https://app.test/s/abcd2345.{MÃ_HOÁ_ĐƠN}',
+          'sampleInvoiceCode': 'HD000101',
+          'sampleUrl': 'https://app.test/s/abcd2345.HD000101',
+          'znsConfigured': zns,
+          'smsConfigured': false,
+        };
+
+    testWidgets('mở cấu hình: hiện mẫu đường dẫn và QR, chọn ZNS rồi lưu', (tester) async {
+      _bigViewport(tester);
+      Map<String, dynamic>? saved;
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/v1/pos/providers') return _json(_providers);
+        if (path == _base && request.method == 'GET') return _json([_integration()]);
+        if (path == '$_base/pos-1/survey-settings' && request.method == 'GET') return _json(survey());
+        if (path == '$_base/pos-1/survey-settings' && request.method == 'PUT') {
+          saved = jsonDecode(request.body) as Map<String, dynamic>;
+          return _json(survey(mode: saved!['surveyMode'] as String));
+        }
+        return _json({}, 404);
+      });
+
+      await tester.pumpWidget(_wrap(PosIntegrationsPage(session: _session(client))));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pos-survey-pos-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('abcd2345.{MÃ_HOÁ_ĐƠN}'), findsOneWidget);
+      expect(find.byKey(const Key('pos-survey-qr')), findsOneWidget);
+      expect(find.byKey(const Key('pos-survey-template')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('pos-survey-mode')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('In QR trên bill và gửi Zalo ZNS').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('chưa có khoá Zalo ZNS và SMS'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('pos-survey-delay')), '15');
+      await tester.tap(find.byKey(const Key('pos-survey-save')));
+      await tester.pumpAndSettle();
+
+      expect(saved!['surveyMode'], 'BOTH');
+      expect(saved!['delayMinutes'], 15);
+      expect(saved!['smsFallback'], true);
+      expect(find.text('Đã lưu cấu hình khảo sát.'), findsOneWidget);
+    });
+
+    test('nhãn trạng thái khảo sát của hoá đơn', () {
+      expect(posSurveyStatusLabel(null, null), '—');
+      expect(posSurveyStatusLabel('SCHEDULED', 'ZALO'), 'Chờ gửi tin (ZNS)');
+      expect(posSurveyStatusLabel('FAILED', 'SMS'), 'Gửi tin lỗi (SMS)');
+      expect(posSurveyStatusLabel('RATED', 'ZALO'), 'Khách đã đánh giá');
+      final t = PosTransaction.fromJson({
+        'id': 't',
+        'invoiceCode': 'HD1',
+        'amount': 1,
+        'source': 'SYNC',
+        'surveyStatus': 'SENT',
+        'surveyChannel': 'ZALO',
+      });
+      expect(t.surveyStatus, 'SENT');
+    });
+  });
 }

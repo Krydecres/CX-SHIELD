@@ -29,7 +29,15 @@ public class PosIntegrationRepository {
 
 	private static final String TRANSACTION_SELECT = """
 			select id, integration_id, invoice_code, external_id, table_code, paid_at, amount, customer_phone,
-			       customer_name, source, survey_channel, survey_status, created_at, updated_at
+			       customer_name, source,
+			       coalesce((select o.channel::text from outbound_messages o
+			                 where o.pos_transaction_id = pos_transactions.id order by o.created_at desc limit 1),
+			                survey_channel) as survey_channel,
+			       case when survey_status in ('OPENED', 'RATED') then survey_status
+			            else coalesce((select o.status::text from outbound_messages o
+			                           where o.pos_transaction_id = pos_transactions.id
+			                           order by o.created_at desc limit 1), survey_status) end as survey_status,
+			       created_at, updated_at
 			from pos_transactions
 			""";
 

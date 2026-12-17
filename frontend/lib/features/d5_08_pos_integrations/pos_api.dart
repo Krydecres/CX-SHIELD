@@ -62,4 +62,20 @@ class PosApi {
     final data = await _api.get('${_base(businessId, branchId)}/$id/transactions?limit=$limit') as List<dynamic>;
     return data.map((e) => PosTransaction.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  Future<PosSurveySettings> surveySettings(String businessId, String branchId, String id) async {
+    final data = await _api.get('${_base(businessId, branchId)}/$id/survey-settings');
+    return PosSurveySettings.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<PosSurveySettings> saveSurveySettings(String businessId, String branchId, String id,
+      {required String surveyMode, required int delayMinutes, required bool smsFallback, String? messageTemplate}) async {
+    final data = await _api.put('${_base(businessId, branchId)}/$id/survey-settings', {
+      'surveyMode': surveyMode,
+      'delayMinutes': delayMinutes,
+      'smsFallback': smsFallback,
+      'messageTemplate': messageTemplate,
+    });
+    return PosSurveySettings.fromJson(data as Map<String, dynamic>);
+  }
 }

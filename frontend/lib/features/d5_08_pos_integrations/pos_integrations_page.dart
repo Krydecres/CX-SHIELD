@@ -6,6 +6,7 @@ import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
 import 'pos_api.dart';
 import 'pos_models.dart';
+import 'pos_survey_dialog.dart';
 
 /// D5-08: Kết nối POS (E10.1 · SCRUM-284). Mỗi chi nhánh có thể có nhiều kết nối; hoá đơn về qua webhook
 /// hoặc được kéo từ KiotViet bằng API.
@@ -193,6 +194,21 @@ class _PosIntegrationsPageState extends State<PosIntegrationsPage> {
         }
       });
 
+  Future<void> _openSurvey(PosIntegration integration) async {
+    final businessId = widget.session.business?.id;
+    final branchId = widget.session.selectedBranch?.id;
+    if (businessId == null || branchId == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => PosSurveyDialog(
+        api: _api,
+        businessId: businessId,
+        branchId: branchId,
+        integration: integration,
+      ),
+    );
+  }
+
   Future<void> _loadTransactions(String integrationId) async {
     final rows = await _api.transactions(_businessId!, _branchId!, integrationId);
     if (mounted) setState(() => _transactions[integrationId] = rows);
@@ -287,6 +303,7 @@ class _PosIntegrationsPageState extends State<PosIntegrationsPage> {
                 onRegenerateToken: () => _regenerateToken(integration),
                 onTestInvoice: () => _testInvoice(integration),
                 onShowTransactions: () => _run(integration.id, () => _loadTransactions(integration.id)),
+                onSurvey: () => _openSurvey(integration),
               ),
               const SizedBox(height: AppSpace.lg),
             ],
@@ -309,6 +326,7 @@ class _IntegrationCard extends StatelessWidget {
     required this.onRegenerateToken,
     required this.onTestInvoice,
     required this.onShowTransactions,
+    required this.onSurvey,
   });
 
   final PosIntegration integration;
@@ -322,6 +340,7 @@ class _IntegrationCard extends StatelessWidget {
   final VoidCallback onRegenerateToken;
   final VoidCallback onTestInvoice;
   final VoidCallback onShowTransactions;
+  final VoidCallback onSurvey;
 
   static const _statusLabels = {
     'PENDING': 'Chờ dữ liệu đầu tiên',
@@ -402,6 +421,12 @@ class _IntegrationCard extends StatelessWidget {
                 label: const Text('Cấp lại mã webhook'),
               ),
               TextButton.icon(
+                key: Key('pos-survey-${i.id}'),
+                onPressed: busy ? null : onSurvey,
+                icon: const Icon(Icons.qr_code_2, size: 18),
+                label: const Text('QR trên bill & ZNS'),
+              ),
+              TextButton.icon(
                 key: Key('pos-edit-${i.id}'),
                 onPressed: busy ? null : onEdit,
                 icon: const Icon(Icons.edit_outlined, size: 18),
@@ -432,6 +457,7 @@ class _IntegrationCard extends StatelessWidget {
                     DataColumn(label: Text('Số tiền'), numeric: true),
                     DataColumn(label: Text('Khách')),
                     DataColumn(label: Text('Nguồn')),
+                    DataColumn(label: Text('Khảo sát')),
                   ],
                   rows: [
                     for (final t in transactions!)
@@ -442,6 +468,7 @@ class _IntegrationCard extends StatelessWidget {
                         DataCell(Text(_money(t.amount))),
                         DataCell(Text([t.customerName, t.customerPhone].whereType<String>().join(' · ').ifEmpty('—'))),
                         DataCell(Text(_sourceLabel(t.source))),
+                        DataCell(Text(posSurveyStatusLabel(t.surveyStatus, t.surveyChannel))),
                       ]),
                   ],
                 ),
