@@ -82,6 +82,12 @@ const adminMenu = [
     flagKey: 'google_review_inbox',
   ),
   AdminMenuItem(
+    label: 'Tự động trả lời 5★',
+    path: '/reviews/auto-reply',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D4-08',
+  ),
+  AdminMenuItem(
     label: 'Ngưỡng cảnh báo khủng hoảng',
     path: '/alerts/crisis',
     icon: Icons.warning_amber_rounded,
