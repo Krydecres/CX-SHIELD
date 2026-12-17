@@ -44,7 +44,9 @@ class Scrum344VoucherPhoneLimitWbTest {
 	void setUp() {
 		repository = mock(ThankYouRewardRepository.class);
 		sender = mock(ThankYouSender.class);
-		service = new ThankYouRewardService(repository, sender);
+		com.cxshield.backend.db.Db db = mock(com.cxshield.backend.db.Db.class);
+		when(db.service()).thenReturn(com.cxshield.backend.db.Db.Session.SERVICE);
+		service = new ThankYouRewardService(repository, sender, db);
 	}
 
 	private void stubBusinessAndReward(Integer maxClaims, Integer windowDays) {
