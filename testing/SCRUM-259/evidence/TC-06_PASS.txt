@@ -1,0 +1,13 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: git show 7230ef5 202f789 064d9a8 | Select-String -Pattern "SERVICE_ROLE|sk_|secret|password|Bearer |eyJ|api[_-]?key" -CaseSensitive:$false
+Result: PASS — Không phát hiện khóa bí mật, token thật hay mật khẩu hardcode trong mã nguồn hoặc log của SCRUM-258 / SCRUM-257 / 064d9a8.
+
+--- Raw Scan Output ---
+
+ `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` lấy từ email sau khi đăng ký merchant test tại
++chạy lại; migration sẽ không xóa dữ liệu. Phát hành quà dùng `SUPABASE_SERVICE_ROLE_KEY`
++ở backend và chỉ cấp quyền gọi hàm phát hành cho `service_role`.
++GRANT EXECUTE ON FUNCTION public.issue_survey_reward(uuid, uuid, uuid, text) TO service_role;
+
+
+

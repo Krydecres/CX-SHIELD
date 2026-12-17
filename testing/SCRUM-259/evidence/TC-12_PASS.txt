@@ -1,0 +1,20 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd backend; .\mvnw.cmd test "-Dtest=VoucherE62SourceTest"
+Tests Verified:
+  - SRC-259-06A: testStableVoucherIdAndNonAmbiguousCodeFormat (PASS)
+  - SRC-259-06B: testSubmitRatingIssuesVoucherRegardlessOfStarRating (PASS)
+  - SRC-259-07A: testRetriesOnUniqueViolationAndSucceeds (PASS)
+  - SRC-259-07B: testStopsAfterMaxAttemptsAndDoesNotRetryNonUniqueErrors (PASS)
+  - SRC-259-08: testSqlMigrationWritesRequiredVoucherColumnsAndGuards (PASS)
+
+--- Maven Execution Log ---
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.860 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.313 s -- in com.cxshield.backend.reward.VoucherE62SecurityTest
+[INFO] Running com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in com.cxshield.backend.reward.VoucherE62SourceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.076 s -- in com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Running com.cxshield.backend.SurveyControllerTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.cxshield.backend.SurveyControllerTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

@@ -1,0 +1,10 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd frontend; flutter test test/scrum_259_voucher_source_test.dart
+Groups: SRC-259-17 & SRC-259-18 [BUG-SCRUM259-05] — CONFIRMED DEFECT
+1) voucherCode="" vẫn render QrImageView và cho copy chuỗi rỗng báo thành công.
+2) Voucher đã hết hạn vẫn hiển thị QrImageView rõ và bật nút "Sao chép mã voucher".
+3) expiresAt="invalid-iso-date" hiển thị text cảnh báo màu vàng (0xFF92400E) thay vì đỏ lỗi (0xFFB91C1C).
+4) RewardOffer.fromJson ném TypeError khi value=null hoặc thiếu voucherCode, khiến SurveyApiService.submitRating rớt sang local fallback (local-...) mất response thật và voucher.
+
+--- Flutter Test Summary ---
+00:03 +33: All tests passed!
