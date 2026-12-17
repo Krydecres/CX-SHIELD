@@ -48,6 +48,7 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
+import '../features/d6_01_rewards/loyalty_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
@@ -372,6 +373,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _rewards,
             builder: (context, state) => RewardsPage(session: session),
+          ),
+          GoRoute(
+            path: '/members',
+            builder: (context, state) => LoyaltyPage(session: session),
           ),
           GoRoute(
             path: _cashier,
