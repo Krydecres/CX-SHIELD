@@ -38,6 +38,13 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
   String? _loadError;
   ({String text, NoticeType type})? _notice;
 
+  // SCRUM-167 (E19.2): cấu hình giới hạn tần suất voucher theo SĐT.
+  RewardFrequencyConfig? _rewardFrequency;
+  bool _loadingFrequency = false;
+  bool _savingFrequency = false;
+  final _maxClaimsController = TextEditingController();
+  final _windowDaysController = TextEditingController();
+
   bool get _canEdit {
     final role = widget.session.membership?.role;
     return role == 'OWNER' || role == 'ADMIN';
@@ -57,18 +64,22 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     _feedbackLimitController.dispose();
     _ipController.dispose();
     _reasonController.dispose();
+    _maxClaimsController.dispose();
+    _windowDaysController.dispose();
     super.dispose();
   }
 
   void _onSessionChanged() {
     final businessId = widget.session.business?.id;
     if (businessId == null) {
-      if (_loadedBusinessId != null || _settings != null) {
+      if (_loadedBusinessId != null || _settings != null || _rewardFrequency != null) {
         setState(() {
           _loadedBusinessId = null;
           _settings = null;
+          _rewardFrequency = null;
           _blocked = const [];
           _loading = false;
+          _loadingFrequency = false;
           _loadError = null;
         });
       }
@@ -76,6 +87,7 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     }
     if (businessId != _loadedBusinessId) {
       _loadedBusinessId = businessId;
+      _rewardFrequency = null;
       if (_canEdit) {
         _load();
       }
@@ -89,18 +101,23 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     if (businessId == null) return;
     setState(() {
       _loading = true;
+      _loadingFrequency = true;
       _loadError = null;
       _notice = null;
     });
     try {
       final settings = await _api.getSettings(businessId);
       final blocked = await _api.listBlocked(businessId);
+      final frequency = await _api.getRewardFrequency(businessId);
       if (!mounted || businessId != _loadedBusinessId) return;
       setState(() {
         _settings = settings;
         _blocked = blocked;
+        _rewardFrequency = frequency;
         _publicLimitController.text = settings.publicRequestsPerMinute.toString();
         _feedbackLimitController.text = settings.feedbackRequestsPerMinute.toString();
+        _maxClaimsController.text = frequency.maxClaimsPerPhone.toString();
+        _windowDaysController.text = frequency.claimWindowDays.toString();
       });
     } on ApiException catch (e) {
       if (!mounted || businessId != _loadedBusinessId) return;
@@ -109,7 +126,12 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
       if (!mounted || businessId != _loadedBusinessId) return;
       setState(() => _loadError = 'Không thể tải cấu hình chống gian lận: $e');
     } finally {
-      if (mounted && businessId == _loadedBusinessId) setState(() => _loading = false);
+      if (mounted && businessId == _loadedBusinessId) {
+        setState(() {
+          _loading = false;
+          _loadingFrequency = false;
+        });
+      }
     }
   }
 
@@ -137,6 +159,50 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
       if (mounted) setState(() => _notice = (text: 'Không thể lưu cấu hình: $e', type: NoticeType.error));
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _saveRewardFrequency() async {
+    final businessId = _loadedBusinessId;
+    final reward = _rewardFrequency;
+    if (businessId == null || reward == null || _savingFrequency) return;
+    final maxClaims = int.tryParse(_maxClaimsController.text.trim());
+    final windowDays = int.tryParse(_windowDaysController.text.trim());
+    if (maxClaims == null || maxClaims < 1) {
+      setState(() => _notice = (text: 'Số lần nhận tối đa phải là số nguyên lớn hơn 0.', type: NoticeType.error));
+      return;
+    }
+    if (windowDays == null || windowDays < 1) {
+      setState(() => _notice = (text: 'Cửa sổ thời gian phải là số nguyên lớn hơn 0.', type: NoticeType.error));
+      return;
+    }
+    setState(() {
+      _savingFrequency = true;
+      _notice = null;
+    });
+    try {
+      await _api.updateRewardFrequency(
+        businessId,
+        reward.rewardId,
+        maxClaimsPerPhone: maxClaims,
+        claimWindowDays: windowDays,
+      );
+      if (!mounted) return;
+      setState(() {
+        _rewardFrequency = RewardFrequencyConfig(
+          businessId: businessId,
+          rewardId: reward.rewardId,
+          maxClaimsPerPhone: maxClaims,
+          claimWindowDays: windowDays,
+        );
+        _notice = (text: 'Đã lưu cấu hình giới hạn voucher theo SĐT.', type: NoticeType.success);
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _notice = (text: e.message, type: NoticeType.error));
+    } catch (e) {
+      if (mounted) setState(() => _notice = (text: 'Không thể lưu cấu hình voucher: $e', type: NoticeType.error));
+    } finally {
+      if (mounted) setState(() => _savingFrequency = false);
     }
   }
 
@@ -356,6 +422,55 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
                         _BlockedIpTile(
                           blocked: _blocked[i],
                           onUnblock: _unblockingId != null ? null : () => _unblock(_blocked[i]),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          SectionCard(
+            title: 'Giới hạn voucher theo SĐT',
+            subtitle: 'Số lần nhận tối đa mỗi SĐT trong cửa sổ thời gian (mặc định 1 lần / 30 ngày).',
+            child: _loadingFrequency
+                ? const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_rewardFrequency == null)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSpace.lg),
+                          child: Center(child: Text('Chưa có phần thưởng nào để cấu hình giới hạn tần suất.')),
+                        )
+                      else ...[
+                        TextFormField(
+                          key: const Key('fraud-voucher-max-claims-field'),
+                          controller: _maxClaimsController,
+                          decoration: const InputDecoration(
+                            labelText: 'Số lần nhận tối đa mỗi SĐT',
+                            helperText: 'Mặc định 1 lần',
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        TextFormField(
+                          key: const Key('fraud-voucher-window-days-field'),
+                          controller: _windowDaysController,
+                          decoration: const InputDecoration(
+                            labelText: 'Cửa sổ tính tần suất (ngày)',
+                            helperText: 'Mặc định 30 ngày',
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            onPressed: _savingFrequency ? null : _saveRewardFrequency,
+                            icon: _savingFrequency
+                                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.save_outlined, size: 18),
+                            label: const Text('Lưu cấu hình giới hạn voucher'),
+                          ),
                         ),
                       ],
                     ],
