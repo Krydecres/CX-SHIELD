@@ -146,6 +146,12 @@ const adminMenu = [
     screenCode: 'D5-14',
   ),
   AdminMenuItem(
+    label: 'Kết nối POS',
+    path: '/pos-integrations',
+    icon: Icons.point_of_sale_outlined,
+    screenCode: 'D5-08',
+  ),
+  AdminMenuItem(
     label: 'API Key',
     path: '/api-keys',
     icon: Icons.vpn_key_outlined,
