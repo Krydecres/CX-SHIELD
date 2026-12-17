@@ -253,6 +253,25 @@ class PosIntegrationServiceTest {
 	}
 
 	@Test
+	void webhookAssignsShiftByPaidTimeAndCashierByStaffCode() {
+		UUID morning = UUID.randomUUID();
+		when(repository.findByInboundTokenHash(anyString()))
+				.thenReturn(Optional.of(row("OTHER", "CONNECTED", null, null, null, null, null, null, null)));
+		when(repository.findShifts(branchId)).thenReturn(List.of(
+				new com.cxshield.backend.shift.ShiftRepository.ShiftRow(morning, branchId, "Ca sáng", "06:00", "14:00",
+						null, null)));
+
+		// 09:15 giờ Việt Nam = 02:15Z.
+		service.handleWebhook("cxpos_ok", null, """
+				[{"invoice_code":"S1","amount":1,"paid_at":"2026-12-17T02:15:00Z","cashier_code":"TN01"},
+				 {"invoice_code":"S2","amount":1,"paid_at":"2026-12-17T15:00:00Z"}]
+				""");
+
+		verify(repository).assignShiftAndCashier(integrationId, "S1", businessId, morning, "TN01");
+		verify(repository, never()).assignShiftAndCashier(eq(integrationId), eq("S2"), any(), any(), any());
+	}
+
+	@Test
 	void resendWithoutPaidAtKeepsStoredTimeAndNewInvoiceUsesNow() {
 		Instant stored = Instant.parse("2026-12-17T08:30:00Z");
 		when(repository.findByInboundTokenHash(anyString()))

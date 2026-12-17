@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.db.Db;
+import com.cxshield.backend.shift.ShiftRepository.ShiftRow;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -83,6 +84,31 @@ public class PosIntegrationRepository {
 	/** Thêm mới hoặc cập nhật hoá đơn theo (integration_id, invoice_code); không ghi đè trạng thái khảo sát. */
 	public int upsertTransaction(Map<String, Object> columns) {
 		return db.upsert(db.service(), "pos_transactions", "integration_id, invoice_code", columns);
+	}
+
+	/** Ca làm việc của chi nhánh, để gán ca cho hoá đơn theo giờ thanh toán (E10.3). */
+	public List<ShiftRow> findShifts(UUID branchId) {
+		return db.list(db.service(), ShiftRow.class,
+				"select id, branch_id, name, start_time, end_time from shifts where branch_id = ?", branchId);
+	}
+
+	/**
+	 * Gán ca và thu ngân cho hoá đơn vừa lưu. Thu ngân = thành viên của cơ sở có mã nhân viên (D3-04) trùng mã
+	 * nhân viên trên hoá đơn POS (không phân biệt hoa thường). Giá trị null thì giữ nguyên giá trị cũ.
+	 */
+	public void assignShiftAndCashier(UUID integrationId, String invoiceCode, UUID businessId, UUID shiftId,
+			String cashierCode) {
+		db.update(db.service(), """
+				update pos_transactions
+				set shift_id = coalesce(?::uuid, shift_id),
+				    cashier_membership_id = coalesce((
+				        select m.id from memberships m
+				        where m.business_id = ? and m.deleted_at is null and ?::text is not null
+				          and lower(m.staff_code) = lower(?::text)
+				        order by m.created_at
+				        limit 1), cashier_membership_id)
+				where integration_id = ? and invoice_code = ?
+				""", shiftId, businessId, cashierCode, cashierCode, integrationId, invoiceCode);
 	}
 
 	public Optional<Instant> findPaidAt(UUID integrationId, String invoiceCode) {

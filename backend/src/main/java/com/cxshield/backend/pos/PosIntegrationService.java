@@ -35,6 +35,7 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.shift.ShiftMatcher;
 import com.cxshield.backend.pos.KiotVietClient.Credentials;
 import com.cxshield.backend.pos.KiotVietClient.InvoicePage;
 import com.cxshield.backend.pos.KiotVietClient.KiotVietException;
@@ -514,6 +515,13 @@ public class PosIntegrationService {
 		columns.put("raw_payload", invoice.raw() == null ? Map.of() : JSON.convertValue(invoice.raw(), Map.class));
 		columns.put("updated_at", clock.instant());
 		repository.upsertTransaction(columns);
+		String cashierCode = invoice.raw() == null ? null
+				: PosPayloadMapper.text(invoice.raw(), effectiveMapping(integration).get("cashierCode"));
+		UUID shiftId = ShiftMatcher.match(repository.findShifts(integration.branchId()), paidAt);
+		if (shiftId != null || cashierCode != null) {
+			repository.assignShiftAndCashier(integration.id(), invoice.invoiceCode(), integration.businessId(), shiftId,
+					cashierCode);
+		}
 	}
 
 	private boolean signatureValid(IntegrationRow integration, String header, String rawBody) {

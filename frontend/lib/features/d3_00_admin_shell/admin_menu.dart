@@ -158,6 +158,12 @@ const adminMenu = [
     screenCode: 'D5-08',
   ),
   AdminMenuItem(
+    label: 'Doanh thu theo ca',
+    path: '/reports/shifts',
+    icon: Icons.schedule_outlined,
+    screenCode: 'D5-09',
+  ),
+  AdminMenuItem(
     label: 'API Key',
     path: '/api-keys',
     icon: Icons.vpn_key_outlined,
