@@ -27,14 +27,27 @@ public final class ComplaintDtos {
 			// SCRUM-165 (E18.2): cờ quá SLA — NEW quá 24h / IN_PROGRESS quá 72h kể từ lúc gửi góp ý.
 			boolean overdue,
 			Instant slaDueAt,
-			long slaHours) {
+			long slaHours,
+			// SCRUM-301 (E20.3): tệp âm thanh đính kèm & thời lượng trong hồ sơ khiếu nại CRM.
+			String voiceRecordUrl,
+			Integer voiceDurationSeconds) {
 
 		public ComplaintResponse(UUID id, UUID branchId, UUID responseId, Integer starRating, Instant ratedAt,
 				Instant submittedAt, String tableCode, String customerPhone, String commentText, String transcriptText,
 				String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
 				ComplaintTicketResponse ticket) {
 			this(id, branchId, responseId, starRating, ratedAt, submittedAt, tableCode, customerPhone, commentText,
-					transcriptText, sttStatus, urgentCallback, urgencyLevel, status, ticket, false, null, 24);
+					transcriptText, sttStatus, urgentCallback, urgencyLevel, status, ticket, false, null, 24, null,
+					null);
+		}
+
+		public ComplaintResponse(UUID id, UUID branchId, UUID responseId, Integer starRating, Instant ratedAt,
+				Instant submittedAt, String tableCode, String customerPhone, String commentText, String transcriptText,
+				String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
+				ComplaintTicketResponse ticket, boolean overdue, Instant slaDueAt, long slaHours) {
+			this(id, branchId, responseId, starRating, ratedAt, submittedAt, tableCode, customerPhone, commentText,
+					transcriptText, sttStatus, urgentCallback, urgencyLevel, status, ticket, overdue, slaDueAt,
+					slaHours, null, null);
 		}
 	}
 
