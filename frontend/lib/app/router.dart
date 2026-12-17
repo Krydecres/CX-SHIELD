@@ -48,6 +48,7 @@ import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
+import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
@@ -75,6 +76,7 @@ const _reviews = '/reviews';
 const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
+const _urgentAlerts = '/alerts/urgent';
 const _rewards = '/promotions';
 const _cashier = '/cashier';
 const _billingPlans = '/billing/plans';
@@ -115,6 +117,7 @@ const _builtPages = {
   _alertChannels,
   _complaints,
   _crisisAlerts,
+  _urgentAlerts,
   _rewards,
   _cashier,
   _billingPlans,
@@ -350,6 +353,10 @@ GoRouter createRouter(SessionController session) {
               session: session,
               feedbackId: state.pathParameters['feedbackId']!,
             ),
+          ),
+          GoRoute(
+            path: _urgentAlerts,
+            builder: (context, state) => UrgentAlertsPage(session: session),
           ),
           GoRoute(
             path: _crisisAlerts,
