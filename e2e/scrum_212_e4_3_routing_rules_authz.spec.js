@@ -1,5 +1,5 @@
 // SCRUM-629 — Hồi quy phân quyền [E4.3] quy tắc phân luồng / từ khóa phễu (story SCRUM-133, task code SCRUM-212)
-// Phát hiện khi kiểm thử lại SCRUM-618 ngày 16/12/2026.
+// Phát hiện khi kiểm thử lại SCRUM-618 ngày 16/12/2026; Châu sửa ở c3b1bd9, kiểm thử lại đạt 17/12/2026.
 // Chạy: npx playwright test e2e/scrum_212_e4_3_routing_rules_authz.spec.js
 //
 // Nhóm A không cần tài khoản (CI). Nhóm B cần:
@@ -31,21 +31,18 @@ test.describe('SCRUM-212 [E4.3] Phân quyền phễu — có tài khoản', () =
 
   test('TC-03 Người ngoài cơ sở không sửa được quy tắc phân luồng (403/404)', async ({ request }) => {
     test.skip(!OUTSIDER_TOKEN, 'Cần OUTSIDER_TOKEN');
-    test.fail(true, 'SCRUM-629 — đang trả 200 và ghi đè cấu hình');
     const res = await request.put(rules(BUSINESS_ID), { headers: bearer(OUTSIDER_TOKEN), data: RULE });
     expect([403, 404]).toContain(res.status());
   });
 
   test('TC-04 Người ngoài cơ sở không đọc được từ khóa phễu (403/404)', async ({ request }) => {
     test.skip(!OUTSIDER_TOKEN, 'Cần OUTSIDER_TOKEN');
-    test.fail(true, 'SCRUM-629 — đang trả 200');
     const res = await request.get(keywords(BUSINESS_ID), { headers: bearer(OUTSIDER_TOKEN) });
     expect([403, 404]).toContain(res.status());
   });
 
   test('TC-05 Thu ngân không sửa được quy tắc phân luồng (403)', async ({ request }) => {
     test.skip(!CS_TOKEN, 'Cần CS_TOKEN');
-    test.fail(true, 'SCRUM-629 — đang trả 200');
     const res = await request.put(rules(BUSINESS_ID), { headers: bearer(CS_TOKEN), data: RULE });
     expect(res.status()).toBe(403);
   });

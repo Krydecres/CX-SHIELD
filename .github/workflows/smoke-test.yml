@@ -93,11 +93,24 @@ jobs:
       - name: Install Playwright dependencies
         run: npm ci
 
+      # SCRUM-552: mvnw đôi khi không tải được bản Maven (wget lỗi) khi chạy nền,
+      # backend không lên và bước chờ hết 5 phút. Tải Maven + biên dịch trước, thử lại tối đa 3 lần.
+      - name: Prepare Maven wrapper and compile backend
+        run: |
+          chmod +x backend/mvnw
+          for i in 1 2 3; do
+            if ./backend/mvnw -f backend/pom.xml -B -q -DskipTests compile; then
+              exit 0
+            fi
+            echo "Maven wrapper/compile attempt $i failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
+
       - name: Start Spring Boot backend
         env:
           SPRING_PROFILES_ACTIVE: smoke
         run: |
-          chmod +x backend/mvnw
           nohup ./backend/mvnw -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=smoke > backend.log 2>&1 &
 
       - name: Wait for backend
