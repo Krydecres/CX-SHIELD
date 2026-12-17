@@ -1,0 +1,22 @@
+# So sánh cột code đang dùng với schema thật trên Supabase (đọc từ PostgREST OpenAPI bằng service role)
+# Thời điểm: 2026-12-08 12:54:22 +0700
+
+## api_keys
+Supabase thật: id, business_id, branch_id, name, permissions, key_prefix, key_hash, expires_at, ip_allowlist, daily_limit, last_used_at, status, revoked_at, rotated_from_id, created_at, updated_at
+Code cần nhưng THIẾU: created_by
+
+## api_request_logs
+Supabase thật: id, business_id, api_key_id, endpoint, status_code, latency_ms, requested_at, created_at, updated_at
+Code cần nhưng THIẾU: branch_id, http_method, http_status, is_success, ip_address, error_message
+
+## customer_segments
+Supabase thật: id, business_id, name, rule, created_at, updated_at
+Code cần nhưng THIẾU: branch_id, customer_id, customer_name, customer_phone, segment, last_rating, complaint_count, last_interaction_at
+
+## webhooks
+Supabase thật: id, business_id, name, platform, url, events, branch_scope, retry_count, retry_interval_minutes, secret, enabled, auto_disabled_at, created_at, updated_at
+Code cần nhưng THIẾU: branch_id, target_type, endpoint_url, auth_header_name, secret_ciphertext, is_active, created_by
+
+## webhook_deliveries
+Supabase thật: id, business_id, webhook_id, event, payload, status_code, latency_ms, attempts, sent_at, created_at, updated_at
+Code cần nhưng THIẾU: branch_id, event_type, event_id, status, http_status, attempt_count, error_message, delivered_at

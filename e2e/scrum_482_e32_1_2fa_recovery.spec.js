@@ -97,8 +97,7 @@ test.describe('SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử
 
   test('TC-11 Email có thật và email không tồn tại nhận cùng một câu trả lời', async ({ request }) => {
     test.skip(!KNOWN_EMAIL, 'Cần KNOWN_EMAIL');
-    // Lỗi đã biết: email có thật trả câu khác nên dò được email đã đăng ký. Bỏ test.fail khi bug được sửa.
-    test.fail(true, 'SCRUM-585: lộ email đã đăng ký qua API khôi phục');
+    // SCRUM-585 đã sửa trên dev (11/12/2026): hai email phải nhận cùng một câu trả lời.
     const unknown = await (await request.post('/api/v1/public/auth/recovery/request', { data: { email: UNKNOWN_EMAIL } })).json();
     const known = await (await request.post('/api/v1/public/auth/recovery/request', { data: { email: KNOWN_EMAIL } })).json();
     expect(known.message).toBe(unknown.message);

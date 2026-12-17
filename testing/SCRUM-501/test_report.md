@@ -59,3 +59,16 @@ Kiểm thử mã nguồn (qa-wb, hộp trắng) cho story SCRUM-467 [E32.2] Đă
 | TC-06 | SCRUM-559 | **FAIL** | Thiếu tham số email vẫn trả 500 — bug của Châu, chưa sửa | evidence/retest-10-12/TC-06_FAIL_domain-policy.txt |
 
 **Kết luận lần 3:** SCRUM-581, 588 đạt (chờ merge); còn SCRUM-559 (Châu). Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-02, TC-07 | SCRUM-581, 588 | **PASS** | Bản sửa đã có trên dev | ../SCRUM-498/evidence/retest-dev-11-12/unit-tests.txt |
+| TC-06 | SCRUM-559 | **FAIL** | `GET /public/auth/domain-policy` thiếu email vẫn trả 500 — bug của Châu | ../SCRUM-380/evidence/retest-dev-11-12/api-va-log.txt |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).

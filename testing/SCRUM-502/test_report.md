@@ -56,3 +56,16 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story SCRUM-467 [
 | TC-11 | — | **BLOCKED** | Vẫn chưa có domain Google Workspace thật | — |
 
 **Kết luận lần 3:** SCRUM-581 đạt (chờ merge); TC-11 vẫn BLOCKED. Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-09 | SCRUM-581 | **PASS** | Bản sửa đã có trên dev | — |
+| TC-11 | — | **BLOCKED** | Chưa có domain Google Workspace thật | — |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).

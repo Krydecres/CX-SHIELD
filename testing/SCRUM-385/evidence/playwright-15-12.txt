@@ -1,0 +1,6 @@
+  12 skipped
+  11 passed (2.1s)
+  12 skipped
+  11 passed (2.4s)
+  12 skipped
+  11 passed (2.2s)
