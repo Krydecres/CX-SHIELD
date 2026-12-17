@@ -1,0 +1,219 @@
+[INFO] Scanning for projects...
+[INFO] -------------------< com.cxshield:cx-shield-backend >-------------------
+[INFO] Building CxShieldBackend 0.0.1-SNAPSHOT
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] --- resources:3.3.1:resources (default-resources) @ cx-shield-backend ---
+[INFO] --- compiler:3.14.1:compile (default-compile) @ cx-shield-backend ---
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ cx-shield-backend ---
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ cx-shield-backend ---
+[INFO] --- surefire:3.5.4:test (default-test) @ cx-shield-backend ---
+[INFO] -------------------------------------------------------
+[INFO] -------------------------------------------------------
+[INFO] Running com.cxshield.backend.account.AccountControllerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.773 s -- in com.cxshield.backend.account.AccountControllerTest
+[INFO] Running com.cxshield.backend.account.AccountRepositoryTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.503 s -- in com.cxshield.backend.account.AccountRepositoryTest
+[INFO] Running com.cxshield.backend.account.AccountServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.138 s -- in com.cxshield.backend.account.AccountServiceTest
+[INFO] Running com.cxshield.backend.account.BranchControllerSecurityTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.82 s -- in com.cxshield.backend.account.BranchControllerSecurityTest
+[INFO] Running com.cxshield.backend.account.BranchControllerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.cxshield.backend.account.BranchControllerTest
+[INFO] Running com.cxshield.backend.account.BranchServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.185 s -- in com.cxshield.backend.account.BranchServiceTest
+[INFO] Running com.cxshield.backend.account.OnboardingRequestValidationTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.249 s -- in com.cxshield.backend.account.OnboardingRequestValidationTest
+[INFO] Running com.cxshield.backend.account.OnboardingServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.141 s -- in com.cxshield.backend.account.OnboardingServiceTest
+[INFO] Running com.cxshield.backend.account.SaveBranchRequestValidationTest
+[INFO] Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.231 s -- in com.cxshield.backend.account.SaveBranchRequestValidationTest
+[INFO] Running com.cxshield.backend.account.SlugGeneratorTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.cxshield.backend.account.SlugGeneratorTest
+[INFO] Running com.cxshield.backend.account.StaffControllerSecurityTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.474 s -- in com.cxshield.backend.account.StaffControllerSecurityTest
+[INFO] Running com.cxshield.backend.account.StaffServiceTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.252 s -- in com.cxshield.backend.account.StaffServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertChannelControllerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.093 s -- in com.cxshield.backend.alert.AlertChannelControllerTest
+[INFO] Running com.cxshield.backend.alert.AlertChannelServiceTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.294 s -- in com.cxshield.backend.alert.AlertChannelServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertDispatcherTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.531 s -- in com.cxshield.backend.alert.AlertDispatcherTest
+[INFO] Running com.cxshield.backend.alert.AlertMaskingTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.cxshield.backend.alert.AlertMaskingTest
+[INFO] Running com.cxshield.backend.alert.AlertRuleServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.cxshield.backend.alert.AlertRuleServiceTest
+[INFO] Running com.cxshield.backend.alert.AlertSendersTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.342 s -- in com.cxshield.backend.alert.AlertSendersTest
+[INFO] Running com.cxshield.backend.alert.WebhookUrlValidatorTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.cxshield.backend.alert.WebhookUrlValidatorTest
+[INFO] Running com.cxshield.backend.apikey.ApiKeyServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.191 s -- in com.cxshield.backend.apikey.ApiKeyServiceTest
+[INFO] Running com.cxshield.backend.ApiSecurityTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.442 s -- in com.cxshield.backend.ApiSecurityTest
+[INFO] Running com.cxshield.backend.audit.AuditLogControllerSecurityTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.831 s -- in com.cxshield.backend.audit.AuditLogControllerSecurityTest
+[INFO] Running com.cxshield.backend.audit.AuditLogServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.178 s -- in com.cxshield.backend.audit.AuditLogServiceTest
+[INFO] Running com.cxshield.backend.billing.BillingApiSecurityTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.831 s -- in com.cxshield.backend.billing.BillingApiSecurityTest
+[INFO] Running com.cxshield.backend.billing.BillingControllerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.265 s -- in com.cxshield.backend.billing.BillingControllerTest
+[INFO] Running com.cxshield.backend.billing.BillingManagementE83Test
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.257 s -- in com.cxshield.backend.billing.BillingManagementE83Test
+[INFO] Running com.cxshield.backend.billing.BillingServiceTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.601 s -- in com.cxshield.backend.billing.BillingServiceTest
+[INFO] Running com.cxshield.backend.billing.PaymentAdminRepositoryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.084 s -- in com.cxshield.backend.billing.PaymentAdminRepositoryTest
+[INFO] Running com.cxshield.backend.billing.VnpayCallbackServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.cxshield.backend.billing.VnpayCallbackServiceTest
+[INFO] Running com.cxshield.backend.billing.VnpayGatewayTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in com.cxshield.backend.billing.VnpayGatewayTest
+[INFO] Running com.cxshield.backend.brand.BrandSettingsRepositoryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.cxshield.backend.brand.BrandSettingsRepositoryTest
+[INFO] Running com.cxshield.backend.brand.BrandSettingsServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.112 s -- in com.cxshield.backend.brand.BrandSettingsServiceTest
+[INFO] Running com.cxshield.backend.common.ApiExceptionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.cxshield.backend.common.ApiExceptionTest
+[INFO] Running com.cxshield.backend.common.GlobalExceptionHandlerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.cxshield.backend.common.GlobalExceptionHandlerTest
+[INFO] Running com.cxshield.backend.complaint.ComplaintServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.097 s -- in com.cxshield.backend.complaint.ComplaintServiceTest
+[INFO] Running com.cxshield.backend.config.CxShieldPropertiesTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.config.CxShieldPropertiesTest
+[INFO] Running com.cxshield.backend.config.SmokeTestModeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in com.cxshield.backend.config.SmokeTestModeTest
+[INFO] Running com.cxshield.backend.CxShieldBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.147 s -- in com.cxshield.backend.CxShieldBackendApplicationTests
+[INFO] Running com.cxshield.backend.FeedbackControllerTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.212 s -- in com.cxshield.backend.FeedbackControllerTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceContractSecurityTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.67 s -- in com.cxshield.backend.funnel.GooglePlaceContractSecurityTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceControllerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.cxshield.backend.funnel.GooglePlaceControllerTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlacesClientTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.115 s -- in com.cxshield.backend.funnel.GooglePlacesClientTest
+[INFO] Running com.cxshield.backend.funnel.GooglePlaceServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.141 s -- in com.cxshield.backend.funnel.GooglePlaceServiceTest
+[INFO] Running com.cxshield.backend.funnel.PlaceIdParserTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in com.cxshield.backend.funnel.PlaceIdParserTest
+[INFO] Running com.cxshield.backend.funnel.ReviewPlatformRepositoryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.cxshield.backend.funnel.ReviewPlatformRepositoryTest
+[INFO] Running com.cxshield.backend.funnel.ReviewPlatformServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in com.cxshield.backend.funnel.ReviewPlatformServiceTest
+[INFO] Running com.cxshield.backend.FunnelSettingsTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.cxshield.backend.FunnelSettingsTest
+[INFO] Running com.cxshield.backend.helpcenter.HelpCenterServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.131 s -- in com.cxshield.backend.helpcenter.HelpCenterServiceTest
+[INFO] Running com.cxshield.backend.mobile.PushDeviceServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.cxshield.backend.mobile.PushDeviceServiceTest
+[INFO] Running com.cxshield.backend.mobile.ReviewInboxServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.080 s -- in com.cxshield.backend.mobile.ReviewInboxServiceTest
+[INFO] Running com.cxshield.backend.NfcOrderControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.cxshield.backend.NfcOrderControllerTest
+[INFO] Running com.cxshield.backend.onboarding.OnboardingChecklistServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.cxshield.backend.onboarding.OnboardingChecklistServiceTest
+[INFO] Running com.cxshield.backend.platform.FeatureFlagServiceTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.cxshield.backend.platform.FeatureFlagServiceTest
+[INFO] Running com.cxshield.backend.platform.PlatformControllersSecurityTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.558 s -- in com.cxshield.backend.platform.PlatformControllersSecurityTest
+[INFO] Running com.cxshield.backend.platform.SaasMetricsServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in com.cxshield.backend.platform.SaasMetricsServiceTest
+[INFO] Running com.cxshield.backend.platform.SupportAccessServiceTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.cxshield.backend.platform.SupportAccessServiceTest
+[INFO] Running com.cxshield.backend.platform.TenantAdminServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in com.cxshield.backend.platform.TenantAdminServiceTest
+[INFO] Running com.cxshield.backend.PrintDesignControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.380 s -- in com.cxshield.backend.PrintDesignControllerTest
+[INFO] Running com.cxshield.backend.PrintNfcSourceTest
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.169 s -- in com.cxshield.backend.PrintNfcSourceTest
+[INFO] Running com.cxshield.backend.push.FcmPushSenderTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.287 s -- in com.cxshield.backend.push.FcmPushSenderTest
+[INFO] Running com.cxshield.backend.push.PushNotificationServiceTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.235 s -- in com.cxshield.backend.push.PushNotificationServiceTest
+[INFO] Running com.cxshield.backend.QrCodeControllerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.cxshield.backend.QrCodeControllerTest
+[INFO] Running com.cxshield.backend.QrCodeServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in com.cxshield.backend.QrCodeServiceTest
+[INFO] Running com.cxshield.backend.QrStudioSourceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.312 s -- in com.cxshield.backend.QrStudioSourceTest
+[INFO] Running com.cxshield.backend.report.DashboardControllerSecurityTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.258 s -- in com.cxshield.backend.report.DashboardControllerSecurityTest
+[INFO] Running com.cxshield.backend.report.DashboardRepositoryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.cxshield.backend.report.DashboardRepositoryTest
+[INFO] Running com.cxshield.backend.report.DashboardServiceTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.151 s -- in com.cxshield.backend.report.DashboardServiceTest
+[INFO] Running com.cxshield.backend.report.GoogleMetricsSnapshotJobTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.cxshield.backend.report.GoogleMetricsSnapshotJobTest
+[INFO] Running com.cxshield.backend.repository.EntityJsonSerializationTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in com.cxshield.backend.repository.EntityJsonSerializationTest
+[INFO] Running com.cxshield.backend.repository.SurveyRepositorySupabaseTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in com.cxshield.backend.repository.SurveyRepositorySupabaseTest
+[INFO] Running com.cxshield.backend.reward.RewardServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.cxshield.backend.reward.RewardServiceTest
+[INFO] Running com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.cxshield.backend.reward.SurveyRewardIssuerTest
+[INFO] Running com.cxshield.backend.reward.SurveyRewardRepositoryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.cxshield.backend.reward.SurveyRewardRepositoryTest
+[INFO] Running com.cxshield.backend.reward.ThankYouMessageSchedulerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.205 s -- in com.cxshield.backend.reward.ThankYouMessageSchedulerTest
+[INFO] Running com.cxshield.backend.reward.ThankYouRewardControllerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.143 s -- in com.cxshield.backend.reward.ThankYouRewardControllerTest
+[INFO] Running com.cxshield.backend.reward.ThankYouRewardServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.cxshield.backend.reward.ThankYouRewardServiceTest
+[INFO] Running com.cxshield.backend.reward.ThankYouSettingsTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.898 s -- in com.cxshield.backend.reward.ThankYouSettingsTest
+[INFO] Running com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.cxshield.backend.reward.VoucherRedemptionServiceTest
+[INFO] Running com.cxshield.backend.Scrum589To596BugRetestTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.090 s -- in com.cxshield.backend.Scrum589To596BugRetestTest
+[INFO] Running com.cxshield.backend.security.AccountRecoveryServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.188 s -- in com.cxshield.backend.security.AccountRecoveryServiceTest
+[INFO] Running com.cxshield.backend.security.AccountSecurityServiceTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.044 s -- in com.cxshield.backend.security.AccountSecurityServiceTest
+[INFO] Running com.cxshield.backend.security.BusinessStatusInterceptorTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.cxshield.backend.security.BusinessStatusInterceptorTest
+[INFO] Running com.cxshield.backend.security.ClientIpResolverTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.cxshield.backend.security.ClientIpResolverTest
+[INFO] Running com.cxshield.backend.security.MfaEnforcementInterceptorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.cxshield.backend.security.MfaEnforcementInterceptorTest
+[INFO] Running com.cxshield.backend.security.PasswordChangeServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.cxshield.backend.security.PasswordChangeServiceTest
+[INFO] Running com.cxshield.backend.security.PasswordPolicyServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.cxshield.backend.security.PasswordPolicyServiceTest
+[INFO] Running com.cxshield.backend.security.RevokedSessionInterceptorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.150 s -- in com.cxshield.backend.security.RevokedSessionInterceptorTest
+[INFO] Running com.cxshield.backend.security.SecurityRepositorySessionRevocationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.cxshield.backend.security.SecurityRepositorySessionRevocationTest
+[INFO] Running com.cxshield.backend.security.SsoEnforcementInterceptorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.cxshield.backend.security.SsoEnforcementInterceptorTest
+[INFO] Running com.cxshield.backend.segment.CustomerSegmentServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.147 s -- in com.cxshield.backend.segment.CustomerSegmentServiceTest
+[INFO] Running com.cxshield.backend.service.impl.ReferralServiceImplTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.234 s -- in com.cxshield.backend.service.impl.ReferralServiceImplTest
+[INFO] Running com.cxshield.backend.service.impl.SurveyServiceMultiPlatformTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.cxshield.backend.service.impl.SurveyServiceMultiPlatformTest
+[INFO] Running com.cxshield.backend.service.RecaptchaServiceTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in com.cxshield.backend.service.RecaptchaServiceTest
+[INFO] Running com.cxshield.backend.supabase.PostgrestSqlTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.cxshield.backend.supabase.PostgrestSqlTest
+[INFO] Running com.cxshield.backend.supabase.SupabaseExceptionTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.cxshield.backend.supabase.SupabaseExceptionTest
+[INFO] Running com.cxshield.backend.supabase.SupabaseJdbcClientsTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.190 s -- in com.cxshield.backend.supabase.SupabaseJdbcClientsTest
+[INFO] Running com.cxshield.backend.support.PlatformAdminRepositoryTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.cxshield.backend.support.PlatformAdminRepositoryTest
+[INFO] Running com.cxshield.backend.support.PlatformSupportServiceTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.cxshield.backend.support.PlatformSupportServiceTest
+[INFO] Running com.cxshield.backend.support.SupportTicketServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.cxshield.backend.support.SupportTicketServiceTest
+[INFO] Running com.cxshield.backend.SurveyControllerTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.175 s -- in com.cxshield.backend.SurveyControllerTest
+[INFO] Results:
+[INFO] Tests run: 842, Failures: 0, Errors: 0, Skipped: 0
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:24 min
+[INFO] Finished at: 2026-12-11T19:50:09+07:00
+[INFO] ------------------------------------------------------------------------
