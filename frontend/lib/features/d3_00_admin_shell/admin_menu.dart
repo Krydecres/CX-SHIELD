@@ -39,6 +39,12 @@ const adminMenu = [
     screenCode: 'D5-02',
   ),
   AdminMenuItem(
+    label: 'AI phân tích phản hồi',
+    path: '/reports/ai-feedback',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D5-03',
+  ),
+  AdminMenuItem(
     label: 'Chi nhánh',
     path: '/branches',
     icon: Icons.store_outlined,
