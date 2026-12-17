@@ -164,6 +164,12 @@ const adminMenu = [
     screenCode: 'D6-05',
   ),
   AdminMenuItem(
+    label: 'Trình tạo khảo sát',
+    path: '/survey-builder',
+    icon: Icons.assignment_outlined,
+    screenCode: 'D6-07',
+  ),
+  AdminMenuItem(
     label: 'Yêu cầu hỗ trợ',
     path: '/support/tickets',
     icon: Icons.support_agent_outlined,
