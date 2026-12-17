@@ -1,0 +1,29 @@
+# Kiểm thử lại SCRUM-553 – 15/12/2026 – dev @ dbed074, backend thật + Supabase
+
+## GET /api/v1/external/customers  (X-API-Key: cxs_live_***)
+{"items":[],"page":0,"size":50,"hasMore":false}
+HTTP 200
+
+## GET /api/v1/external/customers?page=0&size=5  (X-API-Key: cxs_live_***)
+{"items":[],"page":0,"size":5,"hasMore":false}
+HTTP 200
+
+## GET /api/v1/external/customers?segment=PROMOTERS  (X-API-Key: cxs_live_***)
+{"items":[],"page":0,"size":50,"hasMore":false}
+HTTP 200
+
+## GET /api/v1/external/customers?segment=DETRACTORS  (X-API-Key: cxs_live_***)
+{"items":[],"page":0,"size":50,"hasMore":false}
+HTTP 200
+
+## GET /api/v1/external/customers?size=abc  (X-API-Key: cxs_live_***)
+{"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."}
+HTTP 400
+
+## GET /api/v1/external/reviews?page=0&size=2  (X-API-Key: cxs_live_***)
+{"items":[{"id":"b6e53b4e-6559-45e1-90b2-780e18679541","businessId":"eb4daa18-fa68-4808-a188-91dd10fba97c","branchId":"97618787-d5a5-4cce-9a66-8503e65ac74c","responseId":"13d112a0-a94f-4990-a493-e3043c5e0d17","commentText":"Thức ăn còn nhạt","contactPurpose":"CUSTOMER_CARE","isUrgentCallback":false,"urgencyLevel":1,"status":"NEW","submittedAt":"2026-11-27T02:11:40.228007Z"},{"id":"05ab588c-539c-437c-b54d-22841e8590a6","businessId":"eb4daa18-fa68-4808-a188-91dd10fba97c","branchId":"97618787-d5a5-4cce-9a66-8503e65ac74c","responseId":"17a698a8-3483-49d4-b908-f8eaad51d3d9","commentText":"Mó
+HTTP 200
+
+## Sau khi thu hồi key trên giao diện: GET /api/v1/external/customers (X-API-Key: cxs_live_*** đã thu hồi)
+{"code":"INVALID_API_KEY","message":"API Key không hợp lệ hoặc đã bị thu hồi."}
+HTTP 401

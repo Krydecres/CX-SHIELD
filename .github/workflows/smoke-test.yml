@@ -93,11 +93,24 @@ jobs:
       - name: Install Playwright dependencies
         run: npm ci
 
+      # SCRUM-552: mvnw đôi khi không tải được bản Maven (wget lỗi) khi chạy nền,
+      # backend không lên và bước chờ hết 5 phút. Tải Maven + biên dịch trước, thử lại tối đa 3 lần.
+      - name: Prepare Maven wrapper and compile backend
+        run: |
+          chmod +x backend/mvnw
+          for i in 1 2 3; do
+            if ./backend/mvnw -f backend/pom.xml -B -q -DskipTests compile; then
+              exit 0
+            fi
+            echo "Maven wrapper/compile attempt $i failed, retrying in 15s..."
+            sleep 15
+          done
+          exit 1
+
       - name: Start Spring Boot backend
         env:
           SPRING_PROFILES_ACTIVE: smoke
         run: |
-          chmod +x backend/mvnw
           nohup ./backend/mvnw -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=smoke > backend.log 2>&1 &
 
       - name: Wait for backend
@@ -119,7 +132,7 @@ jobs:
           cat backend.log
           exit 1
 
-      - name: Run Survey QR smoke tests and E32 / E36 tests (SCRUM-500, 503, 536, 542)
+      - name: Run Survey QR smoke tests and E32 / E36 / E7 / E9 / E21 / E24 / E4.3 / E2.3 / E12 / E18 / E23.2 tests (SCRUM-500, 503, 536, 542, 352, 355, 358, 361, 370, 539, 629, 319, 331, 334, 337, 340, 385)
         run: >
           npx playwright test
           e2e/survey_qr_smoke.spec.js
@@ -127,6 +140,19 @@ jobs:
           e2e/scrum_483_e32_2_sso_domain.spec.js
           e2e/scrum_494_e36_1_tenants.spec.js
           e2e/scrum_496_e36_3_flags_support.spec.js
+          e2e/scrum_272_e7_2_branches.spec.js
+          e2e/scrum_273_e7_3_staff.spec.js
+          e2e/scrum_274_e24_1_audit_logs.spec.js
+          e2e/scrum_275_e9_1_thank_you.spec.js
+          e2e/scrum_278_e21_1_review_platforms.spec.js
+          e2e/scrum_495_e36_2_saas_metrics.spec.js
+          e2e/scrum_212_e4_3_routing_rules_authz.spec.js
+          e2e/scrum_261_e2_3_complaints.spec.js
+          e2e/scrum_265_e18_1_crisis_rule.spec.js
+          e2e/scrum_266_e18_2_incident_flow.spec.js
+          e2e/scrum_267_e12_1_review_inbox.spec.js
+          e2e/scrum_268_e12_2_reply_templates.spec.js
+          e2e/scrum_283_webhooks.spec.js
 
       - name: Upload Playwright report
         if: always()

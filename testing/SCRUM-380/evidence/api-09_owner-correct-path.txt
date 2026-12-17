@@ -1,0 +1,15 @@
+# Tue Dec 08 2026 12:52:54 GMT+0700 — gọi bằng fetch() trong trang localhost:3000 với JWT của tài khoản OWNER (Phạm Hữu Đức, cơ sở Krydecres Stores)
+# base = http://localhost:8080/api/v1/businesses/eb4daa18-fa68-4808-a188-91dd10fba97c/branches/97618787-d5a5-4cce-9a66-8503e65ac74c/api-keys
+GET  base                         -> 502 {"code":"UPSTREAM_ERROR","message":"Không kết nối được cơ sở dữ liệu, vui lòng thử lại."}
+POST base {"name":"QA SCRUM-380 TC"} -> 502 {"code":"UPSTREAM_ERROR","message":"Không kết nối được cơ sở dữ liệu, vui lòng thử lại."}
+POST base {"name":"  "}            -> 400 {"code":"VALIDATION_ERROR",...,"fieldErrors":{"name":"Tên API Key không được để trống."}}
+POST base {"name":"a"*101}         -> 400 {"code":"VALIDATION_ERROR",...,"fieldErrors":{"name":"Tên API Key tối đa 100 ký tự."}}
+GET  base/logs?limit=5            -> 502 {"code":"UPSTREAM_ERROR",...}
+GET  .../branches/<chi nhánh không thuộc cơ sở>/api-keys -> 404 {"code":"BRANCH_NOT_FOUND","message":"Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."}
+GET  .../businesses/<cơ sở khác>/branches/.../api-keys   -> 404 {"code":"BUSINESS_NOT_FOUND","message":"Không tìm thấy cơ sở hoặc bạn không có quyền truy cập."}
+--- log backend tương ứng:
+2026-12-08T12:46:36.615+07:00 ERROR 19628 --- [cx-shield-backend] [nio-8080-exec-9] c.c.b.common.GlobalExceptionHandler      : Supabase error status=400 code=42703: column api_keys.created_by does not exist
+2026-12-08T12:46:40.556+07:00 ERROR 19628 --- [cx-shield-backend] [nio-8080-exec-8] c.c.b.common.GlobalExceptionHandler      : Supabase error status=400 code=42703: column api_keys.created_by does not exist
+2026-12-08T12:52:52.894+07:00 ERROR 19628 --- [cx-shield-backend] [nio-8080-exec-8] c.c.b.common.GlobalExceptionHandler      : Supabase error status=400 code=42703: column api_keys.created_by does not exist
+2026-12-08T12:52:53.505+07:00 ERROR 19628 --- [cx-shield-backend] [io-8080-exec-10] c.c.b.common.GlobalExceptionHandler      : Supabase error status=400 code=PGRST204: Could not find the 'created_by' column of 'api_keys' in the schema cache
+2026-12-08T12:52:54.101+07:00 ERROR 19628 --- [cx-shield-backend] [nio-8080-exec-4] c.c.b.common.GlobalExceptionHandler      : Supabase error status=400 code=42703: column api_request_logs.branch_id does not exist

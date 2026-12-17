@@ -8,13 +8,13 @@ test.describe('SCRUM-233: Kiểm thử tự động luồng gửi cảnh báo (E
     expect(initRes.status()).toBe(200);
     const { sessionId } = (await initRes.json()).data;
 
-    // 2. Chấm 2 sao (phân luồng NEGATIVE -> M1-04)
+    // 2. Chấm 2 sao (phân luồng UNSATISFIED -> M1-04)
     const rateRes = await request.post('/api/v1/surveys/rate', {
       data: { sessionId, starRating: 2 }
     });
     expect(rateRes.status()).toBe(200);
     const rateData = (await rateRes.json()).data;
-    expect(rateData.sentimentGroup).toBe('NEGATIVE');
+    expect(rateData.sentimentGroup).toBe('UNSATISFIED');
     expect(rateData.targetScreen).toBe('M1-04');
 
     // 3. Gửi góp ý nội bộ (có đồng ý liên hệ) và đo thời gian kích hoạt cảnh báo (< 10.000ms)
@@ -137,7 +137,7 @@ test.describe('SCRUM-233: Kiểm thử tự động luồng gửi cảnh báo (E
     expect(badPhoneRes.status()).toBe(400);
   });
 
-  test('TC-233-05: Smoke test hồi quy – Đánh giá 5 sao điều hướng M1-02 (POSITIVE)', async ({ request }) => {
+  test('TC-233-05: Smoke test hồi quy – Đánh giá 5 sao điều hướng M1-02 (SATISFIED)', async ({ request }) => {
     const initRes = await request.get('/api/v1/surveys/qr/MC-B04');
     expect(initRes.status()).toBe(200);
     const { sessionId } = (await initRes.json()).data;
@@ -147,7 +147,7 @@ test.describe('SCRUM-233: Kiểm thử tự động luồng gửi cảnh báo (E
     });
     expect(rateRes.status()).toBe(200);
     const rateData = (await rateRes.json()).data;
-    expect(rateData.sentimentGroup).toBe('POSITIVE');
+    expect(rateData.sentimentGroup).toBe('SATISFIED');
     expect(rateData.targetScreen).toBe('M1-02');
     expect(rateData.allowUrgentCall).toBe(false);
   });

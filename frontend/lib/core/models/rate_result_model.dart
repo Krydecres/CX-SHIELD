@@ -14,6 +14,7 @@ class RateResultModel {
   final bool publicReviewEnabled;
   final String? reviewDirectUrl;
   final String? placeName;
+  final String? platformName;
   final RewardOffer? rewardAward;
 
   const RateResultModel({
@@ -30,6 +31,7 @@ class RateResultModel {
     this.publicReviewEnabled = true,
     this.reviewDirectUrl,
     this.placeName,
+    this.platformName,
     this.rewardAward,
   });
 
@@ -42,7 +44,7 @@ class RateResultModel {
       responseId: json['responseId'] as String? ?? '',
       sessionId: json['sessionId'] as String? ?? '',
       starRating: (json['starRating'] as num?)?.toInt() ?? 5,
-      sentimentGroup: json['sentimentGroup'] as String? ?? 'POSITIVE',
+      sentimentGroup: json['sentimentGroup'] as String? ?? 'SATISFIED',
       targetScreen: json['targetScreen'] as String? ?? 'M1-02',
       allowUrgentCall: json['allowUrgentCall'] as bool? ?? false,
       message: json['message'] as String? ?? '',
@@ -52,6 +54,7 @@ class RateResultModel {
       publicReviewEnabled: json['publicReviewEnabled'] as bool? ?? true,
       reviewDirectUrl: json['reviewDirectUrl'] as String?,
       placeName: json['placeName'] as String?,
+      platformName: json['platformName'] as String?,
       rewardAward: json['rewardAward'] is Map<String, dynamic>
           ? RewardOffer.fromJson(json['rewardAward'] as Map<String, dynamic>)
           : null,

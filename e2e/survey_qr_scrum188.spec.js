@@ -2,25 +2,22 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('SCRUM-188: Kịch bản kiểm thử bổ sung cho phân hệ khảo sát QR (E1.1)', () => {
 
-  test('TC03: Quét mã QR chưa có sẵn trong CSDL (Cơ chế tự động Fallback)', async ({ request }) => {
+  test('TC03: Quét mã QR chưa có sẵn trong CSDL bị từ chối 400 (không tự tạo phiên giả)', async ({ request }) => {
     const unknownCode = 'TABLE-UNKNOWN-99';
     const start = Date.now();
     const res = await request.get(`/api/v1/surveys/qr/${unknownCode}`);
     const duration = Date.now() - start;
 
     console.log(`[TC03 Response Time]: ${duration}ms | Status: ${res.status()}`);
-    expect(res.status()).toBe(200);
+    // Contract backend hiện tại: mã QR lạ trả 400 sạch; frontend M1-01 tự hiển thị
+    // dữ liệu cục bộ + nút thử lại khi init thất bại.
+    expect(res.status()).toBe(400);
 
     const body = await res.json();
-    expect(body.success).toBe(true);
-    expect(body.message).toBe('Khởi tạo khảo sát thành công');
-    expect(body.data.sessionId).toBeTruthy();
-    expect(body.data.branchName).toBe('Chi nhánh Quận 1 - Đồng Khởi');
-    expect(body.data.businessName).toBe('Maison Coffee & Bistro');
-    expect(body.data.tableOrAreaCode).toBe(`Vị trí ${unknownCode}`);
+    expect(body.message).toContain('Mã QR không tồn tại trong hệ thống');
   });
 
-  test('TC05: Gửi đánh giá 4 sao (Hài lòng - Phân luồng POSITIVE)', async ({ request }) => {
+  test('TC05: Gửi đánh giá 4 sao (Hài lòng - Phân luồng SATISFIED)', async ({ request }) => {
     // Khởi tạo phiên
     const initRes = await request.get('/api/v1/surveys/qr/MC-B04');
     expect(initRes.status()).toBe(200);
@@ -36,12 +33,12 @@ test.describe('SCRUM-188: Kịch bản kiểm thử bổ sung cho phân hệ kh�
     const body = await rateRes.json();
     expect(body.success).toBe(true);
     expect(body.data.starRating).toBe(4);
-    expect(body.data.sentimentGroup).toBe('POSITIVE');
+    expect(body.data.sentimentGroup).toBe('SATISFIED');
     expect(body.data.targetScreen).toBe('M1-02');
     expect(body.data.allowUrgentCall).toBe(false);
   });
 
-  test('TC07: Gửi đánh giá 2 sao (Không hài lòng - Phân luồng NEGATIVE)', async ({ request }) => {
+  test('TC07: Gửi đánh giá 2 sao (Không hài lòng - Phân luồng UNSATISFIED)', async ({ request }) => {
     // Khởi tạo phiên
     const initRes = await request.get('/api/v1/surveys/qr/MC-B04');
     expect(initRes.status()).toBe(200);
@@ -57,7 +54,7 @@ test.describe('SCRUM-188: Kịch bản kiểm thử bổ sung cho phân hệ kh�
     const body = await rateRes.json();
     expect(body.success).toBe(true);
     expect(body.data.starRating).toBe(2);
-    expect(body.data.sentimentGroup).toBe('NEGATIVE');
+    expect(body.data.sentimentGroup).toBe('UNSATISFIED');
     expect(body.data.targetScreen).toBe('M1-04');
     expect(body.data.allowUrgentCall).toBe(false);
   });
@@ -141,7 +138,7 @@ test.describe('SCRUM-188: Kịch bản kiểm thử bổ sung cho phân hệ kh�
 
     const body = await rateRes.json();
     expect(body.code).toBe('BAD_REQUEST');
-    expect(body.message).toBe('Yêu cầu không hợp lệ.');
+    expect(body.message).toBe('Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc.');
   });
 
   test('TC15: Tra cứu phiên khảo sát với sessionId không tồn tại', async ({ request }) => {
@@ -189,7 +186,7 @@ test.describe('SCRUM-188: Kịch bản kiểm thử bổ sung cho phân hệ kh�
     if (status2 === 200) {
       console.log(`[TC17 BẰNG CHỨNG BUG-01]: Server trả về HTTP 200 OK cho lần đánh giá thứ 2!`);
       console.log(`[TC17 BẰNG CHỨNG BUG-01]: Response ID 1 = ${responseId1} vs Response ID 2 = ${body2.data.responseId}`);
-      console.log(`[TC17 BẰNG CHỨNG BUG-01]: Trạng thái bị ghi đè từ POSITIVE (5 sao) sang ${body2.data.sentimentGroup} (${body2.data.starRating} sao)!`);
+      console.log(`[TC17 BẰNG CHỨNG BUG-01]: Trạng thái bị ghi đè từ SATISFIED (5 sao) sang ${body2.data.sentimentGroup} (${body2.data.starRating} sao)!`);
     }
 
     // Assertion kiểm tra hành vi thực tế của hệ thống để xác nhận BUG-01 đã tái hiện

@@ -3,7 +3,7 @@ import 'package:cx_shield/core/session/session_controller.dart';
 import 'package:cx_shield/features/d3_00_admin_shell/admin_menu.dart';
 import 'package:cx_shield/features/d3_01_auth/auth_error_messages.dart';
 import 'package:cx_shield/features/d3_02_onboarding/onboarding_validators.dart';
-import 'package:cx_shield/main.dart' show extractQrCode;
+import 'package:cx_shield/main.dart' show extractQrCode, isVoucherRestoreRoute;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -139,6 +139,25 @@ void main() {
 
       expect(sessionRedirect(SessionStatus.signedOut, false, pathUri), isNull);
       expect(sessionRedirect(SessionStatus.signedOut, false, surveyUri), isNull);
+    });
+
+    test('SCRUM-549: tải lại tại #/voucher?... được nhận diện để khôi phục voucher thay vì mở lại khảo sát standalone', () {
+      final voucherAfterQr = Uri.parse(
+        'http://localhost:3000/survey?qr=MC-B04#/voucher?voucherCode=CX-ABC123&name=Voucher',
+      );
+      final voucherOnly = Uri.parse('http://localhost:3000/#/voucher?voucherCode=CX-ABC123');
+
+      expect(isVoucherRestoreRoute(voucherAfterQr), isTrue);
+      expect(isVoucherRestoreRoute(voucherOnly), isTrue);
+      // Route công khai: khách chưa đăng nhập vẫn xem được voucher sau F5.
+      // (sessionRedirect nhận uri đã được GoRouter tách fragment thành path.)
+      final routerUri = Uri.parse('http://localhost:3000/voucher?voucherCode=CX-ABC123');
+      expect(sessionRedirect(SessionStatus.signedOut, false, routerUri), isNull);
+      expect(sessionRedirect(SessionStatus.initializing, false, routerUri), isNull);
+
+      expect(isVoucherRestoreRoute(Uri.parse('http://localhost:3000/?qr=MC-B04')), isFalse);
+      expect(isVoucherRestoreRoute(Uri.parse('http://localhost:3000/#/survey')), isFalse);
+      expect(isVoucherRestoreRoute(Uri.parse('http://localhost:3000/#/voucherx')), isFalse);
     });
 
     // D6-12 / SCRUM-584: tắt cờ thì chặn cả URL, không chỉ ẩn menu.

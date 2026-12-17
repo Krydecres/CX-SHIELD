@@ -1,0 +1,9 @@
+﻿Timestamp: 2026-12-07 20:05:15 +07:00
+Command: cd frontend; flutter test test/scrum_259_voucher_source_test.dart test/m2_02_voucher_screen_test.dart
+Groups: SRC-259-02 (2 tests PASS), SRC-259-16 (1 test PASS), m2_02_voucher_screen_test.dart (2 tests PASS)
+Verified: Format "2 ngày 03:04:05" -> "00:00:59" -> "Voucher đã hết hạn.", expiresAt=null -> "Voucher không có hạn sử dụng.", Timer cancel cleanly on expiry & dispose.
+
+--- Flutter Test Summary ---
+00:00 +1: D:/CX-SHIELD/frontend/test/m2_02_voucher_screen_test.dart: M2-02 hiển thị QR, mã voucher và đếm ngược tới khi hết hạn
+00:01 +2: D:/CX-SHIELD/frontend/test/m2_02_voucher_screen_test.dart: M2-02 hiển thị QR, mã voucher và đếm ngược tới khi hết hạn
+00:03 +33: All tests passed!

@@ -1,13 +1,21 @@
 package com.cxshield.backend.reward;
 
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import com.cxshield.backend.audit.AuditLogService;
+
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
@@ -23,15 +31,30 @@ import com.cxshield.backend.reward.dto.RewardDtos.ClaimRewardResponse;
 @Service
 public class ThankYouRewardService {
 
+	private static final Logger log = LoggerFactory.getLogger(ThankYouRewardService.class);
+
 	private final ThankYouRewardRepository repository;
 	private final ThankYouSender sender;
+	private final Db db;
 
-	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	// SCRUM-167 audit: khóa theo phone+business để enforceFrequencyLimit (đếm → so sánh → tạo)
+	// không bị race bởi 2 request song song cùng SĐT. Striped lock cố định, không phình bộ nhớ.
+	private static final Object[] CLAIM_LOCK_STRIPES = new Object[128];
+
+	static {
+		java.util.Arrays.setAll(CLAIM_LOCK_STRIPES, i -> new Object());
+	}
+
+	@Autowired(required = false)
 	private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
-	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender) {
+	@Autowired(required = false)
+	private AuditLogService auditLogService;
+
+	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender, Db db) {
 		this.repository = repository;
 		this.sender = sender;
+		this.db = db;
 	}
 
 	public ClaimRewardResponse claimReward(ClaimRewardRequest request) {
@@ -59,11 +82,16 @@ public class ThankYouRewardService {
 
 		final UUID targetRewardId = reward.id();
 		final UUID customerId = customer.id();
-		VoucherRow voucher = repository.findActiveVoucher(customerId, targetRewardId)
-			.orElseGet(() -> {
-				enforceFrequencyLimit(request.businessId(), phone, reward);
-				return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
-			});
+		Object claimLock = CLAIM_LOCK_STRIPES[Math.floorMod(
+				(request.businessId() + ":" + phone).hashCode(), CLAIM_LOCK_STRIPES.length)];
+		VoucherRow voucher;
+		synchronized (claimLock) {
+			voucher = repository.findActiveVoucher(customerId, targetRewardId)
+				.orElseGet(() -> {
+					enforceFrequencyLimit(request.businessId(), phone, reward);
+					return repository.createVoucher(customerId, targetRewardId, generateVoucherCode());
+				});
+		}
 
 		String brandName = business.brandName() != null ? business.brandName() : "CX-SHIELD";
 		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code();
@@ -75,7 +103,9 @@ public class ThankYouRewardService {
 					"Yêu cầu đã được ghi nhận trước đó.");
 		}
 
-		int delayMinutes = resolveDelayMinutes(request.delayMinutes(), business.thankYouDelayMinutes());
+		// SCRUM-620: API công khai luôn dùng cấu hình thank_you_delay_minutes của cơ sở (0..1440),
+		// bỏ qua delayMinutes do client ẩn danh gửi lên.
+		int delayMinutes = resolveDelayMinutes(business.thankYouDelayMinutes());
 		OffsetDateTime now = OffsetDateTime.now();
 		OffsetDateTime scheduledAt = now.plusMinutes(delayMinutes);
 
@@ -102,10 +132,15 @@ public class ThankYouRewardService {
 	}
 
 	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {
+		return markVoucherUsed(null, null, businessId, branchId, code);
+	}
+
+	public VoucherRow markVoucherUsed(String token, UUID actorUserId, UUID businessId, UUID branchId, String code) {
 		if (code == null || code.isBlank()) {
 			throw ApiException.unprocessable("INVALID_VOUCHER_CODE", "Mã voucher không được để trống.");
 		}
-		VoucherRow existing = repository.findVoucherByCode(code.trim())
+		// SCRUM-139 audit: voucher phải thuộc đúng cơ sở của thu ngân (qua rewards.business_id).
+		VoucherRow existing = repository.findVoucherByCode(businessId, code.trim())
 			.orElseThrow(() -> ApiException.notFound("VOUCHER_NOT_FOUND", "Không tìm thấy voucher."));
 		if (!"ACTIVE".equalsIgnoreCase(existing.status())) {
 			throw ApiException.conflict("VOUCHER_ALREADY_USED", "Voucher đã được sử dụng hoặc không còn hiệu lực.");
@@ -123,12 +158,19 @@ public class ThankYouRewardService {
 					updated.customerId(),
 					java.time.Instant.now()));
 		}
+		if (auditLogService != null && actorUserId != null) {
+			auditLogService.recordForUser(token, businessId, actorUserId, "APPROVE", "VOUCHER",
+					updated.id().toString(), branchId,
+					java.util.Map.of("code", existing.code(), "status", existing.status()),
+					java.util.Map.of("code", updated.code(), "status", updated.status()),
+					"Xác nhận sử dụng voucher tại quầy");
+		}
 		return updated;
 	}
 
-	private static int resolveDelayMinutes(Integer overrideDelay, Integer businessDelay) {
-		int value = overrideDelay != null ? overrideDelay : (businessDelay != null ? businessDelay : 0);
-		return Math.max(0, value);
+	static int resolveDelayMinutes(Integer businessDelay) {
+		int value = businessDelay != null ? businessDelay : 0;
+		return Math.max(0, Math.min(value, 1440));
 	}
 
 	/**
@@ -146,6 +188,18 @@ public class ThankYouRewardService {
 		long prior = repository.countVouchersByPhoneInWindow(businessId, phone,
 				OffsetDateTime.now().minusDays(windowDays));
 		if (prior >= maxClaims) {
+			// SCRUM-270 (E19.2): ghi log chặn tần suất voucher theo SĐT (best-effort, không làm sập logic chặn 429).
+			try {
+				Map<String, Object> logValues = new LinkedHashMap<>();
+				logValues.put("business_id", businessId);
+				logValues.put("masked_ip_or_phone", phone);
+				logValues.put("reason", "REWARD_FREQUENCY_LIMIT: SĐT đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays + " ngày");
+				logValues.put("blocked_at", OffsetDateTime.now());
+				db.insert(db.service(), "fraud_block_logs", logValues);
+			}
+			catch (RuntimeException ex) {
+				log.warn("Không thể ghi fraud_block_logs khi chặn tần suất voucher: {}", ex.getMessage());
+			}
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REWARD_FREQUENCY_LIMIT_EXCEEDED",
 					"Số điện thoại này đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays
 							+ " ngày gần nhất. Vui lòng quay lại sau khi hết thời gian chờ.");

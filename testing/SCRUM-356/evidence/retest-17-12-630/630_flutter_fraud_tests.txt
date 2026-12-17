@@ -1,0 +1,11 @@
+00:00 +0: loading test/scrum_165_166_167_155_156_185_test.dart
+00:00 +0: test/scrum_165_166_167_155_156_185_test.dart: SCRUM-185 (E30.1) chỉ dẫn nhanh đánh giá Google trên M1-02 nút Chỉ dẫn mở bottom sheet 5 bước
+00:00 +1: test/d3_14_fraud_protection_page_test.dart: SCRUM-167 (E19.2) section giới hạn voucher theo SĐT trên D3-14 OWNER thấy section và lưu cấu hình tần suất voucher
+00:01 +2: test/d3_14_fraud_protection_page_test.dart: SCRUM-167 (E19.2) section giới hạn voucher theo SĐT trên D3-14 OWNER thấy section và lưu cấu hình tần suất voucher
+00:01 +3: test/d3_14_fraud_protection_page_test.dart: SCRUM-167 (E19.2) section giới hạn voucher theo SĐT trên D3-14 OWNER thấy section và lưu cấu hình tần suất voucher
+00:01 +4: test/d3_14_fraud_protection_page_test.dart: SCRUM-167 (E19.2) section giới hạn voucher theo SĐT trên D3-14 OWNER thấy section và lưu cấu hình tần suất voucher
+00:01 +5: test/scrum_165_166_167_155_156_185_test.dart: SCRUM-166 (E19.1) trang Chống gian lận OWNER cấu hình rate-limit và chặn IP mới
+00:01 +6: test/scrum_165_166_167_155_156_185_test.dart: SCRUM-166 (E19.1) trang Chống gian lận OWNER cấu hình rate-limit và chặn IP mới
+00:01 +7: test/scrum_165_166_167_155_156_185_test.dart: SCRUM-166 (E19.1) trang Chống gian lận thành viên không phải OWNER/ADMIN chỉ thấy cảnh báo quyền
+00:01 +8: test/scrum_165_166_167_155_156_185_test.dart: SCRUM-155/156 (E12.1–E12.2) đồng bộ + mẫu trả lời + trạng thái đồng bộ hiển thị QUEUED_LOCAL, bấm Đồng bộ gọi API, mở quản lý mẫu và thêm mẫu
+00:01 +9: All tests passed!

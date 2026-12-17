@@ -1,0 +1,97 @@
+
+Running 61 tests using 1 worker
+
+  ok  1 e2e\scrum_282_api_keys.spec.js:28:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-01 Gọi API quản lý key khi chưa đăng nhập bị từ chối 401 (32ms)
+  ok  2 e2e\scrum_282_api_keys.spec.js:33:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-02 API ngoài thiếu header X-API-Key trả 401 MISSING_API_KEY (2.0s)
+  ok  3 e2e\scrum_282_api_keys.spec.js:39:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-03 API ngoài với X-API-Key chỉ có khoảng trắng trả 401 MISSING_API_KEY (2.0s)
+  x   4 e2e\scrum_282_api_keys.spec.js:45:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-04 API ngoài với key không tồn tại trả 401 INVALID_API_KEY (1.9s)
+  ok  5 e2e\scrum_282_api_keys.spec.js:53:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-05 API ngoài với tham số branchId sai định dạng trả 400 (38ms)
+  -   6 e2e\scrum_282_api_keys.spec.js:72:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-06 Tạo key: trả 201, plainKey bắt đầu cxs_live_, keyPrefix 16 ký tự
+  -   7 e2e\scrum_282_api_keys.spec.js:82:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-07 Danh sách key không bao giờ trả plainKey / keyHash
+  -   8 e2e\scrum_282_api_keys.spec.js:93:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-08 Tên key rỗng trả 400
+  -   9 e2e\scrum_282_api_keys.spec.js:98:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-09 Tên key dài 101 ký tự trả 400
+  -  10 e2e\scrum_282_api_keys.spec.js:103:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-10 Dùng key vừa tạo đọc reviews: 200, có phân trang, size bị giới hạn 100
+  -  11 e2e\scrum_282_api_keys.spec.js:129:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-11 Thu hồi key: key cũ bị từ chối 401, tạo lại cấp key mới dùng được
+  -  12 e2e\scrum_282_api_keys.spec.js:151:3 › SCRUM-282 [E23.1] API key — vòng đời key với tài khoản OWNER › TC-12 Request log ghi lại lượt gọi API ngoài, không chứa plainKey
+  ok 13 e2e\scrum_482_e32_1_2fa_recovery.spec.js:19:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-01 Xem trạng thái 2FA khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 14 e2e\scrum_482_e32_1_2fa_recovery.spec.js:24:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-02 Bật 2FA với JWT sai định dạng bị từ chối 401 (6ms)
+  ok 15 e2e\scrum_482_e32_1_2fa_recovery.spec.js:31:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-03 Yêu cầu mã khôi phục với email rỗng trả 400 VALIDATION_ERROR (13ms)
+  ok 16 e2e\scrum_482_e32_1_2fa_recovery.spec.js:39:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-04 Yêu cầu mã khôi phục với email sai định dạng trả 400 (10ms)
+  ok 17 e2e\scrum_482_e32_1_2fa_recovery.spec.js:45:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-05 Email không tồn tại nhận câu trả lời chung, không lộ tài khoản (14ms)
+  ok 18 e2e\scrum_482_e32_1_2fa_recovery.spec.js:58:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-06 Đặt lại mật khẩu mới đủ dài nhưng thiếu chữ hoa / số bị từ chối 400 WEAK_PASSWORD (8ms)
+  ok 19 e2e\scrum_482_e32_1_2fa_recovery.spec.js:66:3 › SCRUM-482 [E32.1] 2FA & khôi phục — không cần tài khoản › TC-07 Đặt lại mật khẩu với mã OTP sai trả 400 INVALID_RECOVERY_CODE (9ms)
+  -  20 e2e\scrum_482_e32_1_2fa_recovery.spec.js:78:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-08 Tài khoản chưa bật 2FA: trạng thái enabled=false, 0 mã dự phòng
+  -  21 e2e\scrum_482_e32_1_2fa_recovery.spec.js:84:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-09 Bật 2FA khi phiên chưa xác thực mã OTP (aal1) bị từ chối 400 MFA_NOT_VERIFIED
+  -  22 e2e\scrum_482_e32_1_2fa_recovery.spec.js:90:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-10 Chính sách đổi mật khẩu định kỳ 90 ngày
+  -  23 e2e\scrum_482_e32_1_2fa_recovery.spec.js:98:3 › SCRUM-482 [E32.1] 2FA & khôi phục — tài khoản OWNER thử nghiệm › TC-11 Email có thật và email không tồn tại nhận cùng một câu trả lời
+  ok 24 e2e\scrum_483_e32_2_sso_domain.spec.js:21:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-01 Email gmail.com không có chính sách domain (8ms)
+  ok 25 e2e\scrum_483_e32_2_sso_domain.spec.js:27:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-02 Chuỗi không phải email / domain trả hasPolicy=false, không lỗi (7ms)
+  x  26 e2e\scrum_483_e32_2_sso_domain.spec.js:33:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-03 Thiếu tham số email trả 400, không phải 500 (15ms)
+  ok 27 e2e\scrum_483_e32_2_sso_domain.spec.js:40:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-04 Xem danh sách domain khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 28 e2e\scrum_483_e32_2_sso_domain.spec.js:45:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-05 Bật bắt buộc đăng nhập Google khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 29 e2e\scrum_483_e32_2_sso_domain.spec.js:52:3 › SCRUM-483 [E32.2] Domain Google — không cần tài khoản › TC-06 Xem trạng thái SSO khi chưa đăng nhập bị từ chối 401 (6ms)
+  -  30 e2e\scrum_483_e32_2_sso_domain.spec.js:71:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-07 Thêm domain sai định dạng trả 400 INVALID_DOMAIN
+  -  31 e2e\scrum_483_e32_2_sso_domain.spec.js:77:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-08 Thêm domain hợp lệ (có tiền tố https:// và @) được chuẩn hoá, trạng thái PENDING
+  -  32 e2e\scrum_483_e32_2_sso_domain.spec.js:87:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-09 Thêm trùng domain trả 409 DOMAIN_EXISTS
+  -  33 e2e\scrum_483_e32_2_sso_domain.spec.js:93:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-10 Xác minh khi chưa có bản ghi DNS TXT trả 400 DNS_TXT_NOT_FOUND
+  -  34 e2e\scrum_483_e32_2_sso_domain.spec.js:99:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-11 Bật bắt buộc Google khi chưa có domain nào VERIFIED trả 400 NO_VERIFIED_DOMAIN
+  -  35 e2e\scrum_483_e32_2_sso_domain.spec.js:108:3 › SCRUM-483 [E32.2] Domain Google — tài khoản OWNER thử nghiệm › TC-12 Xoá domain trả 204 và không còn trong danh sách
+  ok 36 e2e\scrum_494_e36_1_tenants.spec.js:21:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-01 Xem danh sách cơ sở khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 37 e2e\scrum_494_e36_1_tenants.spec.js:25:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-02 Xem thống kê khi chưa đăng nhập bị từ chối 401 (8ms)
+  ok 38 e2e\scrum_494_e36_1_tenants.spec.js:29:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-03 Gia hạn khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 39 e2e\scrum_494_e36_1_tenants.spec.js:33:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-04 Tạm khoá khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 40 e2e\scrum_494_e36_1_tenants.spec.js:37:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — không cần tài khoản › TC-05 Mở lại với JWT giả bị từ chối 401 (6ms)
+  -  41 e2e\scrum_494_e36_1_tenants.spec.js:44:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — phân quyền › TC-06 Tài khoản không phải PLATFORM_ADMIN bị chặn 403 PLATFORM_ADMIN_REQUIRED
+  -  42 e2e\scrum_494_e36_1_tenants.spec.js:55:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-07 Danh sách trả hạn mức chi nhánh / QR và trạng thái của từng cơ sở
+  -  43 e2e\scrum_494_e36_1_tenants.spec.js:67:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-08 Tổng ở thống kê bằng số dòng danh sách và bằng tổng các trạng thái
+  -  44 e2e\scrum_494_e36_1_tenants.spec.js:74:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-09 Gia hạn 0 ngày và 3651 ngày trả 400 INVALID_DAYS
+  -  45 e2e\scrum_494_e36_1_tenants.spec.js:88:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-10 Thao tác với cơ sở không tồn tại trả 404 TENANT_NOT_FOUND
+  -  46 e2e\scrum_494_e36_1_tenants.spec.js:94:3 › SCRUM-494 [E36.1] Cơ sở thuê bao — PLATFORM_ADMIN › TC-11 Tạm khoá → khoá lần 2 bị 409 → mở lại → mở lần 2 bị 409
+  ok 47 e2e\scrum_496_e36_3_flags_support.spec.js:22:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-01 Quản lý cờ tính năng khi chưa đăng nhập bị từ chối 401 (9ms)
+  ok 48 e2e\scrum_496_e36_3_flags_support.spec.js:26:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-02 Tạo cờ tính năng khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 49 e2e\scrum_496_e36_3_flags_support.spec.js:30:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-03 Cờ hiệu lực của cơ sở khi chưa đăng nhập bị từ chối 401 (5ms)
+  ok 50 e2e\scrum_496_e36_3_flags_support.spec.js:34:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-04 Mở phiên hỗ trợ khi chưa đăng nhập bị từ chối 401 (6ms)
+  ok 51 e2e\scrum_496_e36_3_flags_support.spec.js:39:3 › SCRUM-496 [E36.3] Cờ tính năng & phiên hỗ trợ — không cần tài khoản › TC-05 Kết thúc phiên hỗ trợ với JWT giả bị từ chối 401 (6ms)
+  -  52 e2e\scrum_496_e36_3_flags_support.spec.js:47:3 › SCRUM-496 [E36.3] — tài khoản không phải PLATFORM_ADMIN › TC-06 Không xem / tạo được cờ tính năng: 403 PLATFORM_ADMIN_REQUIRED
+  -  53 e2e\scrum_496_e36_3_flags_support.spec.js:53:3 › SCRUM-496 [E36.3] — tài khoản không phải PLATFORM_ADMIN › TC-07 Không mở được phiên hỗ trợ: 403, vẫn đọc được cờ hiệu lực của cơ sở mình
+  -  54 e2e\scrum_496_e36_3_flags_support.spec.js:65:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-08 Khoá cờ sai định dạng (chữ hoa, dấu cách, 1 ký tự) trả 400 INVALID_FLAG_KEY
+  -  55 e2e\scrum_496_e36_3_flags_support.spec.js:73:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-09 Ghi đè phải nhắm đúng một đích: không có / có cả hai đều 400
+  -  56 e2e\scrum_496_e36_3_flags_support.spec.js:87:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-10 Mở phiên hỗ trợ với lý do < 5 ký tự trả 400 REASON_REQUIRED
+  -  57 e2e\scrum_496_e36_3_flags_support.spec.js:94:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-11 Mở phiên hỗ trợ cho cơ sở không tồn tại trả 404
+  -  58 e2e\scrum_496_e36_3_flags_support.spec.js:99:3 › SCRUM-496 [E36.3] — PLATFORM_ADMIN › TC-12 Mở phiên 5 phút → ACTIVE, có hạn → kết thúc sớm → ENDED
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 6ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 3ms
+[Rate 5 stars] Status: 200, ResponseTime: 3ms
+  ok 59 e2e\survey_qr_smoke.spec.js:28:3 › 5 sao - đánh giá tích cực (23ms)
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 5ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 3ms
+[Rate 3 stars] Status: 200, ResponseTime: 3ms
+  ok 60 e2e\survey_qr_smoke.spec.js:28:3 › 3 sao - đánh giá tiêu cực (24ms)
+[TC01 - Scan QR MC-B04] Status: 200, ResponseTime: 6ms
+[TC02 - Get Initial Session] Status: 200, ResponseTime: 3ms
+[Rate 1 stars] Status: 200, ResponseTime: 2ms
+  ok 61 e2e\survey_qr_smoke.spec.js:28:3 › 1 sao - yêu cầu gọi khẩn cấp (18ms)
+
+
+  1) e2e\scrum_282_api_keys.spec.js:45:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-04 API ngoài với key không tồn tại trả 401 INVALID_API_KEY 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 401
+    Received: 502
+
+      47 |       headers: { 'X-API-Key': 'cxs_live_khong_ton_tai_0000000000' },
+      48 |     });
+    > 49 |     expect(res.status()).toBe(401);
+         |                          ^
+      50 |     expect(await res.json()).toMatchObject({ code: 'INVALID_API_KEY' });
+      51 |   });
+      52 |
+        at C:\Krydecres\Project\School\PhatTrienPhanMem\CK\CX-SHIELD\.claude\worktrees\kt-hieu-chau\e2e\scrum_282_api_keys.spec.js:49:26
+
+    Error Context: test-results\scrum_282_api_keys-SCRUM-2-39fbb-tại-trả-401-INVALID-API-KEY\error-context.md
+
+  1 failed
+    e2e\scrum_282_api_keys.spec.js:45:3 › SCRUM-282 [E23.1] API key — không cần tài khoản › TC-04 API ngoài với key không tồn tại trả 401 INVALID_API_KEY 
+  30 skipped
+  30 passed (7.3s)

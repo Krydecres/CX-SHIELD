@@ -1,0 +1,24 @@
+> [OW] GET /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms 
+< HTTP 200
+{"branchId":"1eb194bb-30a8-43ce-9ccb-84f7e3b6df41","platforms":[]}
+
+> [OW] PUT /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms  body={"platforms":[{"platformName":"TripAdvisor","reviewDirectUrl":"https://www.tripadvisor.com/qa","routingWeightPercent":90,"isActive":true}]}
+< HTTP 500
+{"code":"INTERNAL_ERROR","message":"Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."}
+
+> [OW] PUT /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms  body={"platforms":[{"platformName":"Zalo","reviewDirectUrl":"https://zalo.me/qa","routingWeightPercent":100,"isActive":true}]}
+< HTTP 500
+{"code":"INTERNAL_ERROR","message":"Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."}
+
+> [OW] PUT /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms  body={"platforms":[{"platformName":"TripAdvisor","reviewDirectUrl":"ftp://x","routingWeightPercent":100,"isActive":true}]}
+< HTTP 500
+{"code":"INTERNAL_ERROR","message":"Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."}
+
+> [OW] PUT /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms  body={"platforms":[{"platformName":"TripAdvisor","reviewDirectUrl":"https://","routingWeightPercent":100,"isActive":true}]}
+< HTTP 200
+{"branchId":"1eb194bb-30a8-43ce-9ccb-84f7e3b6df41","platforms":[{"id":"c32e487d-cab1-47ad-843f-031518fd08d6","platformName":"TripAdvisor","googlePlaceId":null,"reviewDirectUrl":"https://","placeName":"QA Chi nhanh 1","placeAddress":null,"connectionStatus":"CONNECTED","routingWeightPercent":100.00,"isActive":true}]}
+
+> [OW] PUT /api/v1/branches/1eb194bb-30a8-43ce-9ccb-84f7e3b6df41/review-platforms  body={"platforms":[{"platformName":"TripAdvisor","reviewDirectUrl":"https://a.b","routingWeightPercent":150,"isActive":true}]}
+< HTTP 400
+{"code":"VALIDATION_ERROR","message":"Dữ liệu chưa hợp lệ, vui lòng kiểm tra lại.","fieldErrors":{"platforms[0].routingWeightPercent":"Tỷ lệ điều hướng phải từ 0 đến 100"}}
+

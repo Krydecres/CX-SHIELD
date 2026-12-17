@@ -93,7 +93,7 @@ class SurveyControllerTest {
 
         // 4. Dữ liệu mẫu ReviewPlatform
         ReviewPlatform platform = new ReviewPlatform(PLATFORM_ID, BRANCH_ID, "Google Maps",
-                "ChIJ1234567890abcdef", "https://search.google.com/local/writereview?placeid=ChIJ1234567890abcdef",
+                "SMOKE-PLACE-ID", "https://search.google.com/local/writereview?placeid=SMOKE-PLACE-ID",
                 "Maison Coffee & Bistro - Đồng Khởi", "123 Đường Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh");
         when(supabase.one(any(), eq(ReviewPlatform.class), contains("where branch_id = ?"), eq(BRANCH_ID)))
                 .thenReturn(Optional.of(platform));
@@ -165,6 +165,41 @@ class SurveyControllerTest {
         assertEquals(BRANCH_ID, saved.getBranchId());
         assertEquals(QR_ID, saved.getQrCodeId());
         assertEquals("STARTED", saved.getStatus());
+    }
+
+    @Test
+    @DisplayName("SCRUM-551: GET session trả DTO công khai — có tên cơ sở/chi nhánh nhưng không lộ client_ip/user_agent/recaptcha_score")
+    void testGetPublicSessionDoesNotLeakSensitiveFields() throws Exception {
+        SurveyInitResponseDto init = surveyService.getOrInitSession("MC-B04", "203.0.113.7", "SecretAgent/9-test");
+
+        SurveySessionPublicDto dto = surveyController.getSession(init.getSessionId()).getData();
+
+        assertNotNull(dto);
+        assertEquals(init.getSessionId(), dto.getSessionId());
+        assertEquals(BUSINESS_ID, dto.getBusinessId());
+        assertEquals(BRANCH_ID, dto.getBranchId());
+        assertEquals("Maison Coffee & Bistro", dto.getBusinessName());
+        assertEquals("Chi nhánh Quận 1 - Đồng Khởi", dto.getBranchName());
+        assertEquals("STARTED", dto.getStatus());
+        assertEquals("Bàn 04", dto.getTableOrAreaCode());
+
+        String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(dto);
+        assertFalse(json.contains("clientIp"), json);
+        assertFalse(json.contains("client_ip"), json);
+        assertFalse(json.contains("userAgent"), json);
+        assertFalse(json.contains("user_agent"), json);
+        assertFalse(json.contains("recaptchaScore"), json);
+        assertFalse(json.contains("recaptcha_score"), json);
+        assertFalse(json.contains("203.0.113.7"), json);
+        assertFalse(json.contains("SecretAgent"), json);
+        assertTrue(json.contains("businessName"), json);
+    }
+
+    @Test
+    @DisplayName("SCRUM-551: session không tồn tại vẫn báo lỗi rõ ràng qua getPublicSession")
+    void testGetPublicSessionUnknownThrows() {
+        assertThrows(IllegalArgumentException.class, () ->
+                surveyService.getPublicSession(UUID.randomUUID()));
     }
 
     @Test

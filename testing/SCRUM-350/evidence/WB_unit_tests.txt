@@ -1,0 +1,9 @@
+Mã nguồn: dev @ e4e0112 — chạy ngày 16/12/2026
+Toàn bộ backend: ./mvnw test → 937 test, 0 lỗi; Flutter: flutter test → 462 test, All tests passed
+
+Test liên quan story:
+  BranchControllerSecurityTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.613 s -- in com.cxshield.backend.account.BranchControllerSecurityTest
+  BranchControllerTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.cxshield.backend.account.BranchControllerTest
+  BranchServiceTest: Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.128 s -- in com.cxshield.backend.account.BranchServiceTest
+  SaveBranchRequestValidationTest: Tests run: 27, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.067 s -- in com.cxshield.backend.account.SaveBranchRequestValidationTest
+  Flutter test/branches_page_test.dart: 12 ca, đạt (flutter test --plain-name không lỗi)

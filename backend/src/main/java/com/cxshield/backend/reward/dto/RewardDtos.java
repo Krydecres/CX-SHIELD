@@ -32,7 +32,10 @@ public final class RewardDtos {
 		}
 	}
 
-	public record SaveRewardRequest(@NotBlank @Size(max = 255) String name, @NotBlank @Size(max = 80) String type,
+	// SCRUM-564: KHÔNG đặt @NotBlank ở đây — type null/blank phải đi xuống
+	// RewardType.parse() để trả 422 INVALID_REWARD_TYPE, thay vì bị @Valid
+	// chặn thành 400 VALIDATION_ERROR trước khi tới service.
+	public record SaveRewardRequest(@NotBlank @Size(max = 255) String name, String type,
 			@NotNull @Positive Long value, @Positive Integer quantityLimit, OffsetDateTime expiresAt,
 			@Size(max = 2000) String conditions, @PositiveOrZero Integer pointsCost,
 			@PositiveOrZero Integer maxClaimsPerPhone, @PositiveOrZero Integer claimWindowDays) {

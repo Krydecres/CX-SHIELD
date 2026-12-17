@@ -58,3 +58,16 @@ Chạy 3 lần liên tiếp trên backend profile smoke (cùng 4 script E32/E36 
 | TC-01…TC-07 | — | **PASS** | 3 lần chạy ổn định; TC-11 vẫn `test.fail` vì bản sửa SCRUM-585 chưa vào `dev` | evidence/retest-11-12/playwright-run-1..3.txt |
 
 **Kết luận lần 3:** Script ổn định; nhóm B vẫn BLOCKED. Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-01…TC-07 | — | **PASS** | 3 lần chạy ổn định trên dev | evidence/retest-dev-11-12/playwright-run-1..3.txt |
+| TC-11 | SCRUM-585 | **Bỏ `test.fail`** | Bản sửa đã vào dev nên bỏ đánh dấu lỗi đã biết; ca thuộc nhóm B (cần KNOWN_EMAIL) | e2e/scrum_482_e32_1_2fa_recovery.spec.js |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).

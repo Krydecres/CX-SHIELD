@@ -7,6 +7,7 @@ import com.cxshield.backend.dto.PublicBypassResponseDto;
 import com.cxshield.backend.dto.RateRequestDto;
 import com.cxshield.backend.dto.RateResultDto;
 import com.cxshield.backend.dto.SurveyInitResponseDto;
+import com.cxshield.backend.dto.SurveySessionPublicDto;
 import com.cxshield.backend.entity.SurveySession;
 
 import java.util.UUID;
@@ -41,4 +42,10 @@ public interface SurveyService {
      * Lấy thông tin session
      */
     SurveySession getSession(UUID sessionId);
+
+    /**
+     * SCRUM-551: lấy DTO công khai cho khách — không lộ client_ip/user_agent/recaptcha_score.
+     * businessName/branchName resolve best-effort, thiếu thì null.
+     */
+    SurveySessionPublicDto getPublicSession(UUID sessionId);
 }

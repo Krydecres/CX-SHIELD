@@ -1,0 +1,11 @@
+2026-12-16T12:01:06.688+07:00  INFO 8344 --- [cx-shield-backend] [   scheduling-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-16T12:01:07.136+07:00  INFO 8344 --- [cx-shield-backend] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-16T12:01:07.136+07:00  INFO 8344 --- [cx-shield-backend] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-16T12:01:07.138+07:00  INFO 8344 --- [cx-shield-backend] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms
+2026-12-16T12:01:09.008+07:00  INFO 8344 --- [cx-shield-backend] [   scheduling-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@60d5881c
+2026-12-16T12:01:09.009+07:00  INFO 8344 --- [cx-shield-backend] [   scheduling-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-16T12:05:27.732+07:00 ERROR 8344 --- [cx-shield-backend] [nio-8080-exec-6] c.c.b.common.GlobalExceptionHandler      : Unhandled exception: 
+
+org.springframework.web.server.ResponseStatusException: 404 NOT_FOUND "Không tìm thấy chi nhánh."
+	at com.cxshield.backend.funnel.ReviewPlatformService.lambda$getPlatforms$0(ReviewPlatformService.java:48) ~[classes/:na]
+	at java.base/java.util.Optional.orElseThrow(Optional.java:403) ~[na:na]

@@ -30,6 +30,18 @@ String? extractQrCode(Uri uri) {
   return null;
 }
 
+/// SCRUM-549: nhận diện lần tải lại trang tại màn voucher (`#/voucher?...`).
+/// Cần thiết vì luồng QR dùng `?qr=` chạy [SurveyStandaloneApp] — sau F5 tại
+/// màn voucher, query `?qr=` vẫn còn nên nếu không nhận diện route voucher,
+/// app sẽ mở lại màn đánh giá và mất voucher. Khi đúng route này, main()
+/// phải vào full app để GoRouter khôi phục voucher từ query parameter.
+bool isVoucherRestoreRoute(Uri uri) {
+  final fragment = uri.fragment;
+  if (fragment.isEmpty) return false;
+  final fragUri = Uri.tryParse(fragment);
+  return fragUri != null && fragUri.path == '/voucher';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -46,16 +58,19 @@ Future<void> main() async {
   } catch (_) {}
 
   // Nếu không có cấu hình Supabase (hoặc có param QR), chạy thẳng luồng khảo sát khách hàng M1
-  if (!AppConfig.isConfigured || hasQrParam) {
-    if (!AppConfig.isConfigured && !hasQrParam) {
-      // Khi dev test cục bộ không truyền config, mặc định mở giao diện khảo sát M1-01
-      runApp(SurveyStandaloneApp(qrCode: qrCode));
-      return;
-    }
-    if (hasQrParam) {
-      runApp(SurveyStandaloneApp(qrCode: qrCode));
-      return;
-    }
+  // SCRUM-549: ngoại trừ lần tải lại tại route /voucher — khi đó vào full app để
+  // GoRouter khôi phục voucher từ query, thay vì mở lại màn đánh giá standalone.
+  var hasVoucherRoute = false;
+  try {
+    hasVoucherRoute = isVoucherRestoreRoute(Uri.base);
+  } catch (_) {}
+  if (!hasVoucherRoute && (!AppConfig.isConfigured || hasQrParam)) {
+    runApp(SurveyStandaloneApp(qrCode: qrCode));
+    return;
+  }
+  if (hasVoucherRoute && !AppConfig.isConfigured) {
+    runApp(const _MissingConfigApp());
+    return;
   }
 
   AppTheme.fontStyle = (style) => GoogleFonts.beVietnamPro(textStyle: style);

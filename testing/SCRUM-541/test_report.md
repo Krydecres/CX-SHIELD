@@ -58,3 +58,15 @@ Kiểm thử chức năng (qa-bb, hộp đen, thủ công) cho story SCRUM-480 [
 | TC-15 | SCRUM-597 | **PASS** | Vào phiên hỗ trợ QA Test Branch 01 → Thoát: sidebar và ô chi nhánh về Krydecres Stores sau 3 giây, mọi API sau khi thoát dùng chi nhánh của mình, màn Khiếu nại đúng dữ liệu. Phiên đã kết thúc | evidence/retest-11-12/TC-15_PASS_a…f |
 
 **Kết luận lần 3:** SCRUM-597 đạt (chờ merge vào `dev`). Story E36.3 vẫn chưa đạt điều kiện kết thúc vì bản sửa chưa vào `dev`. Task giữ trạng thái Blocked.
+
+## 8. Kiểm thử lại trên dev ngày 11/12/2026 (bản sửa đã merge vào dev)
+
+- **Mã nguồn:** `dev` @ `b682641`. Toàn bộ bản sửa SCRUM-580…588, 597 đã merge vào `dev` (`96c03a0` gộp nhánh integration, `762b1f5` SCRUM-580 chặn theo chi nhánh, `c37d7d7` SCRUM-597 khoá nút). Theo mục 9.5 Test Plan các bug đạt được chuyển sang **Done**.
+- **Unit test:** backend 836/836, Flutter 414/414. **Playwright:** 3 lần chạy ổn định (ca của Hiếu đều đạt).
+- Backend đã chuyển sang JDBC; kiểm thử giao diện chạy trên backend thật nối Supabase nhóm.
+
+| Test case | Bug | Kết quả | Ghi chú | Bằng chứng |
+| :-- | :-- | :-- | :-- | :-- |
+| TC-15 | SCRUM-597 | **PASS** | Nút "Vào cơ sở" bị khoá khi đang tải (bấm 2 lần chỉ 1 request); thoát trả đúng chi nhánh cơ sở mình. Phiên đã kết thúc | evidence/retest-dev-11-12/TC-15_PASS_a…d |
+
+**Kết luận:** Mọi bug của Hiếu đã Done. Story chưa đóng hẳn theo mục 10.2 vì còn ca **BLOCKED** do thiếu môi trường (tài khoản thử riêng, SMS, domain Google Workspace) và SCRUM-559 (Low, của Châu).

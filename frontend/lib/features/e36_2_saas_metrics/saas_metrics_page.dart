@@ -154,8 +154,10 @@ class _SaasMetricsPageState extends State<SaasMetricsPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cards = [
-          _BreakdownCard(title: 'Theo gói', values: _metrics.byPlan, color: context.colors.secondary),
-          _BreakdownCard(title: 'Theo kênh bán', values: _metrics.byChannel, color: context.colors.accent),
+          _BreakdownCard(title: 'Theo gói', values: _metrics.byPlan, color: context.colors.secondary,
+              labelOf: planDisplayLabel),
+          _BreakdownCard(title: 'Theo kênh bán', values: _metrics.byChannel, color: context.colors.accent,
+              labelOf: _label),
         ];
         if (constraints.maxWidth < 760) {
           return Column(children: [for (final card in cards) Padding(
@@ -324,11 +326,12 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({required this.title, required this.values, required this.color});
+  const _BreakdownCard({required this.title, required this.values, required this.color, required this.labelOf});
 
   final String title;
   final Map<String, int> values;
   final Color color;
+  final String Function(String code) labelOf;
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +357,7 @@ class _BreakdownCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Expanded(child: Text(entry.key, overflow: TextOverflow.ellipsis,
+                          Expanded(child: Text(labelOf(entry.key), overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: colors.textSecondary))),
                           Text(SaasMetricsPageStateMoney.format(entry.value),
                               style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600)),

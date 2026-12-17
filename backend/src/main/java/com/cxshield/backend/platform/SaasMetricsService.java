@@ -97,10 +97,13 @@ public class SaasMetricsService {
 		String channel = normalizeChannel(request == null ? null : request.channel());
 		String note = request == null || request.note() == null ? null : request.note().trim();
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		repository.upsertChannel(businessId, channel, note, now);
 
+		// SCRUM-626: phải đọc kênh cũ TRƯỚC khi ghi đè, nếu không before_data sẽ
+		// trùng after_data (audit log mất hoàn toàn lịch sử thay đổi).
 		Map<String, Object> before = new LinkedHashMap<>();
 		before.put("channel", currentChannel(businessId));
+		repository.upsertChannel(businessId, channel, note, now);
+
 		Map<String, Object> after = new LinkedHashMap<>();
 		after.put("channel", channel);
 		auditLogService.record(businessId, userId(jwt), "PLATFORM_ADMIN", "UPDATE", "SALES_CHANNEL",
@@ -174,30 +177,40 @@ public class SaasMetricsService {
 		}
 
 		Map<UUID, String> businessPlans = new HashMap<>();
+		Map<UUID, BusinessRow> businessById = new HashMap<>();
 		for (BusinessRow business : businesses) {
+			businessById.put(business.id(), business);
 			SubscriptionRow subscription = latestSubscriptions.get(business.id());
 			businessPlans.put(business.id(), subscription == null || subscription.planId() == null
 					? NO_PLAN : planNames.getOrDefault(subscription.planId(), NO_PLAN));
 		}
 
+		// SCRUM-495: MRR là doanh thu định kỳ quy đổi theo tháng của thuê bao còn
+		// hiệu lực — không phải doanh thu ghi nhận trong tháng thanh toán. Khoản
+		// năm/quý được trải đều từ tháng bookedAt trong số tháng mà cơ sở thực sự
+		// active (không cộng vào tháng trước khi cơ sở tồn tại hoặc sau khi churn).
 		for (PaymentRow payment : repository.findPayments()) {
 			if (!isPaid(payment) || payment.bookedAt() == null || payment.amount() == null) {
-				continue;
-			}
-			LocalDate booked = payment.bookedAt().toLocalDate();
-			LocalDate month = booked.withDayOfMonth(1);
-			if (!monthStarts.contains(month)) {
 				continue;
 			}
 			long divisor = monthsPerCycle(payment.billingCycle());
 			if (divisor == 0) {
 				continue; // LIFETIME không phải doanh thu định kỳ.
 			}
+			LocalDate bookedMonth = payment.bookedAt().toLocalDate().withDayOfMonth(1);
 			long monthly = Math.round(payment.amount().doubleValue() / divisor);
 			String plan = payment.planId() == null ? businessPlans.getOrDefault(payment.businessId(), NO_PLAN)
 					: planNames.getOrDefault(payment.planId(), NO_PLAN);
 			String channel = channels.getOrDefault(payment.businessId(), DIRECT);
-			buckets.computeIfAbsent(new MetricKey(month, plan, channel), key -> new Bucket()).mrr += monthly;
+			BusinessRow business = businessById.get(payment.businessId());
+			SubscriptionRow subscription = latestSubscriptions.get(payment.businessId());
+			for (int offset = 0; offset < divisor; offset++) {
+				LocalDate month = bookedMonth.plusMonths(offset);
+				if (!monthStarts.contains(month) || !activeInMonth(business, subscription, month)) {
+					continue;
+				}
+				buckets.computeIfAbsent(new MetricKey(month, plan, channel), key -> new Bucket()).mrr += monthly;
+			}
 		}
 
 		List<MetricRow> rows = new ArrayList<>();
@@ -207,7 +220,7 @@ public class SaasMetricsService {
 			}
 			rows.add(new MetricRow(key.month(), key.plan(), key.channel(), label(key.channel()), bucket.mrr,
 					bucket.newBusinesses, bucket.churned, rate(bucket.churned, bucket.activeStart),
-					bucket.active == 0 ? 0 : bucket.mrr / bucket.active, bucket.active));
+					bucket.active == 0 ? 0 : bucket.mrr / bucket.active, bucket.active, bucket.activeStart));
 		});
 		rows.sort(Comparator.comparing(MetricRow::month).reversed()
 			.thenComparing(MetricRow::plan)
@@ -255,14 +268,17 @@ public class SaasMetricsService {
 		int newBusinesses = 0;
 		int churned = 0;
 		long active = 0;
+		long activeStart = 0;
 		for (MetricRow row : monthRows) {
 			mrr += row.mrr();
 			newBusinesses += row.newBusinesses();
 			churned += row.churned();
 			active += row.activeBusinesses();
+			activeStart += row.activeStartBusinesses();
 		}
+		// SCRUM-495: cùng công thức churned / activeStart của từng dòng chi tiết.
 		return new MetricRow(month, "TOAN_HE", DIRECT, "Tổng hợp", mrr, newBusinesses, churned,
-				rate(churned, churned + active), active == 0 ? 0 : mrr / active, active);
+				rate(churned, activeStart), active == 0 ? 0 : mrr / active, active, activeStart);
 	}
 
 	private static Map<String, Long> aggregate(List<MetricRow> rows, java.util.function.Function<MetricRow, String> key) {
@@ -275,6 +291,18 @@ public class SaasMetricsService {
 
 	private static double rate(long part, long whole) {
 		return whole == 0 ? 0 : Math.round(10000.0 * part / whole) / 100.0;
+	}
+
+	private static boolean activeInMonth(BusinessRow business, SubscriptionRow subscription, LocalDate month) {
+		if (business == null) {
+			return false;
+		}
+		if (business.createdAt() != null
+				&& !business.createdAt().toLocalDate().isBefore(month.plusMonths(1))) {
+			return false;
+		}
+		LocalDate churn = churnDate(business, subscription);
+		return churn == null || !churn.isBefore(month.plusMonths(1));
 	}
 
 	private static boolean isPaid(PaymentRow payment) {
@@ -366,7 +394,8 @@ public class SaasMetricsService {
 	}
 
 	public record MetricRow(LocalDate month, String plan, String channel, String channelLabel, long mrr,
-			int newBusinesses, int churned, double churnRate, long arpu, long activeBusinesses) {
+			int newBusinesses, int churned, double churnRate, long arpu, long activeBusinesses,
+			long activeStartBusinesses) {
 	}
 
 	public record ChannelAssignmentView(UUID businessId, String name, String channel, String channelLabel, String note,

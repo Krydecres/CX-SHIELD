@@ -1,0 +1,18 @@
+# 2026-12-08 12:44:53 +0700
+$ curl -X POST -H X-API-Key: x http://localhost:8080/api/v1/external/reviews
+HTTP/1.1 500 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Tue, 08 Dec 2026 05:44:53 GMT
+Connection: close
+
+{"success":false,"message":"Đã xảy ra lỗi máy chủ: Request method 'POST' is not supported","data":null,"timestamp":"2026-12-08T05:44:53.810179400Z"}

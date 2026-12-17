@@ -1,0 +1,3 @@
+audit_logs (SALES_CHANNEL) của cơ sở thử sau khi đổi kênh từ "Trực tiếp" sang "Online" trên D6-11:
+{"action":"UPDATE","object_type":"SALES_CHANNEL","before_data":{"channel":"ONLINE"},"after_data":{"channel":"ONLINE"}}
+→ before_data phải là DIRECT.

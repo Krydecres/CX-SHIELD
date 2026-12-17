@@ -1,0 +1,4 @@
+Kiểm thử lại 16/12/2026 trên dev @ 8cba9bc (Hiếu sửa: 5e69835 SCRUM-626, 93021be SCRUM-625)
+QA-PROBE WB-06 rows=[MetricRow[month=2026-12-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=100000, newBusinesses=0, churned=0, churnRate=0.0, arpu=100000, activeBusinesses=1, activeStartBusinesses=1], MetricRow[month=2026-11-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=100000, newBusinesses=0, churned=0, churnRate=0.0, arpu=100000, activeBusinesses=1, activeStartBusinesses=1], MetricRow[month=2026-10-01, plan=Cơ bản, channel=DIRECT, channelLabel=Trực tiếp, mrr=100000, newBusinesses=1, churned=0, churnRate=0.0, arpu=100000, activeBusinesses=1, activeStartBusinesses=1]]
+QA-PROBE WB-06 summary(12/2026) mrr=100000 active=1 arpu=100000
+QA-PROBE WB-07 before_data={channel=ONLINE}

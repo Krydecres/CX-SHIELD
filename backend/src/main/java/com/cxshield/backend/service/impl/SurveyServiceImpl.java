@@ -235,8 +235,10 @@ public class SurveyServiceImpl implements SurveyService {
         // SCRUM-611: không dùng fallback Place ID giả khi chi nhánh chưa cấu hình Google Maps —
         // reviewDirectUrl để trống để frontend hiển thị thông báo chưa cấu hình và cho bỏ qua.
         ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
+        String platformLabel = displayPlatformName(platform);
         result.setReviewDirectUrl(platform != null ? platform.getReviewDirectUrl() : null);
         result.setPlaceName(platform != null ? platform.getPlaceName() : null);
+        result.setPlatformName(platformLabel);
         if (surveyRewardIssuer != null) {
             try {
                 surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
@@ -248,7 +250,7 @@ public class SurveyServiceImpl implements SurveyService {
         if (isPositive) {
             result.setTargetScreen("M1-02");
             result.setAllowUrgentCall(false);
-            result.setMessage("Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên Google Maps.");
+            result.setMessage("Cảm ơn bạn đã hài lòng! Hãy chia sẻ trải nghiệm tuyệt vời lên " + platformLabel + ".");
             String reviewUrl = platform != null && platform.getReviewDirectUrl() != null
                     && !platform.getReviewDirectUrl().isBlank()
                     ? platform.getReviewDirectUrl() : null;
@@ -295,7 +297,7 @@ public class SurveyServiceImpl implements SurveyService {
         String reviewUrl = platform != null && platform.getReviewDirectUrl() != null
                 ? platform.getReviewDirectUrl()
                 : "https://maps.google.com";
-        String platformName = platform != null ? platform.getPlatformName() : "Google Maps";
+        String platformName = displayPlatformName(platform);
         String placeName = platform != null ? platform.getPlaceName() : "";
         UUID platformId = platform != null ? platform.getId() : null;
 
@@ -307,7 +309,7 @@ public class SurveyServiceImpl implements SurveyService {
                 platformName,
                 reviewUrl,
                 placeName,
-                "Chuyển tiếp tới trang đánh giá công khai Google Maps của cơ sở"
+                "Chuyển tiếp tới trang đánh giá công khai " + platformName + " của cơ sở"
         );
     }
 
@@ -347,23 +349,63 @@ public class SurveyServiceImpl implements SurveyService {
             throw ex;
         }
 
-        log.info("Khách 4-5 sao bấm chuyển tiếp sang Google Maps (Response ID: {})", response.getId());
+        String platformLabel = displayPlatformName(platform);
+        log.info("Khách 4-5 sao bấm chuyển tiếp sang {} (Response ID: {})", platformLabel, response.getId());
 
         return new GoogleRedirectResponseDto(
                 response.getId(),
                 response.getRedirectClickedAt(),
                 platform.getId(),
-                platform.getPlatformName(),
+                platformLabel,
                 platform.getReviewDirectUrl(),
                 platform.getPlaceName(),
-                "Chuyển hướng đến trang viết đánh giá Google Maps thành công"
+                "Chuyển hướng đến trang viết đánh giá " + platformLabel + " thành công"
         );
+    }
+
+    private static String displayPlatformName(ReviewPlatform platform) {
+        if (platform == null || platform.getPlatformName() == null || platform.getPlatformName().isBlank()) {
+            return "Google Maps";
+        }
+        String name = platform.getPlatformName().trim();
+        return "GOOGLE".equalsIgnoreCase(name) ? "Google Maps" : name;
     }
 
     @Override
     public SurveySession getSession(UUID sessionId) {
         return surveySessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiên khảo sát"));
+    }
+
+    @Override
+    public SurveySessionPublicDto getPublicSession(UUID sessionId) {
+        SurveySession session = getSession(sessionId);
+        String businessName = null;
+        String branchName = null;
+        try {
+            if (session.getBusinessId() != null && businessRepository != null) {
+                businessName = businessRepository.findById(session.getBusinessId())
+                        .map(Business::getDisplayName).orElse(null);
+            }
+        } catch (RuntimeException ignored) {
+            // best-effort: thiếu tên cơ sở không được làm hỏng endpoint công khai
+        }
+        try {
+            if (session.getBranchId() != null && branchRepository != null) {
+                branchName = branchRepository.findById(session.getBranchId())
+                        .map(Branch::getName).orElse(null);
+            }
+        } catch (RuntimeException ignored) {
+            // best-effort
+        }
+        return new SurveySessionPublicDto(
+                session.getId(),
+                session.getBusinessId(),
+                session.getBranchId(),
+                businessName,
+                branchName,
+                session.getStatus(),
+                session.getTableOrAreaCode());
     }
 
     Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {

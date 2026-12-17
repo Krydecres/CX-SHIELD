@@ -1,0 +1,13 @@
+== SCRUM-559 dev @ fac0407
+-- thiếu email
+{"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."}
+HTTP 400
+-- DELETE domain-policy
+{"code":"METHOD_NOT_ALLOWED","message":"Phương thức HTTP không được hỗ trợ."}
+HTTP 405
+-- PATCH external/reviews
+{"code":"METHOD_NOT_ALLOWED","message":"Phương thức HTTP không được hỗ trợ."}
+HTTP 405
+-- path không tồn tại
+{"code":"NOT_FOUND","message":"Đường dẫn không tồn tại."}
+HTTP 404

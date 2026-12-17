@@ -18,19 +18,25 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.StaffRepository;
 import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
+import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 
 @Service
 public class ComplaintService {
 
 	private static final String NO_PERMISSION = "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được cập nhật khiếu nại.";
-	private static final List<String> STATUSES = List.of("NEW", "IN_PROGRESS", "RESOLVED", "CLOSED_WITH_NOTE");
+	// SCRUM-606: thêm bước Quản lý duyệt (PENDING_APPROVAL) giữa xử lý và hoàn tất.
+	private static final List<String> STATUSES = List.of("NEW", "IN_PROGRESS", "PENDING_APPROVAL", "RESOLVED", "CLOSED_WITH_NOTE");
+
+	/** SCRUM-606: chỉ Chủ cơ sở / Quản lý chi nhánh được duyệt hoàn tất khiếu nại. */
+	private static final List<String> MANAGER_ROLES = List.of("OWNER", "BRANCH_MANAGER");
 	private static final List<String> PRIORITIES = List.of("LOW", "NORMAL", "HIGH", "URGENT");
 
 	private static final Logger log = LoggerFactory.getLogger(ComplaintService.class);
@@ -39,6 +45,9 @@ public class ComplaintService {
 	private final StaffRepository staffRepository;
 	private final ComplaintRepository complaintRepository;
 	private final Clock clock;
+
+	@Autowired(required = false)
+	private AuditLogService auditLogService;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -89,6 +98,11 @@ public class ComplaintService {
 		IncidentTicketRow existing = complaintRepository.findTickets(token, List.of(feedbackId)).stream()
 			.findFirst()
 			.orElse(null);
+		// SCRUM-606: luồng duyệt — chỉ gửi duyệt khi đang xử lý; hoàn tất/đóng chỉ
+		// bởi quản lý và chỉ từ PENDING_APPROVAL; đang chờ duyệt thì nhân viên
+		// không tự chuyển trạng thái khác được.
+		String currentStatus = existing == null ? "NEW" : feedbackStatus(existing.status());
+		enforceApprovalFlow(token, userId, branch.businessId(), currentStatus, status);
 		Map<String, Object> values = new LinkedHashMap<>();
 		values.put("status", ticketStatus(status));
 		values.put("priority", priority.toLowerCase(java.util.Locale.ROOT));
@@ -109,10 +123,11 @@ public class ComplaintService {
 		Map<String, Object> log = new LinkedHashMap<>();
 		log.put("ticket_id", saved.id());
 		log.put("user_id", userId);
-		log.put("action", "Ticket updated: status=" + status + ", assignment="
-				+ (request.assignedToUserId() == null ? "cleared" : "set") + ", note="
-				+ (resolutionNote == null ? "unchanged" : "updated") + ", compensation="
-				+ (request.compensationVoucherId() == null ? "cleared" : "attached"));
+		// SCRUM-608: nhật ký hiển thị trên D4-05 — ghi tiếng Việt ngay từ backend.
+		log.put("action", "Cập nhật xử lý: trạng thái " + statusLabel(status)
+				+ ", phân công " + (request.assignedToUserId() == null ? "đã gỡ" : "đã đặt")
+				+ ", ghi chú " + (resolutionNote == null ? "giữ nguyên" : "đã cập nhật")
+				+ ", voucher đền bù " + (request.compensationVoucherId() == null ? "đã gỡ" : "đã gắn") + ".");
 		complaintRepository.insertLog(token, log);
 
 		// SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự khi được phân công mới.
@@ -122,7 +137,108 @@ public class ComplaintService {
 					"Được phân công xử lý khiếu nại",
 					"Bạn được phân công xử lý khiếu nại · trạng thái " + status + " · ưu tiên " + priority + ".");
 		}
+
+		// SCRUM-606: vừa gửi duyệt → thông báo cho mọi quản lý (OWNER/BRANCH_MANAGER) của cơ sở.
+		if ("PENDING_APPROVAL".equals(status) && !"PENDING_APPROVAL".equals(currentStatus)) {
+			notifyManagersPendingApproval(token, branch, saved, userId);
+		}
+		if (auditLogService != null) {
+			String auditAction = ("RESOLVED".equals(status) || "CLOSED_WITH_NOTE".equals(status))
+					? "APPROVE"
+					: "UPDATE";
+			Map<String, Object> before = new LinkedHashMap<>();
+			before.put("status", currentStatus);
+			before.put("priority", existing != null && existing.priority() != null
+					? existing.priority().toUpperCase(java.util.Locale.ROOT)
+					: "NORMAL");
+			before.put("assignedToUserId", previousAssignee);
+			before.put("compensationVoucherId", existing == null ? null : existing.compensationVoucherId());
+			Map<String, Object> after = new LinkedHashMap<>();
+			after.put("status", status);
+			after.put("priority", priority);
+			after.put("assignedToUserId", request.assignedToUserId());
+			after.put("compensationVoucherId", request.compensationVoucherId());
+			if (resolutionNote != null) {
+				after.put("resolutionNote", resolutionNote);
+			}
+			auditLogService.recordForUser(token, branch.businessId(), userId, auditAction, "COMPLAINT",
+					feedbackId.toString(), branchId, before, after, "Cập nhật xử lý khiếu nại");
+		}
 		return toResponse(row, saved);
+	}
+
+	/** SCRUM-606: kiểm tra quyền/chuyển đổi trạng thái qua bước Quản lý duyệt. */
+	private void enforceApprovalFlow(String token, UUID userId, UUID businessId, String currentStatus, String targetStatus) {
+		boolean manager = isManager(token, userId, businessId);
+		boolean finalTarget = "RESOLVED".equals(targetStatus) || "CLOSED_WITH_NOTE".equals(targetStatus);
+		if (finalTarget) {
+			if (!manager) {
+				throw new ApiException(HttpStatus.FORBIDDEN, "MANAGER_APPROVAL_REQUIRED",
+						"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới được duyệt hoàn tất khiếu nại. "
+								+ "Vui lòng gửi quản lý duyệt trước.");
+			}
+			if (!"PENDING_APPROVAL".equals(currentStatus)) {
+				throw ApiException.unprocessable("INVALID_STATUS_TRANSITION",
+						"Khiếu nại phải qua bước quản lý duyệt (Chờ quản lý duyệt) trước khi hoàn tất hoặc đóng.");
+			}
+		}
+		if ("PENDING_APPROVAL".equals(targetStatus)
+				&& !"PENDING_APPROVAL".equals(currentStatus)
+				&& !"IN_PROGRESS".equals(currentStatus)) {
+			throw ApiException.unprocessable("INVALID_STATUS_TRANSITION",
+					"Chỉ gửi quản lý duyệt được khi khiếu nại đang ở trạng thái Đang xử lý.");
+		}
+		if ("PENDING_APPROVAL".equals(currentStatus)
+				&& !"PENDING_APPROVAL".equals(targetStatus)
+				&& !manager) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "MANAGER_APPROVAL_REQUIRED",
+					"Khiếu nại đang chờ quản lý duyệt. Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới được duyệt hoặc trả lại xử lý.");
+		}
+	}
+
+	private boolean isManager(String token, UUID userId, UUID businessId) {
+		try {
+			return accountRepository.findActiveMemberships(token, userId).stream()
+				.filter(membership -> businessId.equals(membership.businessId()))
+				.filter(membership -> "ACTIVE".equalsIgnoreCase(membership.status()))
+				.anyMatch(membership -> MANAGER_ROLES.contains(membership.roleName()));
+		}
+		catch (RuntimeException ex) {
+			return false;
+		}
+	}
+
+	private void notifyManagersPendingApproval(String token, BranchRow branch, IncidentTicketRow ticket, UUID actorUserId) {
+		try {
+			for (StaffMembershipRow member : staffRepository.findStaffMemberships(token, branch.businessId())) {
+				if (member.userId() == null || member.userId().equals(actorUserId)) {
+					continue;
+				}
+				if (!"ACTIVE".equalsIgnoreCase(member.status()) || member.deletedAt() != null) {
+					continue;
+				}
+				if (!MANAGER_ROLES.contains(member.roleName())) {
+					continue;
+				}
+				notifyAssignee(token, branch, ticket, member.userId(), "COMPLAINT_PENDING_APPROVAL",
+						"Khiếu nại chờ duyệt hoàn tất",
+						"Một khiếu nại đã được gửi quản lý duyệt. Vui lòng xem xét duyệt hoàn tất hoặc trả lại xử lý.");
+			}
+		}
+		catch (RuntimeException ex) {
+			log.warn("Không thông báo được cho quản lý về khiếu nại chờ duyệt: {}", ex.getMessage());
+		}
+	}
+
+	/** SCRUM-608: nhãn tiếng Việt cho trạng thái — dùng trong nội dung nhật ký phía server. */
+	static String statusLabel(String status) {
+		return switch (status == null ? "" : status) {
+			case "IN_PROGRESS" -> "Đang xử lý";
+			case "PENDING_APPROVAL" -> "Chờ quản lý duyệt";
+			case "RESOLVED" -> "Đã giải quyết";
+			case "CLOSED_WITH_NOTE" -> "Đóng kèm ghi chú";
+			default -> "Mới";
+		};
 	}
 
 	/** SCRUM-165 (E18.2): dòng thời gian nhật ký tiến độ xử lý của khiếu nại, cũ → mới. */
@@ -182,13 +298,20 @@ public class ComplaintService {
 		Map<String, Object> log = new LinkedHashMap<>();
 		log.put("ticket_id", saved.id());
 		log.put("user_id", userId);
-		log.put("action", "Escalated by " + userId + ": priority " + currentPriority + " -> " + newPriority
-				+ ", status " + currentStatus + " -> " + newStatus);
+		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
+				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
 		complaintRepository.insertLog(token, log);
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",
 					"Khiếu nại được leo thang lên mức ưu tiên " + newPriority + ". Vui lòng tiếp tục xử lý.");
+		}
+		if (auditLogService != null) {
+			auditLogService.recordForUser(token, branch.businessId(), userId, "UPDATE", "COMPLAINT",
+					feedbackId.toString(), branchId,
+					Map.of("priority", currentPriority, "status", currentStatus),
+					Map.of("priority", newPriority, "status", newStatus),
+					"Leo thang mức ưu tiên xử lý khiếu nại");
 		}
 		return toResponse(row, saved);
 	}
@@ -328,7 +451,8 @@ public class ComplaintService {
 	private static long slaHoursFor(String status) {
 		return switch (status) {
 			case "NEW" -> 24L;
-			case "IN_PROGRESS" -> 72L;
+			// SCRUM-606: đang chờ duyệt vẫn tính vào hạn xử lý 72h như đang xử lý.
+			case "IN_PROGRESS", "PENDING_APPROVAL" -> 72L;
 			default -> 0L;
 		};
 	}
@@ -345,6 +469,7 @@ public class ComplaintService {
 		return switch (status) {
 			case "NEW" -> "open";
 			case "IN_PROGRESS" -> "in_progress";
+			case "PENDING_APPROVAL" -> "pending_approval";
 			case "RESOLVED" -> "resolved";
 			case "CLOSED_WITH_NOTE" -> "closed";
 			default -> throw new IllegalStateException("Unsupported complaint status");
@@ -357,6 +482,7 @@ public class ComplaintService {
 		}
 		return switch (status.toLowerCase(java.util.Locale.ROOT)) {
 			case "in_progress" -> "IN_PROGRESS";
+			case "pending_approval" -> "PENDING_APPROVAL";
 			case "resolved" -> "RESOLVED";
 			case "closed", "closed_with_note" -> "CLOSED_WITH_NOTE";
 			default -> "NEW";

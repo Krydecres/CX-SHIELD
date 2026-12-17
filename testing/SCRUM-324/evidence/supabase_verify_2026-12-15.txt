@@ -1,0 +1,10 @@
+=== Supabase Live Verification (15/12/2026 12:10+07:00) ===
+Table: public.feedbacks (28 columns including voice_record_url, voice_duration_seconds, transcript_text, stt_status)
+Latest verified live row:
+  id = a4756a94-f742-4ef8-8a7a-d8dcf1783187
+  response_id = 9613026c-658b-4ff4-a101-43f016d23c77
+  stt_status = COMPLETED
+  voice_duration_seconds = 5
+  status = NEW
+  comment_text = QA Retest SCRUM-598/324: Mon an nguoi, phuc vu cham
+  transcript_text = Mon an hoi nguoi va phuc vu hoi cham (STT Web Speech API)

@@ -36,7 +36,7 @@ public class VoucherRedemptionController {
 	@PostMapping("/api/v1/businesses/{businessId}/voucher-redemptions")
 	public RedemptionResponse redeem(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
 			@Valid @RequestBody RedemptionRequest request) {
-		return service.redeem(jwt.getTokenValue(), businessId, request);
+		return service.redeem(jwt.getTokenValue(), UUID.fromString(jwt.getSubject()), businessId, request);
 	}
 
 	/**
@@ -52,7 +52,8 @@ public class VoucherRedemptionController {
 		if (branches.stream().noneMatch(branch -> branch.id().equals(branchId))) {
 			throw ApiException.notFound("BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập.");
 		}
-		return thankYouRewardService.markVoucherUsed(businessId, branchId, code);
+		return thankYouRewardService.markVoucherUsed(jwt.getTokenValue(), UUID.fromString(jwt.getSubject()),
+				businessId, branchId, code);
 	}
 
 }

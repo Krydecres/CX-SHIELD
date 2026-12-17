@@ -1,0 +1,32 @@
+Đăng ký tài khoản ngoài cơ sở (không thuộc doanh nghiệp nào): HTTP 201 
+
+### R-1 Người ngoài đọc quy tắc phân luồng của cơ sở
+> [OUT] GET /api/v1/businesses/{biz}/routing-rules
+< HTTP 200
+{"success": true, "message": "Thành công", "data": {"id": "c9a94909-c21d-4425-bc79-0a42318f814d", "businessId": "{biz}", "satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-16T12:26:13.282575700Z", "updatedAt": "2026-12-16T12:26:49.544429100Z"}, "timestamp": "2026-12-16T12:27:16.681379400Z"}
+
+### R-2 Người ngoài đổi quy tắc phân luồng của cơ sở
+> [OUT] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": false}
+< HTTP 200
+{"success": true, "message": "Cập nhật quy tắc phân luồng cảm xúc thành công", "data": {"id": "c9a94909-c21d-4425-bc79-0a42318f814d", "businessId": "{biz}", "satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": false, "createdAt": "2026-12-16T12:26:13.282575700Z", "updatedAt": "2026-12-16T12:27:17.529790600Z"}, "timestamp": "2026-12-16T12:27:18.238934Z"}
+
+### R-3 Người ngoài đọc từ khoá phễu
+> [OUT] GET /api/v1/businesses/{biz}/keywords
+< HTTP 200
+{"success": true, "message": "Thành công", "data": [], "timestamp": "2026-12-16T12:27:19.103493900Z"}
+
+### R-4 Người ngoài thêm từ khoá phễu
+> [OUT] POST /api/v1/businesses/{biz}/keywords  body={"keyword": "qa-ngoai", "sentiment": "NEGATIVE"}
+< HTTP 200
+{"success": true, "message": "Thêm từ khóa gợi ý thành công", "data": {"id": "7551bc6c-3b56-4c4a-bc78-c0dc2f4b9d64", "businessId": "{biz}", "industry": "FNB", "keyword": "qa-ngoai", "active": true, "createdAt": "2026-12-16T12:27:20.236912900Z", "updatedAt": "2026-12-16T12:27:20.236912900Z"}, "timestamp": "2026-12-16T12:27:20.869104100Z"}
+
+### R-5 Chưa đăng nhập đổi quy tắc
+> [NONE] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": false}
+< HTTP 401
+null
+
+### R-6 Chủ đọc lại quy tắc
+> [OWNER] GET /api/v1/businesses/{biz}/routing-rules
+< HTTP 200
+{"success": true, "message": "Thành công", "data": {"id": "c9a94909-c21d-4425-bc79-0a42318f814d", "businessId": "{biz}", "satisfiedMinScore": 1, "satisfiedMaxScore": 5, "publicReviewEnabled": false, "createdAt": "2026-12-16T12:26:13.282575700Z", "updatedAt": "2026-12-16T12:27:17.529790600Z"}, "timestamp": "2026-12-16T12:27:22.169379300Z"}
+

@@ -64,4 +64,46 @@ void main() {
       expect(find.byType(QrImageView), findsOneWidget);
     },
   );
+
+  testWidgets('SCRUM-549: có nút Lưu ảnh voucher; bấm vào khóa double-tap và không crash', (
+    tester,
+  ) async {
+    const offer = RewardOffer(
+      rewardId: 'reward-1',
+      name: 'Voucher lưu ảnh',
+      type: 'DISCOUNT_PERCENT',
+      value: 10,
+      voucherCode: 'CX-SAVEIMG',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: M202VoucherScreen(offer: offer)),
+    );
+
+    final saveButton = find.byKey(const Key('voucher-save-image-button'));
+    expect(saveButton, findsOneWidget);
+    expect(find.text('Lưu ảnh voucher'), findsOneWidget);
+
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
+    await tester.pump();
+
+    // Handler bắt đầu chạy đồng bộ: khóa double-tap + đổi nhãn. Việc chụp PNG
+    // (RenderRepaintBoundary.toImage) hoàn tất ở async zone của engine nên
+    // chỉ kiểm chứng được trên web thật, không khẳng định trong VM test này.
+    expect(find.text('Đang lưu ảnh…'), findsOneWidget);
+    final button = tester.widget<FilledButton>(saveButton);
+    expect(button.onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('SCRUM-549: mở màn không kèm offer (F5 mất state) hiện thông báo không tìm thấy thay vì crash', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: M202VoucherScreen()));
+
+    expect(find.byKey(const Key('voucher-not-found-message')), findsOneWidget);
+    expect(find.textContaining('Không tìm thấy thông tin voucher'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

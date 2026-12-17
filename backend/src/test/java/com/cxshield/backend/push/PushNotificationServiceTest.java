@@ -3,6 +3,8 @@ package com.cxshield.backend.push;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -24,8 +26,10 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.mobile.PushDeviceRepository;
 import com.cxshield.backend.mobile.PushDeviceRepository.DeviceRow;
+import com.cxshield.backend.push.PushNotificationRepository.MemberRow;
 import com.cxshield.backend.push.PushNotificationRepository.PushRow;
 import com.cxshield.backend.push.PushNotificationService.CreateRequest;
 import com.cxshield.backend.push.PushNotificationService.InboxView;
@@ -116,6 +120,62 @@ class PushNotificationServiceTest {
 			.hasMessageContaining("không phải của bạn");
 	}
 
+	// ------------------------------------------------------------- SCRUM-616: IDOR broadcast
+
+	private PushRow broadcastRow(UUID businessId) {
+		return new PushRow(UUID.randomUUID(), businessId, BRANCH, null, "COMPLAINT", "NORMAL", "Thông báo chung",
+				"Nội dung", "/complaints/x", "COMPLAINT", UUID.randomUUID(), null, null, null, NOW_AT);
+	}
+
+	@Test
+	void nguoiDungCoSoKhacKhongDanhDauDocDuocBroadcastCuaCoSoNay() {
+		UUID businessB = UUID.randomUUID();
+		PushRow saved = repository.insert(broadcastRow(businessB));
+		when(repository.isActiveMember(businessB, USER)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.markRead(USER, saved.id()))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getStatus().value()).isEqualTo(403);
+				assertThat(ex.getMessage()).contains("không thuộc cơ sở của bạn");
+			});
+		verify(repository, never()).markRead(any(), any());
+		assertThat(repository.findById(saved.id()).orElseThrow().readAt()).isNull();
+	}
+
+	@Test
+	void thanhVienCungCoSoDanhDauDocDuocBroadcastCuaChinhCoSo() {
+		PushRow saved = repository.insert(broadcastRow(BUSINESS));
+		when(repository.isActiveMember(BUSINESS, USER)).thenReturn(true);
+
+		var view = service.markRead(USER, saved.id());
+
+		assertThat(view.read()).isTrue();
+		assertThat(repository.findById(saved.id()).orElseThrow().readAt()).isNotNull();
+	}
+
+	@Test
+	void repositoryIsActiveMemberSmokeFailClosedVaSqlDungMembershipActive() {
+		// Smoke không có dữ liệu membership: fail-closed thay vì cho qua.
+		assertThat(new PushNotificationRepository(null, true).isActiveMember(BUSINESS, USER)).isFalse();
+
+		Db db = mock(Db.class);
+		when(db.isEnabled()).thenReturn(true);
+		when(db.service()).thenReturn(Db.Session.SERVICE);
+		when(db.list(eq(Db.Session.SERVICE), eq(MemberRow.class), anyString(), eq(BUSINESS), eq(USER)))
+			.thenReturn(List.of(new MemberRow(USER)));
+		PushNotificationRepository real = new PushNotificationRepository(db, false);
+
+		assertThat(real.isActiveMember(BUSINESS, USER)).isTrue();
+
+		org.mockito.ArgumentCaptor<String> sql = org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(db).list(eq(Db.Session.SERVICE), eq(MemberRow.class), sql.capture(), eq(BUSINESS), eq(USER));
+		assertThat(sql.getValue())
+			.contains("from memberships")
+			.contains("business_id = ?")
+			.contains("user_id = ?")
+			.contains("status = 'ACTIVE'");
+	}
+
 	@Test
 	void danhDauTatCaChiAnhHuongCuaToi() {
 		repository.insert(row(USER, "URGENT", null));
@@ -193,10 +253,26 @@ class PushNotificationServiceTest {
 
 	@Test
 	void taoThongBaoChoMotNguoiCuThe() {
+		// SCRUM-616: người nhận phải là thành viên ACTIVE của cơ sở.
+		when(repository.isActiveMember(BUSINESS, OTHER)).thenReturn(true);
+
 		var created = service.create(TOKEN, USER, request(OTHER, "NORMAL", null, null));
 
 		assertThat(created).hasSize(1);
 		assertThat(created.get(0).deepLink()).isNull();
+	}
+
+	@Test
+	void taoThongBaoChoNguoiNgoaiCoSoBiTuChoiVaKhongGhiDb() {
+		when(repository.isActiveMember(BUSINESS, OTHER)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.create(TOKEN, USER, request(OTHER, "NORMAL", null, null)))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getStatus().value()).isEqualTo(422);
+				assertThat(ex.getCode()).isEqualTo("RECIPIENT_NOT_IN_BUSINESS");
+			});
+		verify(repository, never()).insert(any());
+		assertThat(repository.findForUser(OTHER, List.of(BUSINESS), false, 10)).isEmpty();
 	}
 
 	@Test

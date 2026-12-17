@@ -3,6 +3,7 @@ package com.cxshield.backend.account;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository.BranchRow;
@@ -20,12 +21,19 @@ public class AccountService {
 
 	private final AccountRepository accountRepository;
 
+	@Autowired(required = false)
+	private StaffService staffService;
+
 	public AccountService(AccountRepository accountRepository) {
 		this.accountRepository = accountRepository;
 	}
 
 	public MeResponse getMe(String token, UUID userId, String tokenEmail) {
 		UserRow user = accountRepository.findUser(token, userId).orElse(null);
+		String resolvedEmail = user != null && user.email() != null ? user.email() : tokenEmail;
+		if (staffService != null && resolvedEmail != null && !resolvedEmail.isBlank()) {
+			staffService.claimPendingInvitations(userId, resolvedEmail);
+		}
 		List<MembershipRow> memberships = accountRepository.findActiveMemberships(token, userId);
 		// Onboarding chỉ coi là xong khi cơ sở đầu tiên đã có chi nhánh (bước tạo chi nhánh có thể lỗi giữa chừng).
 		boolean onboarded = !memberships.isEmpty()

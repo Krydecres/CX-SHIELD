@@ -1,0 +1,2 @@
+Kiểm thử lại 16/12/2026 (dev @ 8cba9bc): đổi cơ sở thử "QA CN 1612b" từ Trực tiếp sang Online trên D6-11
+audit_logs (SALES_CHANNEL): before_data {"channel":"DIRECT"} → after_data {"channel":"ONLINE"}  → ĐÚNG

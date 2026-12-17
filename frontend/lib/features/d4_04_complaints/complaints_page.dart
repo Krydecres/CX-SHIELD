@@ -67,18 +67,20 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
       if (mounted && branchId == _branchId) {
         setState(() {
           _items = items;
+          _error = null;
           _loading = false;
         });
       }
     } on ApiException catch (e) {
-      if (mounted) {
+      // Audit: bỏ qua lỗi của lần tải cũ khi đã chuyển chi nhánh.
+      if (mounted && branchId == _branchId) {
         setState(() {
           _error = e.message;
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && branchId == _branchId) {
         setState(() {
           _error = 'Không thể tải danh sách phản ánh: $e';
           _loading = false;
@@ -124,12 +126,18 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
               Card(
                 child: ListTile(
                   leading: CircleAvatar(
+                    // SCRUM-608 (retest): chữ trắng đậm trên nền đậm để đọc rõ
+                    // số sao — trước đây chữ tối trên nền rất nhạt bị chìm.
                     backgroundColor: item.urgentCallback
-                        ? const Color(0xFFFEF2F2)
-                        : const Color(0xFFFFFBEB),
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFD97706),
+                    foregroundColor: Colors.white,
                     child: Text(
                       '${item.starRating}★',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   title: Text(
@@ -154,8 +162,38 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/complaints/${item.id}'),
+                  // SCRUM-608 (retest): hiện badge "Quá hạn" nổi bật khi backend
+                  // đánh dấu overdue (quá SLA) để quản lý thấy ngay trong danh sách.
+                  trailing: item.overdue
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              key: const Key('complaint-overdue-badge'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDC2626),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Quá hạn',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        )
+                      : const Icon(Icons.chevron_right),
+                  // Audit: push (không thay stack như go) để nút Quay lại ở D4-05 hoạt động.
+                  onTap: () => context.push('/complaints/${item.id}'),
                 ),
               ),
           ],
@@ -166,6 +204,8 @@ class _ComplaintsPageState extends State<ComplaintsPage> {
 
 String _statusLabel(String status) => switch (status) {
   'IN_PROGRESS' => 'Đang xử lý',
+  // SCRUM-606: bước quản lý duyệt phải có nhãn riêng, không rơi về "Mới".
+  'PENDING_APPROVAL' => 'Chờ quản lý duyệt',
   'RESOLVED' => 'Đã giải quyết',
   'CLOSED_WITH_NOTE' => 'Đã đóng',
   _ => 'Mới',

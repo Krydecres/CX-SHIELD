@@ -1,0 +1,81 @@
+### R-01 Không đăng nhập sửa quy tắc phân luồng
+> [NONE] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 401  (mong đợi 401) => PASS
+null
+
+### R-02 Người ngoài đọc quy tắc phân luồng
+> [OUT] GET /api/v1/businesses/{biz}/routing-rules
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-03 Người ngoài sửa quy tắc phân luồng
+> [OUT] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-04 Người ngoài đọc từ khóa
+> [OUT] GET /api/v1/businesses/{biz}/keywords
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-05 Người ngoài thêm từ khóa
+> [OUT] POST /api/v1/businesses/{biz}/keywords  body={"keyword": "qa-out"}
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-06 Người ngoài áp mẫu từ khóa ngành
+> [OUT] POST /api/v1/businesses/{biz}/keywords/apply-template  body={"industry": "FNB"}
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-07 Thu ngân đọc quy tắc phân luồng (thành viên được đọc)
+> [CS] GET /api/v1/businesses/{biz}/routing-rules
+< HTTP 200  (mong đợi 200) => PASS
+{"success": true, "message": "Thành công", "data": {"id": "9695011a-3a32-418d-a7f0-d287ada1b434", "businessId": "{biz}", "satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-17T07:17:51.424431500Z", "updatedAt": "2026-12-17T07:18:01.451550900Z"}, "timestamp": "2026-12-17T07:18:20.234156700Z"}
+
+### R-08 Thu ngân sửa quy tắc phân luồng
+> [CS] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 403  (mong đợi 403) => PASS
+{"code": "FORBIDDEN", "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được phép chỉnh sửa cài đặt phễu."}
+
+### R-09 Thu ngân thêm từ khóa
+> [CS] POST /api/v1/businesses/{biz}/keywords  body={"keyword": "qa-cs"}
+< HTTP 403  (mong đợi 403) => PASS
+{"code": "FORBIDDEN", "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được phép chỉnh sửa cài đặt phễu."}
+
+### R-10 Chủ cơ sở sửa quy tắc phân luồng
+> [OWNER] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 200  (mong đợi 200) => PASS
+{"success": true, "message": "Cập nhật quy tắc phân luồng cảm xúc thành công", "data": {"id": "9695011a-3a32-418d-a7f0-d287ada1b434", "businessId": "{biz}", "satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-17T07:17:51.424431500Z", "updatedAt": "2026-12-17T07:18:25.258549500Z"}, "timestamp": "2026-12-17T07:18:25.883750
+
+### R-11 Chủ cơ sở thêm từ khóa
+> [OWNER] POST /api/v1/businesses/{biz}/keywords  body={"keyword": "qa-owner-4240a9"}
+< HTTP 200  (mong đợi 200/201) => PASS
+{"success": true, "message": "Thêm từ khóa gợi ý thành công", "data": {"id": "0e3db71a-447a-4524-a7ec-473e3c05659e", "businessId": "{biz}", "industry": "FNB", "keyword": "qa-owner-4240a9", "active": true, "createdAt": "2026-12-17T07:18:27.662272Z", "updatedAt": "2026-12-17T07:18:27.662272Z"}, "timestamp": "2026-12-17T07:18:28.280578700Z"}
+
+### R-12 Thu ngân xoá từ khóa của chủ
+> [CS] DELETE /api/v1/businesses/{biz}/keywords/0e3db71a-447a-4524-a7ec-473e3c05659e
+< HTTP 403  (mong đợi 403) => PASS
+{"code": "FORBIDDEN", "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được phép chỉnh sửa cài đặt phễu."}
+
+### R-13 Người ngoài sửa từ khóa của chủ
+> [OUT] PUT /api/v1/businesses/{biz}/keywords/0e3db71a-447a-4524-a7ec-473e3c05659e  body={"keyword": "hack"}
+< HTTP 403  (mong đợi 403/404) => PASS
+{"code": "FORBIDDEN", "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."}
+
+### R-14 Quản lý chi nhánh sửa quy tắc phân luồng
+> [BM] PUT /api/v1/businesses/{biz}/routing-rules  body={"satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true}
+< HTTP 200  (mong đợi 200) => PASS
+{"success": true, "message": "Cập nhật quy tắc phân luồng cảm xúc thành công", "data": {"id": "9695011a-3a32-418d-a7f0-d287ada1b434", "businessId": "{biz}", "satisfiedMinScore": 4, "satisfiedMaxScore": 5, "publicReviewEnabled": true, "createdAt": "2026-12-17T07:17:51.424431500Z", "updatedAt": "2026-12-17T07:18:32.975416500Z"}, "timestamp": "2026-12-17T07:18:33.606188
+
+### R-15 Quản lý chi nhánh đọc từ khóa
+> [BM] GET /api/v1/businesses/{biz}/keywords
+< HTTP 200  (mong đợi 200) => PASS
+{"success": true, "message": "Thành công", "data": [{"id": "951cacde-11a3-457b-900b-1033d5582cdc", "businessId": "{biz}", "industry": "FNB", "keyword": "qa-owner-1712", "active": true, "createdAt": "2026-12-17T07:17:58.829568300Z", "updatedAt": "2026-12-17T07:17:58.829568300Z"}, {"id": "0e3db71a-447a-4524-a7ec-473e3c05659e", "businessId": "7cd2e4de-c99b-4b40-bf89-512
+
+### R-16 Chủ cơ sở xoá từ khóa
+> [OWNER] DELETE /api/v1/businesses/{biz}/keywords/0e3db71a-447a-4524-a7ec-473e3c05659e
+< HTTP 200  (mong đợi 200/204) => PASS
+{"success": true, "message": "Xóa từ khóa thành công", "data": null, "timestamp": "2026-12-17T07:18:37.583039700Z"}
+
+TỔNG 16 / 16

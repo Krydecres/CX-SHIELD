@@ -71,7 +71,9 @@ class ReviewTemplate {
 }
 
 /// SCRUM-155 (E12.1): kết quả một lượt đồng bộ đánh giá về hộp thư.
-/// [mode] = GOOGLE_API khi đã cấu hình OAuth GBP, LOCAL_SAMPLE khi dùng dữ liệu mẫu cục bộ.
+/// [mode] = GOOGLE_API khi đồng bộ thành công từ Google, NOT_CONFIGURED khi chưa cấu
+/// hình OAuth GBP, GOOGLE_ERROR khi Google gọi lỗi, UNAVAILABLE khi hộp thư chưa sẵn sàng.
+/// SCRUM-605: backend không còn trả dữ liệu mẫu bịa sẵn ở bất kỳ mode nào.
 class ReviewSyncResult {
   const ReviewSyncResult({
     this.branchId,

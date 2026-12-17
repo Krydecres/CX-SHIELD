@@ -160,6 +160,28 @@ class AuditLogServiceTest {
 		verify(auditLogRepository).insertLog(any());
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void exportExcelAcceptsMaxExportRowsFilterAndRecordForUserResolvesRole() throws Exception {
+		when(accountRepository.findActiveMemberships(TOKEN, USER_ID))
+			.thenReturn(List.of(membership("OWNER")));
+		when(auditLogRepository.findLogs(eq(TOKEN), eq(BUSINESS_ID), any(), any(), eq(true), eq(5001), eq(0)))
+			.thenReturn(List.of(sampleRow(BRANCH_1, "APPROVE", "VOUCHER")));
+
+		AuditLogFilter exportFilter = new AuditLogFilter(null, null, null, null, null, null, null, 0,
+				AuditLogService.MAX_EXPORT_ROWS);
+		byte[] xlsx = service.exportExcel(TOKEN, USER_ID, BUSINESS_ID, exportFilter);
+		assertThat(xlsx).isNotEmpty();
+
+		service.recordForUser(TOKEN, BUSINESS_ID, USER_ID, "APPROVE", "VOUCHER", "v-1", BRANCH_1,
+				Map.of("status", "ACTIVE"), Map.of("status", "USED"), "Đổi voucher");
+
+		ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+		verify(auditLogRepository, org.mockito.Mockito.times(2)).insertLog(captor.capture());
+		assertThat(captor.getAllValues().get(1).get("actor_role")).isEqualTo("OWNER");
+		assertThat(captor.getAllValues().get(1).get("object_type")).isEqualTo("VOUCHER");
+	}
+
 	private static MembershipRow membership(String roleName) {
 		return new MembershipRow(UUID.randomUUID(), BUSINESS_ID, "ACTIVE", new RoleRef(roleName),
 				new BusinessRow(BUSINESS_ID, "Brand", "Brand", "F&B", null, null, null));

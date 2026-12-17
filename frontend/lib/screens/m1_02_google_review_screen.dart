@@ -80,11 +80,20 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     );
   }
 
-  /// SCRUM-611 (E30.1): cơ sở có cấu hình liên kết/Place ID Google Maps hay không.
+  /// SCRUM-611 (E30.1): cơ sở có cấu hình liên kết/Place ID kênh đánh giá hay không.
   /// Thiếu thì không gọi API redirect và không mở link giả — khách bỏ qua sang màn cảm ơn.
   bool get _hasGoogleMapsLink {
     final url = widget.rateResult.reviewDirectUrl?.trim();
     return url != null && url.isNotEmpty;
+  }
+
+  /// SCRUM-622 (E21.1): hiển thị đúng tên kênh khách được phân luồng tới (TripAdvisor, Fanpage...).
+  String get _platformLabel {
+    final raw = widget.rateResult.platformName?.trim();
+    if (raw == null || raw.isEmpty || raw.toUpperCase() == 'GOOGLE') {
+      return 'Google Maps';
+    }
+    return raw;
   }
 
   void _goToThankYou() {
@@ -108,7 +117,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     // POST /surveys/google-redirect, không mở Place ID giả.
     if (!_hasGoogleMapsLink) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cơ sở chưa cấu hình liên kết đánh giá Google Maps')),
+        SnackBar(
+          content: Text('Cơ sở chưa cấu hình liên kết đánh giá $_platformLabel'),
+        ),
       );
       return;
     }
@@ -156,9 +167,10 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
   /// Cùng nội dung với bài viết help-center "chi-dan-nhanh-thao-tac-danh-gia-google"
   /// (migration n6_e30_1); mở dạng bottom sheet để dùng được ngay cả khi chưa đăng nhập.
   void _showQuickGuide() {
-    const steps = [
-      'Bấm nút "Đăng Đánh Giá Lên Google Maps" — câu gợi ý sẽ tự được sao chép.',
-      'Google Maps mở đúng trang của cơ sở; đăng nhập tài khoản Google nếu được hỏi.',
+    final platform = _platformLabel;
+    final steps = [
+      'Bấm nút "Đăng Đánh Giá Lên $platform" — câu gợi ý sẽ tự được sao chép.',
+      '$platform mở đúng trang của cơ sở; đăng nhập tài khoản nếu được hỏi.',
       'Chọn số sao đánh giá (4–5 sao nếu hài lòng với trải nghiệm).',
       'Dán câu gợi ý đã sao chép vào ô viết đánh giá và chỉnh sửa thêm trải nghiệm thật.',
       'Bấm Gửi/Đăng để hoàn tất, rồi quay lại màn hình này để nhận ưu đãi.',
@@ -180,9 +192,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-              const Text(
-                'Chỉ dẫn nhanh thao tác đánh giá trên Google Maps',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              Text(
+                'Chỉ dẫn nhanh thao tác đánh giá trên $platform',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 14),
               for (var i = 0; i < steps.length; i++)
@@ -236,9 +248,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF9FAFB),
         appBar: AppBar(
-          title: const Text(
-            'M1-02: Đánh giá Google Maps',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          title: Text(
+            'M1-02: Đánh giá $_platformLabel',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           centerTitle: true,
           backgroundColor: Colors.white,
@@ -288,7 +300,7 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Đánh giá của bạn trên Google Maps giúp ${widget.surveyData.businessName} lan tỏa dịch vụ tốt hơn!',
+                      'Đánh giá của bạn trên $_platformLabel giúp ${widget.surveyData.businessName} lan tỏa dịch vụ tốt hơn!',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 14,
@@ -436,9 +448,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                           ),
                           onPressed: _openGoogleReview,
                           icon: const Icon(Icons.rate_review_rounded, size: 20),
-                          label: const Text(
-                            'Đăng Đánh Giá Lên Google Maps',
-                            style: TextStyle(
+                          label: Text(
+                            'Đăng Đánh Giá Lên $_platformLabel',
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -446,11 +458,11 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                         ),
                       )
                     else ...[
-                      const Text(
-                        'Cơ sở chưa cấu hình liên kết đánh giá Google Maps',
-                        key: Key('google-maps-not-configured-message'),
+                      Text(
+                        'Cơ sở chưa cấu hình liên kết đánh giá $_platformLabel',
+                        key: const Key('google-maps-not-configured-message'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+                        style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(

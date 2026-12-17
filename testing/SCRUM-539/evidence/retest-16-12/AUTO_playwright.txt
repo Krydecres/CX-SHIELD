@@ -1,0 +1,13 @@
+Kiểm thử lại 16/12/2026 — dev @ 8cba9bc
+ok  1 e2e\scrum_495_e36_2_saas_metrics.spec.js:17:3 › SCRUM-495 [E36.2] Chỉ số SaaS — không cần tài khoản › TC-01 Xem chỉ số khi chưa đăng nhập bị từ chối 401 (32ms)
+ok  2 e2e\scrum_495_e36_2_saas_metrics.spec.js:21:3 › SCRUM-495 [E36.2] Chỉ số SaaS — không cần tài khoản › TC-02 Xem kênh bán khi chưa đăng nhập bị từ chối 401 (6ms)
+ok  3 e2e\scrum_495_e36_2_saas_metrics.spec.js:25:3 › SCRUM-495 [E36.2] Chỉ số SaaS — không cần tài khoản › TC-03 Gán kênh bán với JWT giả bị từ chối 401 (12ms)
+-   4 e2e\scrum_495_e36_2_saas_metrics.spec.js:32:3 › SCRUM-495 [E36.2] Chỉ số SaaS — phân quyền › TC-04 Tài khoản không phải PLATFORM_ADMIN bị chặn 403
+ok  5 e2e\scrum_495_e36_2_saas_metrics.spec.js:44:5 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-05 months=1 được kẹp về 3 (2.6s)
+ok  6 e2e\scrum_495_e36_2_saas_metrics.spec.js:44:5 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-05 months=6 được kẹp về 6 (2.2s)
+ok  7 e2e\scrum_495_e36_2_saas_metrics.spec.js:44:5 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-05 months=24 được kẹp về 12 (2.3s)
+ok  8 e2e\scrum_495_e36_2_saas_metrics.spec.js:50:3 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-06 Dữ liệu có đủ MRR, cơ sở mới, rời bỏ, ARPU, tách theo gói và kênh (2.0s)
+ok  9 e2e\scrum_495_e36_2_saas_metrics.spec.js:58:3 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-07 Kênh bán không hợp lệ trả 400 INVALID_CHANNEL; cơ sở không tồn tại trả 404 (2.6s)
+ok 10 e2e\scrum_495_e36_2_saas_metrics.spec.js:67:3 › SCRUM-495 [E36.2] Chỉ số SaaS — PLATFORM_ADMIN › TC-08 Gán kênh bán cho cơ sở thử được phản ánh trong danh sách kênh (3.5s)
+1 skipped
+9 passed (15.8s)

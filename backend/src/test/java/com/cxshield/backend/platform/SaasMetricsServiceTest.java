@@ -13,11 +13,13 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -25,6 +27,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.platform.SaasMetricsService.ChannelRequest;
+import com.cxshield.backend.platform.SaasMetricsService.MetricRow;
+import com.cxshield.backend.platform.SaasMetricsService.SaasMetricsView;
 import com.cxshield.backend.platform.SaasMetricsRepository.BusinessRow;
 import com.cxshield.backend.platform.SaasMetricsRepository.ChannelRow;
 import com.cxshield.backend.platform.SaasMetricsRepository.PaymentRow;
@@ -147,6 +151,49 @@ class SaasMetricsServiceTest {
 	}
 
 	@Test
+	void SCRUM626_ganTuOnlineSangPartner_ghiBeforeLaOnlineChuKhongPhaiPartner() {
+		repository.seed(List.of(business("Maison", "ACTIVE", "2026-12-03T00:00:00Z", null)),
+				List.of(), List.of(), List.of(), List.of(channel("ONLINE")));
+
+		service.assignChannel(jwt, businessId, new ChannelRequest("PARTNER", null));
+
+		var before = mapCaptor();
+		var after = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(),
+				after.capture(), any());
+		assertThat(before.getValue()).containsEntry("channel", "ONLINE");
+		assertThat(after.getValue()).containsEntry("channel", "PARTNER");
+	}
+
+	@Test
+	void SCRUM626_ganKenhKhongDoi_vanGhiBeforeDungKenhCu() {
+		repository.seed(List.of(business("Maison", "ACTIVE", "2026-12-03T00:00:00Z", null)),
+				List.of(), List.of(), List.of(), List.of(channel("ONLINE")));
+
+		service.assignChannel(jwt, businessId, new ChannelRequest("ONLINE", null));
+
+		var before = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(), any(),
+				any());
+		assertThat(before.getValue()).containsEntry("channel", "ONLINE");
+	}
+
+	@Test
+	void SCRUM626_chuaCoKenh_ghiBeforeLaDirectMacDinh() {
+		service.assignChannel(jwt, businessId, new ChannelRequest("ONLINE", null));
+
+		var before = mapCaptor();
+		verify(auditLogService).record(any(), any(), any(), any(), any(), any(), any(), before.capture(), any(),
+				any());
+		assertThat(before.getValue()).containsEntry("channel", "DIRECT");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static ArgumentCaptor<Map<String, Object>> mapCaptor() {
+		return ArgumentCaptor.forClass((Class<Map<String, Object>>) (Class<?>) Map.class);
+	}
+
+	@Test
 	void tuChoiKenhKhongHopLeVaCoSoKhongTonTai() {
 		assertThatThrownBy(() -> service.assignChannel(jwt, businessId, new ChannelRequest("ZALO", null)))
 			.isInstanceOf(ApiException.class)
@@ -154,6 +201,119 @@ class SaasMetricsServiceTest {
 		assertThatThrownBy(() -> service.assignChannel(jwt, UUID.randomUUID(), new ChannelRequest("ONLINE", null)))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("Không tìm thấy cơ sở");
+	}
+
+	@Test
+	void SCRUM495_thanhToanNamDuocChiaDeuCacThangConHieuLuc() {
+		var probeService = probeService();
+		UUID tenant = UUID.randomUUID();
+		repository.seed(
+				List.of(new BusinessRow(tenant, "Maison", "Maison", "F&B", "ACTIVE",
+						OffsetDateTime.parse("2026-10-01T00:00:00Z"), null, null)),
+				List.of(new SubscriptionRow(UUID.randomUUID(), tenant, planId, "YEARLY", "ACTIVE",
+						LocalDate.parse("2026-10-05"), LocalDate.parse("2027-10-05"),
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"))),
+				List.of(new PaymentRow(UUID.randomUUID(), tenant, planId, 1_200_000L, "PAID", "YEARLY",
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"),
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"))),
+				List.of(plan()), List.of());
+
+		var view = probeService.dashboard(jwt, 3);
+
+		assertThat(mrrOf(view, "2026-10")).isEqualTo(100_000L);
+		assertThat(mrrOf(view, "2026-11")).isEqualTo(100_000L);
+		assertThat(mrrOf(view, "2026-12")).isEqualTo(100_000L);
+		assertThat(view.summary().mrr()).isEqualTo(100_000L);
+		assertThat(view.summary().arpu()).isEqualTo(100_000L);
+	}
+
+	@Test
+	void SCRUM495_thanhToanQuyDuocChiaDeuBaThang() {
+		var probeService = probeService();
+		UUID tenant = UUID.randomUUID();
+		repository.seed(
+				List.of(new BusinessRow(tenant, "Maison", "Maison", "F&B", "ACTIVE",
+						OffsetDateTime.parse("2026-10-01T00:00:00Z"), null, null)),
+				List.of(new SubscriptionRow(UUID.randomUUID(), tenant, planId, "QUARTERLY", "ACTIVE",
+						LocalDate.parse("2026-10-05"), LocalDate.parse("2027-01-05"),
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"))),
+				List.of(new PaymentRow(UUID.randomUUID(), tenant, planId, 300_000L, "PAID", "QUARTERLY",
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"),
+						OffsetDateTime.parse("2026-10-05T00:00:00Z"))),
+				List.of(plan()), List.of());
+
+		var view = probeService.dashboard(jwt, 3);
+
+		assertThat(mrrOf(view, "2026-10")).isEqualTo(100_000L);
+		assertThat(mrrOf(view, "2026-11")).isEqualTo(100_000L);
+		assertThat(mrrOf(view, "2026-12")).isEqualTo(100_000L);
+	}
+
+	@Test
+	void SCRUM495_khongCongMrrVaoThangTruocKhiCoSoTonTai() {
+		var probeService = probeService();
+		UUID tenant = UUID.randomUUID();
+		repository.seed(
+				List.of(new BusinessRow(tenant, "Maison", "Maison", "F&B", "ACTIVE",
+						OffsetDateTime.parse("2026-12-03T00:00:00Z"), null, null)),
+				List.of(new SubscriptionRow(UUID.randomUUID(), tenant, planId, "YEARLY", "ACTIVE",
+						LocalDate.parse("2026-12-03"), LocalDate.parse("2027-12-03"),
+						OffsetDateTime.parse("2026-12-03T00:00:00Z"))),
+				List.of(new PaymentRow(UUID.randomUUID(), tenant, planId, 1_200_000L, "PAID", "YEARLY",
+						OffsetDateTime.parse("2026-12-03T00:00:00Z"),
+						OffsetDateTime.parse("2026-12-03T00:00:00Z"))),
+				List.of(plan()), List.of());
+
+		var view = probeService.dashboard(jwt, 3);
+
+		assertThat(mrrOf(view, "2026-10")).isZero();
+		assertThat(mrrOf(view, "2026-11")).isZero();
+		assertThat(mrrOf(view, "2026-12")).isEqualTo(100_000L);
+	}
+
+	@Test
+	void SCRUM495_tongHopVaChiTietDungChungCongThucChurn() {
+		var probeService = probeService();
+		UUID kept = UUID.randomUUID();
+		UUID churned = UUID.randomUUID();
+		repository.seed(
+				List.of(
+						new BusinessRow(kept, "Mới", "Mới", "F&B", "ACTIVE",
+								OffsetDateTime.parse("2026-12-02T00:00:00Z"), null, null),
+						new BusinessRow(churned, "Cũ", "Cũ", "F&B", "ACTIVE",
+								OffsetDateTime.parse("2026-11-01T00:00:00Z"), null, null)),
+				List.of(
+						new SubscriptionRow(UUID.randomUUID(), kept, planId, "MONTHLY", "ACTIVE",
+								LocalDate.parse("2026-12-02"), null,
+								OffsetDateTime.parse("2026-12-02T00:00:00Z")),
+						new SubscriptionRow(UUID.randomUUID(), churned, planId, "MONTHLY", "CANCELLED",
+								LocalDate.parse("2026-11-01"), LocalDate.parse("2026-12-05"),
+								OffsetDateTime.parse("2026-11-01T00:00:00Z"))),
+				List.of(), List.of(plan()), List.of());
+
+		var view = probeService.dashboard(jwt, 3);
+
+		double rowRate = view.rows()
+			.stream()
+			.filter(row -> row.month().equals(LocalDate.parse("2026-12-01")))
+			.mapToDouble(MetricRow::churnRate)
+			.sum();
+		assertThat(view.summary().churnRate()).isEqualTo(rowRate);
+		assertThat(view.summary().activeStartBusinesses()).isEqualTo(2L);
+	}
+
+	private SaasMetricsService probeService() {
+		return new SaasMetricsService(adminRepository, repository, auditLogService,
+				Clock.fixed(Instant.parse("2026-12-10T03:00:00Z"), ZoneOffset.UTC));
+	}
+
+	private static long mrrOf(SaasMetricsView view, String month) {
+		LocalDate start = LocalDate.parse(month + "-01");
+		return view.rows()
+			.stream()
+			.filter(row -> row.month().equals(start))
+			.mapToLong(MetricRow::mrr)
+			.sum();
 	}
 
 	private void seedBusiness(String name, String status, String createdAt, String updatedAt,

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
@@ -37,13 +38,44 @@ class ThankYouRewardServiceTest {
 
 	private ThankYouRewardRepository repository;
 	private ThankYouSender sender;
+	private Db db;
 	private ThankYouRewardService service;
 
 	@BeforeEach
 	void setUp() {
 		repository = mock(ThankYouRewardRepository.class);
 		sender = mock(ThankYouSender.class);
-		service = new ThankYouRewardService(repository, sender);
+		db = mock(Db.class);
+		when(db.service()).thenReturn(Db.Session.SERVICE);
+		service = new ThankYouRewardService(repository, sender, db);
+	}
+
+	@Test
+	void markVoucherUsedScopesLookupToBusinessSoCrossBusinessCodeIsNotFound() {
+		// Audit SCRUM-139: mã thuộc cơ sở khác không được tìm thấy qua đường scoped-theo-business.
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-OTHER1")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.markVoucherUsed(BUSINESS_ID,
+				UUID.fromString("66666666-6666-6666-6666-666666666666"), "CX-OTHER1"))
+			.isInstanceOfSatisfying(ApiException.class, ex -> {
+				assertThat(ex.getCode()).isEqualTo("VOUCHER_NOT_FOUND");
+				assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+			});
+		verify(repository, never()).markVoucherUsed(any());
+	}
+
+	@Test
+	void markVoucherUsedMarksActiveVoucherOfSameBusiness() {
+		UUID branchId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+		when(repository.findVoucherByCode(BUSINESS_ID, "CX-ABC123"))
+			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
+		when(repository.markVoucherUsed(VOUCHER_ID))
+			.thenReturn(new VoucherRow(VOUCHER_ID, "CX-ABC123", REWARD_ID, CUSTOMER_ID, "USED"));
+
+		VoucherRow result = service.markVoucherUsed(BUSINESS_ID, branchId, "CX-ABC123");
+
+		assertThat(result.status()).isEqualTo("USED");
+		verify(repository).findVoucherByCode(BUSINESS_ID, "CX-ABC123");
 	}
 
 	@Test
@@ -86,7 +118,7 @@ class ThankYouRewardServiceTest {
 			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-EXIST1", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
 		when(repository.findExistingMessage(eq(CUSTOMER_ID), eq("SMS"), any())).thenReturn(Optional.empty());
 
-		ThankYouRewardService demoService = new ThankYouRewardService(repository, new DemoThankYouSender("", ""));
+		ThankYouRewardService demoService = new ThankYouRewardService(repository, new DemoThankYouSender("", ""), db);
 		when(repository.createOutboundMessage(eq(CUSTOMER_ID), eq("SMS"), any(), eq("PENDING"), any(), any(), any(),
 				any()))
 			.thenReturn(new OutboundMessageRow(MESSAGE_ID, CUSTOMER_ID, "SMS", "msg", "PENDING", OffsetDateTime.now(),
@@ -165,6 +197,7 @@ class ThankYouRewardServiceTest {
 			.satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS))
 			.hasFieldOrPropertyWithValue("code", "REWARD_FREQUENCY_LIMIT_EXCEEDED");
 		verify(repository, never()).createVoucher(any(), any(), any());
+		verify(db).insert(eq(Db.Session.SERVICE), eq("fraud_block_logs"), any());
 	}
 
 	// SCRUM-167 (E19.2): khách đã có voucher ACTIVE thì nhận lại đúng mã đó, không tính là claim mới
@@ -186,6 +219,30 @@ class ThankYouRewardServiceTest {
 
 		assertThat(res.voucherCode()).isEqualTo("CX-EXIST1");
 		verify(repository, never()).createVoucher(any(), any(), any());
+	}
+
+	@Test
+	void ignoresClientSuppliedDelayMinutesAndUsesBusinessConfig() {
+		stubBusinessAndReward(0);
+		when(repository.findCustomerByPhone(BUSINESS_ID, "0901234567")).thenReturn(Optional.empty());
+		when(repository.createCustomer(BUSINESS_ID, "0901234567"))
+			.thenReturn(new CustomerRow(CUSTOMER_ID, BUSINESS_ID, "0901234567"));
+		when(repository.findActiveVoucher(CUSTOMER_ID, REWARD_ID)).thenReturn(Optional.empty());
+		when(repository.createVoucher(eq(CUSTOMER_ID), eq(REWARD_ID), any()))
+			.thenReturn(new VoucherRow(VOUCHER_ID, "CX-NOW01", REWARD_ID, CUSTOMER_ID, "ACTIVE"));
+		when(repository.findExistingMessage(eq(CUSTOMER_ID), eq("ZALO"), any())).thenReturn(Optional.empty());
+		when(sender.send(eq("ZALO"), eq("0901234567"), any(), eq("CX-NOW01")))
+			.thenReturn(SendOutcome.sent("zalo-now-1"));
+		when(repository.createOutboundMessage(eq(CUSTOMER_ID), eq("ZALO"), any(), eq("SENT"), any(), any(),
+				eq("zalo-now-1"), any()))
+			.thenReturn(new OutboundMessageRow(MESSAGE_ID, CUSTOMER_ID, "ZALO", "msg", "SENT", OffsetDateTime.now(),
+					OffsetDateTime.now(), "zalo-now-1"));
+
+		ClaimRewardResponse res = service
+			.claimReward(new ClaimRewardRequest(BUSINESS_ID, "0901234567", "ZALO", null, 525600));
+
+		assertThat(res.messageStatus()).isEqualTo("SENT");
+		verify(sender).send(eq("ZALO"), eq("0901234567"), any(), eq("CX-NOW01"));
 	}
 
 	private void stubBusinessAndReward(int delayMinutes) {

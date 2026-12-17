@@ -18,6 +18,7 @@ import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.cxshield.backend.db.DatabaseException;
@@ -44,6 +45,25 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(ex.getStatus()).body(new ApiErrorResponse(ex.getCode(), ex.getMessage()));
 	}
 
+	/** SCRUM-623: ánh xạ ResponseStatusException thành HTTP status gốc thay vì rơi vào handler 500. */
+	@ExceptionHandler(ResponseStatusException.class)
+	ResponseEntity<ApiErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+		HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+		if (status == null) {
+			status = HttpStatus.BAD_REQUEST;
+		}
+		String code = switch (status) {
+			case NOT_FOUND -> "NOT_FOUND";
+			case FORBIDDEN -> "FORBIDDEN";
+			case UNAUTHORIZED -> "UNAUTHORIZED";
+			case CONFLICT -> "CONFLICT";
+			case UNPROCESSABLE_ENTITY -> "UNPROCESSABLE_ENTITY";
+			default -> "BAD_REQUEST";
+		};
+		String message = ex.getReason() != null && !ex.getReason().isBlank() ? ex.getReason() : status.getReasonPhrase();
+		return ResponseEntity.status(status).body(new ApiErrorResponse(code, message));
+	}
+
 	@ExceptionHandler(IllegalArgumentException.class)
 	ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
 		return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
@@ -68,8 +88,28 @@ public class GlobalExceptionHandler {
 		ServletRequestBindingException.class
 	})
 	ResponseEntity<ApiErrorResponse> handleBadInput(Exception ex) {
+		// SCRUM-564: Jackson deserialize enum RewardType thất bại phải trả 422
+		// INVALID_REWARD_TYPE thay vì 400 chung chung.
+		if (isRewardTypeBindingFailure(ex)) {
+			return ResponseEntity.unprocessableEntity()
+				.body(new ApiErrorResponse("INVALID_REWARD_TYPE", "Loại quà tri ân không hợp lệ."));
+		}
 		return ResponseEntity.badRequest()
 			.body(new ApiErrorResponse("BAD_REQUEST", "Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."));
+	}
+
+	private static boolean isRewardTypeBindingFailure(Throwable ex) {
+		for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+			if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalid
+					&& invalid.getTargetType() == com.cxshield.backend.reward.RewardType.class) {
+				return true;
+			}
+			String message = cause.getMessage();
+			if (message != null && message.contains("RewardType")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@ExceptionHandler(DatabaseException.class)

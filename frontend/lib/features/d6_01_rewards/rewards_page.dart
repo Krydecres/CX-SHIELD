@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/session/session_controller.dart';
 import '../../core/widgets/admin_page.dart';
@@ -24,7 +25,11 @@ class _RewardsPageState extends State<RewardsPage> {
   String? _loadError;
   ({String text, NoticeType type})? _notice;
 
+  final _delayCtrl = TextEditingController(text: '0');
+  bool _savingDelay = false;
+
   bool get _canEdit => widget.session.membership?.canManageFunnel ?? false;
+  bool get _isOwner => widget.session.membership?.isOwner ?? false;
 
   @override
   void initState() {
@@ -36,6 +41,7 @@ class _RewardsPageState extends State<RewardsPage> {
   @override
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
+    _delayCtrl.dispose();
     super.dispose();
   }
 
@@ -72,8 +78,17 @@ class _RewardsPageState extends State<RewardsPage> {
     });
     try {
       final rewards = await _api.list(businessId);
+      var delayMinutes = 0;
+      try {
+        delayMinutes = await _api.getThankYouDelay(businessId);
+      } catch (_) {
+        // Bỏ qua nếu backend chưa cấu hình reward-settings để không chặn tải danh sách quà.
+      }
       if (!mounted || businessId != _loadedBusinessId) return;
-      setState(() => _rewards = rewards);
+      setState(() {
+        _rewards = rewards;
+        _delayCtrl.text = '$delayMinutes';
+      });
     } catch (e) {
       if (mounted) setState(() => _loadError = e.toString());
     } finally {
@@ -102,6 +117,46 @@ class _RewardsPageState extends State<RewardsPage> {
         type: NoticeType.success,
       );
     });
+  }
+
+  Future<void> _saveDelay() async {
+    final businessId = _loadedBusinessId;
+    if (businessId == null || !_isOwner || _savingDelay) return;
+    final parsed = int.tryParse(_delayCtrl.text.trim());
+    if (parsed == null || parsed < 0 || parsed > 1440) {
+      setState(() {
+        _notice = (
+          text: 'Thời gian gửi tin cảm ơn phải là số nguyên từ 0 đến 1440 phút.',
+          type: NoticeType.error,
+        );
+      });
+      return;
+    }
+    setState(() {
+      _savingDelay = true;
+      _notice = null;
+    });
+    try {
+      final savedMinutes = await _api.updateThankYouDelay(businessId, parsed);
+      if (!mounted) return;
+      setState(() {
+        _delayCtrl.text = '$savedMinutes';
+        _notice = (
+          text: savedMinutes == 0
+              ? 'Đã lưu: gửi tin cảm ơn ngay sau khi khách nhận ưu đãi.'
+              : 'Đã lưu: tự động gửi tin cảm ơn sau $savedMinutes phút.',
+          type: NoticeType.success,
+        );
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = (text: 'Không lưu được thời gian gửi tin cảm ơn: $e', type: NoticeType.error);
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _savingDelay = false);
+    }
   }
 
   @override
@@ -175,6 +230,68 @@ class _RewardsPageState extends State<RewardsPage> {
                       ],
                     ],
                   ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          SectionCard(
+            title: 'Thời gian gửi tin cảm ơn (Zalo / SMS)',
+            subtitle:
+                'Cài đặt số phút chờ trước khi tự động gửi tin cảm ơn sau khi khách nhập SĐT (0 = gửi ngay, tối đa 1440 phút).',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!_isOwner)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpace.md),
+                    child: NoticeBanner(
+                      message: 'Chỉ Chủ cơ sở mới được thay đổi thời gian gửi tin cảm ơn.',
+                      type: NoticeType.info,
+                    ),
+                  ),
+                Wrap(
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.sm,
+                  children: [
+                    for (final preset in [(0, 'Ngay (0 phút)'), (15, 'Sau 15 phút'), (60, 'Sau 60 phút')])
+                      ChoiceChip(
+                        label: Text(preset.$2),
+                        selected: int.tryParse(_delayCtrl.text.trim()) == preset.$1,
+                        onSelected: !_isOwner || _savingDelay
+                            ? null
+                            : (_) => setState(() => _delayCtrl.text = '${preset.$1}'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 220,
+                      child: TextField(
+                        key: const Key('thank-you-delay-input'),
+                        controller: _delayCtrl,
+                        enabled: _isOwner && !_savingDelay,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        decoration: const InputDecoration(
+                          labelText: 'Thời gian chờ (phút)',
+                          helperText: 'Từ 0 đến 1440 phút',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    if (_isOwner)
+                      FilledButton.icon(
+                        key: const Key('save-thank-you-delay-button'),
+                        onPressed: _savingDelay ? null : _saveDelay,
+                        icon: _savingDelay
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.schedule_send_outlined, size: 18),
+                        label: const Text('Lưu thời gian gửi'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ],

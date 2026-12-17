@@ -117,13 +117,21 @@ class _ReviewInboxPageState extends State<ReviewInboxPage> {
     try {
       final result = await _api.sync(branchId);
       if (!mounted) return;
+      // SCRUM-605: không còn dữ liệu mẫu — thông báo theo mode thật của backend.
+      final message = switch (result.mode) {
+        'GOOGLE_API' =>
+          'Đã đồng bộ đánh giá: nhập mới ${result.imported}, bỏ qua ${result.skipped}.',
+        'NOT_CONFIGURED' =>
+          'Chưa cấu hình kết nối Google Business Profile nên chưa đồng bộ được đánh giá nào.',
+        'GOOGLE_ERROR' =>
+          'Đồng bộ Google thất bại, chưa nhập thêm đánh giá nào. Vui lòng thử lại sau.',
+        'UNAVAILABLE' =>
+          'Hộp thư đánh giá chưa sẵn sàng. Vui lòng kiểm tra lại cấu hình kết nối.',
+        _ =>
+          'Đã đồng bộ đánh giá: nhập mới ${result.imported}, bỏ qua ${result.skipped}.',
+      };
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Đã đồng bộ đánh giá: nhập mới ${result.imported}, bỏ qua ${result.skipped} '
-            '(chế độ ${result.mode}).',
-          ),
-        ),
+        SnackBar(content: Text(message)),
       );
       await _load();
     } on ApiException catch (e) {
@@ -376,6 +384,16 @@ class _ReplySheetState extends State<_ReplySheet> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // SCRUM-609: gõ tiếp sau lỗi gửi là xóa lỗi cũ ngay.
+    _controller.addListener(() {
+      if (_error == null || !mounted) return;
+      setState(() => _error = null);
+    });
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -491,7 +509,20 @@ class _TemplateManagerDialogState extends State<_TemplateManagerDialog> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // SCRUM-609: bắt đầu gõ lại là xóa lỗi cũ ngay, không để bám dính khi thao tác tiếp.
+    _controller.addListener(_clearErrorOnEdit);
+  }
+
+  void _clearErrorOnEdit() {
+    if (_error == null || !mounted) return;
+    setState(() => _error = null);
+  }
+
+  @override
   void dispose() {
+    _controller.removeListener(_clearErrorOnEdit);
     _controller.dispose();
     super.dispose();
   }
@@ -530,8 +561,38 @@ class _TemplateManagerDialogState extends State<_TemplateManagerDialog> {
     }
   }
 
+  /// SCRUM-609: xóa mẫu phải hỏi xác nhận trước khi gọi API xóa.
+  Future<bool> _confirmDelete(ReviewTemplate template) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa mẫu trả lời?'),
+        content: Text(
+          'Mẫu sau sẽ bị xóa khỏi thư viện và không khôi phục được:\n\n${template.content}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const Key('review-template-confirm-delete-button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   Future<void> _delete(ReviewTemplate template) async {
     if (_busy) return;
+    if (!await _confirmDelete(template)) return;
+    if (!mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -634,6 +695,8 @@ class _TemplateManagerDialogState extends State<_TemplateManagerDialog> {
                         : () => setState(() {
                               _editingId = null;
                               _controller.clear();
+                              // SCRUM-609: hủy sửa cũng xóa lỗi cũ.
+                              _error = null;
                             }),
                     child: const Text('Hủy sửa'),
                   ),

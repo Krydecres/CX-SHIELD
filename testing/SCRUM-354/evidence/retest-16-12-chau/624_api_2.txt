@@ -1,0 +1,27 @@
+### 624-9 Người được mời đăng ký tài khoản
+< HTTP 201 ['accessToken', 'refreshToken', 'tokenType', 'expiresIn', 'expiresAt'] 
+
+### 624-10 GET /me của người mới
+< HTTP 200
+{"userId": "d61904d5-c0a0-45c2-83cb-dd62280a2464", "email": "qa.cx.new.c1612@example.test", "fullName": "QA NEW", "authProvider": "EMAIL", "onboarded": true, "memberships": [{"membershipId": "b971af3a-cdfb-4bb3-9ccd-30e77a8899ad", "role": "CS_STAFF", "business": {"id": "{biz}", "brandName": "QA Kiem Thu Chau 1612", "displayName": "Chi nhanh A", "industry": "FNB", "phone": null, "logoUrl": null, "primaryColor": "#1E40AF"}}]} 
+
+### 624-11 Danh sách nhân sự sau khi người mới đăng ký
+> [OWNER] GET /api/v1/businesses/{biz}/staff
+< HTTP 200
+[{"membershipId": "00bb361c-bd38-4f76-ade3-d82f1d4f7cc8", "userId": "7e5bb597-2eac-4dc3-8fed-01432e45a169", "email": "qa.cx.owner.c1612@example.test", "fullName": "QA OWNER", "staffCode": null, "role": "OWNER", "status": "ACTIVE", "branchIds": [], "branchNames": []}, {"membershipId": "19013227-94c4-4722-83ee-362d0e2aefac", "userId": "ecdfd24e-1707-4508-ac8d-ca03a55d5643", "email": "qa.cx.bm.c1612@example.test", "fullName": "QA BM", "staffCode": null, "role": "BRANCH_MANAGER", "status": "ACTIVE", "branchIds": ["{brA}"], "branchNames": ["Chi nhanh A"]}, {"membershipId": "766e9c0b-7696-4620-a344-9c7421fff63c", "userId": "5ba9c534-53f1-48cf-ad75-61c201a9bb4b", "email": "qa.cx.cs.c1612@example.test", "fullName": "QA CS", "staffCode": null, "role": "CASHIER", "status": "ACTIVE", "branchIds": ["{brA}"], "branchNames": ["Chi nhanh A"]}, {"membershipId": "b971af3a-cdfb-4bb3-9ccd-30e77a8899ad", "userId": "d61904d5-c0a0-45c2-83cb-dd62280a2464", "email": "qa.cx.new.c1612@example.test", "fullName": "QA NEW", "staffCode": null, "role": "CS_STAFF", "status": "ACTIVE", "branchIds": ["{brB}"], "branchNames": ["Chi nhanh B"]}]
+
+### 624-12 Danh sách lời mời sau khi chấp nhận
+> [OWNER] GET /api/v1/businesses/{biz}/staff-invitations
+< HTTP 200
+[{"id": "c5abc334-975d-4ddd-bec5-2376e3d435d4", "businessId": "{biz}", "email": "qa.cx.y.c1612@example.test", "role": "OWNER", "staffCode": null, "status": "PENDING", "branchIds": [], "branchNames": [], "emailSent": false, "createdAt": "2026-12-16T12:20:55.384072Z"}]
+
+### 624-13 Chủ huỷ lời mời còn PENDING
+> [OWNER] DELETE /api/v1/businesses/{biz}/staff-invitations/c5abc334-975d-4ddd-bec5-2376e3d435d4
+< HTTP 204
+null
+
+### 624-14 Danh sách lời mời sau khi huỷ
+> [OWNER] GET /api/v1/businesses/{biz}/staff-invitations
+< HTTP 200
+[]
+

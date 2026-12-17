@@ -1,5 +1,9 @@
 import '../../core/api/api_client.dart';
 
+/// Nhãn gói dùng chung cho bảng chi tiết và thẻ "Theo gói" (SCRUM-626).
+/// Không để mã thô CHUA_CO_GOI lọt ra giao diện.
+String planDisplayLabel(String code) => code == 'CHUA_CO_GOI' ? 'Chưa có gói' : code;
+
 /// D6-11 / E36.2 — một dòng chỉ số SaaS theo tháng, gói và kênh bán.
 class SaasMetricRow {
   const SaasMetricRow({
@@ -44,7 +48,7 @@ class SaasMetricRow {
     return parts.length >= 2 ? '${parts[1]}/${parts[0]}' : month;
   }
 
-  String get planLabel => plan == 'CHUA_CO_GOI' ? 'Chưa có gói' : plan;
+  String get planLabel => planDisplayLabel(plan);
 }
 
 class SaasMetrics {

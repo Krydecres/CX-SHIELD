@@ -290,5 +290,74 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nguyễn Quản Lý'), findsOneWidget);
     });
+
+    testWidgets('SCRUM-624: hiển thị phụ đề toàn cơ sở, lọc chi nhánh và gửi lời mời cho email chưa đăng ký', (
+      tester,
+    ) async {
+      var invited = false;
+      final invitations = <Map<String, dynamic>>[];
+
+      final session = _readySession(
+        role: 'OWNER',
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/staff') && request.method == 'GET') {
+            return http.Response.bytes(utf8.encode(jsonEncode(_sampleStaff())), 200);
+          }
+          if (path.endsWith('/roles')) {
+            return http.Response.bytes(utf8.encode(jsonEncode(_sampleRoles())), 200);
+          }
+          if (path.endsWith('/branches')) {
+            return http.Response.bytes(utf8.encode(jsonEncode(_sampleBranches())), 200);
+          }
+          if (path.endsWith('/staff-invitations') && request.method == 'GET') {
+            return http.Response.bytes(utf8.encode(jsonEncode(invitations)), 200);
+          }
+          if (path.endsWith('/staff') && request.method == 'POST') {
+            return http.Response.bytes(
+              utf8.encode(jsonEncode({
+                'code': 'USER_NOT_FOUND',
+                'message': 'Không tìm thấy tài khoản đã đăng ký với email này.',
+              })),
+              404,
+            );
+          }
+          if (path.endsWith('/staff/invitations') && request.method == 'POST') {
+            invited = true;
+            final inv = {
+              'id': 'inv-1',
+              'businessId': 'b-1',
+              'email': 'moimo@example.com',
+              'role': 'BRANCH_MANAGER',
+              'staffCode': null,
+              'status': 'PENDING',
+              'branchIds': ['br-1'],
+              'branchNames': ['Chi nhánh Q1'],
+              'emailSent': false,
+            };
+            invitations.add(inv);
+            return http.Response.bytes(utf8.encode(jsonEncode(inv)), 201);
+          }
+          return http.Response('Not found', 404);
+        }),
+      );
+
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: Scaffold(body: StaffPage(session: session))));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('toàn cơ sở Phở Demo'), findsOneWidget);
+
+      await tester.tap(find.text('Thêm nhân sự'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'moimo@example.com');
+      await tester.tap(find.text('Chi nhánh Q1').last);
+      await tester.pump();
+      await tester.tap(find.text('Thêm nhân sự').last);
+      await tester.pumpAndSettle();
+
+      expect(invited, isTrue);
+      expect(find.textContaining('Lời mời đang chờ đăng ký (1)'), findsOneWidget);
+      expect(find.text('moimo@example.com'), findsOneWidget);
+    });
   });
 }

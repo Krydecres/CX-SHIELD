@@ -271,6 +271,29 @@ public class PushNotificationRepository {
 		}
 	}
 
+	/**
+	 * SCRUM-616: người dùng có phải thành viên ACTIVE của cơ sở không. Tra bằng
+	 * service session trên bảng {@code memberships} (cùng cách {@link #findActiveMemberIds})
+	 * nên không phụ thuộc token/RLS của người gọi. Chế độ smoke không có dữ liệu
+	 * membership nên trả {@code false} (fail-closed) thay vì cho qua mù quáng.
+	 */
+	public boolean isActiveMember(UUID businessId, UUID userId) {
+		if (businessId == null || userId == null || smokeMode) {
+			return false;
+		}
+		try {
+			return !db.list(db.service(), MemberRow.class, """
+					select user_id from memberships
+					where business_id = ? and user_id = ? and status = 'ACTIVE' and deleted_at is null
+					limit 1
+					""", businessId, userId)
+				.isEmpty();
+		}
+		catch (DatabaseException ex) {
+			return false;
+		}
+	}
+
 	/** Tuỳ chọn nhận thông báo của người dùng cho một loại thông báo. */
 	public Optional<PreferenceRow> findPreference(UUID userId, String category) {
 		if (smokeMode) {
