@@ -1,0 +1,19 @@
+# Test Cases — SCRUM-504: [E32.3] Kiểm thử mã nguồn phiên đăng nhập và thiết bị
+
+- **Story cha:** SCRUM-468 (`[E32.3] Quản lý Phiên đăng nhập, Thiết bị & Lịch sử Truy cập`)
+- **Task code liên quan:** SCRUM-484 (Dev: Hiếu Vũ Đức)
+- **Loại kiểm thử:** White-box (`qa-wb`)
+- **Nhánh test:** `test/SCRUM-504-e32-3-sessions` (tạo từ `origin/dev@69b1d9a`)
+- **Tester:** Dong Gun Lê Ngô
+- **Ngày lập:** 10/12/2026
+
+| Mã TC | Phạm vi / Hàm kiểm thử | Tiền điều kiện | Dữ liệu đầu vào | Kết quả mong đợi | Kết quả thực tế | Trạng thái | Bug |
+|---|---|---|---|---|---|---|---|
+| TC-WB-504-01 | `AccountSecurityService.registerCurrentSession`, `parseDeviceName`, `sanitizeIp` | `SecurityRepository` ở chế độ smoke (in-memory) | Đăng ký mới `auth-1` với UA Chrome/Windows, `X-Forwarded-For: "113.161.10.2, 10.0.0.1"`; sau đó gọi lại với `auth-1` và `PASSWORD_2FA` | Tạo 1 bản ghi `login_sessions` với `deviceName="Chrome · Windows"`, `ipAddress="113.161.10.2"`; lần gọi thứ 2 giữ nguyên `id` và cập nhật `lastSeenAt`, `loginMethod` | Khớp hoàn toàn | PASS | — |
+| TC-WB-504-02 | `AccountSecurityService.listSessions` | Có 1 phiên cũ > 7 ngày, 1 phiên hiện tại (`auth-1`), 1 phiên khác (`auth-2`) | Gọi `listSessions(token, userId, "auth-1")` | `activeSessions` chứa các phiên chưa thu hồi; `recentHistory` chỉ chứa phiên trong 7 ngày gần nhất; đúng 1 phiên có `current=true` | Khớp hoàn toàn | PASS | — |
+| TC-WB-504-03 | `AccountSecurityService.revokeSession` (cách ly `user_id` & chặn tự thu hồi) | User A có 2 phiên (`auth-a1`, `auth-a2`); User B có 1 phiên (`auth-b1`) | (1) User A thu hồi `auth-a1` (chính mình); (2) User A thu hồi `auth-b1` của User B; (3) User A thu hồi `auth-a2` | (1) 400 `CANNOT_REVOKE_CURRENT`; (2) 404 `SESSION_NOT_FOUND`; (3) Thu hồi thành công, `existsRevokedSession("auth-a2") == true` | Khớp hoàn toàn | PASS | — |
+| TC-WB-504-04 | `AccountSecurityService.requireStrongAuth` khi bật 2FA | User đã bật 2FA (`enableTwoFactor` với `aal2`) | Gọi `revokeSession` và `revokeOtherSessions` với `aal1`, sau đó với `aal2` | Từ chối `aal1` bằng 403 `MFA_REQUIRED`; cho phép khi có `aal2` | Khớp hoàn toàn | PASS | — |
+| TC-WB-504-05 | `RevokedSessionInterceptor.preHandle` | Phiên `auth-active` đang hoạt động; `auth-revoked` đã bị thu hồi | Gửi HTTP request kèm JWT `session_id=auth-active` và `session_id=auth-revoked` | `auth-active` trả `true` (cho qua); `auth-revoked` trả `false`, HTTP `401` + JSON `{"code":"SESSION_REVOKED",...}` | Khớp hoàn toàn | PASS | — |
+| TC-WB-504-06 | `AccountSecurityService.listSessions` (`anomalyWarning` với IP không xác định) | User có 1 phiên IP `"113.161.10.2"` và 1 phiên không có IP (`ipAddress=null` -> `"Không rõ"`) | Gọi `listSessions(token, userId, "auth-1")` | `"Không rõ"` không phải địa chỉ IP thực -> không kích hoạt cảnh báo đa IP (`anomalyWarning == null`) | `anomalyWarning` bị kích hoạt sai với nội dung chứa `"Không rõ"` vì `listSessions()` chỉ lọc `isBlank()` | FAIL | SCRUM-589 |
+| TC-WB-504-07 | `AccountSecurityService.revokeOtherSessions` khi thiếu `session_id` | User có 2 phiên đang hoạt động (`auth-1`, `auth-2`) | Gọi `revokeOtherSessions(token, userId, null, "aal2")` | Phải từ chối bằng 400 hoặc không thu hồi phiên khi không xác định được phiên hiện tại | Thu hồi toàn bộ 2/2 phiên (kể cả phiên đang dùng) vì `SecurityRepository.revokeOtherSessions` bỏ qua điều kiện khi `currentAuthSessionId == null` | FAIL | SCRUM-590 |
+| TC-WB-504-08 | Frontend `LoginSessionItem`, `LoginSessionsData` & `flutter analyze` | `frontend/lib/features/d6_01_account_security` | Parse JSON đầy đủ/thiếu trường, kiểm tra `methodLabel`, `isRevoked` và chạy `flutter analyze` | Parse chính xác mọi `loginMethod` (`PASSWORD`, `PASSWORD_2FA`, `GOOGLE_OAUTH`, `GOOGLE_OAUTH_2FA`); `flutter analyze` 0 lỗi/cảnh báo | Khớp hoàn toàn (`No issues found!`) | PASS | — |
