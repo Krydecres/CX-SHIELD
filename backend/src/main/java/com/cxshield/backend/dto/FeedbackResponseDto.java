@@ -15,6 +15,7 @@ public class FeedbackResponseDto {
     private String voiceRecordUrl;
     private String transcriptText;
     private String sttStatus;
+    private String complaintTrackingLink;
 
     public FeedbackResponseDto() {}
 
@@ -49,5 +50,7 @@ public class FeedbackResponseDto {
     public void setTranscriptText(String transcriptText) { this.transcriptText = transcriptText; }
     public String getSttStatus() { return sttStatus; }
     public void setSttStatus(String sttStatus) { this.sttStatus = sttStatus; }
+    public String getComplaintTrackingLink() { return complaintTrackingLink; }
+    public void setComplaintTrackingLink(String complaintTrackingLink) { this.complaintTrackingLink = complaintTrackingLink; }
 }
 

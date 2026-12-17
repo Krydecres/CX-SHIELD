@@ -48,6 +48,8 @@ public class ComplaintService {
 
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
+	@Autowired(required = false)
+	private ComplaintCustomerNotifier customerNotifier;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -129,6 +131,11 @@ public class ComplaintService {
 				+ ", ghi chú " + (resolutionNote == null ? "giữ nguyên" : "đã cập nhật")
 				+ ", voucher đền bù " + (request.compensationVoucherId() == null ? "đã gỡ" : "đã gắn") + ".");
 		complaintRepository.insertLog(token, log);
+		boolean compensationAdded = request.compensationVoucherId() != null
+				&& !request.compensationVoucherId().equals(existing == null ? null : existing.compensationVoucherId());
+		if (customerNotifier != null && (!currentStatus.equals(status) || compensationAdded)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), status);
+		}
 
 		// SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự khi được phân công mới.
 		UUID previousAssignee = existing == null ? null : existing.assignedToUserId();
@@ -301,6 +308,9 @@ public class ComplaintService {
 		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
 				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
 		complaintRepository.insertLog(token, log);
+		if (customerNotifier != null && !currentStatus.equals(newStatus)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), newStatus);
+		}
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",

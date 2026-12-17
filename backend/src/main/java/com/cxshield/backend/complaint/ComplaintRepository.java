@@ -17,6 +17,7 @@ public class ComplaintRepository {
 	/** Góp ý (feedbacks) kèm số sao, thời điểm đánh giá và mã bàn của phiên khảo sát; chỉ lấy đánh giá 1–3 sao. */
 	private static final String COMPLAINT_SELECT = """
 			select f.id, f.branch_id, f.response_id, f.customer_phone, f.comment_text, f.transcript_text, f.stt_status,
+			       f.consent_at is not null as has_contact_consent,
 			       f.is_urgent_callback, f.urgency_level, f.status, f.submitted_at,
 			       json_build_object('star_rating', r.star_rating, 'rated_at', r.rated_at,
 			                         'survey_sessions', json_build_object('table_or_area_code', s.table_or_area_code))
@@ -93,6 +94,10 @@ public class ComplaintRepository {
 		db.insert(db.service(), "notifications", values);
 	}
 
+	public void insertCustomerMessage(Map<String, Object> values) {
+		db.insert(db.service(), "complaint_messages", values);
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record TicketLogRow(
 			UUID id,
@@ -115,7 +120,15 @@ public class ComplaintRepository {
 			@JsonProperty("urgency_level") Integer urgencyLevel,
 			String status,
 			@JsonProperty("submitted_at") java.time.Instant submittedAt,
-			@JsonProperty("survey_responses") SurveyResponseSummary surveyResponse) {
+			@JsonProperty("survey_responses") SurveyResponseSummary surveyResponse,
+			@JsonProperty("has_contact_consent") boolean hasContactConsent) {
+
+		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
+				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
+				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse) {
+			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
+				urgencyLevel, status, submittedAt, surveyResponse, false);
+		}
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
