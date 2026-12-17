@@ -37,6 +37,7 @@ import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
+import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
@@ -56,6 +57,7 @@ const _splash = '/';
 const _login = '/login';
 const _onboarding = '/onboarding';
 const _dashboard = '/dashboard';
+const _branchComparison = '/reports/branch-comparison';
 const _branches = '/branches';
 const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
@@ -92,6 +94,7 @@ const _billingResult = '$_billingPlans/result';
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
 const _builtPages = {
   _dashboard,
+  _branchComparison,
   _today,
   _reviews,
   _notifications,
@@ -259,6 +262,10 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
                 ? MobileTodayPage(session: session)
                 : DashboardPage(session: session),
+          ),
+          GoRoute(
+            path: _branchComparison,
+            builder: (context, state) => BranchComparisonPage(session: session),
           ),
           GoRoute(
             path: _branches,
