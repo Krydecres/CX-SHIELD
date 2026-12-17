@@ -91,6 +91,14 @@ public class PosIntegrationService {
 	private final SecureRandom secureRandom;
 	private final Clock clock;
 
+	private PosSurveyService surveyService;
+
+	/** SCRUM-285: lên lịch tin khảo sát sau thanh toán; không bắt buộc để test đơn vị không cần. */
+	@Autowired(required = false)
+	void setSurveyService(PosSurveyService surveyService) {
+		this.surveyService = surveyService;
+	}
+
 	@Autowired
 	public PosIntegrationService(AccountRepository accountRepository, PosIntegrationRepository repository,
 			KiotVietClient kiotVietClient, WebhookSecretCipher cipher,
@@ -515,6 +523,10 @@ public class PosIntegrationService {
 		columns.put("raw_payload", invoice.raw() == null ? Map.of() : JSON.convertValue(invoice.raw(), Map.class));
 		columns.put("updated_at", clock.instant());
 		repository.upsertTransaction(columns);
+		if (surveyService != null) {
+			surveyService.onInvoiceSaved(integration, invoice.invoiceCode(), invoice.customerPhone(),
+					invoice.customerName(), paidAt);
+		}
 		String cashierCode = invoice.raw() == null ? null
 				: PosPayloadMapper.text(invoice.raw(), effectiveMapping(integration).get("cashierCode"));
 		UUID shiftId = ShiftMatcher.match(repository.findShifts(integration.branchId()), paidAt);
