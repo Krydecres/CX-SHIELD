@@ -881,6 +881,11 @@ class _ComplaintSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 if (item.hasVoiceRecording) ...[
+                  Text(
+                    'Ghi âm của khách',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
                   VoiceAudioPlayer(
                     key: const Key('complaint-voice-player'),
                     url: resolveVoiceRecordUrl(item.voiceRecordUrl),
