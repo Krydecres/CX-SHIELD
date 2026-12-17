@@ -42,4 +42,10 @@ class LoyaltyServiceTest {
                 new LoyaltyService.SaveRuleRequest(10, 0L, true)))
                 .isInstanceOf(ApiException.class);
     }
+
+    @Test void rejectsNegativeTierThreshold() {
+        assertThatThrownBy(() -> service.saveTier("jwt", businessId, null,
+                new LoyaltyService.SaveTierRequest("Gold", -1, "Ưu đãi", "ACTIVE")))
+                .isInstanceOf(ApiException.class);
+    }
 }

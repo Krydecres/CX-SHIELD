@@ -14,6 +14,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 
 @Service
 public class LoyaltyService {
@@ -31,6 +32,43 @@ public class LoyaltyService {
             @JsonProperty("source_id") UUID sourceId, Integer points, String description,
             @JsonProperty("created_at") OffsetDateTime createdAt) {}
     public record CustomerLedger(UUID customerId, int balance, List<Transaction> transactions) {}
+    public record SaveTierRequest(@NotBlank String name, @Min(0) Integer minPoints,
+            String privileges, String status) {}
+    public record Tier(UUID id, @JsonProperty("business_id") UUID businessId, String name,
+            @JsonProperty("min_points") Integer minPoints, String privileges, String status,
+            @JsonProperty("created_at") OffsetDateTime createdAt,
+            @JsonProperty("updated_at") OffsetDateTime updatedAt) {}
+
+    public List<Tier> tiers(String token, UUID businessId) {
+        return db.list(db.user(token), Tier.class,
+                "select id, business_id, name, min_points, privileges, status, created_at, updated_at " +
+                "from loyalty_tiers where business_id = ? order by min_points", businessId);
+    }
+
+    public Tier saveTier(String token, UUID businessId, UUID tierId, SaveTierRequest request) {
+        String status = request.status() == null ? "ACTIVE" : request.status().toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("ACTIVE", "INACTIVE").contains(status) || request.minPoints() == null || request.minPoints() < 0) {
+            throw ApiException.badRequest("VALIDATION_ERROR", "Thông tin hạng thành viên không hợp lệ.");
+        }
+        Map<String,Object> values = new LinkedHashMap<>();
+        values.put("name", request.name().trim()); values.put("min_points", request.minPoints());
+        values.put("privileges", request.privileges()); values.put("status", status);
+        values.put("updated_at", OffsetDateTime.now());
+        if (tierId == null) {
+            values.put("business_id", businessId);
+            return db.insertReturning(db.user(token), Tier.class, "loyalty_tiers", values)
+                    .orElseThrow(() -> ApiException.forbidden("Bạn không có quyền quản lý hạng thành viên."));
+        }
+        var saved = db.updateColumnsReturning(db.user(token), Tier.class, "loyalty_tiers", values,
+                "id = ? and business_id = ?", tierId, businessId);
+        return saved.stream().findFirst().orElseThrow(() -> ApiException.forbidden(
+                "Không tìm thấy hạng thành viên hoặc bạn không có quyền cập nhật."));
+    }
+
+    public void deleteTier(String token, UUID businessId, UUID tierId) {
+        int deleted = db.update(db.user(token), "delete from loyalty_tiers where id = ? and business_id = ?", tierId, businessId);
+        if (deleted == 0) throw ApiException.notFound("TIER_NOT_FOUND", "Không tìm thấy hạng thành viên.");
+    }
 
     public List<Rule> rules(String token, UUID businessId) {
         return db.list(db.user(token), Rule.class,

@@ -146,6 +146,11 @@ const adminMenu = [
     icon: Icons.loyalty_outlined,
   ),
   AdminMenuItem(
+    label: 'Hạng thành viên',
+    path: '/members/tiers',
+    icon: Icons.workspace_premium_outlined,
+  ),
+  AdminMenuItem(
     label: 'Chống gian lận',
     path: '/fraud',
     icon: Icons.gpp_maybe_outlined,

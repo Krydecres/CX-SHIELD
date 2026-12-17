@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,5 +36,28 @@ public class LoyaltyController {
     public LoyaltyService.CustomerLedger ledger(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
             @PathVariable UUID customerId) {
         return service.ledger(jwt.getTokenValue(), businessId, customerId);
+    }
+
+    @GetMapping("/tiers")
+    public List<LoyaltyService.Tier> tiers(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId) {
+        return service.tiers(jwt.getTokenValue(), businessId);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/tiers")
+    public LoyaltyService.Tier createTier(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
+            @Valid @RequestBody LoyaltyService.SaveTierRequest request) {
+        return service.saveTier(jwt.getTokenValue(), businessId, null, request);
+    }
+
+    @PutMapping("/tiers/{tierId}")
+    public LoyaltyService.Tier updateTier(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
+            @PathVariable UUID tierId, @Valid @RequestBody LoyaltyService.SaveTierRequest request) {
+        return service.saveTier(jwt.getTokenValue(), businessId, tierId, request);
+    }
+
+    @DeleteMapping("/tiers/{tierId}")
+    public void deleteTier(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
+            @PathVariable UUID tierId) {
+        service.deleteTier(jwt.getTokenValue(), businessId, tierId);
     }
 }
