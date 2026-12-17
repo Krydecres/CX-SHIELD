@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
@@ -37,13 +38,16 @@ class ThankYouRewardServiceTest {
 
 	private ThankYouRewardRepository repository;
 	private ThankYouSender sender;
+	private Db db;
 	private ThankYouRewardService service;
 
 	@BeforeEach
 	void setUp() {
 		repository = mock(ThankYouRewardRepository.class);
 		sender = mock(ThankYouSender.class);
-		service = new ThankYouRewardService(repository, sender);
+		db = mock(Db.class);
+		when(db.service()).thenReturn(Db.Session.SERVICE);
+		service = new ThankYouRewardService(repository, sender, db);
 	}
 
 	@Test
@@ -114,7 +118,7 @@ class ThankYouRewardServiceTest {
 			.thenReturn(Optional.of(new VoucherRow(VOUCHER_ID, "CX-EXIST1", REWARD_ID, CUSTOMER_ID, "ACTIVE")));
 		when(repository.findExistingMessage(eq(CUSTOMER_ID), eq("SMS"), any())).thenReturn(Optional.empty());
 
-		ThankYouRewardService demoService = new ThankYouRewardService(repository, new DemoThankYouSender("", ""));
+		ThankYouRewardService demoService = new ThankYouRewardService(repository, new DemoThankYouSender("", ""), db);
 		when(repository.createOutboundMessage(eq(CUSTOMER_ID), eq("SMS"), any(), eq("PENDING"), any(), any(), any(),
 				any()))
 			.thenReturn(new OutboundMessageRow(MESSAGE_ID, CUSTOMER_ID, "SMS", "msg", "PENDING", OffsetDateTime.now(),
@@ -193,6 +197,7 @@ class ThankYouRewardServiceTest {
 			.satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS))
 			.hasFieldOrPropertyWithValue("code", "REWARD_FREQUENCY_LIMIT_EXCEEDED");
 		verify(repository, never()).createVoucher(any(), any(), any());
+		verify(db).insert(eq(Db.Session.SERVICE), eq("fraud_block_logs"), any());
 	}
 
 	// SCRUM-167 (E19.2): khách đã có voucher ACTIVE thì nhận lại đúng mã đó, không tính là claim mới

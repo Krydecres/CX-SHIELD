@@ -1,16 +1,21 @@
 package com.cxshield.backend.reward;
 
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.audit.AuditLogService;
 
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.db.Db;
 import com.cxshield.backend.reward.ThankYouRewardRepository.BusinessDelayRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.CustomerRow;
 import com.cxshield.backend.reward.ThankYouRewardRepository.OutboundMessageRow;
@@ -26,8 +31,11 @@ import com.cxshield.backend.reward.dto.RewardDtos.ClaimRewardResponse;
 @Service
 public class ThankYouRewardService {
 
+	private static final Logger log = LoggerFactory.getLogger(ThankYouRewardService.class);
+
 	private final ThankYouRewardRepository repository;
 	private final ThankYouSender sender;
+	private final Db db;
 
 	// SCRUM-167 audit: khóa theo phone+business để enforceFrequencyLimit (đếm → so sánh → tạo)
 	// không bị race bởi 2 request song song cùng SĐT. Striped lock cố định, không phình bộ nhớ.
@@ -43,9 +51,10 @@ public class ThankYouRewardService {
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
 
-	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender) {
+	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender, Db db) {
 		this.repository = repository;
 		this.sender = sender;
+		this.db = db;
 	}
 
 	public ClaimRewardResponse claimReward(ClaimRewardRequest request) {
@@ -179,6 +188,18 @@ public class ThankYouRewardService {
 		long prior = repository.countVouchersByPhoneInWindow(businessId, phone,
 				OffsetDateTime.now().minusDays(windowDays));
 		if (prior >= maxClaims) {
+			// SCRUM-270 (E19.2): ghi log chặn tần suất voucher theo SĐT (best-effort, không làm sập logic chặn 429).
+			try {
+				Map<String, Object> logValues = new LinkedHashMap<>();
+				logValues.put("business_id", businessId);
+				logValues.put("masked_ip_or_phone", phone);
+				logValues.put("reason", "REWARD_FREQUENCY_LIMIT: SĐT đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays + " ngày");
+				logValues.put("blocked_at", OffsetDateTime.now());
+				db.insert(db.service(), "fraud_block_logs", logValues);
+			}
+			catch (RuntimeException ex) {
+				log.warn("Không thể ghi fraud_block_logs khi chặn tần suất voucher: {}", ex.getMessage());
+			}
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "REWARD_FREQUENCY_LIMIT_EXCEEDED",
 					"Số điện thoại này đã nhận tối đa " + maxClaims + " ưu đãi trong " + windowDays
 							+ " ngày gần nhất. Vui lòng quay lại sau khi hết thời gian chờ.");
