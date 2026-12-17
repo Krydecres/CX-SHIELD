@@ -39,6 +39,7 @@ import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
+import '../features/d5_04_ai_digest/ai_digest_page.dart';
 import '../features/d5_05_kpi/kpi_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
@@ -63,6 +64,7 @@ const _onboarding = '/onboarding';
 const _dashboard = '/dashboard';
 const _branchComparison = '/reports/branch-comparison';
 const _aiFeedback = '/reports/ai-feedback';
+const _aiDigest = '/reports/ai-digest';
 const _branches = '/branches';
 const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
@@ -104,6 +106,7 @@ const _builtPages = {
   _dashboard,
   _branchComparison,
   _aiFeedback,
+  _aiDigest,
   _today,
   _reviews,
   _notifications,
@@ -274,6 +277,10 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
                 ? MobileTodayPage(session: session)
                 : DashboardPage(session: session),
+          ),
+          GoRoute(
+            path: _aiDigest,
+            builder: (context, state) => AiDigestPage(session: session),
           ),
           GoRoute(
             path: _aiFeedback,

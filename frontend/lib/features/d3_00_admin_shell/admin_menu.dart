@@ -45,6 +45,12 @@ const adminMenu = [
     screenCode: 'D5-03',
   ),
   AdminMenuItem(
+    label: 'Bản tin AI',
+    path: '/reports/ai-digest',
+    icon: Icons.newspaper_outlined,
+    screenCode: 'D5-04',
+  ),
+  AdminMenuItem(
     label: 'Chi nhánh',
     path: '/branches',
     icon: Icons.store_outlined,
