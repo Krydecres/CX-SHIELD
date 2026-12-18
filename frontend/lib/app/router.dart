@@ -54,6 +54,8 @@ import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
 import '../features/d6_07_survey_builder/survey_builder_page.dart';
+import '../features/d6_08_nps_analytics/m6_01_nps_survey_page.dart';
+import '../features/d6_08_nps_analytics/nps_analytics_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
@@ -145,6 +147,7 @@ const _builtPages = {
   _helpCenter,
   _checklist,
   '/survey-builder',
+  '/nps-analytics',
   _supportTickets,
   _platformTickets,
   _platformTenants,
@@ -170,6 +173,7 @@ String? sessionRedirect(
   if (path == '/survey' ||
       path.startsWith('/s/') ||
       path.startsWith('/survey-form/') ||
+      path.startsWith('/nps-survey/') ||
       path == '/reward' ||
       path == '/voucher' ||
       path == '/referral' ||
@@ -237,6 +241,13 @@ GoRouter createRouter(SessionController session) {
         path: '/survey-form/:templateId',
         builder: (context, state) => M601MultiSurveyPage(
           templateId: state.pathParameters['templateId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/nps-survey/:businessId',
+        builder: (context, state) => M601NpsSurveyPage(
+          businessId: state.pathParameters['businessId']!,
+          branchId: state.uri.queryParameters['branchId'],
         ),
       ),
       GoRoute(
@@ -469,6 +480,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/survey-builder',
             builder: (context, state) => SurveyBuilderPage(session: session),
+          ),
+          GoRoute(
+            path: '/nps-analytics',
+            builder: (context, state) => NpsAnalyticsPage(session: session),
           ),
           GoRoute(
             path: _supportTickets,
