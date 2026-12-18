@@ -71,6 +71,46 @@ class ApiClient {
     throw _toException(response.statusCode, decoded);
   }
 
+  /// Gửi yêu cầu multipart kèm tệp lên đường dẫn API bất kỳ dưới `/api/v1`.
+  Future<dynamic> postMultipart(
+    String path, {
+    required Uint8List bytes,
+    required String fileName,
+    required String contentType,
+    String fileField = 'file',
+    Map<String, String> fields = const {},
+  }) async {
+    final token = await _accessToken();
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl/api/v1$path'))
+      ..fields.addAll(fields)
+      ..files.add(http.MultipartFile.fromBytes(
+        fileField,
+        bytes,
+        filename: fileName,
+        contentType: _parseMediaType(contentType),
+      ));
+    request.headers['Accept'] = 'application/json';
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _http.send(request));
+    } catch (_) {
+      throw ApiException(
+        statusCode: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.',
+      );
+    }
+    final text = utf8.decode(response.bodyBytes);
+    final decoded = text.isEmpty ? null : jsonDecode(text);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return decoded;
+    }
+    throw _toException(response.statusCode, decoded);
+  }
+
   static http.MediaType? _parseMediaType(String contentType) {
     final parts = contentType.split('/');
     return parts.length == 2 ? http.MediaType(parts[0], parts[1]) : null;

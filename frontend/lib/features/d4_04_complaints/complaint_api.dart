@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../core/api/api_client.dart';
 import 'complaint_models.dart';
 
@@ -48,5 +50,37 @@ class ComplaintApi {
   /// SCRUM-165 (E18.2): leo thang xử lý — tăng một mức ưu tiên, ghi nhật ký, thông báo người phụ trách.
   Future<ComplaintItem> escalate(String branchId, String feedbackId) async => ComplaintItem.fromJson(
         await _api.post('/branches/$branchId/complaints/$feedbackId/escalate', const {}) as Map<String, dynamic>,
+      );
+
+  /// SCRUM-301 (E20.3): đính kèm / thay thế tệp âm thanh bằng chứng trong hồ sơ khiếu nại CRM.
+  Future<ComplaintItem> attachVoice(
+    String branchId,
+    String feedbackId, {
+    required Uint8List bytes,
+    required String fileName,
+    required String contentType,
+    int? durationSeconds,
+    String? transcriptText,
+  }) async {
+    final fields = <String, String>{};
+    if (durationSeconds != null) {
+      fields['durationSeconds'] = durationSeconds.toString();
+    }
+    if (transcriptText != null && transcriptText.trim().isNotEmpty) {
+      fields['transcriptText'] = transcriptText.trim();
+    }
+    final result = await _api.postMultipart(
+      '/branches/$branchId/complaints/$feedbackId/voice',
+      bytes: bytes,
+      fileName: fileName,
+      contentType: contentType,
+      fields: fields,
+    );
+    return ComplaintItem.fromJson(result as Map<String, dynamic>);
+  }
+
+  /// SCRUM-301 (E20.3): gỡ tệp âm thanh đính kèm khỏi hồ sơ khiếu nại CRM.
+  Future<ComplaintItem> removeVoice(String branchId, String feedbackId) async => ComplaintItem.fromJson(
+        await _api.delete('/branches/$branchId/complaints/$feedbackId/voice') as Map<String, dynamic>,
       );
 }

@@ -54,6 +54,33 @@ public class ReviewPlatformRepository {
 			.findFirst();
 	}
 
+	/** SCRUM-302 (E21.2): thống kê số lượt phân luồng và bấm chuyển hướng thực tế theo từng kênh của chi nhánh. */
+	public List<PlatformDistributionRow> findDistributionByBranch(String token, UUID branchId) {
+		return db.list(db.user(token), PlatformDistributionRow.class, """
+				select p.id as platform_id,
+				       p.platform_name,
+				       p.is_active,
+				       p.routing_weight_percent,
+				       count(r.id) as assigned_count,
+				       count(r.redirect_clicked_at) as redirect_clicked_count
+				from review_platforms p
+				left join survey_responses r on r.review_platform_id = p.id
+				where p.branch_id = ?
+				group by p.id, p.platform_name, p.is_active, p.routing_weight_percent, p.created_at
+				order by p.created_at
+				""", branchId);
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record PlatformDistributionRow(
+			@JsonProperty("platform_id") UUID platformId,
+			@JsonProperty("platform_name") String platformName,
+			@JsonProperty("is_active") Boolean isActive,
+			@JsonProperty("routing_weight_percent") BigDecimal routingWeightPercent,
+			@JsonProperty("assigned_count") long assignedCount,
+			@JsonProperty("redirect_clicked_count") long redirectClickedCount) {
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record ReviewPlatformRow(UUID id, @JsonProperty("business_id") UUID businessId,
 			@JsonProperty("branch_id") UUID branchId, @JsonProperty("platform_name") String platformName,
