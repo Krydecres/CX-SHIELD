@@ -201,12 +201,19 @@ public class SurveyServiceImpl implements SurveyService {
             posSurveyService.markRated(session.getPosTransactionId());
         }
 
+        // E21.2 (SCRUM-302): chọn kênh đánh giá theo tỷ lệ % ngay khi chấm 4–5 sao và lưu review_platform_id
+        // vào survey_responses để lần bấm chuyển hướng kế tiếp đi đúng kênh đã hiển thị trên M1-02.
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
+
         // Lưu bản ghi kết quả đánh giá survey_responses vào Supabase
         SurveyResponse response = new SurveyResponse();
         response.setBusinessId(session.getBusinessId());
         response.setSessionId(session.getId());
         response.setStarRating(stars);
         response.setSentimentGroup(sentimentGroup);
+        if (isPositive && platform != null && platform.getId() != null) {
+            response.setReviewPlatformId(platform.getId());
+        }
         response.setRatedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
         surveyResponseRepository.save(response);
@@ -256,11 +263,11 @@ public class SurveyServiceImpl implements SurveyService {
 
         // SCRUM-611: không dùng fallback Place ID giả khi chi nhánh chưa cấu hình Google Maps —
         // reviewDirectUrl để trống để frontend hiển thị thông báo chưa cấu hình và cho bỏ qua.
-        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
         String platformLabel = displayPlatformName(platform);
         result.setReviewDirectUrl(platform != null ? platform.getReviewDirectUrl() : null);
         result.setPlaceName(platform != null ? platform.getPlaceName() : null);
         result.setPlatformName(platformLabel);
+        result.setReviewPlatformId(platform != null ? platform.getId() : null);
         if (surveyRewardIssuer != null) {
             try {
                 surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
@@ -349,8 +356,9 @@ public class SurveyServiceImpl implements SurveyService {
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
                 .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng"));
 
-        // SCRUM-611: chi nhánh chưa cấu hình Google Maps thì báo rõ, không dùng Place ID giả.
-        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
+        // SCRUM-302 (E21.2): ưu tiên giữ đúng kênh đã phân luồng ở bước chấm sao (review_platform_id)
+        // để khớp 100% với nút hiển thị trên M1-02; chỉ chọn lại theo tỷ lệ nếu chưa có hoặc kênh đã tắt.
+        ReviewPlatform platform = resolvePlatformForResponse(session.getBranchId(), response.getReviewPlatformId())
                 .orElseThrow(() -> ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
                         "Cơ sở chưa cấu hình liên kết đánh giá Google Maps"));
         if (platform.getId() == null || platform.getReviewDirectUrl() == null
@@ -428,6 +436,21 @@ public class SurveyServiceImpl implements SurveyService {
                 branchName,
                 session.getStatus(),
                 session.getTableOrAreaCode());
+    }
+
+    Optional<ReviewPlatform> resolvePlatformForResponse(UUID branchId, UUID preferredPlatformId) {
+        if (preferredPlatformId != null) {
+            List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
+            if (activePlatforms != null) {
+                Optional<ReviewPlatform> matched = activePlatforms.stream()
+                        .filter(p -> preferredPlatformId.equals(p.getId()))
+                        .findFirst();
+                if (matched.isPresent()) {
+                    return matched;
+                }
+            }
+        }
+        return selectReviewPlatform(branchId);
     }
 
     Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {
