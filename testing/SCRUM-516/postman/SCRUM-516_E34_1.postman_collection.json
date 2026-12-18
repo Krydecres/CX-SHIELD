@@ -1,0 +1,85 @@
+{
+  "info": {
+    "name": "SCRUM-516 — [E34.1] Trình tạo khảo sát nhiều câu hỏi",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Templates không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/survey-templates"
+      }
+    },
+    {
+      "name": "GET 4 mẫu ngành -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/survey-templates/presets"
+      }
+    },
+    {
+      "name": "POST Tạo từ mẫu FNB -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/survey-templates/from-preset?industry=FNB"
+      }
+    },
+    {
+      "name": "GET Public form M6-01 -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/public/survey-forms/{{templateId}}"
+      }
+    },
+    {
+      "name": "POST Public submit M6-01 -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/public/survey-forms/{{templateId}}/submit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"npsScore\": 9,\n  \"answers\": []\n}"
+        }
+      }
+    }
+  ]
+}

@@ -125,6 +125,11 @@ public class PosIntegrationRepository {
 				.map(TransactionRow::paidAt);
 	}
 
+	public Optional<TransactionRow> findTransaction(UUID integrationId, String invoiceCode) {
+		return db.one(db.service(), TransactionRow.class,
+				TRANSACTION_SELECT + " where integration_id = ? and invoice_code = ?", integrationId, invoiceCode);
+	}
+
 	public List<TransactionRow> findTransactions(UUID integrationId, int limit) {
 		return db.list(db.service(), TransactionRow.class,
 				TRANSACTION_SELECT + " where integration_id = ? order by paid_at desc limit ?", integrationId, limit);

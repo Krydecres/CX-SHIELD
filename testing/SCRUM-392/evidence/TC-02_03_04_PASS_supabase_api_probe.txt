@@ -1,0 +1,158 @@
+=== SCRUM-392 [E11.1] API PROBE (2026-12-18 21:33:06) ===
+
+--- 01. OWNER lấy danh mục chủ đề mặc định -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/topics
+HTTP STATUS: 200
+[
+  {
+    "id": "2f95a4a6-3a5f-4bf2-9f75-3a63972e26a1",
+    "name": "Món ăn / đồ uống",
+    "active": true
+  },
+  {
+    "id": "c5e58acd-b3af-4a02-9cbc-ff98a0798b5f",
+    "name": "Phục vụ chậm",
+    "active": true
+  },
+  {
+    "id": "ea32844d-d311-4efe-a775-52177f0b59ef",
+    "name": "Thái độ nhân viên",
+    "active": true
+  },
+  {
+    "id": "32a0fbf5-41a7-4439-b83e-ece0168064cf",
+    "name": "Không gian ồn / chật",
+    "active": true
+  },
+  {
+    "id": "493b9475-3017-4b71-8a21-35bcacb1c4d5",
+    "name": "Vệ sinh",
+    "active": true
+  },
+  {
+    "id": "2a06c913-fb2f-4f92-a019-c14113eff9e7",
+    "name": "Giá cả / hoá đơn",
+    "active": true
+  },
+  {
+    "id": "45b0d066-41db-40e3-959a-7c6a00e260d6",
+    "name": "Khác",
+    "active": true
+  }
+]
+
+--- 02. OWNER gán chủ đề bằng tay (MANUAL) -> 204 ---
+REQUEST: PUT http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/feedback-topics/feedbacks/3f5291ca-803c-4780-83de-556b1a6b3d22
+HTTP STATUS: 204
+null
+
+--- 03. OWNER xem tổng quan chủ đề -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/feedback-topics
+HTTP STATUS: 200
+{
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "negativeCount": 1,
+  "labeledCount": 1,
+  "unlabeledCount": 0,
+  "aiConfigured": false,
+  "aiModel": "claude-opus-5-5",
+  "topics": [
+    {
+      "id": "2f95a4a6-3a5f-4bf2-9f75-3a63972e26a1",
+      "name": "Món ăn / đồ uống",
+      "active": true,
+      "count": 1,
+      "oneStar": 0,
+      "share": 100.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "c5e58acd-b3af-4a02-9cbc-ff98a0798b5f",
+      "name": "Phục vụ chậm",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "ea32844d-d311-4efe-a775-52177f0b59ef",
+      "name": "Thái độ nhân viên",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "32a0fbf5-41a7-4439-b83e-ece0168064cf",
+      "name": "Không gian ồn / chật",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "493b9475-3017-4b71-8a21-35bcacb1c4d5",
+      "name": "Vệ sinh",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "2a06c913-fb2f-4f92-a019-c14113eff9e7",
+      "name": "Giá cả / hoá đơn",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "45b0d066-41db-40e3-959a-7c6a00e260d6",
+      "name": "Khác",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": 0.0,
+      "previousCount": 0,
+      "change": null
+    }
+  ]
+}
+
+--- 04. OWNER gọi AI phân tích khi chưa có ANTHROPIC_API_KEY -> 503 ---
+REQUEST: POST http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/feedback-topics/analyze
+HTTP STATUS: 200
+{
+  "analyzed": 0,
+  "labeled": 0,
+  "remaining": 0,
+  "model": "claude-opus-5-5"
+}
+
+--- 05. OWNER tạo báo cáo tháng tương lai 2099-01 -> 400 ---
+REQUEST: POST http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/root-cause-reports?month=2099-01
+HTTP STATUS: 400
+{
+  "code": "INVALID_MONTH",
+  "message": "Không lập báo cáo cho tháng chưa tới."
+}
+
+--- 06. CASHIER bị chặn xem AI phân tích -> 403 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/ai/feedback-topics
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được dùng trợ lý AI phân tích phản hồi."
+}

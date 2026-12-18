@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +61,8 @@ public class ComplaintService {
 
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
+	@Autowired(required = false)
+	private CompensationService compensationService;
 
 	@Autowired(required = false)
 	private FeedbackService feedbackService;
@@ -77,6 +81,8 @@ public class ComplaintService {
 	void setAuditLogService(AuditLogService auditLogService) {
 		this.auditLogService = auditLogService;
 	}
+	@Autowired(required = false)
+	private ComplaintCustomerNotifier customerNotifier;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -137,7 +143,14 @@ public class ComplaintService {
 		values.put("priority", priority.toLowerCase(java.util.Locale.ROOT));
 		values.put("assigned_to_user_id", request.assignedToUserId());
 		values.put("resolution_note", resolutionNote);
-		values.put("compensation_voucher_id", request.compensationVoucherId());
+		UUID rewardId = request.selectedRewardId();
+		if (existing != null && existing.compensationVoucherId() != null
+				&& !java.util.Objects.equals(existing.compensationRewardId(), rewardId)) {
+			throw ApiException.unprocessable("COMPENSATION_ALREADY_ISSUED",
+				"Voucher đền bù đã được phát hành; không thể đổi hoặc gỡ gói voucher.");
+		}
+		values.put("compensation_reward_id", rewardId);
+		values.put("compensation_voucher_id", existing == null ? null : existing.compensationVoucherId());
 
 		IncidentTicketRow saved;
 		if (existing == null) {
@@ -156,8 +169,29 @@ public class ComplaintService {
 		log.put("action", "Cập nhật xử lý: trạng thái " + statusLabel(status)
 				+ ", phân công " + (request.assignedToUserId() == null ? "đã gỡ" : "đã đặt")
 				+ ", ghi chú " + (resolutionNote == null ? "giữ nguyên" : "đã cập nhật")
-				+ ", voucher đền bù " + (request.compensationVoucherId() == null ? "đã gỡ" : "đã gắn") + ".");
+				+ ", voucher đền bù " + (rewardId == null ? "đã gỡ" : "đã chọn gói") + ".");
 		complaintRepository.insertLog(token, log);
+		boolean rewardChanged = existing == null || !java.util.Objects.equals(existing.compensationRewardId(), rewardId);
+		boolean approvalRequested = "PENDING_APPROVAL".equals(status)
+				&& (!"PENDING_APPROVAL".equals(currentStatus) || rewardChanged);
+		boolean approved = "RESOLVED".equals(status) || "CLOSED_WITH_NOTE".equals(status);
+		if (compensationService != null && rewardId != null && (approvalRequested || approved)) {
+			UUID voucherId = compensationService.request(feedbackId, saved.id(), branch.businessId(), rewardId, userId, approved);
+			if (voucherId != null && !voucherId.equals(saved.compensationVoucherId())) {
+				saved = complaintRepository.updateTicket(token, saved.id(), Map.of("compensation_voucher_id", voucherId))
+					.orElse(saved);
+				saved = complaintRepository.findTickets(token, List.of(feedbackId)).stream().findFirst().orElse(saved);
+			}
+		}
+		else if (compensationService != null && rewardId == null && existing != null
+				&& existing.compensationRewardId() != null) {
+			compensationService.cancelPending(feedbackId, userId);
+		}
+		boolean compensationAdded = saved.compensationVoucherId() != null
+				&& !saved.compensationVoucherId().equals(existing == null ? null : existing.compensationVoucherId());
+		if (customerNotifier != null && (!currentStatus.equals(status) || compensationAdded)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), status);
+		}
 
 		// SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự khi được phân công mới.
 		UUID previousAssignee = existing == null ? null : existing.assignedToUserId();
@@ -181,12 +215,12 @@ public class ComplaintService {
 					? existing.priority().toUpperCase(java.util.Locale.ROOT)
 					: "NORMAL");
 			before.put("assignedToUserId", previousAssignee);
-			before.put("compensationVoucherId", existing == null ? null : existing.compensationVoucherId());
+		before.put("compensationRewardId", existing == null ? null : existing.compensationRewardId());
 			Map<String, Object> after = new LinkedHashMap<>();
 			after.put("status", status);
 			after.put("priority", priority);
 			after.put("assignedToUserId", request.assignedToUserId());
-			after.put("compensationVoucherId", request.compensationVoucherId());
+		after.put("compensationRewardId", rewardId);
 			if (resolutionNote != null) {
 				after.put("resolutionNote", resolutionNote);
 			}
@@ -273,7 +307,7 @@ public class ComplaintService {
 
 		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
 				row.commentText(), nextTranscript, nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
-				row.status(), row.submittedAt(), row.surveyResponse(), storedUrl, nextDuration);
+				row.status(), row.submittedAt(), row.surveyResponse(), storedUrl, nextDuration, row.hasContactConsent());
 		return toResponse(updatedRow, ticket);
 	}
 
@@ -328,7 +362,7 @@ public class ComplaintService {
 
 		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
 				row.commentText(), row.transcriptText(), nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
-				row.status(), row.submittedAt(), row.surveyResponse(), null, null);
+				row.status(), row.submittedAt(), row.surveyResponse(), null, null, row.hasContactConsent());
 		return toResponse(updatedRow, ticket);
 	}
 
@@ -399,7 +433,7 @@ public class ComplaintService {
 						"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới được duyệt hoàn tất khiếu nại. "
 								+ "Vui lòng gửi quản lý duyệt trước.");
 			}
-			if (!"PENDING_APPROVAL".equals(currentStatus)) {
+			if (!"PENDING_APPROVAL".equals(currentStatus) && !targetStatus.equals(currentStatus)) {
 				throw ApiException.unprocessable("INVALID_STATUS_TRANSITION",
 						"Khiếu nại phải qua bước quản lý duyệt (Chờ quản lý duyệt) trước khi hoàn tất hoặc đóng.");
 			}
@@ -474,7 +508,10 @@ public class ComplaintService {
 		if (ticket == null) {
 			return List.of();
 		}
-		return complaintRepository.findLogs(token, ticket.id()).stream()
+		List<TicketLogRow> activityLogs = complaintRepository.findActivities(feedbackId);
+		return Stream.concat(complaintRepository.findLogs(token, ticket.id()).stream(), activityLogs.stream())
+			.sorted(Comparator.comparing(TicketLogRow::createdAt, Comparator.nullsLast(Comparator.naturalOrder()))
+					.thenComparing(TicketLogRow::id, Comparator.nullsLast(Comparator.naturalOrder())))
 			.map(entry -> new TicketLogResponse(entry.id(), entry.userId(), actorDisplayName(entry),
 					entry.action(), entry.createdAt()))
 			.toList();
@@ -523,6 +560,9 @@ public class ComplaintService {
 		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
 				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
 		complaintRepository.insertLog(token, log);
+		if (customerNotifier != null && !currentStatus.equals(newStatus)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), newStatus);
+		}
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",
@@ -641,6 +681,10 @@ public class ComplaintService {
 				ticket.assignedToUserId(),
 				ticket.resolutionNote(),
 				ticket.compensationVoucherId(),
+				ticket.compensationRewardId(),
+				ticket.compensationVoucherCode(),
+				ticket.compensationDeliveryStatus(),
+				ticket.compensationDeliveryError(),
 				ticket.updatedAt());
 		String status = ticketResponse == null ? row.status() : ticketResponse.status();
 		long slaHours = slaHoursFor(status);

@@ -18,6 +18,7 @@ public class ComplaintRepository {
 	private static final String COMPLAINT_SELECT = """
 			select f.id, f.branch_id, f.response_id, f.customer_phone, f.comment_text, f.transcript_text, f.stt_status,
 			       f.voice_record_url, f.voice_duration_seconds,
+			       f.consent_at is not null as has_contact_consent,
 			       f.is_urgent_callback, f.urgency_level, f.status, f.submitted_at,
 			       json_build_object('star_rating', r.star_rating, 'rated_at', r.rated_at,
 			                         'survey_sessions', json_build_object('table_or_area_code', s.table_or_area_code))
@@ -50,12 +51,14 @@ public class ComplaintRepository {
 		if (feedbackIds.isEmpty()) {
 			return List.of();
 		}
-		return db.list(db.user(token), IncidentTicketRow.class, """
-				select id, feedback_id, assigned_to_user_id, status, priority, resolution_note, compensation_voucher_id,
-				       updated_at
-				from incident_tickets
-				where feedback_id = any(?::uuid[])
-				order by updated_at desc
+			return db.list(db.user(token), IncidentTicketRow.class, """
+				select t.id, t.feedback_id, t.assigned_to_user_id, t.status, t.priority, t.resolution_note,
+				       t.compensation_voucher_id, t.compensation_reward_id, v.code as compensation_voucher_code,
+				       cr.status as compensation_delivery_status, cr.error_message as compensation_delivery_error, t.updated_at
+				from incident_tickets t left join vouchers v on v.id = t.compensation_voucher_id
+				left join compensation_requests cr on cr.feedback_id = t.feedback_id
+				where t.feedback_id = any(?::uuid[])
+				order by t.updated_at desc
 				""", feedbackIds);
 	}
 
@@ -85,6 +88,15 @@ public class ComplaintRepository {
 				""", ticketId);
 	}
 
+	public List<TicketLogRow> findActivities(UUID feedbackId) {
+		return db.list(db.service(), TicketLogRow.class, """
+				select a.id, a.actor_user_id as user_id, coalesce(u.full_name, 'Hệ thống') as actor_name,
+				       a.message as action, a.created_at
+				from complaint_activities a left join users u on u.id = a.actor_user_id
+				where a.feedback_id = ? order by a.created_at asc, a.id asc
+				""", feedbackId);
+	}
+
 	/**
 	 * SCRUM-301 (E20.3): cập nhật thông tin tệp âm thanh đính kèm của hồ sơ khiếu nại (feedbacks).
 	 * Quyền OWNER / BRANCH_MANAGER và phạm vi chi nhánh đã được ComplaintService xác minh trước khi gọi.
@@ -101,6 +113,10 @@ public class ComplaintRepository {
 	 */
 	public void insertNotification(Map<String, Object> values) {
 		db.insert(db.service(), "notifications", values);
+	}
+
+	public void insertCustomerMessage(Map<String, Object> values) {
+		db.insert(db.service(), "complaint_messages", values);
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
@@ -127,13 +143,22 @@ public class ComplaintRepository {
 			@JsonProperty("submitted_at") java.time.Instant submittedAt,
 			@JsonProperty("survey_responses") SurveyResponseSummary surveyResponse,
 			@JsonProperty("voice_record_url") String voiceRecordUrl,
-			@JsonProperty("voice_duration_seconds") Integer voiceDurationSeconds) {
+			@JsonProperty("voice_duration_seconds") Integer voiceDurationSeconds,
+			@JsonProperty("has_contact_consent") boolean hasContactConsent) {
+
+		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
+				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
+				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse,
+				String voiceRecordUrl, Integer voiceDurationSeconds) {
+			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
+					urgencyLevel, status, submittedAt, surveyResponse, voiceRecordUrl, voiceDurationSeconds, false);
+		}
 
 		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
 				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
 				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse) {
 			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
-					urgencyLevel, status, submittedAt, surveyResponse, null, null);
+					urgencyLevel, status, submittedAt, surveyResponse, null, null, false);
 		}
 	}
 
@@ -157,6 +182,16 @@ public class ComplaintRepository {
 			String priority,
 			@JsonProperty("resolution_note") String resolutionNote,
 			@JsonProperty("compensation_voucher_id") UUID compensationVoucherId,
+			@JsonProperty("compensation_reward_id") UUID compensationRewardId,
+			@JsonProperty("compensation_voucher_code") String compensationVoucherCode,
+			@JsonProperty("compensation_delivery_status") String compensationDeliveryStatus,
+			@JsonProperty("compensation_delivery_error") String compensationDeliveryError,
 			@JsonProperty("updated_at") java.time.Instant updatedAt) {
+
+		public IncidentTicketRow(UUID id, UUID feedbackId, UUID assignedToUserId, String status, String priority,
+				String resolutionNote, UUID compensationVoucherId, java.time.Instant updatedAt) {
+			this(id, feedbackId, assignedToUserId, status, priority, resolutionNote, compensationVoucherId, null, null,
+				null, null, updatedAt);
+		}
 	}
 }

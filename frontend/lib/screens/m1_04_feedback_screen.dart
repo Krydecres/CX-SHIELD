@@ -100,7 +100,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
     _apiService = widget.apiService ?? SurveyApiService();
     _voiceService = widget.voiceService ?? VoiceRecognitionService();
     _commentController.addListener(() {
-      if (_hasVoiceTranscript && _commentController.text.trim().isEmpty && mounted) {
+      if (_hasVoiceTranscript &&
+          _commentController.text.trim().isEmpty &&
+          mounted) {
         setState(() => _hasVoiceTranscript = false);
       }
     });
@@ -204,7 +206,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
             if (previous.isNotEmpty && current.contains(previous)) {
               combined = current.replaceFirst(previous, voiceText);
             } else {
-              final separator = current.isEmpty || current.endsWith(' ') ? '' : ' ';
+              final separator = current.isEmpty || current.endsWith(' ')
+                  ? ''
+                  : ' ';
               combined = '$current$separator$voiceText';
             }
             if (combined.length > 1000) {
@@ -238,7 +242,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       if (started) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Đang chuyển giọng nói thành chữ. Hãy nói vào micro.'),
+            content: Text(
+              'Đang chuyển giọng nói thành chữ. Hãy nói vào micro.',
+            ),
             backgroundColor: Color(0xFF2563EB),
             duration: Duration(seconds: 3),
           ),
@@ -260,8 +266,14 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       final hasAudio = stopped != null && stopped.bytes.isNotEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(hasAudio ? 'Đã dừng thu âm giọng nói.' : 'Bản ghi âm trống, vui lòng thu lại nếu cần.'),
-          backgroundColor: hasAudio ? const Color(0xFF059669) : const Color(0xFFD97706),
+          content: Text(
+            hasAudio
+                ? 'Đã dừng thu âm giọng nói.'
+                : 'Bản ghi âm trống, vui lòng thu lại nếu cần.',
+          ),
+          backgroundColor: hasAudio
+              ? const Color(0xFF059669)
+              : const Color(0xFFD97706),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -290,7 +302,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       _startRecordingTimer();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Đang ghi âm. Hãy nói vào micro rồi bấm "Dừng thu âm".'),
+          content: Text(
+            'Đang ghi âm. Hãy nói vào micro rồi bấm "Dừng thu âm".',
+          ),
           backgroundColor: Color(0xFFDC2626),
           duration: Duration(seconds: 3),
         ),
@@ -321,6 +335,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
     final comment = _commentController.text.trim();
     final phone = _phoneController.text.trim();
+    String? complaintTrackingLink;
 
     final selectedIds = <String>[];
     for (final t in _topics) {
@@ -356,7 +371,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
       // sau đó mới submit feedback kèm voiceRecordUrl + transcriptText + sttStatus.
       String? voiceRecordUrl;
       final recording = _voiceService.lastRecording;
-      if (recording != null && _hasAudioRecording && recording.bytes.isNotEmpty) {
+      if (recording != null &&
+          _hasAudioRecording &&
+          recording.bytes.isNotEmpty) {
         voiceRecordUrl = await _apiService.uploadVoiceRecording(
           bytes: recording.bytes,
           fileName: recording.fileName,
@@ -372,7 +389,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
           ? 'COMPLETED'
           : (voiceRecordUrl != null ? 'FAILED' : null);
 
-      await _apiService.submitFeedback(
+      final feedbackResult = await _apiService.submitFeedback(
         responseId: widget.rateResult.responseId,
         commentText: comment,
         customerPhone: phone.isNotEmpty ? phone : null,
@@ -385,6 +402,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         topicIds: selectedIds.isNotEmpty ? selectedIds : null,
         recaptchaToken: recaptchaToken,
       );
+      complaintTrackingLink = feedbackResult.complaintTrackingLink;
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -406,6 +424,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
         builder: (_) => M106ThankYouScreen(
           surveyData: widget.surveyData,
           rateResult: widget.rateResult,
+          complaintTrackingLink: complaintTrackingLink,
         ),
       ),
     );
@@ -715,8 +734,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                             tooltip: _isTranscribing
                                 ? 'Dừng chuyển giọng nói thành chữ'
                                 : 'Chuyển giọng nói thành chữ',
-                            onPressed:
-                                _isSubmitting ? null : _toggleTranscription,
+                            onPressed: _isSubmitting
+                                ? null
+                                : _toggleTranscription,
                             icon: Icon(
                               _isTranscribing
                                   ? Icons.mic_rounded
@@ -755,9 +775,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFFBEB),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFFFDE68A),
-                            ),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
                           ),
                           child: const Row(
                             children: [
@@ -799,7 +817,10 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEF2F2),
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.red, width: 1.8),
+                                border: Border.all(
+                                  color: Colors.red,
+                                  width: 1.8,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -816,7 +837,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.red,
-                                      fontFeatures: [FontFeature.tabularFigures()],
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -842,7 +865,10 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                       textStyle: const TextStyle(fontSize: 12),
                                     ),
                                     onPressed: _toggleRecording,
-                                    icon: const Icon(Icons.stop_rounded, size: 16),
+                                    icon: const Icon(
+                                      Icons.stop_rounded,
+                                      size: 16,
+                                    ),
                                     label: const Text('Dừng thu âm'),
                                   ),
                                 ],
@@ -854,7 +880,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF374151),
                                 backgroundColor: Colors.white,
-                                side: const BorderSide(color: Color(0xFFD1D5DB)),
+                                side: const BorderSide(
+                                  color: Color(0xFFD1D5DB),
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 10,
@@ -907,7 +935,9 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                   key: const Key('voice-delete-button'),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.red.shade700,
-                                    side: BorderSide(color: Colors.red.shade300),
+                                    side: BorderSide(
+                                      color: Colors.red.shade300,
+                                    ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                       vertical: 6,
@@ -915,7 +945,10 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
                                     textStyle: const TextStyle(fontSize: 12),
                                   ),
                                   onPressed: _deleteRecording,
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 16,
+                                  ),
                                   label: const Text('Xóa / Ghi lại'),
                                 ),
                               ],

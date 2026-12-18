@@ -2,6 +2,7 @@ package com.cxshield.backend.service.impl;
 
 import com.cxshield.backend.dto.FeedbackRequestDto;
 import com.cxshield.backend.dto.FeedbackResponseDto;
+import com.cxshield.backend.complaint.ComplaintCustomerNotifier;
 import com.cxshield.backend.entity.Feedback;
 import com.cxshield.backend.entity.FeedbackTopic;
 import com.cxshield.backend.entity.FeedbackTopicLink;
@@ -18,6 +19,7 @@ import com.cxshield.backend.service.RecaptchaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +44,9 @@ import java.util.regex.Pattern;
 @Service
 public class FeedbackServiceImpl implements FeedbackService {
     private static final Logger log = LoggerFactory.getLogger(FeedbackServiceImpl.class);
+
+    @Autowired(required = false)
+    private ComplaintCustomerNotifier complaintCustomerNotifier;
 
     // Regex kiểm tra số điện thoại Việt Nam (10 số, đầu 03, 05, 07, 08, 09 hoặc +84)
     private static final Pattern VN_PHONE_PATTERN = Pattern.compile("^(0|\\+84)(3|5|7|8|9)[0-9]{8}$");
@@ -222,6 +227,10 @@ public class FeedbackServiceImpl implements FeedbackService {
         responseDto.setVoiceRecordUrl(feedback.getVoiceRecordUrl());
         responseDto.setTranscriptText(feedback.getTranscriptText());
         responseDto.setSttStatus(feedback.getSttStatus());
+        if (complaintCustomerNotifier != null) {
+            responseDto.setComplaintTrackingLink(
+                    complaintCustomerNotifier.trackingLink(feedback.getId(), businessId));
+        }
         return responseDto;
     }
 

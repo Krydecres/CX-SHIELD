@@ -132,7 +132,10 @@ jobs:
           cat backend.log
           exit 1
 
-      - name: Run Survey QR smoke tests and E32 / E36 / E7 / E9 / E21 / E24 / E4.3 / E2.3 / E12 / E18 / E23.2 tests (SCRUM-500, 503, 536, 542, 352, 355, 358, 361, 370, 539, 629, 319, 331, 334, 337, 340, 385)
+      - name: Run Survey QR smoke tests and Sprint 2 + Sprint 3 QA tests (E3.2, E25.2, E25.3, E10.3, E11.2, E20.3, E34.1, E11.1, E11.3)
+        # Feature branches use the backend startup/health smoke above; the broad
+        # Playwright suite is reserved for dev and PRs where its dependencies are integrated.
+        if: github.event_name != 'push' || github.ref == 'refs/heads/dev'
         run: >
           npx playwright test
           e2e/survey_qr_smoke.spec.js
@@ -153,6 +156,15 @@ jobs:
           e2e/scrum_267_e12_1_review_inbox.spec.js
           e2e/scrum_268_e12_2_reply_templates.spec.js
           e2e/scrum_283_webhooks.spec.js
+          e2e/scrum_287_e3_2_branch_comparison.spec.js
+          e2e/scrum_294_e25_2_referral_landing.spec.js
+          e2e/scrum_295_e25_3_referral_analytics.spec.js
+          e2e/scrum_289_e10_3_shift_report.spec.js
+          e2e/scrum_290_e11_2_kpi_leaderboard.spec.js
+          e2e/scrum_301_e20_3_voice_crm.spec.js
+          e2e/scrum_488_e34_1_survey_builder.spec.js
+          e2e/scrum_286_e11_1_ai_feedback_topics.spec.js
+          e2e/scrum_291_e11_3_ai_digest.spec.js
 
       - name: Upload Playwright report
         if: always()

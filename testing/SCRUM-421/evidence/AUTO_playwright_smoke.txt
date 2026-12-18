@@ -1,0 +1,15 @@
+
+Running 9 tests using 1 worker
+
+  ok 1 e2e\scrum_295_e25_3_referral_analytics.spec.js:25:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm A (CI smoke) › TC-01 Gọi API thống kê giới thiệu khi chưa đăng nhập trả 401 (32ms)
+  ok 2 e2e\scrum_295_e25_3_referral_analytics.spec.js:29:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm A (CI smoke) › TC-02 JWT giả mạo trả 401 (30ms)
+  ok 3 e2e\scrum_295_e25_3_referral_analytics.spec.js:33:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm A (CI smoke) › TC-03 Header Authorization Bearer rỗng trả 401 (7ms)
+  ok 4 e2e\scrum_295_e25_3_referral_analytics.spec.js:37:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm A (CI smoke) › TC-04 Phương thức POST không được hỗ trợ khi chưa đăng nhập trả 401 (13ms)
+  ok 5 e2e\scrum_295_e25_3_referral_analytics.spec.js:41:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm A (CI smoke) › TC-05 Tham số days=0 khi chưa đăng nhập vẫn bị chặn 401 trước controller (8ms)
+  -  6 e2e\scrum_295_e25_3_referral_analytics.spec.js:49:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm B (Supabase thật) › TC-06 Chủ cơ sở lấy thống kê mặc định 30 ngày khớp công thức tỷ lệ chuyển đổi và thứ hạng đại sứ
+  -  7 e2e\scrum_295_e25_3_referral_analytics.spec.js:77:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm B (Supabase thật) › TC-07 Khoảng ngày biên days=1 và days=365 hợp lệ (200); days=0 và days=366 trả 422 INVALID_PERIOD
+  -  8 e2e\scrum_295_e25_3_referral_analytics.spec.js:90:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm B (Supabase thật) › TC-08 Người ngoài cơ sở bị chặn 403 BUSINESS_FORBIDDEN
+  -  9 e2e\scrum_295_e25_3_referral_analytics.spec.js:97:3 › SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm B (Supabase thật) › TC-09 Lọc theo branchId hợp lệ trả 200 và branchId không thuộc quyền BM trả 404 BRANCH_NOT_FOUND
+
+  4 skipped
+  5 passed (632ms)

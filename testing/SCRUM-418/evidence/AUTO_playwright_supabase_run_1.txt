@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 e2e\scrum_294_e25_2_referral_landing.spec.js:16:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm A (CI smoke) › TC-01 Mở mã giới thiệu không tồn tại trả 404 REFERRAL_NOT_FOUND (1.8s)
+  ok 2 e2e\scrum_294_e25_2_referral_landing.spec.js:23:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm A (CI smoke) › TC-02 Mã giới thiệu sai định dạng ký tự đặc biệt trả 422 INVALID_REFERRAL_CODE (15ms)
+  ok 3 e2e\scrum_294_e25_2_referral_landing.spec.js:30:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm A (CI smoke) › TC-03 Nhận voucher với SĐT rỗng trả 422 PHONE_REQUIRED (10ms)
+  ok 4 e2e\scrum_294_e25_2_referral_landing.spec.js:39:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm A (CI smoke) › TC-04 Nhận voucher với SĐT sai định dạng VN trả 422 INVALID_PHONE (10ms)
+  ok 5 e2e\scrum_294_e25_2_referral_landing.spec.js:48:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm A (CI smoke) › TC-05 Nhận voucher với SĐT hợp lệ nhưng mã giới thiệu không tồn tại trả 404 (717ms)
+  ok 6 e2e\scrum_294_e25_2_referral_landing.spec.js:61:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm B (Supabase thật) › TC-06 Mở link giới thiệu công khai không cần đăng nhập tăng lượt click trong DB (3.6s)
+  ok 7 e2e\scrum_294_e25_2_referral_landing.spec.js:76:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm B (Supabase thật) › TC-07 Chặn tự giới thiệu bằng chính SĐT người mời (422 SELF_REFERRAL_NOT_ALLOWED) (726ms)
+  ok 8 e2e\scrum_294_e25_2_referral_landing.spec.js:86:3 › SCRUM-294 [E25.2] Trang nhận quà giới thiệu — Nhóm B (Supabase thật) › TC-08 Nhận voucher khách mới thành công và gọi lại cùng SĐT (+84/0) trả idempotent (3.6s)
+
+  8 passed (11.5s)

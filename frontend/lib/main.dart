@@ -14,9 +14,12 @@ import 'features/e35_1_mobile_app/push_device_api.dart';
 import 'features/e35_1_mobile_app/push_device_registrar.dart';
 import 'features/e35_2_push_notifications/push_messaging.dart';
 import 'screens/m1_01_rating_screen.dart';
+import 'screens/member_card_screen.dart';
+import 'screens/complaint_tracking_screen.dart';
+import 'screens/customer_portal_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
-/// Chỉ nhận qua tham số ?qr= hoặc đường dẫn /s/<mã>.
+/// Chỉ nhận qua tham số ?qr= hoặc đường dẫn /s/{mã}.
 /// Tuyệt đối KHÔNG nhận ?code= vì Supabase dùng cho luồng xác thực OAuth / email / đặt lại mật khẩu.
 String? extractQrCode(Uri uri) {
   if (uri.queryParameters.containsKey('qr')) {
@@ -44,6 +47,27 @@ bool isVoucherRestoreRoute(Uri uri) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  final memberCardToken = extractMemberCardToken(Uri.base);
+  if (memberCardToken != null) {
+    runApp(MemberCardStandaloneApp(token: memberCardToken));
+    return;
+  }
+  // SCRUM-299: liên kết theo dõi khiếu nại là trang công khai, mở được không cần đăng nhập.
+  final complaintToken = extractComplaintTrackingToken(Uri.base);
+  if (complaintToken != null) {
+    runApp(ComplaintTrackingStandaloneApp(token: complaintToken));
+    return;
+  }
+  final customerPortalUri = _customerPortalUri(Uri.base);
+  if (customerPortalUri != null) {
+    runApp(
+      CustomerPortalStandaloneApp(
+        token: customerPortalUri.queryParameters['token'] ?? '',
+      ),
+    );
+    return;
+  }
 
   // Kiểm tra luồng khảo sát QR của khách hàng (E1.1 - không cần đăng nhập hay cấu hình Supabase)
   String qrCode = 'MC-B04';
@@ -90,7 +114,30 @@ Future<void> main() async {
   runApp(CxShieldApp(session: session, theme: theme));
 }
 
-/// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì <1s, không cần login)
+String? extractMemberCardToken(Uri uri) {
+  final route = Uri.tryParse(uri.fragment);
+  if (route == null || route.path != '/member-card') return null;
+  final token = route.queryParameters['token']?.trim();
+  return token == null || token.isEmpty ? null : token;
+}
+
+String? extractComplaintTrackingToken(Uri uri) {
+  final fragment = uri.fragment;
+  if (fragment.isEmpty) return null;
+  final route = Uri.tryParse(fragment);
+  if (route == null || route.path != '/complaint-tracking') return null;
+  final token = route.queryParameters['token']?.trim();
+  return token == null || token.isEmpty ? null : token;
+}
+
+Uri? _customerPortalUri(Uri uri) {
+  if (uri.path == '/customer-portal') return uri;
+  if (uri.fragment.isEmpty) return null;
+  final fragmentUri = Uri.tryParse(uri.fragment);
+  return fragmentUri?.path == '/customer-portal' ? fragmentUri : null;
+}
+
+/// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì dưới 1 giây, không cần login)
 class SurveyStandaloneApp extends StatelessWidget {
   final String qrCode;
 

@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:10:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm A (CI smoke) › TC-01 GET topics không token trả 401 (31ms)
+  ok 2 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:13:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm A (CI smoke) › TC-02 POST topics không token trả 401 (8ms)
+  ok 3 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:16:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm A (CI smoke) › TC-03 GET feedback-topics không token trả 401 (7ms)
+  ok 4 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:19:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm A (CI smoke) › TC-04 POST analyze không token trả 401 (11ms)
+  ok 5 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:22:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm A (CI smoke) › TC-05 POST root-cause-reports không token trả 401 (6ms)
+  ok 6 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:30:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm B (Supabase thật) › TC-06 OWNER lấy danh mục chủ đề mặc định, thêm và tắt chủ đề mới (10.2s)
+  ok 7 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:51:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm B (Supabase thật) › TC-07 Thiếu ANTHROPIC_API_KEY khi gọi analyze trả 503 rõ ràng; báo cáo tháng tương lai bị chặn 400 (10.5s)
+  ok 8 e2e\scrum_286_e11_1_ai_feedback_topics.spec.js:67:3 › SCRUM-286 [E11.1] AI phân tích phản hồi — Nhóm B (Supabase thật) › TC-08 Thu ngân và người ngoài cơ sở bị chặn truy cập AI phân tích (403/404) (5.2s)
+
+  8 passed (26.5s)
