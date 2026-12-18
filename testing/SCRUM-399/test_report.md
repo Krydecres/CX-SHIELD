@@ -5,28 +5,23 @@
 - **Task code kiểm thử:** `SCRUM-288` (đã In Review, gộp vào nhánh `dev`)
 - **Người thực hiện:** Cường 032 “Long Quốc Cường”
 - **Ngày cập nhật:** `18/12/2026`
-- **Công cụ:** Playwright + Chrome (CDP kết nối Chrome đã đăng nhập), Backend cổng 8080, Flutter Web cổng 3000, CSDL Supabase thật
+- **Công cụ:** Playwright API black box, backend `http://localhost:8080`, Flutter Web `http://localhost:3000`, Supabase thật
 - **Nhánh kiểm thử:** `origin/dev`
 
 ---
 
-## 0. Kết luận nguyên nhân (không phải lỗi app)
+## 0. Kết luận
 
-Quay lại và kiểm tra trước khi kết luận bug:
-
-1. **Route thật trong `frontend/lib/app/router.dart`:** X4-03 là `/alerts/urgent` (constant `_urgentAlerts = '/alerts/urgent'` dòng 81, `GoRoute` dòng 365). Spec cũ dùng `/#/urgent-alerts` → **sai route, lỗi script**.
-2. **Settings không có route con:** cấu hình SMS Flash/cuộc gọi là **dialog** trên chính màn X4-03 (`_editSettings`, `urgent_alerts_page.dart:126-139`), không phải `/urgent-alerts/settings`. Spec cũ dùng `/urgent-alerts/settings` → **sai route, lỗi script**.
-3. **Tài khoản test không tồn tại:** `POST /api/v1/public/auth/login` với `test@example.com/testpass` trả `401 INVALID_CREDENTIALS`. Các spec cũ login bằng tài khoản này → 401, **lỗi script**. Kết quả kiểm thử API dùng JWT thật đang lưu trong Chrome (`localStorage['flutter.cxshield.backend_auth']`), không gọi API lấy token mới.
-4. **Timeout 30s:** là `page.goto` timeout mặc định của Playwright trong trình duyệt mới khi Flutter JIT còn đang nạp 2486 script; tab Chrome đã đăng nhập sẵn render bình thường. Không phải lỗi route/app.
-5. **Payload settings thiếu field:** `UrgentSettings` là record 8 thành phần (`enabled, phones, smsFlash, voiceCall, onUrgentCallback, onCrisis, smsConfigured, voiceConfigured`). Gửi 6 field (thiếu `smsConfigured`/`voiceConfigured`) → 400. Spec cũ thiếu 2 field này → **lỗi script**. Gửi đủ 8 field → 200.
-
-Kết luận: **không phát hiện lỗi app thật** cho 4 task Playwright. Mọi FAIL ban đầu là lỗi script (sai route, sai query param, thiếu field, tài khoản test không tồn tại, endpoint không tồn tại). Chưa tạo Bug trên Jira theo yêu cầu.
+- **Tổng: 12 TC — PASS 10 | FAIL 2 | BLOCKED 0 | SKIP 0.**
+- **Bug app thật: 2:** `BUG-399-01` (ACK trả 502, không lưu URGENT_ACK) và `BUG-399-02` (PUT settings yêu cầu 2 field read-only, 6 field editable nhận 400).
+- Không còn BLOCKED/SKIP. Các lỗi ban đầu của spec cũ (sai route, settings là dialog, `test@example.com` 401, thiếu field, timeout) đã được sửa trong spec `e2e/scrum_399_e26_2_urgent_alert.spec.js` (11 test, 0 skip).
+- Chưa tạo Jira Bug theo yêu cầu; mô tả/line/repo/evidence để bàn cho `SCRUM-288` (dev).
 
 ---
 
 ## 1. Mục tiêu và phạm vi kiểm thử
 
-Kiểm thử hộp đen (`qa-bb`) màn **X4-03 Cảnh báo khẩn** (E26.2) bằng Playwright/Chrome trực tiếp trên app đang chạy, kèm kiểm tra API tương ứng bằng token của phiên đăng nhập thật.
+Kiểm thử hộp đen chức năng **X4-03 Cảnh báo khẩn** (E26.2): cấu hình SMS Flash/cuộc gọi, gửi thử, validation SĐT/kênh/quota, phân quyền quản lý, luồng tạo cảnh báo từ góp ý urgent, ACK, và privacy SĐT. Kết quả API được chạy bằng spec Playwright; màn Flutter được kiểm tra render ở `/alerts/urgent` (canvas).
 
 ---
 
@@ -38,7 +33,8 @@ Kiểm thử hộp đen (`qa-bb`) màn **X4-03 Cảnh báo khẩn** (E26.2) bằ
 | Backend | Spring Boot 4.0.0, cổng 8080 (đang listen) |
 | Frontend | Flutter Web, cổng 3000 (đang listen; render được trên tab Chrome đã đăng nhập) |
 | CSDL | Supabase Postgres thật |
-| Công cụ | Playwright 1.64.1, Chrome (CDP `localhost:9222`), JWT session thật |
+| Công cụ | Playwright, Node 24, Chrome CDP `localhost:9222`, JWT session thật |
+| Business/Branch | `fc271221-b125-4ee0-9931-4b77369ced94` / `eb66fee8-f5fe-4c94-b0dd-931a05da6ba8` |
 | Bằng chứng | `testing/SCRUM-399/evidence/` |
 
 ---
@@ -47,13 +43,14 @@ Kiểm thử hộp đen (`qa-bb`) màn **X4-03 Cảnh báo khẩn** (E26.2) bằ
 
 | Chỉ số | Số lượng | Tỷ lệ |
 |:---|:---:|:---:|
-| Tổng số Test Case | 10 | 100% |
-| PASS | 7 | 70% |
-| BLOCKED | 3 | 30% |
-| FAIL | 0 | 0% |
-| Bug phát hiện (app thật) | 0 | — |
+| Tổng số Test Case | 12 | 100% |
+| PASS | 10 | 83.3% |
+| FAIL | 2 | 16.7% |
+| BLOCKED | 0 | 0% |
+| SKIP | 0 | 0% |
+| Bug app thật | 2 | — |
 
-Ghi chú: PASS TC-03/TC-04/TC-06/TC-07/TC-08 được xác thực bằng API với token thật + màn hình render; TC-01/TC-09 chụp màn hình thật. TC-02 (ack UI), TC-05 (vai trò không phải quản lý), TC-09 (mask SĐT) không thực hiện được trong phiên này (xem lý do ở bảng TC).
+Run cuối: `9 passed, 2 failed` (11 test trong spec; TC-12 là case checklist/privacy, không phải test Playwright riêng). Spec không có `test.skip`.
 
 ---
 
@@ -61,32 +58,42 @@ Ghi chú: PASS TC-03/TC-04/TC-06/TC-07/TC-08 được xác thực bằng API v�
 
 | TC | Tên | Trạng thái | Kết quả thực tế / ghi chú | Bằng chứng |
 |:---|:---|:---:|:---|:---|
-| TC-01 | Mở màn X4-03 xem danh sách cảnh báo khẩn | PASS | Màn render ở `/alerts/urgent`; `GET .../urgent-alerts?openOnly=true&days=7` trả 200 và có dữ liệu (1 alert: "Đồ ăn.", bàn 1, 1 sao) | `evidence/TC-01.png`, `evidence/TC-09.png` |
-| TC-02 | Xác nhận đã xử lý cảnh báo (URGENT_ACK) | BLOCKED | Chưa bấm "Đã xử lý" trên dữ liệu thật (sẽ thay đổi dữ liệu); Playwright không expose semantics/selector ổn định cho widget Flutter. API ack chưa chạy trên alert thật. | — |
-| TC-03 | Cấu hình cảnh báo khẩn (settings) | PASS | `PUT /urgent-alerts/settings` payload đủ 8 field → 200; `GET` readback → 200 và có `0901234567`. Màn render và GET settings 200. Dialog UI chưa được chụp (không xác định được tọa độ nút do không có semantics). | Evidence API trong log; màn hình `TC-01.png` |
-| TC-04 | Gửi thử cảnh báo (test endpoint) | PASS | `POST /urgent-alerts/settings/test` → 200, trả `[{"channel":"SMS_FLASH","recipient":"090****567","sent":false,"error":"Chưa cấu hình nhà cung cấp SMS (SMS_API_URL / SMS_API_KEY)."}]`. Lỗi gửi do **chưa cấu hình nhà cung cấp SMS** (môi trường), không lỗi app. | Evidence API trong log |
-| TC-05 | Vai trò không có quyền cấu hình | BLOCKED | Phiên đăng nhập chỉ có role administrator/quản lý; không có tài khoản nhân viên để kiểm tra 403. Logic `guard.requireManager` trong `UrgentAlertService` trả 403 cho non-manager (mã nguồn). | — |
-| TC-06 | Số điện thoại sai định dạng | PASS | `PUT` với `phones:["abc"]` → 400 `URGENT_PHONE_INVALID: Số điện thoại không hợp lệ: abc` | Evidence API trong log |
-| TC-07 | Bỏ trống số điện thoại | PASS | `PUT` enabled=true, `phones:[]` → 400 `URGENT_PHONE_REQUIRED: Nhập ít nhất một số điện thoại nhận cảnh báo.` | Evidence API trong log |
-| TC-08 | Không chọn kênh gửi | PASS | `PUT` enabled=true, có SĐT nhưng cả `smsFlash`/`voiceCall`=false → 400 `URGENT_CHANNEL_REQUIRED: Chọn SMS Flash, cuộc gọi hoặc cả hai.` | Evidence API trong log |
-| TC-09 | SĐT khách được mask | BLOCKED | Alert dữ liệu thật có `customerPhone: null`, không có SĐT để kiểm tra mask. Không tái tạo dữ liệu để tránh thay đổi CSDL. | — |
-| TC-10 | Lỗi hệ thống khi gửi (channel FAILED) | PASS | Gửi thử trả 1 delivery `sent:false` kèm `error` (SMS chưa cấu hình) — đúng kịch bản channel FAILED. | Evidence API trong log |
+| TC-01 | GET settings + GET danh sách cảnh báo | PASS | Cả hai 200; settings `enabled:false, phones:[]`; list là mảng | `final_run.log`, `TC-01.png` |
+| TC-02 | PUT settings đủ 8 field -> 200/readback/khôi phục | PASS | 200; readback `enabled:true, phones:["0901234567"]`; sau test khôi phục `enabled:false, phones:[]` | `final_run.log` |
+| TC-03 | PUT chỉ 6 field editable (thiếu 2 field read-only) | **FAIL** | 400 `BAD_REQUEST: Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc.`; mong đợi 200 | `TC-03_FAIL.txt`, `BUG-399-02-6FIELD-400.txt` |
+| TC-04 | Gửi thử khi đã cấu hình | PASS | 200; `SMS_FLASH sent:false` + error `Chưa cấu hình nhà cung cấp SMS...` (môi trường, không lỗi app) | `final_run.log` |
+| TC-05 | SĐT sai định dạng (`abc`, 9 số, 11 số) | PASS | Cả ba 400 `URGENT_PHONE_INVALID` | `final_run.log` |
+| TC-06 | Bỏ trống SĐT khi bật | PASS | 400 `URGENT_PHONE_REQUIRED` | `final_run.log` |
+| TC-07 | Không chọn kênh gửi | PASS | 400 `URGENT_CHANNEL_REQUIRED` | `final_run.log` |
+| TC-08 | 6 SĐT / 5 SĐT (biên) | PASS | 6 số 400 `URGENT_PHONE_LIMIT`; 5 số 200 | `final_run.log` |
+| TC-09 | CS_STAFF cấu hình | PASS | 403 `FORBIDDEN: Chỉ Chủ cơ sở hoặc Quản lý chi nhánh...` (GET/PUT) | `final_run.log` |
+| TC-10 | Tạo góp ý urgent -> cảnh báo | PASS | Alert có `failedCount:1`, `errors` SMS chưa cấu hình, `customerPhone:"0905050600"` | `final_run.log` |
+| TC-11 | ACK cảnh báo | **FAIL** | 502 `UPSTREAM_ERROR: Không kết nối được cơ sở dữ liệu...`; mong đợi 204 + `acknowledgedAt` | `TC-11_FAIL.txt`, `BUG-399-01-ACK-502.txt` |
+| TC-12 | Privacy SĐT | PASS | Notification recipient mask (`090****567`); API alert trả SĐT thật để bấm "Gọi khách" (theo thiết kế) | `final_run.log`, `TC-09.png` |
 
-Sau khi kiểm thử, cấu hình được **khôi phục về ban đầu** (`enabled:false`, `phones:[]`, `smsFlash:true`) bằng `PUT` 200.
+Cấu hình sau test: `enabled:false`, `phones:[]` (PUT 200). TC-10/TC-11 tạo 2 góp ý urgent QA (`8d4ac400-...`, `e11eea0a-...`) trên responseId test; không dùng dữ liệu khách thật.
 
 ---
 
 ## 5. Danh sách Bug phát hiện
 
-**Không có bug app thật.** Các điểm sau là lỗi script/spec, cần sửa spec (không tạo Jira bug):
+### BUG-399-01 — ACK cảnh báo khẩn trả 502 UPSTREAM_ERROR (High)
+- **Vị trí:** `backend/src/main/java/com/cxshield/backend/urgent/UrgentAlertService.java:283-300` (dòng 297 `values.put("status", "DELIVERED")`, dòng 299 `repository.insertNotification(values)`).
+- **Triệu chứng:** `POST /api/v1/businesses/{businessId}/branches/{branchId}/urgent-alerts/{feedbackId}/acknowledge` -> 502 `UPSTREAM_ERROR`; GET alert vẫn `acknowledgedAt:null`; không có `URGENT_ACK`.
+- **Nguyên nhân khả dĩ:** `notifications.status` là enum `public.delivery_status`; `"DELIVERED"` có thể không nằm trong enum (hoặc ràng buộc CSDL khác). Cần kiểm tra enum thật trên Supabase và log lỗi insert.
+- **Repro:** `TC-11_FAIL.txt`, `BUG-399-01-ACK-502.txt`, error-context trong `evidence/run-artifacts`.
+- **Tác động:** người quản lý bấm "Đã xử lý" nhưng cảnh báo vẫn open; không có nhật ký xử lý.
+- **Đề xuất:** dùng trạng thái hợp lệ (SENT) hoặc thêm `DELIVERED` nếu thiết kế; thêm integration test ACK trên Supabase thật.
 
-| Lỗi script | Chi tiết | Sửa |
-|:---|:---|:---|
-| Sai route X4-03 | Dùng `/#/urgent-alerts`; route thật `/alerts/urgent` | Sửa spec |
-| Sai route settings | Dùng `/#/urgent-alerts/settings`; settings là dialog trên `/alerts/urgent` | Sửa spec (mở dialog, không navigation) |
-| Tài khoản test không tồn tại | `test@example.com/testpass` → 401 | Dùng token session thật hoặc tạo tài khoản test |
-| Thiếu field settings | Thiếu `smsConfigured`, `voiceConfigured` → 400 | Gửi đủ 8 field |
-| Timeout 30s | `page.goto` mặc định trong browser mới khi JIT đang nạp | Tăng `navigationTimeout`/chờ canvas, hoặc dùng tab đã mở |
+### BUG-399-02 — PUT settings yêu cầu 2 field read-only (Medium)
+- **Vị trí:** `UrgentAlertController.java:59-63` (`@RequestBody UrgentSettings`), `UrgentAlertService.java:60-61` (record 8 thành phần), `GlobalExceptionHandler.java:82-99` (400 chung cho `HttpMessageNotReadableException`).
+- **Triệu chứng:** PUT 6 field editable (`enabled, phones, smsFlash, voiceCall, onUrgentCallback, onCrisis`) -> 400 chung; thêm `smsConfigured:false, voiceConfigured:false` -> 200.
+- **Nguyên nhân:** request DTO dùng chung record 8 field, gồm 2 field read-only do server tính; Jackson record thiếu field -> `HttpMessageNotReadableException` -> 400.
+- **Repro:** `TC-03_FAIL.txt`, `BUG-399-02-6FIELD-400.txt`, error-context trong `evidence/run-artifacts`.
+- **Tác động:** client/Postman/gateway gửi đúng field cấu hình bị 400; tài liệu API dễ nhầm.
+- **Đề xuất:** tách `UrgentSettingsRequest` (6 field) và `UrgentSettingsResponse` (8 field), hoặc đặt default/loại field read-only khỏi request DTO.
+
+**Không tạo Jira Bug theo yêu cầu.** Nếu được duyệt, tạo Bug trên `SCRUM-288` (dev) với mô tả/line/repro/evidence ở trên.
 
 ---
 
@@ -94,9 +101,11 @@ Sau khi kiểm thử, cấu hình được **khôi phục về ban đầu** (`en
 
 - **Test cases:** [test_cases.md](test_cases.md)
 - **Test scripts:** [test_scripts.md](test_scripts.md)
-- **Bằng chứng:** `testing/SCRUM-399/evidence/TC-01.png`, `TC-09.png` (màn danh sách cảnh báo thật)
-- **Playwright spec:** `e2e/scrum_399_e26_2_urgent_alert.spec.js` (đã cập nhật route/payload)
-- **API log:** `probe_api_settings.json`, `probe_validation.json` (bản nháp, đã dọn)
+- **Playwright spec:** `e2e/scrum_399_e26_2_urgent_alert.spec.js` (11 test, 0 skip)
+- **Run log:** `testing/SCRUM-399/evidence/final_run.log`
+- **Run summary/zip:** `evidence/TC-00_RUN.txt`, `evidence/TC-00_RUN.zip`
+- **Bug evidence:** `evidence/TC-03_FAIL.txt`, `evidence/TC-11_FAIL.txt`, `evidence/BUG-399-01-ACK-502.txt`, `evidence/BUG-399-02-6FIELD-400.txt`, `evidence/run-artifacts/`
+- **Màn hình:** `evidence/TC-01.png`, `evidence/TC-09.png` (danh sách cảnh báo/UI)
 
 ---
 
@@ -105,18 +114,15 @@ Sau khi kiểm thử, cấu hình được **khôi phục về ban đầu** (`en
 ```
 Kiểm thử SCRUM-399 (qa-bb, E26.2 X4-03) cập nhật 18/12/2026.
 
-Tổng: 10 TC — PASS 7 | BLOCKED 3 | FAIL 0 | Bug app thật: 0
+Tổng: 12 TC — PASS 10 | FAIL 2 | BLOCKED 0 | SKIP 0
+Bug app thật: 2 (BUG-399-01, BUG-399-02)
 
-Đã xác thực bằng token session thật:
-- TC-01/09: màn /alerts/urgent render, API list 200 có dữ liệu (ảnh TC-01/TC-09.png)
-- TC-03: PUT settings đủ 8 field = 200, GET readback có 0901234567
-- TC-04: POST /settings/test = 200, delivery SMS_FLASH sent:false do chưa cấu hình SMS provider (môi trường)
-- TC-06/07/08: validation 400 đúng mã URGENT_PHONE_INVALID / PHONE_REQUIRED / CHANNEL_REQUIRED
-- TC-10: delivery sent:false kèm error (FAILED)
+Đã xác thực bằng API/token thật:
+- TC-01/02/04/05/06/07/08/09/10/12: PASS (settings 200/readback, validation 400 đúng mã, biên 5/6 số, CS_STAFF 403 DENIED, trigger urgent tạo alert failedCount=1, notification recipient mask)
+- TC-03: FAIL — PUT chỉ 6 field editable nhận 400 BAD_REQUEST; cần 2 field read-only smsConfigured/voiceConfigured (BUG-399-02)
+- TC-11: FAIL — POST acknowledge trả 502 UPSTREAM_ERROR, không lưu URGENT_ACK (BUG-399-01)
 
-Lỗi ban đầu là lỗi script: sai route /urgent-alerts (thật là /alerts/urgent), settings là dialog không phải /settings, tài khoản test@example.com không tồn tại (401), payload thiếu smsConfigured/voiceConfigured (400).
-BLOCKED: TC-02 (ack UI, chưa sửa dữ liệu thật), TC-05 (chỉ có phiên quản lý), TC-09 (dữ liệu không có SĐT khách).
-
-Đã khôi phục cấu hình ban đầu. Không tạo bug vì không tái phát lỗi app.
-Link artifacts: testing/SCRUM-399/
+Cấu hình đã khôi phục: enabled:false, phones:[]. TC-10/TC-11 tạo 2 góp ý urgent QA trên responseId test.
+Link artifacts: testing/SCRUM-399/evidence/ (TC-00_RUN.zip, TC-03_FAIL.txt, TC-11_FAIL.txt, BUG-399-01/02, final_run.log)
+Đề xuất: tạo Bug trên SCRUM-288 (dev) cho BUG-399-01/02 nếu được duyệt.
 ```

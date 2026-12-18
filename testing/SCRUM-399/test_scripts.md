@@ -4,44 +4,52 @@
 
 File: `e2e/scrum_399_e26_2_urgent_alert.spec.js`
 
-**Kết quả chạy (2026-12-18 02:xx):**
-```
-Running 10 tests using 1 worker
-10 failed - tất cả do page.goto timeout 30s trên Flutter Web cổng 3000
-```
+- 11 test API black box, **0 `test.skip`**, **0 BLOCKED**.
+- Dùng IDs thật: business `fc271221-b125-4ee0-9931-4b77369ced94`, branch `eb66fee8-f5fe-4c94-b0dd-931a05da6ba8`.
+- Tài khoản quản lý qua `TEST_EMAIL`/`TEST_PASS`; CS_STAFF tự register/add trong spec; `RESPONSE_ID` cho TC-10/TC-11.
 
 ## 2. Lệnh chạy Playwright
 
 ```powershell
-# Tại thư mục CX-SHIELD
 cd E:\java\new2\CX-SHIELD
-npx playwright test e2e/scrum_399_e26_2_urgent_alert.spec.js
+$env:TEST_EMAIL="longcuongctb@gmail.com"
+$env:TEST_PASS="<mat-khau-test-khong-commit>"   # đặt tại máy, không commit
+$env:RESPONSE_ID="18f7ef9a-22e7-4bf0-9ee7-b878e5ee6625"
+npx playwright test e2e/scrum_399_e26_2_urgent_alert.spec.js --reporter=line
 ```
 
-## 3. Kết quả chạy (đã thực thi)
+Lưu ý: `playwright.config.js` không khai báo `projects`; không dùng `--project=chromium`.
+Có thể thêm `--reporter=html` để có HTML report (không bắt buộc).
 
-| Test Case | Trạng thái | Thời gian | Bằng chứng | Ghi chú |
-|:---|:---:|:---:|:---|:---|
-| TC-01 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-02 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-03 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-04 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-05 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-06 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-07 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-08 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-09 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
-| TC-10 | FAIL | timeout 30s | — | Flutter Web không phản hồi |
+## 3. Kết quả chạy cuối (2026-12-18)
 
-## 4. Lỗi cần khắc phục
+```
+Running 11 tests using 1 worker
+  ...
+  2 failed
+  9 passed (1.3m)
+```
 
-Flutter Web tại `http://localhost:3000` đang listen nhưng không render trang khi Playwright điều hướng đến route `/#/urgent-alerts`. Cần kiểm tra `lib/app/router.dart` và `lib/main.dart` để đảm bảo goRouter xử lý đúng route `#/urgent-alerts`.
+| Test | Trạng thái | Ghi chú |
+|:---|:---:|:---|
+| TC-01 GET settings/list 200 | PASS | — |
+| TC-02 PUT 8 field/readback/khôi phục | PASS | settings về `enabled:false, phones:[]` |
+| TC-03 PUT 6 field editable -> 200 | **FAIL** | hiện 400 `BAD_REQUEST` (BUG-399-02) |
+| TC-04 test send -> 200 | PASS | `sent:false` do chưa cấu hình SMS provider (môi trường) |
+| TC-05 SĐT sai định dạng -> 400 | PASS | `URGENT_PHONE_INVALID` |
+| TC-06 Bỏ trống SĐT -> 400 | PASS | `URGENT_PHONE_REQUIRED` |
+| TC-07 Không kênh -> 400 | PASS | `URGENT_CHANNEL_REQUIRED` |
+| TC-08 6 số -> 400 / 5 số -> 200 | PASS | `URGENT_PHONE_LIMIT` / biên |
+| TC-09 CS_STAFF -> 403 | PASS | message DENIED |
+| TC-10 Tạo góp ý urgent -> alert | PASS | `failedCount:1`, `errors` SMS chưa cấu hình |
+| TC-11 ACK -> 204 | **FAIL** | hiện 502 `UPSTREAM_ERROR` (BUG-399-01) |
 
-## 5. Cập nhật 18/12/2026 — script sửa và kết quả thực tế
+Bằng chứng: `evidence/final_run.log`, `evidence/TC-00_RUN.txt`, `evidence/TC-00_RUN.zip`,
+`evidence/TC-03_FAIL.txt`, `evidence/TC-11_FAIL.txt`, `evidence/BUG-399-01-ACK-502.txt`,
+`evidence/BUG-399-02-6FIELD-400.txt`, `evidence/run-artifacts/`.
 
-- Route thật: `/alerts/urgent` (không phải `/urgent-alerts`); settings là **dialog** trên màn này, không có `/settings` con.
-- Tài khoản `test@example.com/testpass` không tồn tại (401). Spec mới dùng `TEST_TOKEN` (JWT session thật) và branch/business ID thật.
-- Payload settings phải đủ 8 field (`smsConfigured`, `voiceConfigured`); bản cũ thiếu 2 field → 400.
-- Spec đã viết lại theo API + smoke màn hình; TC-02/TC-05 skip (không sửa dữ liệu thật / cần token non-manager), TC-09 skip khi dữ liệu không có SĐT.
+## 4. Lưu ý kỹ thuật
 
-Kết quả thực tế: TC-01 PASS (list 200), TC-03 PASS (PUT/GET 200, readback có SĐT), TC-04 PASS (test 200), TC-06/07/08 PASS (400 đúng mã), TC-10 PASS (delivery FAILED), TC-02/TC-05/TC-09 BLOCKED. Cấu hình được khôi phục ban đầu. Bug app thật: 0.
+- Flutter UI canvas nằm trong shadow root `FLT-GLASS-PANE`; Playwright không click được dialog bằng selector ổn định. Các case TC-03..TC-09 được kiểm thử qua API tương đương hành vi dialog; TC-01/TC-12 có ảnh màn hình/verifikasi API.
+- Spec tạo góp ý urgent QA trên `RESPONSE_ID` test; không xóa được bằng API hiện có, nên dữ liệu QA còn lại. Cấu hình settings được khôi phục trong `afterAll`.
+- ACK hiện 502 do `UrgentAlertService.java:297` insert `status="DELIVERED"` (cần kiểm tra enum `delivery_status`); đây là BUG-399-01, chưa sửa code vì ngoài phạm vi QA/đã có yêu cầu không tạo Bug Jira.

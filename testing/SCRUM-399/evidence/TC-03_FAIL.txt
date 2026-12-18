@@ -1,0 +1,10 @@
+TC-03 FAIL — BUG-399-02 (body 6 field editable nhận 400)
+Spec: e2e/scrum_399_e26_2_urgent_alert.spec.js
+Assertion: Expected: 200 / Received: 400
+Request: PUT /api/v1/businesses/fc271221-b125-4ee0-9931-4b77369ced94/branches/eb66fee8-f5fe-4c94-b0dd-931a05da6ba8/urgent-alerts/settings
+Body: {"enabled":true,"phones":["0901234567"],"smsFlash":true,"voiceCall":false,"onUrgentCallback":true,"onCrisis":true}
+Actual: 400 {"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."}
+Expected: 200, readback enabled=true, phones=["0901234567"]
+Root cause: request DTO UrgentSettings includes read-only smsConfigured/voiceConfigured;
+missing them makes Jackson throw HttpMessageNotReadableException -> 400 chung.
+See BUG-399-02-6FIELD-400.txt. Full error context: run-artifacts/...BUG-399-02...

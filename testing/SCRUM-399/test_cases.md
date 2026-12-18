@@ -4,17 +4,21 @@
 - **Story cha:** `SCRUM-184` (`[E26.2] Cảnh báo khẩn gọi lại / SMS Flash`)
 - **Task code đối ứng:** `SCRUM-288` (đã In Review, gộp vào nhánh `dev`)
 - **Người thực hiện:** Cường 032 “Long Quốc Cường”
-- **Công cụ:** Playwright + Chrome (CDP tab đã đăng nhập), backend `http://localhost:8080`, Flutter Web `http://localhost:3000`, CSDL Supabase thật
+- **Công cụ:** Playwright + API (black box), backend `http://localhost:8080`, Flutter Web `http://localhost:3000`, Supabase thật
 - **Thư mục bằng chứng:** `testing/SCRUM-399/evidence/`
 
 ---
 
-## 0. Đường dẫn và tài khoản thật (kiểm tra trước khi test)
+## 0. Đường dẫn, tài khoản và dữ liệu kiểm thử
 
-- Route X4-03 trong `frontend/lib/app/router.dart`: `/alerts/urgent` (không phải `/urgent-alerts`).
-- Cấu hình SMS Flash/cuộc gọi là **dialog** trên màn X4-03 (`urgent_alerts_page.dart:126-139`), **không có** `/settings` con.
-- Tài khoản `test@example.com/testpass` **không tồn tại** (login 401). Kết quả API dùng JWT thật trong `localStorage['flutter.cxshield.backend_auth']` của tab Chrome đã đăng nhập.
-- Payload settings phải đủ 8 field của record `UrgentSettings` (bao gồm `smsConfigured`, `voiceConfigured`).
+- Route X4-03 thật: `/alerts/urgent` (không phải `/urgent-alerts`).
+- Cấu hình SMS Flash/cuộc gọi là **dialog** trên màn X4-03 (`urgent_alerts_page.dart:126-139`), không có `/settings` con.
+- Business/branch dùng cho test: `fc271221-b125-4ee0-9931-4b77369ced94` / `eb66fee8-f5fe-4c94-b0dd-931a05da6ba8`.
+- Tài khoản quản lý: `TEST_EMAIL`/`TEST_PASS` (không hardcode mật khẩu trong repo). Phiên đã đăng nhập tồn tại ở Chrome tab `http://localhost:3000/#/alerts/urgent`.
+- Tài khoản CS_STAFF tự tạo trong spec: `qa.cx.staff.<ngày>@example.test` / `QaTest12345`, thêm `CS_STAFF` vào branch bằng quyền OWNER.
+- `RESPONSE_ID` dùng cho TC-10/TC-11: `18f7ef9a-22e7-4bf0-9ee7-b878e5ee6625` (kết quả khảo sát thật trong DB, dùng để tạo góp ý urgent QA).
+- Ghi chú: `test@example.com/testpass` không tồn tại (401) — không dùng.
+- Payload settings đủ 8 field: `enabled, phones, smsFlash, voiceCall, onUrgentCallback, onCrisis, smsConfigured, voiceConfigured`. Hai field cuối là read-only do server tính.
 
 ---
 
@@ -22,44 +26,45 @@
 
 | ID | Nhóm | Tên test case | Điều kiện đầu vào | Các bước | Kết quả mong đợi | Kết quả thực tế | Trạng thái | Bằng chứng | Bug ID |
 |:---|:---|:---|:---|:---|:---|:---|:---:|:---|:---|
-| **TC-01** | Chức năng | Mở màn X4-03 xem danh sách cảnh báo khẩn | Đăng nhập quản lý, web 3000, backend 8080 | 1. Mở `http://localhost:3000/#/alerts/urgent`<br>2. Xem danh sách<br>3. Kiểm tra cột dữ liệu | Danh sách cảnh báo của chi nhánh; URL đúng | Render màn hình; `GET .../urgent-alerts?openOnly=true&days=7` = 200, có 1 alert ("Đồ ăn.", bàn 1, 1 sao) | **PASS** | `evidence/TC-01.png`, `TC-09.png` | — |
-| **TC-02** | Chức năng | Xác nhận đã xử lý cảnh báo (URGENT_ACK) | Có cảnh báo chưa xử lý | 1. Bấm "Đã xử lý"<br>2. Nhập ghi chú<br>3. Xác nhận | Chuyển sang "Đã xử lý", ghi `URGENT_ACK` | Chưa bấm trên dữ liệu thật (tránh thay đổi CSDL); Playwright không expose selector ổn định cho widget Flutter | **BLOCKED** | — | — |
-| **TC-03** | Chức năng | Cấu hình cảnh báo khẩn (settings) | Vai trò quản lý | 1. Mở dialog "SMS Flash & cuộc gọi"<br>2. Nhập 0901234567, bật SMS Flash<br>3. Lưu<br>4. Đọc lại | Lưu thành công, đọc lại đúng số | API: PUT đủ 8 field = 200; GET readback = 200 có `0901234567`. Dialog UI chưa chụp (không có semantics/tọa độ) | **PASS** (API-verified) | Evidence API | — |
-| **TC-04** | Chức năng | Gửi thử cảnh báo (test endpoint) | Đã cấu hình ít nhất 1 SĐT | 1. Bấm "Gửi thử"<br>2. Kiểm tra kết quả | Trả danh sách gửi thử SENT/FAILED | `POST /settings/test` = 200; SMS_FLASH `sent:false`, error "Chưa cấu hình nhà cung cấp SMS" (môi trường) | **PASS** | Evidence API | — |
-| **TC-05** | Chức năng | Vai trò không có quyền cấu hình | Đăng nhập nhân viên (non-manager) | 1. Mở X4-03<br>2. Thử cấu hình | Ẩn/chặn cấu hình, API 403 | Phiên chỉ là administrator/quản lý; không có tài khoản nhân viên. Code `guard.requireManager` trả 403 | **BLOCKED** | — | — |
-| **TC-06** | Chức năng | Số điện thoại sai định dạng | Vai trò quản lý | 1. Mở cấu hình<br>2. Nhập "abc"<br>3. Lưu | Lỗi "Số điện thoại không hợp lệ", không lưu | `PUT` phones=["abc"] = 400 `URGENT_PHONE_INVALID` | **PASS** | Evidence API | — |
-| **TC-07** | Chức năng | Bỏ trống số điện thoại | Vai trò quản lý | 1. Mở cấu hình<br>2. Bật cảnh báo, bỏ SĐT<br>3. Lưu | Lỗi "Nhập ít nhất một số điện thoại" | `PUT` enabled=true, phones=[] = 400 `URGENT_PHONE_REQUIRED` | **PASS** | Evidence API | — |
-| **TC-08** | Chức năng | Không chọn kênh gửi | Vai trò quản lý | 1. Mở cấu hình<br>2. Có SĐT, tắt SMS và gọi<br>3. Lưu | Lỗi "Chọn SMS Flash, cuộc gọi hoặc cả hai" | `PUT` cả hai kênh=false = 400 `URGENT_CHANNEL_REQUIRED` | **PASS** | Evidence API | — |
-| **TC-09** | Chức năng | SĐT khách được mask | Có cảnh báo có SĐT khách | 1. Mở danh sách<br>2. Kiểm tra cột SĐT | SĐT hiển thị mask (090****567) | Alert thật có `customerPhone: null`; không có dữ liệu có SĐT để kiểm tra | **BLOCKED** | — | — |
-| **TC-10** | Chức năng | Lỗi gửi cảnh báo (channel FAILED) | Cấu hình nhưng nhà cung cấp lỗi | 1. Gửi thử/gửi khẩn<br>2. Kiểm tra trạng thái | Cảnh báo vẫn tạo; gửi FAILED; có error | `POST /settings/test` = 200, delivery `sent:false` + error SMS chưa cấu hình (FAILED) | **PASS** | Evidence API | — |
+| **TC-01** | Chức năng | GET settings và GET danh sách cảnh báo trả 200 | Quản lý, backend/DB thật | 1. `GET /urgent-alerts/settings`<br>2. `GET /urgent-alerts?openOnly=true&days=7` | Cả hai 200; settings có `enabled/phones`; list là mảng | 200/200; settings có `enabled:false, phones:[]`; list mảng | **PASS** | `final_run.log`, `TC-01.png` | — |
+| **TC-02** | Chức năng | PUT settings đủ 8 field -> 200 và đọc lại đúng; khôi phục sau | Quản lý | 1. PUT đủ 8 field (`enabled:true`, `phones:["0901234567"]`, SMS on)<br>2. GET readback<br>3. afterAll khôi phục `enabled:false, phones:[]` | 200; readback đúng; cuối test khôi phục | 200; readback đúng; settings về `enabled:false, phones:[]` | **PASS** | `final_run.log` | — |
+| **TC-03** | API contract | Body chỉ 6 field editable (thiếu `smsConfigured`/`voiceConfigured`) -> 200 | Quản lý | PUT 6 field editable, không có 2 field read-only | 200 và readback đúng | 400 `BAD_REQUEST: Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc.` | **FAIL** | `TC-03_FAIL.txt`, `BUG-399-02-6FIELD-400.txt` | `BUG-399-02` |
+| **TC-04** | Chức năng | Gửi thử cảnh báo khi đã cấu hình -> 200 kèm SENT/FAILED | Đã cấu hình ít nhất 1 SĐT | 1. PUT bật SMS + 1 SĐT<br>2. `POST /settings/test`<br>3. Kiểm tra deliveries; sau đó khôi phục | 200; mảng delivery có `channel/recipient/sent/error`; nếu chưa cấu hình provider: `sent:false` + error rõ ràng | 200; `SMS_FLASH sent:false`, error `Chưa cấu hình nhà cung cấp SMS (SMS_API_URL / SMS_API_KEY).` (môi trường) | **PASS** | `final_run.log` | — |
+| **TC-05** | Negative | Số điện thoại sai định dạng -> 400 | Quản lý | PUT với `abc`, `090123456` (9 số), `09012345678` (11 số) | 400 `URGENT_PHONE_INVALID` từng trường | Cả ba 400 `URGENT_PHONE_INVALID` | **PASS** | `final_run.log` | — |
+| **TC-06** | Negative | Bỏ trống SĐT khi bật -> 400 | Quản lý | PUT `enabled:true`, `phones:[]` | 400 `URGENT_PHONE_REQUIRED` | 400 `URGENT_PHONE_REQUIRED` | **PASS** | `final_run.log` | — |
+| **TC-07** | Negative | Không chọn kênh gửi -> 400 | Quản lý | PUT có SĐT nhưng `smsFlash:false`, `voiceCall:false` | 400 `URGENT_CHANNEL_REQUIRED` | 400 `URGENT_CHANNEL_REQUIRED` | **PASS** | `final_run.log` | — |
+| **TC-08** | Boundary | 6 SĐT -> 400; 5 SĐT -> 200 (biên trên) | Quản lý | PUT 6 số; PUT 5 số | 400 `URGENT_PHONE_LIMIT`; 200 với 5 số | 400 limit; 200 với 5 số | **PASS** | `final_run.log` | — |
+| **TC-09** | Authorization | CS_STAFF không cấu hình được -> 403 DENIED | Quản lý tạo tài khoản CS_STAFF, thêm vào branch | 1. Register + login CS_STAFF<br>2. `GET/PUT /settings` | 403, message `Chỉ Chủ cơ sở hoặc Quản lý chi nhánh...` | 403 `FORBIDDEN` đúng message DENIED (GET và PUT) | **PASS** | `final_run.log` | — |
+| **TC-10** | Tích hợp | Tạo góp ý urgent -> cảnh báo xuất hiện có gửi/thất bại | Có `RESPONSE_ID`, bật settings, SMS chưa cấu hình | 1. PUT bật SMS + SĐT<br>2. `POST /api/v1/feedbacks` với `urgentCallback:true`, SĐT khách, consent<br>3. `GET /urgent-alerts?openOnly=false&days=7` | Alert có `sentCount + failedCount > 0`, có `errors`/phone | Alert có `failedCount:1`, `errors:"Chưa cấu hình nhà cung cấp SMS..."`; `customerPhone:"0905050600"` | **PASS** | `final_run.log` | — |
+| **TC-11** | Chức năng | ACK cảnh báo -> 204 và readback `acknowledgedAt` | Có alert urgent chưa xử lý | 1. Tạo góp ý urgent<br>2. `POST .../{feedbackId}/acknowledge`<br>3. GET list | 204; `acknowledgedAt != null`, `acknowledgedBy` tên quản lý | 502 `UPSTREAM_ERROR: Không kết nối được cơ sở dữ liệu...` | **FAIL** | `TC-11_FAIL.txt`, `BUG-399-01-ACK-502.txt` | `BUG-399-01` |
+| **TC-12** | Privacy | SĐT khách: notification nhận đã mask, danh sách dùng SĐT thật để gọi | Alert urgent có SĐT + consent | 1. Tạo góp ý urgent có SĐT/consent<br>2. Xem alert và notification | Notification `recipient` mask (`090****567`); danh sách có SĐT để bấm gọi (theo thiết kế) | `notifications.recipient` mask; API alert trả `customerPhone` thật (để "Gọi khách") | **PASS** | `final_run.log`, `TC-09.png` | — |
 
 Sau test, cấu hình được khôi phục: `enabled:false`, `phones:[]`, `smsFlash:true` (PUT 200).
+TC-10/TC-11 tạo 2 góp ý urgent QA (`8d4ac400-...`, `e11eea0a-...`) trên responseId test; đây là dữ liệu QA, không phải dữ liệu khách thật.
 
 ---
 
 ## 2. Bảng tổng hợp kết quả
 
-- **Tổng số Test Case:** `10`
-- **PASS:** `7` (`70%`)
-- **BLOCKED:** `3` (`30%`)
-- **FAIL:** `0` (`0%`)
-- **Bug app thật:** `0`
+- **Tổng số Test Case:** `12`
+- **PASS:** `10` (`83.3%`)
+- **FAIL:** `2` (`16.7%`)
+- **BLOCKED:** `0` (`0%`)
+- **SKIP:** `0` (`0%`)
+- **Bug app thật:** `2` (BUG-399-01, BUG-399-02)
+
+Ghi chú: TC-03/TC-11 FAIL là lỗi app/API thật, không phải lỗi script. Các test còn lại PASS, gồm cả API-verified và một số màn hình render được (TC-01/TC-12). Flutter UI canvas shadow DOM chưa cho tự động click dialog; TC-03/TC-04/TC-05..TC-09 kiểm thử API tương đương hành vi dialog, nên không BLOCKED.
 
 ---
 
 ## 3. Danh sách Bug phát hiện
 
-**Không có bug app thật.** Lỗi nghiêm túc chỉ đến từ spec:
+| Bug ID | Việc | Mức | File/line | Repro | Bằng chứng | Trạng thái |
+|:---|:---|:---|:---|:---|:---|:---|
+| `BUG-399-01` | `POST .../{feedbackId}/acknowledge` trả 502 UPSTREAM_ERROR, không lưu URGENT_ACK; cảnh báo vẫn open | High | `UrgentAlertService.java:283-300` (dòng 297 `status="DELIVERED"`, dòng 299 insert) | Tạo alert urgent, POST acknowledge với note | `TC-11_FAIL.txt`, `BUG-399-01-ACK-502.txt`, error-context | Open; chưa tạo Jira Bug theo yêu cầu |
+| `BUG-399-02` | `PUT /urgent-alerts/settings` yêu cầu đủ 8 field, kể cả `smsConfigured`/`voiceConfigured` read-only; 6 field editable -> 400 chung | Medium | `UrgentAlertController.java:59-63`, `UrgentAlertService.java:60-61`, `GlobalExceptionHandler.java:82-99` | PUT 6 field editable | `TC-03_FAIL.txt`, `BUG-399-02-6FIELD-400.txt`, error-context | Open; chưa tạo Jira Bug theo yêu cầu |
 
-| Lỗi script | Chi tiết | Cách sửa |
-|:---|:---|:---|
-| Sai route | `/urgent-alerts` → `/alerts/urgent` | Sửa spec |
-| Settings là route con | `/urgent-alerts/settings` không tồn tại; settings là dialog | Mở dialog trên `/alerts/urgent` |
-| Tài khoản test không tồn tại | `test@example.com` → 401 | Dùng token session thật hoặc tạo tài khoản |
-| Thiếu field payload | Thiếu `smsConfigured`/`voiceConfigured` → 400 | Gửi đủ 8 field |
-| Timeout 30s | `page.goto` mặc định khi JIT còn nạp | Tăng timeout/đợi canvas hoặc dùng tab đã mở |
-
-Không tạo Jira bug theo yêu cầu.
+Không tạo Bug Jira theo yêu cầu. Nếu được duyệt, đề xuất tạo Bug trên `SCRUM-288` (dev) với mô tả/ảnh/repo link ở trên.
 
 ---
 
@@ -68,17 +73,15 @@ Không tạo Jira bug theo yêu cầu.
 ```
 Kiểm thử SCRUM-399 (qa-bb, E26.2 X4-03) cập nhật 18/12/2026.
 
-Tổng: 10 TC — PASS 7 | BLOCKED 3 | FAIL 0 | Bug app thật: 0
+Tổng: 12 TC — PASS 10 | FAIL 2 | BLOCKED 0 | SKIP 0
+Bug app thật: 2 (BUG-399-01, BUG-399-02)
 
-- TC-01/09: /alerts/urgent render, API list 200 có dữ liệu (ảnh TC-01/TC-09.png)
-- TC-03: PUT settings đủ 8 field = 200, readback có 0901234567
-- TC-04: POST /settings/test = 200, SMS_FLASH sent:false do chưa cấu hình provider (môi trường)
-- TC-06/07/08: 400 đúng mã URGENT_PHONE_INVALID / PHONE_REQUIRED / CHANNEL_REQUIRED
-- TC-10: delivery sent:false kèm error (FAILED)
+Đã xác thực bằng API/token thật:
+- TC-01/02/04/05/06/07/08/09/10/12: PASS (settings 200/readback, validation 400 đúng mã, biên 5/6 số, CS_STAFF 403 DENIED, trigger urgent tạo alert failedCount=1, notification recipient mask)
+- TC-03: FAIL — PUT chỉ 6 field editable nhận 400 BAD_REQUEST; cần 2 field read-only smsConfigured/voiceConfigured (BUG-399-02)
+- TC-11: FAIL — POST acknowledge trả 502 UPSTREAM_ERROR, không lưu URGENT_ACK (BUG-399-01)
 
-Lỗi ban đầu là script: sai route, settings là dialog, test@example.com không tồn tại (401), payload thiếu 2 field (400).
-BLOCKED: TC-02 (ack UI, chưa sửa dữ liệu thật), TC-05 (chỉ phiên quản lý), TC-09 (không có SĐT khách trong dữ liệu).
-
-Đã khôi phục cấu hình ban đầu. Không tạo bug vì không tái phát lỗi app.
-Link artifacts: testing/SCRUM-399/
+Cấu hình đã khôi phục: enabled:false, phones:[]. TC-10/TC-11 tạo 2 góp ý urgent QA trên responseId test.
+Link artifacts: testing/SCRUM-399/evidence/ (TC-00_RUN.zip, TC-03_FAIL.txt, TC-11_FAIL.txt, BUG-399-01/02, final_run.log)
+Đề xuất: tạo Bug trên SCRUM-288 (dev) cho BUG-399-01/02 nếu được duyệt.
 ```
