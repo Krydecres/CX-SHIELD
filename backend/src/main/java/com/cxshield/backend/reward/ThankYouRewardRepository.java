@@ -120,6 +120,15 @@ public class ThankYouRewardRepository {
 				""", customerId, channel, content);
 	}
 
+	public Optional<OutboundMessageRow> findLatestVoucherMessage(UUID customerId, String channel, String voucherCode) {
+		return db.one(db.service(), OutboundMessageRow.class, """
+				select id, customer_id, channel, content, status, scheduled_at, sent_at, provider_msg_id
+				from outbound_messages
+				where customer_id = ? and channel = ? and content like '%' || ? || '%'
+				order by created_at desc limit 1
+				""", customerId, channel, voucherCode);
+	}
+
 	public OutboundMessageRow createOutboundMessage(UUID customerId, String channel, String content, String status,
 			OffsetDateTime scheduledAt, OffsetDateTime sentAt, String providerMsgId, String errorMessage) {
 		Map<String, Object> body = new LinkedHashMap<>();

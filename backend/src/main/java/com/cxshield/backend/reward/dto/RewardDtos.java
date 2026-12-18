@@ -62,7 +62,13 @@ public final class RewardDtos {
 
 	public record ClaimRewardResponse(UUID customerId, UUID voucherId, String voucherCode, UUID messageId,
 			String channel, String messageStatus, boolean simulated, OffsetDateTime scheduledAt,
-			OffsetDateTime sentAt, String messagePreview, String notice, String memberCardLink) {
+			OffsetDateTime sentAt, String messagePreview, String notice, String memberCardLink, String portalLink) {
+		public ClaimRewardResponse(UUID customerId, UUID voucherId, String voucherCode, UUID messageId,
+				String channel, String messageStatus, boolean simulated, OffsetDateTime scheduledAt,
+				OffsetDateTime sentAt, String messagePreview, String notice, String memberCardLink) {
+			this(customerId, voucherId, voucherCode, messageId, channel, messageStatus, simulated, scheduledAt,
+					sentAt, messagePreview, notice, memberCardLink, null);
+		}
 		public ClaimRewardResponse(UUID customerId, UUID voucherId, String voucherCode, UUID messageId,
 				String channel, String messageStatus, boolean simulated, OffsetDateTime scheduledAt,
 				OffsetDateTime sentAt, String messagePreview, String notice) {

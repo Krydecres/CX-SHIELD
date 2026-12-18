@@ -16,6 +16,7 @@ import 'features/e35_2_push_notifications/push_messaging.dart';
 import 'screens/m1_01_rating_screen.dart';
 import 'screens/member_card_screen.dart';
 import 'screens/complaint_tracking_screen.dart';
+import 'screens/customer_portal_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
 /// Chỉ nhận qua tham số ?qr= hoặc đường dẫn /s/{mã}.
@@ -56,6 +57,15 @@ Future<void> main() async {
   final complaintToken = extractComplaintTrackingToken(Uri.base);
   if (complaintToken != null) {
     runApp(ComplaintTrackingStandaloneApp(token: complaintToken));
+    return;
+  }
+  final customerPortalUri = _customerPortalUri(Uri.base);
+  if (customerPortalUri != null) {
+    runApp(
+      CustomerPortalStandaloneApp(
+        token: customerPortalUri.queryParameters['token'] ?? '',
+      ),
+    );
     return;
   }
 
@@ -120,7 +130,14 @@ String? extractComplaintTrackingToken(Uri uri) {
   return token == null || token.isEmpty ? null : token;
 }
 
-/// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì <1s, không cần login)
+Uri? _customerPortalUri(Uri uri) {
+  if (uri.path == '/customer-portal') return uri;
+  if (uri.fragment.isEmpty) return null;
+  final fragmentUri = Uri.tryParse(uri.fragment);
+  return fragmentUri?.path == '/customer-portal' ? fragmentUri : null;
+}
+
+/// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì dưới 1 giây, không cần login)
 class SurveyStandaloneApp extends StatelessWidget {
   final String qrCode;
 
