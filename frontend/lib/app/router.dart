@@ -35,6 +35,7 @@ import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
+import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
@@ -76,6 +77,7 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
@@ -110,6 +112,7 @@ const _builtPages = {
   _aiDigest,
   _today,
   _reviews,
+  _autoReplyRules,
   _notifications,
   _branches,
   _staff,
@@ -374,6 +377,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _reviews,
             builder: (context, state) => ReviewInboxPage(session: session),
+          ),
+          GoRoute(
+            path: _autoReplyRules,
+            builder: (context, state) => AutoReplyRulesPage(session: session),
           ),
           GoRoute(
             path: '/complaints/:feedbackId',
