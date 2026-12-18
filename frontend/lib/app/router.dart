@@ -25,6 +25,7 @@ import '../features/d3_05_google_place/google_place_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_08_review_platforms/review_platforms_page.dart';
+import '../features/d2_10_review_widget/review_widget_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
 import '../features/d6_01_account_security/account_security_page.dart';
 import '../features/d6_01_account_security/mfa_verify_page.dart';
@@ -89,6 +90,7 @@ const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
 const _socialReviewImage = '/reviews/social-image';
+const _reviewWidgets = '/reviews/widgets';
 const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
@@ -126,6 +128,7 @@ const _builtPages = {
   _today,
   _reviews,
   _socialReviewImage,
+  _reviewWidgets,
   _autoReplyRules,
   _notifications,
   _branches,
@@ -428,6 +431,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _socialReviewImage,
             builder: (context, state) => SocialReviewImagePage(session: session),
+          ),
+          GoRoute(
+            path: _reviewWidgets,
+            builder: (context, state) => ReviewWidgetPage(session: session),
           ),
           GoRoute(
             path: _autoReplyRules,

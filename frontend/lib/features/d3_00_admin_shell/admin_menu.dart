@@ -75,6 +75,12 @@ const adminMenu = [
     screenCode: 'D3-08',
   ),
   AdminMenuItem(
+    label: 'Widget đánh giá website',
+    path: '/reviews/widgets',
+    icon: Icons.widgets_outlined,
+    screenCode: 'D2-10',
+  ),
+  AdminMenuItem(
     label: 'A/B test phễu',
     path: '/funnel/ab-tests',
     icon: Icons.science_outlined,
