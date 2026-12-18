@@ -60,6 +60,8 @@ import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
 import '../features/d6_07_survey_builder/survey_builder_page.dart';
 import '../features/d6_08_nps_analytics/m6_01_nps_survey_page.dart';
 import '../features/d6_08_nps_analytics/nps_analytics_page.dart';
+import '../features/d6_01_rewards/loyalty_page.dart';
+import '../features/d6_01_rewards/loyalty_tiers_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
@@ -70,6 +72,7 @@ import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
+import '../screens/member_card_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -191,7 +194,8 @@ String? sessionRedirect(
       path == '/referral' ||
       path.startsWith('/referral/') ||
       path.startsWith('/reputation/') ||
-      path.startsWith('/r/')) {
+      path.startsWith('/r/') ||
+      path == '/member-card') {
     return null;
   }
 
@@ -217,7 +221,9 @@ String? sessionRedirect(
       if (path == _onboarding) return '$_googlePlace?step=onboarding';
       if (path == _splash || path == _login || path == _mfa) return _dashboard;
       // D6-12: cờ tính năng tắt thì chặn cả đường dẫn trực tiếp, không chỉ ẩn menu.
-      if (path == _reviews && features['google_review_inbox'] == false) return _dashboard;
+      if (path == _reviews && features['google_review_inbox'] == false) {
+        return _dashboard;
+      }
       return null;
   }
 }
@@ -316,15 +322,18 @@ GoRouter createRouter(SessionController session) {
         ),
       ),
       GoRoute(
+        path: '/member-card',
+        builder: (context, state) =>
+            MemberCardScreen(token: state.uri.queryParameters['token'] ?? ''),
+      ),
+      GoRoute(
         path: _splash,
         builder: (context, state) => SplashPage(session: session),
       ),
       GoRoute(
         path: _login,
-        builder: (context, state) => AuthPage(
-          session: session,
-          securityApi: SecurityApi(session.api),
-        ),
+        builder: (context, state) =>
+            AuthPage(session: session, securityApi: SecurityApi(session.api)),
       ),
       GoRoute(
         path: _mfa,
@@ -344,7 +353,8 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _dashboard,
             // E35.1: trên điện thoại, màn mặc định sau đăng nhập là M6-02 (trang chủ trong ngày).
-            builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
+            builder: (context, state) =>
+                MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
                 ? MobileTodayPage(session: session)
                 : DashboardPage(session: session),
           ),
@@ -422,7 +432,8 @@ GoRouter createRouter(SessionController session) {
           ),
           GoRoute(
             path: _notifications,
-            builder: (context, state) => NotificationInboxPage(session: session),
+            builder: (context, state) =>
+                NotificationInboxPage(session: session),
           ),
           GoRoute(
             path: _reviews,
@@ -458,6 +469,14 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _rewards,
             builder: (context, state) => RewardsPage(session: session),
+          ),
+          GoRoute(
+            path: '/members',
+            builder: (context, state) => LoyaltyPage(session: session),
+          ),
+          GoRoute(
+            path: '/members/tiers',
+            builder: (context, state) => LoyaltyTiersPage(session: session),
           ),
           GoRoute(
             path: _cashier,

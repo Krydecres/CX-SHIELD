@@ -51,6 +51,9 @@ public class ThankYouRewardService {
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
 
+	@Autowired(required = false)
+	private LoyaltyCardService loyaltyCardService;
+
 	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender, Db db) {
 		this.repository = repository;
 		this.sender = sender;
@@ -100,7 +103,7 @@ public class ThankYouRewardService {
 		if (existingMessage != null && !"FAILED".equals(existingMessage.status())) {
 			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), existingMessage.id(), channel,
 					existingMessage.status(), false, existingMessage.scheduledAt(), existingMessage.sentAt(), content,
-					"Yêu cầu đã được ghi nhận trước đó.");
+					"Yêu cầu đã được ghi nhận trước đó.", memberCardLink(customerId, request.businessId()));
 		}
 
 		// SCRUM-620: API công khai luôn dùng cấu hình thank_you_delay_minutes của cơ sở (0..1440),
@@ -114,7 +117,7 @@ public class ThankYouRewardService {
 					"PENDING", scheduledAt, null, null, null);
 			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), scheduledMsg.id(), channel,
 					"PENDING", false, scheduledAt, null, content,
-					"Tin nhắn cảm ơn sẽ được gửi sau " + delayMinutes + " phút.");
+					"Tin nhắn cảm ơn sẽ được gửi sau " + delayMinutes + " phút.", memberCardLink(customerId, request.businessId()));
 		}
 
 		SendOutcome outcome = sender.send(channel, phone, content, voucher.code());
@@ -128,7 +131,11 @@ public class ThankYouRewardService {
 						: "Không gửi được tin nhắn: " + outcome.errorMessage());
 
 		return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), msg.id(), channel, msg.status(),
-				outcome.simulated(), scheduledAt, sentAt, content, notice);
+				outcome.simulated(), scheduledAt, sentAt, content, notice, memberCardLink(customerId, request.businessId()));
+	}
+
+	private String memberCardLink(UUID customerId, UUID businessId) {
+		return loyaltyCardService == null ? null : loyaltyCardService.link(customerId, businessId);
 	}
 
 	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {

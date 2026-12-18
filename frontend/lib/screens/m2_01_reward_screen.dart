@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
@@ -22,6 +23,7 @@ class ClaimRewardResult {
     required this.messageStatus,
     required this.simulated,
     required this.notice,
+    this.memberCardLink,
   });
 
   final String voucherCode;
@@ -29,13 +31,16 @@ class ClaimRewardResult {
   final String messageStatus;
   final bool simulated;
   final String notice;
+  final String? memberCardLink;
 
-  factory ClaimRewardResult.fromJson(Map<String, dynamic> json) => ClaimRewardResult(
+  factory ClaimRewardResult.fromJson(Map<String, dynamic> json) =>
+      ClaimRewardResult(
         voucherCode: json['voucherCode'] as String,
         channel: json['channel'] as String,
         messageStatus: json['messageStatus'] as String,
         simulated: json['simulated'] as bool? ?? false,
         notice: json['notice'] as String? ?? 'Đã ghi nhận yêu cầu nhận ưu đãi.',
+        memberCardLink: json['memberCardLink'] as String?,
       );
 }
 
@@ -63,8 +68,8 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
   /// Audit: link /reward thiếu hoặc sai businessId thì form không thể gửi thành công —
   /// báo rõ liên kết không hợp lệ thay vì hiện lỗi binding khó hiểu từ backend.
   bool get _hasValidBusinessId => RegExp(
-        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-      ).hasMatch(widget.businessId.trim());
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  ).hasMatch(widget.businessId.trim());
 
   @override
   void dispose() {
@@ -75,7 +80,9 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
   Future<void> _submit() async {
     if (_submitting) return;
     if (!_hasValidBusinessId) {
-      setState(() => _error = 'Liên kết nhận ưu đãi không hợp lệ. Vui lòng quét lại mã QR tại cơ sở.');
+      setState(
+        () => _error = 'Liên kết nhận ưu đãi không hợp lệ. Vui lòng quét lại mã QR tại cơ sở.',
+      );
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -131,12 +138,29 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                         children: [
                           Icon(Icons.card_giftcard, size: 48, color: c.accent),
                           const SizedBox(height: 12),
-                          Text('Nhận ưu đãi thành công', style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+                          Text(
+                            'Nhận ưu đãi thành công',
+                            style: theme.textTheme.headlineSmall,
+                            textAlign: TextAlign.center,
+                          ),
                           const SizedBox(height: 12),
                           NoticeBanner(
                             message: _result!.notice,
-                            type: _result!.simulated ? NoticeType.info : NoticeType.success,
+                            type: _result!.simulated
+                                ? NoticeType.info
+                                : NoticeType.success,
                           ),
+                          if (_result!.memberCardLink?.isNotEmpty == true) ...[
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              onPressed: () => launchUrl(
+                                Uri.parse(_result!.memberCardLink!),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              icon: const Icon(Icons.card_membership_outlined),
+                              label: const Text('Mở thẻ thành viên và đổi quà'),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           Container(
                             padding: const EdgeInsets.all(16),
@@ -146,14 +170,22 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                             ),
                             child: Column(
                               children: [
-                                Text('Mã Voucher của bạn', style: theme.textTheme.bodySmall),
+                                Text(
+                                  'Mã Voucher của bạn',
+                                  style: theme.textTheme.bodySmall,
+                                ),
                                 const SizedBox(height: 4),
-                                SelectableText(_result!.voucherCode, style: theme.textTheme.headlineMedium),
+                                SelectableText(
+                                  _result!.voucherCode,
+                                  style: theme.textTheme.headlineMedium,
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Kênh: ${_result!.channel} · Trạng thái: ${_result!.messageStatus}'
                                   '${_result!.simulated ? ' (Mô phỏng)' : ''}',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: c.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -166,11 +198,16 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Nhận ưu đãi', style: theme.textTheme.headlineSmall),
+                            Text(
+                              'Nhận ưu đãi',
+                              style: theme.textTheme.headlineSmall,
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               'Nhập số điện thoại để nhận tin cảm ơn kèm mã Voucher qua Zalo hoặc SMS.',
-                              style: theme.textTheme.bodyMedium?.copyWith(color: c.textSecondary),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: c.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 16),
                             if (!_hasValidBusinessId) ...[
@@ -181,7 +218,10 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                               const SizedBox(height: 16),
                             ],
                             if (_error != null) ...[
-                              NoticeBanner(message: _error!, type: NoticeType.error),
+                              NoticeBanner(
+                                message: _error!,
+                                type: NoticeType.error,
+                              ),
                               const SizedBox(height: 16),
                             ],
                             TextFormField(
@@ -197,22 +237,40 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                             const SizedBox(height: 16),
                             DropdownButtonFormField<String>(
                               initialValue: _channel,
-                              decoration: const InputDecoration(labelText: 'Kênh nhận tin'),
+                              decoration: const InputDecoration(
+                                labelText: 'Kênh nhận tin',
+                              ),
                               items: const [
-                                DropdownMenuItem(value: 'ZALO', child: Text('Zalo ZNS')),
-                                DropdownMenuItem(value: 'SMS', child: Text('Tin nhắn SMS')),
+                                DropdownMenuItem(
+                                  value: 'ZALO',
+                                  child: Text('Zalo ZNS'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'SMS',
+                                  child: Text('Tin nhắn SMS'),
+                                ),
                               ],
                               onChanged: _submitting
                                   ? null
                                   : (value) {
-                                      if (value != null) setState(() => _channel = value);
+                                      if (value != null) {
+                                        setState(() => _channel = value);
+                                      }
                                     },
                             ),
                             const SizedBox(height: 20),
                             FilledButton(
-                              onPressed: _submitting || !_hasValidBusinessId ? null : _submit,
+                              onPressed: _submitting || !_hasValidBusinessId
+                                  ? null
+                                  : _submit,
                               child: _submitting
-                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
                                   : const Text('Nhận mã ưu đãi'),
                             ),
                           ],
