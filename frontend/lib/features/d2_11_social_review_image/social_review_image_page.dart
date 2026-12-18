@@ -102,9 +102,31 @@ class _SocialReviewImagePageState extends State<SocialReviewImagePage> {
       const SizedBox(height: 28),
       Text('Ảnh đã lưu (${_posts.length})', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
-      if (_posts.isEmpty) const Text('Ảnh bạn tạo sẽ xuất hiện tại đây.') else Wrap(spacing: 12, runSpacing: 12, children: _posts.map((post) => SizedBox(width: 280, child: Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(post.format == 'STORY' ? 'Story · 9:16' : 'Bài đăng · 1:1', style: Theme.of(context).textTheme.labelLarge), const SizedBox(height: 8), Text(post.quote, maxLines: 3, overflow: TextOverflow.ellipsis), const SizedBox(height: 12), Row(children: [TextButton.icon(onPressed: () => downloadSvg(post.imageSvg, 'cx-shield-review-${post.id}.svg'), icon: const Icon(Icons.download), label: const Text('Tải SVG')), const Spacer(), IconButton(tooltip: 'Xóa', onPressed: () => _delete(post), icon: const Icon(Icons.delete_outline))])])))).toList()),
+      if (_posts.isEmpty) const Text('Ảnh bạn tạo sẽ xuất hiện tại đây.') else _savedPosts(),
     ]);
   }
+
+  Widget _savedPosts() => Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: _posts.map((post) => SizedBox(
+          width: 280,
+          child: Card(child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(post.format == 'STORY' ? 'Story · 9:16' : 'Bài đăng · 1:1', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Text(post.quote, maxLines: 3, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 12),
+              Row(children: [
+                TextButton.icon(onPressed: () => downloadSvg(post.imageSvg, 'cx-shield-review-${post.id}.svg'), icon: const Icon(Icons.download), label: const Text('Tải SVG')),
+                const Spacer(),
+                IconButton(tooltip: 'Xóa', onPressed: () => _delete(post), icon: const Icon(Icons.delete_outline)),
+              ]),
+            ]),
+          )),
+        )).toList(),
+      );
 
   Widget _buildEditor() => Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Text('1. Chọn đánh giá 5 sao', style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 8),
