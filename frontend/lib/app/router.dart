@@ -50,6 +50,8 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
+import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
+import '../features/d6_07_survey_builder/survey_builder_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
@@ -139,6 +141,7 @@ const _builtPages = {
   _fraud,
   _helpCenter,
   _checklist,
+  '/survey-builder',
   _supportTickets,
   _platformTickets,
   _platformTenants,
@@ -162,6 +165,7 @@ String? sessionRedirect(
   // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
   if (path == '/survey' ||
       path.startsWith('/s/') ||
+      path.startsWith('/survey-form/') ||
       path == '/reward' ||
       path == '/voucher' ||
       path == '/referral' ||
@@ -224,6 +228,12 @@ GoRouter createRouter(SessionController session) {
           final ref = state.uri.queryParameters['ref'];
           return M101RatingScreen(qrCode: qr, refCode: ref);
         },
+      ),
+      GoRoute(
+        path: '/survey-form/:templateId',
+        builder: (context, state) => M601MultiSurveyPage(
+          templateId: state.pathParameters['templateId']!,
+        ),
       ),
       GoRoute(
         path: '/reward',
@@ -442,6 +452,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _checklist,
             builder: (context, state) => ChecklistPage(session: session),
+          ),
+          GoRoute(
+            path: '/survey-builder',
+            builder: (context, state) => SurveyBuilderPage(session: session),
           ),
           GoRoute(
             path: _supportTickets,
