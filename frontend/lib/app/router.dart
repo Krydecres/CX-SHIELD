@@ -55,6 +55,7 @@ import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
+import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
 import 'splash_page.dart';
 
@@ -158,7 +159,9 @@ String? sessionRedirect(
       path.startsWith('/s/') ||
       path == '/reward' ||
       path == '/voucher' ||
-      path == '/referral') {
+      path == '/referral' ||
+      path.startsWith('/referral/') ||
+      path.startsWith('/r/')) {
     return null;
   }
 
@@ -244,6 +247,24 @@ GoRouter createRouter(SessionController session) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/r/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.uri.queryParameters['code'] ?? '',
+        ),
       ),
       GoRoute(
         path: _splash,
