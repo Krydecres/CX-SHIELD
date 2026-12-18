@@ -43,6 +43,7 @@ import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
 import '../features/d5_04_ai_digest/ai_digest_page.dart';
 import '../features/d5_05_kpi/kpi_page.dart';
+import '../features/d5_06_returning_customers/returning_customers_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
@@ -149,6 +150,7 @@ const _builtPages = {
   _platformFlags,
   '/customers/segments',
   '/reports/referrals',
+  '/reports/returning-detractors',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -424,6 +426,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/reports/referrals',
             builder: (context, state) => ReferralAnalyticsPage(session: session),
+          ),
+          GoRoute(
+            path: '/reports/returning-detractors',
+            builder: (context, state) => ReturningCustomersPage(session: session),
           ),
           GoRoute(
             path: _brandSettings,

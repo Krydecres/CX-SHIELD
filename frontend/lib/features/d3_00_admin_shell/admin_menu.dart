@@ -130,6 +130,12 @@ const adminMenu = [
     screenCode: 'D5-07',
   ),
   AdminMenuItem(
+    label: 'Khách từng chê quay lại',
+    path: '/reports/returning-detractors',
+    icon: Icons.replay_circle_filled_outlined,
+    screenCode: 'D5-06',
+  ),
+  AdminMenuItem(
     label: 'Ấn phẩm QR / NFC',
     path: '/print-materials',
     icon: Icons.qr_code_2_outlined,
