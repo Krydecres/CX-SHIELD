@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.cxshield.backend.urgent.UrgentAlertService.Delivery;
 import com.cxshield.backend.urgent.UrgentAlertService.UrgentAlert;
 import com.cxshield.backend.urgent.UrgentAlertService.UrgentSettings;
+import com.cxshield.backend.urgent.UrgentAlertService.UrgentSettingsRequest;
 
 /** X4-03 · Cảnh báo khẩn: cuộc gọi / SMS Flash (E26.2). */
 @RestController
@@ -58,8 +59,9 @@ public class UrgentAlertController {
 
 	@PutMapping("/settings")
 	public UrgentSettings save(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID businessId,
-			@PathVariable UUID branchId, @RequestBody UrgentSettings request) {
-		return service.saveSettings(jwt.getTokenValue(), userId(jwt), businessId, branchId, request);
+			@PathVariable UUID branchId, @RequestBody UrgentSettingsRequest request) {
+		return service.saveSettings(jwt.getTokenValue(), userId(jwt), businessId, branchId,
+				request == null ? null : request.toSettings());
 	}
 
 	@PostMapping("/settings/test")
