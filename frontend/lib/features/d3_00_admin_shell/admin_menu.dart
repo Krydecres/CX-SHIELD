@@ -236,6 +236,12 @@ const adminMenu = [
     screenCode: 'D6-01',
   ),
   AdminMenuItem(
+    label: 'Quyền riêng tư dữ liệu',
+    path: '/settings/privacy',
+    icon: Icons.privacy_tip_outlined,
+    screenCode: 'D5-15',
+  ),
+  AdminMenuItem(
     label: 'Thiết lập ban đầu',
     path: '/setup/checklist',
     icon: Icons.checklist_outlined,
