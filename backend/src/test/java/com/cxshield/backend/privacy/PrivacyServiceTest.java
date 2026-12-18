@@ -55,7 +55,7 @@ class PrivacyServiceTest {
         when(repository.countEligible(business,"CUSTOMER_PROFILE",365)).thenReturn(7);
         var result=service.preview("token",user,business);
         assertThat(result.eligibleCount()).isEqualTo(7);
-        assertThat(result.message()).contains("không thay đổi");
+        assertThat(result.message()).contains("chưa thay đổi");
         verify(repository).settings(business);
         verify(repository).policies(business);
         verify(repository).countEligible(business,"CUSTOMER_PROFILE",365);
