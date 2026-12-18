@@ -20,13 +20,14 @@ import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
+import com.cxshield.backend.config.SmokeTestMode;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.mobile.ReviewInboxRepository;
 import com.cxshield.backend.mobile.ReviewInboxRepository.ReviewRow;
 
 class SocialReviewPostServiceTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
-    private final ReviewInboxRepository reviews = new ReviewInboxRepository(null, true);
+    private final ReviewInboxRepository reviews = new ReviewInboxRepository(null, (SmokeTestMode) null);
     private final SocialReviewPostRepository posts = mock(SocialReviewPostRepository.class);
     private final UUID branch = UUID.randomUUID(), business = UUID.randomUUID(), user = UUID.randomUUID();
     private final String token = "jwt";
