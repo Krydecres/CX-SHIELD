@@ -148,6 +148,14 @@ public class ComplaintRepository {
 
 		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
 				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
+				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse,
+				String voiceRecordUrl, Integer voiceDurationSeconds) {
+			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
+					urgencyLevel, status, submittedAt, surveyResponse, voiceRecordUrl, voiceDurationSeconds, false);
+		}
+
+		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
+				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
 				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse) {
 			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
 					urgencyLevel, status, submittedAt, surveyResponse, null, null, false);
