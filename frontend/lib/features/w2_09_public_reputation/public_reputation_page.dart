@@ -66,7 +66,31 @@ class _PublicReputationPageState extends State<PublicReputationPage> {
           const SizedBox(width: 20), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(profile.name, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), if (profile.industry?.isNotEmpty == true) Padding(padding: const EdgeInsets.only(top: 4), child: Text(profile.industry!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.textSecondary))), const SizedBox(height: 8), Row(children: [Icon(Icons.verified, color: accent, size: 18), const SizedBox(width: 6), Text('Hồ sơ đánh giá đã xác thực', style: TextStyle(color: accent, fontWeight: FontWeight.w600))])]))
         ])))),
         Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Card(child: Padding(padding: const EdgeInsets.all(24), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Column(children: [Text(profile.averageRating.toStringAsFixed(1), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, color: accent)), const SizedBox(height: 4), _stars(profile.averageRating.round(), accent), const SizedBox(height: 6), Text('điểm đánh giá trung bình', style: Theme.of(context).textTheme.bodyMedium)]), const SizedBox(width: 48), Container(width: 1, height: 82, color: Theme.of(context).dividerColor), const SizedBox(width: 48), Column(children: [Text('${profile.reviewCount}', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('đánh giá từ khách hàng')])])),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Column(children: [
+                    Text(profile.averageRating.toStringAsFixed(1), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, color: accent)),
+                    const SizedBox(height: 4),
+                    _stars(profile.averageRating.round(), accent),
+                    const SizedBox(height: 6),
+                    Text('điểm đánh giá trung bình', style: Theme.of(context).textTheme.bodyMedium),
+                  ]),
+                  const SizedBox(width: 48),
+                  Container(width: 1, height: 82, color: Theme.of(context).dividerColor),
+                  const SizedBox(width: 48),
+                  Column(children: [
+                    Text('${profile.reviewCount}', style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    const Text('đánh giá từ khách hàng'),
+                  ]),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 20),
           if (profile.googleReviewUrl != null) FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: accent, padding: const EdgeInsets.symmetric(vertical: 16)), onPressed: () => _openGoogle(profile.googleReviewUrl), icon: const Icon(Icons.open_in_new), label: const Text('Xem và xác thực trên Google Maps')),
           if (profile.testimonials.isNotEmpty) ...[
@@ -75,7 +99,7 @@ class _PublicReputationPageState extends State<PublicReputationPage> {
           ],
           if (profile.socialPosts.isNotEmpty) ...[
             const SizedBox(height: 24), Text('Trích dẫn được chia sẻ', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 12),
-            ...profile.socialPosts.map((post) => Card(color: _templateBackground(post.template), child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.format_quote, color: accent, size: 30), Text('“${post.quote}”', style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 10), Text('— ${post.author} · ${profile.brandName}', style: Theme.of(context).textTheme.bodySmall)])))),
+            ...profile.socialPosts.map((post) => Card(color: _templateBackground(post.format), child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.format_quote, color: accent, size: 30), Text('“${post.quote}”', style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 10), Text('— ${post.author} · ${profile.brandName}', style: Theme.of(context).textTheme.bodySmall)])))),
           ],
           if (profile.testimonials.isEmpty && profile.socialPosts.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: Text('Hồ sơ này chưa có đánh giá công khai để hiển thị.'))),
           const SizedBox(height: 24), Center(child: TextButton.icon(onPressed: _copyLink, icon: const Icon(Icons.share_outlined), label: const Text('Chia sẻ hồ sơ này'))),
