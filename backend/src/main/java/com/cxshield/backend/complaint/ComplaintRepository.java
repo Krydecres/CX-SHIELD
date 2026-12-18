@@ -14,9 +14,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Repository
 public class ComplaintRepository {
 
-	/** Góp ý (feedbacks) kèm số sao, thời điểm đánh giá và mã bàn của phiên khảo sát; chỉ lấy đánh giá 1–3 sao. */
+	/** Góp ý (feedbacks) kèm số sao, thời điểm đánh giá, mã bàn và tệp ghi âm (E20.3); chỉ lấy đánh giá 1–3 sao. */
 	private static final String COMPLAINT_SELECT = """
 			select f.id, f.branch_id, f.response_id, f.customer_phone, f.comment_text, f.transcript_text, f.stt_status,
+			       f.voice_record_url, f.voice_duration_seconds,
 			       f.is_urgent_callback, f.urgency_level, f.status, f.submitted_at,
 			       json_build_object('star_rating', r.star_rating, 'rated_at', r.rated_at,
 			                         'survey_sessions', json_build_object('table_or_area_code', s.table_or_area_code))
@@ -85,6 +86,15 @@ public class ComplaintRepository {
 	}
 
 	/**
+	 * SCRUM-301 (E20.3): cập nhật thông tin tệp âm thanh đính kèm của hồ sơ khiếu nại (feedbacks).
+	 * Quyền OWNER / BRANCH_MANAGER và phạm vi chi nhánh đã được ComplaintService xác minh trước khi gọi.
+	 */
+	public int updateFeedbackVoice(UUID businessId, UUID branchId, UUID feedbackId, Map<String, Object> values) {
+		return db.updateColumns(db.service(), "feedbacks", values,
+				"id = ? and business_id = ? and branch_id = ?", feedbackId, businessId, branchId);
+	}
+
+	/**
 	 * SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự được phân công / leo thang.
 	 * Ghi bằng service session vì bảng notifications bật RLS; quyền đã được
 	 * ComplaintService kiểm tra trước khi gọi.
@@ -115,7 +125,16 @@ public class ComplaintRepository {
 			@JsonProperty("urgency_level") Integer urgencyLevel,
 			String status,
 			@JsonProperty("submitted_at") java.time.Instant submittedAt,
-			@JsonProperty("survey_responses") SurveyResponseSummary surveyResponse) {
+			@JsonProperty("survey_responses") SurveyResponseSummary surveyResponse,
+			@JsonProperty("voice_record_url") String voiceRecordUrl,
+			@JsonProperty("voice_duration_seconds") Integer voiceDurationSeconds) {
+
+		public ComplaintRow(UUID id, UUID branchId, UUID responseId, String customerPhone, String commentText,
+				String transcriptText, String sttStatus, boolean urgentCallback, Integer urgencyLevel, String status,
+				java.time.Instant submittedAt, SurveyResponseSummary surveyResponse) {
+			this(id, branchId, responseId, customerPhone, commentText, transcriptText, sttStatus, urgentCallback,
+					urgencyLevel, status, submittedAt, surveyResponse, null, null);
+		}
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
