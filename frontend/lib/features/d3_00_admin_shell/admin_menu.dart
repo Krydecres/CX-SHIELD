@@ -33,6 +33,24 @@ const adminMenu = [
     screenCode: 'D5-01',
   ),
   AdminMenuItem(
+    label: 'So sánh chi nhánh',
+    path: '/reports/branch-comparison',
+    icon: Icons.compare_arrows_outlined,
+    screenCode: 'D5-02',
+  ),
+  AdminMenuItem(
+    label: 'AI phân tích phản hồi',
+    path: '/reports/ai-feedback',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D5-03',
+  ),
+  AdminMenuItem(
+    label: 'Bản tin AI',
+    path: '/reports/ai-digest',
+    icon: Icons.newspaper_outlined,
+    screenCode: 'D5-04',
+  ),
+  AdminMenuItem(
     label: 'Chi nhánh',
     path: '/branches',
     icon: Icons.store_outlined,
@@ -86,6 +104,12 @@ const adminMenu = [
     path: '/alerts/crisis',
     icon: Icons.warning_amber_rounded,
     screenCode: 'D4-06',
+  ),
+  AdminMenuItem(
+    label: 'Cảnh báo khẩn',
+    path: '/alerts/urgent',
+    icon: Icons.phone_in_talk_outlined,
+    screenCode: 'X4-03',
   ),
   AdminMenuItem(
     label: 'Khách hàng phân nhóm',
@@ -150,6 +174,24 @@ const adminMenu = [
     path: '/audit-logs',
     icon: Icons.history_outlined,
     screenCode: 'D5-14',
+  ),
+  AdminMenuItem(
+    label: 'Kết nối POS',
+    path: '/pos-integrations',
+    icon: Icons.point_of_sale_outlined,
+    screenCode: 'D5-08',
+  ),
+  AdminMenuItem(
+    label: 'Doanh thu theo ca',
+    path: '/reports/shifts',
+    icon: Icons.schedule_outlined,
+    screenCode: 'D5-09',
+  ),
+  AdminMenuItem(
+    label: 'KPI & bảng đua',
+    path: '/reports/kpi',
+    icon: Icons.emoji_events_outlined,
+    screenCode: 'D5-05',
   ),
   AdminMenuItem(
     label: 'API Key',
