@@ -33,7 +33,7 @@ public class ReviewWidgetService {
 
 	public List<WidgetView> list(String token, UUID userId, UUID businessId) {
 		requireMembership(token, userId, businessId, false);
-		return repository.findByBusiness(businessId).stream().map(this::view).toList();
+		return repository.findByBusiness(businessId).stream().map(ReviewWidgetService::view).toList();
 	}
 
 	public WidgetView create(String token, UUID userId, UUID businessId, WidgetRequest request) {
@@ -50,7 +50,7 @@ public class ReviewWidgetService {
 		Validated values = validate(request);
 		requireBranch(token, businessId, values.branchId());
 		return repository.update(businessId, widgetId, values.layout(), values.minRating(), values.branchId())
-				.map(this::view)
+				.map(ReviewWidgetService::view)
 				.orElseThrow(() -> ApiException.notFound("REVIEW_WIDGET_NOT_FOUND", "Không tìm thấy widget đánh giá."));
 	}
 

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -66,7 +65,7 @@ public class ReviewWidgetController {
 		return ResponseEntity.ok()
 				.contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
 				.cacheControl(CacheControl.maxAge(java.time.Duration.ofMinutes(2)).cachePublic())
-				.header(HttpHeaders.CONTENT_SECURITY_POLICY,
+				.header("Content-Security-Policy",
 						"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors *; base-uri 'none'")
 				.body(html);
 	}
