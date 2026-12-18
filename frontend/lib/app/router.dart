@@ -38,6 +38,7 @@ import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d4_10_retention_campaigns/retention_campaigns_page.dart';
+import '../features/e24_2_privacy_retention/privacy_retention_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
@@ -100,6 +101,7 @@ const _posIntegrations = '/pos-integrations';
 const _shiftReport = '/reports/shifts';
 const _kpi = '/reports/kpi';
 const _security = '/settings/security';
+const _privacy = '/settings/privacy';
 const _fraud = '/fraud';
 const _mfa = '/mfa';
 const _helpCenter = '/help';
@@ -137,6 +139,7 @@ const _builtPages = {
   _rewards,
   _cashier,
   '/customers/retention',
+  _privacy,
   _billingPlans,
   _billingSubscription,
   _auditLogs,
@@ -526,6 +529,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _security,
             builder: (context, state) => AccountSecurityPage(session: session),
+          ),
+          GoRoute(
+            path: _privacy,
+            builder: (context, state) => PrivacyRetentionPage(session: session),
           ),
           GoRoute(
             path: _fraud,
