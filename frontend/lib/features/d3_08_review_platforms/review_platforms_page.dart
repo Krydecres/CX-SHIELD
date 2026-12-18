@@ -25,6 +25,15 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
   final Map<String, TextEditingController> _urlControllers = {};
   final Map<String, TextEditingController> _weightControllers = {};
   final Map<String, ReviewPlatformItem> _existingItems = {};
+  PlatformDistributionSummary? _distribution;
+
+  static const Map<String, Color> _platformColors = {
+    'Google Maps': Color(0xFF2563EB),
+    'TripAdvisor': Color(0xFF16A34A),
+    'Fanpage': Color(0xFF7C3AED),
+    'Bing Maps': Color(0xFFD97706),
+    'Apple Maps': Color(0xFF0F766E),
+  };
 
   @override
   void initState() {
@@ -88,10 +97,17 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
     try {
       final api = ReviewPlatformsApi(widget.session.api);
       final items = await api.load(branchId);
+      PlatformDistributionSummary? distribution;
+      try {
+        distribution = await api.loadDistribution(branchId);
+      } catch (_) {
+        distribution = null;
+      }
       if (!mounted || branchId != _branchId) return;
 
       setState(() {
         _existingItems.clear();
+        _distribution = distribution;
         for (final name in supportedReviewPlatforms) {
           _activeMap[name] = false;
           _urlControllers[name]!.text = '';
@@ -139,6 +155,51 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
       }
     }
     return sum;
+  }
+
+  /// SCRUM-302 (E21.2): chia đều 100% cho toàn bộ kênh đang bật (phần dư dồn vào kênh bật đầu tiên).
+  void _applyEqualSplit() {
+    final activeNames = supportedReviewPlatforms.where((n) => _activeMap[n] == true).toList();
+    if (activeNames.isEmpty) return;
+    final base = 100 ~/ activeNames.length;
+    final remainder = 100 - (base * activeNames.length);
+    setState(() {
+      for (final name in supportedReviewPlatforms) {
+        if (_activeMap[name] != true) {
+          _weightControllers[name]!.text = '0';
+        }
+      }
+      for (var i = 0; i < activeNames.length; i++) {
+        final share = base + (i == 0 ? remainder : 0);
+        _weightControllers[activeNames[i]]!.text = share.toString();
+      }
+      _error = null;
+    });
+  }
+
+  /// SCRUM-302 (E21.2): mẫu chiến dịch 60/40 (ví dụ 60% Google Maps, 40% TripAdvisor).
+  void _applyCampaign6040() {
+    setState(() {
+      final activeNames = supportedReviewPlatforms.where((n) => _activeMap[n] == true).toList();
+      final List<String> targets;
+      if (activeNames.length >= 2) {
+        targets = activeNames.take(2).toList();
+      } else {
+        _activeMap['Google Maps'] = true;
+        _activeMap['TripAdvisor'] = true;
+        targets = const ['Google Maps', 'TripAdvisor'];
+      }
+      for (final name in supportedReviewPlatforms) {
+        if (name == targets[0]) {
+          _weightControllers[name]!.text = '60';
+        } else if (name == targets[1]) {
+          _weightControllers[name]!.text = '40';
+        } else {
+          _weightControllers[name]!.text = '0';
+        }
+      }
+      _error = null;
+    });
   }
 
   Future<void> _save() async {
@@ -193,9 +254,16 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
     try {
       final api = ReviewPlatformsApi(widget.session.api);
       final saved = await api.save(branchId, payload);
+      PlatformDistributionSummary? distribution;
+      try {
+        distribution = await api.loadDistribution(branchId);
+      } catch (_) {
+        distribution = _distribution;
+      }
       if (!mounted) return;
       setState(() {
         _saving = false;
+        _distribution = distribution;
         _success = 'Đã lưu cấu hình kênh đánh giá đa nền tảng.';
         for (final item in saved) {
           final key = _matchSupportedName(item.platformName);
@@ -250,8 +318,12 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                       ),
                     ),
                   const SizedBox(height: 12),
+                  _buildRatioSummaryCard(context, totalWeight, isWeightValid),
+                  const SizedBox(height: 12),
                   ...supportedReviewPlatforms.map((name) {
                     final active = _activeMap[name] == true;
+                    final currentWeight = (double.tryParse(_weightControllers[name]?.text.trim() ?? '0') ?? 0)
+                        .clamp(0.0, 100.0);
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: Padding(
@@ -261,12 +333,26 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                           children: [
                             Row(
                               children: [
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  margin: const EdgeInsets.only(right: 8),
+                                  decoration: BoxDecoration(
+                                    color: _platformColors[name] ?? Colors.blueGrey,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
                                 Expanded(
                                   child: Text(name, style: Theme.of(context).textTheme.titleMedium),
                                 ),
                                 Switch(
                                   value: active,
-                                  onChanged: (val) => setState(() => _activeMap[name] = val),
+                                  onChanged: (val) => setState(() {
+                                    _activeMap[name] = val;
+                                    if (!val) {
+                                      _weightControllers[name]!.text = '0';
+                                    }
+                                  }),
                                 ),
                               ],
                             ),
@@ -302,6 +388,38 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                                 ),
                               ],
                             ),
+                            if (active) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Text(
+                                    'Phân bổ:',
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  Expanded(
+                                    child: Slider(
+                                      key: Key('platform-slider-$name'),
+                                      value: currentWeight,
+                                      min: 0,
+                                      max: 100,
+                                      divisions: 20,
+                                      label: '${currentWeight.round()}%',
+                                      onChanged: (val) => setState(() {
+                                        _weightControllers[name]!.text = val.round().toString();
+                                      }),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 44,
+                                    child: Text(
+                                      '${currentWeight.round()}%',
+                                      textAlign: TextAlign.right,
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -327,9 +445,166 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                       ),
                     ],
                   ),
+                  if (_distribution != null && _distribution!.items.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    _buildDistributionCard(context, _distribution!),
+                  ],
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildRatioSummaryCard(BuildContext context, double totalWeight, bool isWeightValid) {
+    final activeEntries = <MapEntry<String, int>>[];
+    for (final name in supportedReviewPlatforms) {
+      if (_activeMap[name] == true) {
+        final w = (double.tryParse(_weightControllers[name]?.text.trim() ?? '0') ?? 0).round();
+        if (w > 0) {
+          activeEntries.add(MapEntry(name, w));
+        }
+      }
+    }
+
+    return Card(
+      key: const Key('platform-ratio-summary-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Phân bổ lưu lượng đánh giá 4–5 sao',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('platform-preset-equal'),
+                      onPressed: _applyEqualSplit,
+                      icon: const Icon(Icons.balance_rounded, size: 16),
+                      label: const Text('Chia đều %'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('platform-preset-60-40'),
+                      onPressed: _applyCampaign6040,
+                      icon: const Icon(Icons.campaign_outlined, size: 16),
+                      label: const Text('Mẫu 60/40'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              key: const Key('platform-ratio-bar'),
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 16,
+                child: activeEntries.isEmpty
+                    ? Container(color: Colors.grey.shade200)
+                    : Row(
+                        children: [
+                          for (final entry in activeEntries)
+                            Expanded(
+                              flex: entry.value,
+                              child: Container(
+                                color: _platformColors[entry.key] ?? Colors.blueGrey,
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                for (final entry in activeEntries)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: _platformColors[entry.key] ?? Colors.blueGrey,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text('${entry.key}: ${entry.value}%'),
+                    ],
+                  ),
+                if (!isWeightValid)
+                  Text(
+                    '(Cần điều chỉnh về đúng 100%, hiện tại ${totalWeight.toStringAsFixed(0)}%)',
+                    style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w600),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDistributionCard(BuildContext context, PlatformDistributionSummary summary) {
+    return Card(
+      key: const Key('platform-distribution-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Phân bổ thực tế vs cấu hình',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tổng lượt phân luồng: ${summary.totalAssigned} · Lượt bấm chuyển hướng: ${summary.totalRedirectClicks}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            for (final item in summary.items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        item.platformName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text('Mục tiêu: ${item.configuredWeightPercent.toStringAsFixed(0)}%'),
+                    ),
+                    Expanded(
+                      child: Text('Thực tế: ${item.actualSharePercent.toStringAsFixed(1)}%'),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${item.assignedCount} lượt (${item.redirectClickedCount} click)',
+                        textAlign: TextAlign.right,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
