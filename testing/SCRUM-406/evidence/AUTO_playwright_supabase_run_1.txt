@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ok 1 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:10:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm A (CI smoke) › TC-01 GET settings không token trả 401 (31ms)
+  ok 2 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:13:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm A (CI smoke) › TC-02 PUT settings không token trả 401 (7ms)
+  ok 3 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:16:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm A (CI smoke) › TC-03 GET leaderboard không token trả 401 (8ms)
+  ok 4 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:19:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm A (CI smoke) › TC-04 POST announce không token trả 401 (11ms)
+  ok 5 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:22:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm A (CI smoke) › TC-05 JWT giả mạo trả 401 (7ms)
+  ok 6 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:30:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm B (Supabase thật) › TC-06 OWNER xem & lưu cấu hình KPI hợp lệ và chặn trọng số không hợp lệ (400 KPI_WEIGHT_INVALID) (10.8s)
+  ok 7 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:66:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm B (Supabase thật) › TC-07 Xem bảng đua tuần/tháng (tuần bắt đầu từ Thứ Hai) & kiểm tra công bố bảng đua (9.2s)
+  ok 8 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:87:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm B (Supabase thật) › TC-08 Nhân viên/Thu ngân xem được bảng đua chi nhánh mình nhưng bị chặn sửa cấu hình & công bố (403) (10.6s)
+  ok 9 e2e\scrum_290_e11_2_kpi_leaderboard.spec.js:113:3 › SCRUM-290 [E11.2] KPI & bảng đua — Nhóm B (Supabase thật) › TC-09 Người ngoài cơ sở bị chặn (403/404) (2.5s)
+
+  9 passed (34.0s)

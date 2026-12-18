@@ -1,0 +1,101 @@
+{
+  "info": {
+    "name": "SCRUM-416 — [E25.2] Trang nhận quà giới thiệu",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Landing hợp lệ -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/public/referrals/{{refCode}}"
+      }
+    },
+    {
+      "name": "GET Mã không tồn tại -> 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/public/referrals/NO_SUCH_999"
+      }
+    },
+    {
+      "name": "GET Mã sai định dạng -> 422",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/public/referrals/bad%20code!!"
+      }
+    },
+    {
+      "name": "POST Claim SĐT hợp lệ -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/public/referrals/{{refCode}}/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refereePhone\": \"0988018101\",\n  \"refereeName\": \"Khách Mới\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST Tự giới thiệu -> 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/public/referrals/{{refCode}}/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refereePhone\": \"+84900018111\",\n  \"refereeName\": \"Self\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST SĐT sai định dạng -> 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/public/referrals/{{refCode}}/claim",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refereePhone\": \"12345\"\n}"
+        }
+      }
+    }
+  ]
+}

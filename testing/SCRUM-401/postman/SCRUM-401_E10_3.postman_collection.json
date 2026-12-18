@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "SCRUM-401 — [E10.3] Báo cáo doanh thu và đánh giá theo ca",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Shifts không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/shifts"
+      }
+    },
+    {
+      "name": "POST Tạo ca sáng -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/shifts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ca Sáng\",\n  \"startTime\": \"07:00\",\n  \"endTime\": \"14:00\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST Tạo ca qua đêm -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/shifts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ca Đêm\",\n  \"startTime\": \"22:00\",\n  \"endTime\": \"05:00\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET Báo cáo doanh thu theo ca -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/shift-report"
+      }
+    },
+    {
+      "name": "GET Khoảng ngày ngược -> 400",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/shift-report?from=2026-12-18&to=2026-12-01"
+      }
+    }
+  ]
+}

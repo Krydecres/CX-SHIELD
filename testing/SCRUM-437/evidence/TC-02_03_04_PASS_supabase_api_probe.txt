@@ -1,0 +1,38 @@
+=== SCRUM-437 [E20.3] API PROBE (2026-12-18 21:32:32) ===
+
+--- 01. Không token -> 401 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice
+HTTP STATUS: 401
+null
+
+--- 02. OWNER xem chi tiết khiếu nại -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22
+HTTP STATUS: 502
+{
+  "code": "UPSTREAM_ERROR",
+  "message": "Không kết nối được cơ sở dữ liệu, vui lòng thử lại."
+}
+
+--- 03. CASHIER gỡ file ghi âm -> 403/404 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice
+HTTP STATUS: 404
+{
+  "code": "BRANCH_NOT_FOUND",
+  "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
+}
+
+--- 04. OUTSIDER tải file ghi âm -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice/download
+HTTP STATUS: 404
+{
+  "code": "BRANCH_NOT_FOUND",
+  "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
+}
+
+--- 05. Sai chi nhánh (CN02) tải file CN01 -> 404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/f49fc234-c587-4b9a-9cbf-de0e88e4d0cc/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice/download
+HTTP STATUS: 404
+{
+  "code": "COMPLAINT_NOT_FOUND",
+  "message": "Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."
+}

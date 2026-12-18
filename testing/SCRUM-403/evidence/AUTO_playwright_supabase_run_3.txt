@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ok 1 e2e\scrum_289_e10_3_shift_report.spec.js:11:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm A (CI smoke) › TC-01 GET shifts không token trả 401 (37ms)
+  ok 2 e2e\scrum_289_e10_3_shift_report.spec.js:14:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm A (CI smoke) › TC-02 POST shifts không token trả 401 (8ms)
+  ok 3 e2e\scrum_289_e10_3_shift_report.spec.js:17:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm A (CI smoke) › TC-03 GET shift-report không token trả 401 (8ms)
+  ok 4 e2e\scrum_289_e10_3_shift_report.spec.js:20:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm A (CI smoke) › TC-04 JWT giả mạo trả 401 (15ms)
+  ok 5 e2e\scrum_289_e10_3_shift_report.spec.js:23:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm A (CI smoke) › TC-05 Authorization Bearer rỗng trả 401 (7ms)
+  ok 6 e2e\scrum_289_e10_3_shift_report.spec.js:31:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm B (Supabase thật) › TC-06 CRUD ca ngày & ca qua đêm, chặn chồng giờ và trùng tên (28.0s)
+  ok 7 e2e\scrum_289_e10_3_shift_report.spec.js:71:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm B (Supabase thật) › TC-07 Khoảng ngày ngược (from > to) trả 400 (2.7s)
+  ok 8 e2e\scrum_289_e10_3_shift_report.spec.js:78:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm B (Supabase thật) › TC-08 Thu ngân bị chặn xem báo cáo doanh thu theo ca (403) (3.9s)
+  ok 9 e2e\scrum_289_e10_3_shift_report.spec.js:84:3 › SCRUM-289 [E10.3] Doanh thu theo ca — Nhóm B (Supabase thật) › TC-09 Người ngoài cơ sở bị chặn (403/404) (3.1s)
+
+  9 passed (38.5s)

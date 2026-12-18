@@ -1,0 +1,14 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 e2e\scrum_291_e11_3_ai_digest.spec.js:10:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm A (CI smoke) › TC-01 GET digests không token trả 401 (30ms)
+  ok 2 e2e\scrum_291_e11_3_ai_digest.spec.js:13:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm A (CI smoke) › TC-02 POST tạo bản tin không token trả 401 (8ms)
+  ok 3 e2e\scrum_291_e11_3_ai_digest.spec.js:16:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm A (CI smoke) › TC-03 GET settings không token trả 401 (7ms)
+  ok 4 e2e\scrum_291_e11_3_ai_digest.spec.js:19:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm A (CI smoke) › TC-04 PUT settings không token trả 401 (12ms)
+  ok 5 e2e\scrum_291_e11_3_ai_digest.spec.js:22:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm A (CI smoke) › TC-05 JWT giả mạo trả 401 (7ms)
+  -  6 e2e\scrum_291_e11_3_ai_digest.spec.js:30:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm B (Supabase thật) › TC-06 OWNER đọc & lưu cấu hình bản tin hợp lệ và chặn email sai định dạng (400)
+  -  7 e2e\scrum_291_e11_3_ai_digest.spec.js:53:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm B (Supabase thật) › TC-07 Thiếu ANTHROPIC_API_KEY khi tạo bản tin trả 503 AI_NOT_CONFIGURED
+  -  8 e2e\scrum_291_e11_3_ai_digest.spec.js:64:3 › SCRUM-291 [E11.3] Bản tin AI — Nhóm B (Supabase thật) › TC-08 Chỉ Chủ cơ sở được truy cập: Quản lý chi nhánh, Thu ngân và Outsider bị chặn 403/404
+
+  3 skipped
+  5 passed (600ms)

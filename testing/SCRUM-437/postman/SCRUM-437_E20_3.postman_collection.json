@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "SCRUM-437 — [E20.3] Lưu file ghi âm trong hồ sơ khiếu nại",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "DELETE Không JWT -> 401",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/complaints/{{feedbackId}}/voice"
+      }
+    },
+    {
+      "name": "GET Chi tiết khiếu nại có trường voice -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/complaints/{{feedbackId}}"
+      }
+    },
+    {
+      "name": "GET Tải file ghi âm -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/complaints/{{feedbackId}}/voice/download"
+      }
+    },
+    {
+      "name": "DELETE Gỡ file ghi âm -> 200",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/branches/{{branchId}}/complaints/{{feedbackId}}/voice"
+      }
+    }
+  ]
+}
