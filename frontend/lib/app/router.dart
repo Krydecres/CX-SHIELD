@@ -38,6 +38,7 @@ import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
+import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
 import '../features/d5_04_ai_digest/ai_digest_page.dart';
@@ -144,6 +145,7 @@ const _builtPages = {
   _platformSaas,
   _platformFlags,
   '/customers/segments',
+  '/reports/referrals',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -408,6 +410,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/customers/segments',
             builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: '/reports/referrals',
+            builder: (context, state) => ReferralAnalyticsPage(session: session),
           ),
           GoRoute(
             path: _brandSettings,

@@ -124,6 +124,12 @@ const adminMenu = [
     screenCode: 'D4-09',
   ),
   AdminMenuItem(
+    label: 'Thống kê giới thiệu',
+    path: '/reports/referrals',
+    icon: Icons.leaderboard_outlined,
+    screenCode: 'D5-07',
+  ),
+  AdminMenuItem(
     label: 'Ấn phẩm QR / NFC',
     path: '/print-materials',
     icon: Icons.qr_code_2_outlined,
