@@ -328,4 +328,19 @@ class AlertDispatcherTest {
 		return (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
 	}
 
+	@Test
+	void urgentCallbackAlsoTriggersFlashSmsAndCallEvenWithoutChannels() {
+		com.cxshield.backend.urgent.UrgentAlertService urgent = mock(com.cxshield.backend.urgent.UrgentAlertService.class);
+		dispatcher.setUrgentAlertService(urgent);
+		when(alertRepository.findEnabledChannels(BRANCH_ID)).thenReturn(List.of());
+		FeedbackCreatedEvent urgentEvent = event(1, true);
+
+		dispatcher.dispatch(urgentEvent);
+		dispatcher.dispatch(event(2, false));
+
+		verify(urgent).trigger(urgentEvent.getFeedbackId(), true, false);
+		verify(urgent, org.mockito.Mockito.times(1)).trigger(any(), org.mockito.ArgumentMatchers.anyBoolean(),
+				org.mockito.ArgumentMatchers.anyBoolean());
+	}
+
 }

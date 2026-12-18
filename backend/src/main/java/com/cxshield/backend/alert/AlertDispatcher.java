@@ -49,6 +49,14 @@ public class AlertDispatcher {
 	private final Executor executor;
 	private final Clock clock;
 
+	private com.cxshield.backend.urgent.UrgentAlertService urgentAlertService;
+
+	/** SCRUM-288: không bắt buộc để test đơn vị dựng dispatcher không cần. */
+	@Autowired(required = false)
+	void setUrgentAlertService(com.cxshield.backend.urgent.UrgentAlertService urgentAlertService) {
+		this.urgentAlertService = urgentAlertService;
+	}
+
 	@Autowired
 	public AlertDispatcher(AlertAdminRepository alertRepository, FeedbackRepository feedbackRepository,
 			SurveyResponseRepository responseRepository, SurveySessionRepository sessionRepository, List<AlertSender> senders,
@@ -100,6 +108,11 @@ public class AlertDispatcher {
 		boolean crisis = rule.isPresent() && isCrisis(event.getBranchId(), rule.get());
 		if (!event.isUrgentCallback() && !crisis && event.getStarRating() >= threshold) {
 			return;
+		}
+		if (urgentAlertService != null && (event.isUrgentCallback() || crisis)) {
+			// E26.2: SMS Flash / cuộc gọi tới quản lý, độc lập với kênh Telegram / Zalo / Email.
+			boolean isCrisis = crisis;
+			executor.execute(() -> urgentAlertService.trigger(event.getFeedbackId(), event.isUrgentCallback(), isCrisis));
 		}
 		List<AlertChannelRow> channels = alertRepository.findEnabledChannels(event.getBranchId());
 		if (channels.isEmpty()) {

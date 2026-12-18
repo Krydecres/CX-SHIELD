@@ -48,6 +48,19 @@ public class ThankYouMessageScheduler {
 		}
 	}
 
+	/** Tin Zalo lỗi và được bật dự phòng thì chuyển sang SMS (SCRUM-285). */
+	private void fallbackToSms(DueMessageRow message) {
+		if (!"ZALO".equals(message.channel())) {
+			return;
+		}
+		try {
+			repository.createSmsFallback(message.id());
+		}
+		catch (RuntimeException ex) {
+			log.warn("Không tạo được tin SMS dự phòng cho {}: {}", message.id(), ex.getClass().getSimpleName());
+		}
+	}
+
 	private void processSingle(DueMessageRow message) {
 		if (!"PENDING".equals(message.status())) {
 			return;
@@ -67,11 +80,15 @@ public class ThankYouMessageScheduler {
 						? outcome.errorMessage()
 						: "Chưa cấu hình nhà cung cấp gửi tin " + message.channel() + ".";
 				repository.updateOutboundMessageStatus(message.id(), "FAILED", null, null, reason);
+				fallbackToSms(message);
 				return;
 			}
 			OffsetDateTime sentAt = "SENT".equals(outcome.status()) ? OffsetDateTime.now() : null;
 			repository.updateOutboundMessageStatus(message.id(), outcome.status(), sentAt, outcome.providerMsgId(),
 					outcome.errorMessage());
+			if ("FAILED".equals(outcome.status())) {
+				fallbackToSms(message);
+			}
 		}
 		catch (Exception ex) {
 			log.error("Lỗi gửi tin nhắn trễ id={}: {}", message.id(), ex.getMessage(), ex);
