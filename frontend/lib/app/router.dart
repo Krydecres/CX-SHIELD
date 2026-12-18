@@ -31,16 +31,22 @@ import '../features/d6_01_account_security/mfa_verify_page.dart';
 import '../features/d6_01_account_security/security_api.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
+import '../features/d2_11_social_review_image/social_review_image_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
+import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
+import '../features/d4_10_retention_campaigns/retention_campaigns_page.dart';
+import '../features/e24_2_privacy_retention/privacy_retention_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
+import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
 import '../features/d5_04_ai_digest/ai_digest_page.dart';
 import '../features/d5_05_kpi/kpi_page.dart';
+import '../features/d5_06_returning_customers/returning_customers_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
@@ -48,13 +54,19 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
+import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
+import '../features/d6_07_survey_builder/survey_builder_page.dart';
+import '../features/d6_08_nps_analytics/m6_01_nps_survey_page.dart';
+import '../features/d6_08_nps_analytics/nps_analytics_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
+import '../features/d6_09_ab_tests/ab_tests_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
+import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
 import 'splash_page.dart';
 
@@ -75,6 +87,8 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _socialReviewImage = '/reviews/social-image';
+const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
@@ -89,6 +103,7 @@ const _posIntegrations = '/pos-integrations';
 const _shiftReport = '/reports/shifts';
 const _kpi = '/reports/kpi';
 const _security = '/settings/security';
+const _privacy = '/settings/privacy';
 const _fraud = '/fraud';
 const _mfa = '/mfa';
 const _helpCenter = '/help';
@@ -109,11 +124,14 @@ const _builtPages = {
   _aiDigest,
   _today,
   _reviews,
+  _socialReviewImage,
+  _autoReplyRules,
   _notifications,
   _branches,
   _staff,
   _googlePlace,
   _reviewPlatforms,
+  '/funnel/ab-tests',
   _brandSettings,
   _funnelKeywords,
   _printMaterials,
@@ -123,6 +141,8 @@ const _builtPages = {
   _urgentAlerts,
   _rewards,
   _cashier,
+  '/customers/retention',
+  _privacy,
   _billingPlans,
   _billingSubscription,
   _auditLogs,
@@ -134,12 +154,16 @@ const _builtPages = {
   _fraud,
   _helpCenter,
   _checklist,
+  '/survey-builder',
+  '/nps-analytics',
   _supportTickets,
   _platformTickets,
   _platformTenants,
   _platformSaas,
   _platformFlags,
   '/customers/segments',
+  '/reports/referrals',
+  '/reports/returning-detractors',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -156,9 +180,13 @@ String? sessionRedirect(
   // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
   if (path == '/survey' ||
       path.startsWith('/s/') ||
+      path.startsWith('/survey-form/') ||
+      path.startsWith('/nps-survey/') ||
       path == '/reward' ||
       path == '/voucher' ||
-      path == '/referral') {
+      path == '/referral' ||
+      path.startsWith('/referral/') ||
+      path.startsWith('/r/')) {
     return null;
   }
 
@@ -218,6 +246,19 @@ GoRouter createRouter(SessionController session) {
         },
       ),
       GoRoute(
+        path: '/survey-form/:templateId',
+        builder: (context, state) => M601MultiSurveyPage(
+          templateId: state.pathParameters['templateId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/nps-survey/:businessId',
+        builder: (context, state) => M601NpsSurveyPage(
+          businessId: state.pathParameters['businessId']!,
+          branchId: state.uri.queryParameters['branchId'],
+        ),
+      ),
+      GoRoute(
         path: '/reward',
         builder: (context, state) {
           final businessId = state.uri.queryParameters['businessId'] ?? '';
@@ -244,6 +285,24 @@ GoRouter createRouter(SessionController session) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/r/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.uri.queryParameters['code'] ?? '',
+        ),
       ),
       GoRoute(
         path: _splash,
@@ -315,6 +374,10 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => ReviewPlatformsPage(session: session),
           ),
           GoRoute(
+            path: '/funnel/ab-tests',
+            builder: (context, state) => AbTestsPage(session: session),
+          ),
+          GoRoute(
             path: _printMaterials,
             builder: (context, state) {
               if (state.uri.queryParameters['view'] == 'export' ||
@@ -355,6 +418,14 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => ReviewInboxPage(session: session),
           ),
           GoRoute(
+            path: _socialReviewImage,
+            builder: (context, state) => SocialReviewImagePage(session: session),
+          ),
+          GoRoute(
+            path: _autoReplyRules,
+            builder: (context, state) => AutoReplyRulesPage(session: session),
+          ),
+          GoRoute(
             path: '/complaints/:feedbackId',
             builder: (context, state) => ComplaintDetailPage(
               session: session,
@@ -380,6 +451,19 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/customers/segments',
             builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: '/customers/retention',
+            builder: (context, state) =>
+                RetentionCampaignsPage(session: session),
+          ),
+          GoRoute(
+            path: '/reports/referrals',
+            builder: (context, state) => ReferralAnalyticsPage(session: session),
+          ),
+          GoRoute(
+            path: '/reports/returning-detractors',
+            builder: (context, state) => ReturningCustomersPage(session: session),
           ),
           GoRoute(
             path: _brandSettings,
@@ -408,6 +492,14 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _checklist,
             builder: (context, state) => ChecklistPage(session: session),
+          ),
+          GoRoute(
+            path: '/survey-builder',
+            builder: (context, state) => SurveyBuilderPage(session: session),
+          ),
+          GoRoute(
+            path: '/nps-analytics',
+            builder: (context, state) => NpsAnalyticsPage(session: session),
           ),
           GoRoute(
             path: _supportTickets,
@@ -444,6 +536,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _security,
             builder: (context, state) => AccountSecurityPage(session: session),
+          ),
+          GoRoute(
+            path: _privacy,
+            builder: (context, state) => PrivacyRetentionPage(session: session),
           ),
           GoRoute(
             path: _fraud,

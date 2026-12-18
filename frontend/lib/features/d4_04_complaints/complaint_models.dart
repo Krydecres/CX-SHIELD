@@ -45,6 +45,7 @@ class ComplaintItem {
     this.transcriptText,
     this.sttStatus,
     this.voiceRecordUrl,
+    this.voiceDurationSeconds,
     this.urgencyLevel,
     this.ticket,
     this.overdue = false,
@@ -67,6 +68,7 @@ class ComplaintItem {
       transcriptText: json['transcriptText'] as String?,
       sttStatus: json['sttStatus'] as String?,
       voiceRecordUrl: json['voiceRecordUrl'] as String?,
+      voiceDurationSeconds: (json['voiceDurationSeconds'] as num?)?.toInt(),
       urgentCallback: json['urgentCallback'] as bool? ?? false,
       urgencyLevel: json['urgencyLevel'] as int?,
       status: json['status'] as String? ?? 'NEW',
@@ -90,6 +92,7 @@ class ComplaintItem {
   final String? transcriptText;
   final String? sttStatus;
   final String? voiceRecordUrl;
+  final int? voiceDurationSeconds;
   final bool urgentCallback;
   final int? urgencyLevel;
   final String status;
@@ -97,6 +100,8 @@ class ComplaintItem {
   final bool overdue;
   final DateTime? slaDueAt;
   final int? slaHours;
+
+  bool get hasVoiceRecording => voiceRecordUrl?.trim().isNotEmpty == true;
 }
 
 /// SCRUM-165 (E18.2): một dòng nhật ký tiến độ xử lý (ticket_logs) trên D4-05.

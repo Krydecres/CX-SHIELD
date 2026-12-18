@@ -164,7 +164,26 @@ class UrgentAlertServiceTest {
 		ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
 		verify(repository).insertNotification(captor.capture());
 		assertThat(captor.getValue()).containsEntry("type", "URGENT_ACK").containsEntry("user_id", userId)
-			.containsEntry("content", "Đã gọi khách, tặng voucher");
+			.containsEntry("content", "Đã gọi khách, tặng voucher")
+			.containsEntry("recipient", userId.toString())
+			.containsEntry("status", "DELIVERED");
+		assertThat(captor.getValue().get("read_at")).isInstanceOf(java.time.Instant.class);
+	}
+
+	@Test
+	void settingsRequestWithoutReadOnlyFieldsUsesDefaults() {
+		UrgentAlertService.UrgentSettings onlyPhones = new UrgentAlertService.UrgentSettingsRequest(true,
+				List.of("0901111222"), null, null, null, null).toSettings();
+		assertThat(onlyPhones.enabled()).isTrue();
+		assertThat(onlyPhones.smsFlash()).isTrue();
+		assertThat(onlyPhones.voiceCall()).isFalse();
+		assertThat(onlyPhones.onUrgentCallback()).isTrue();
+		assertThat(onlyPhones.onCrisis()).isTrue();
+
+		UrgentAlertService.UrgentSettings empty = new UrgentAlertService.UrgentSettingsRequest(null, null, null, null,
+				null, null).toSettings();
+		assertThat(empty.enabled()).isFalse();
+		assertThat(empty.phones()).isEmpty();
 	}
 
 	@Test

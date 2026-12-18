@@ -20,4 +20,11 @@ class ReviewPlatformsApi {
     final list = res['platforms'] as List<dynamic>? ?? [];
     return list.map((e) => ReviewPlatformItem.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  /// SCRUM-302 (E21.2): tải thống kê phân bổ thực tế theo tỷ lệ % của chi nhánh.
+  Future<PlatformDistributionSummary> loadDistribution(String branchId) async {
+    final res = await _api.get('/branches/$branchId/review-platforms/distribution')
+        as Map<String, dynamic>;
+    return PlatformDistributionSummary.fromJson(res);
+  }
 }
