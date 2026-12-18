@@ -41,6 +41,10 @@ public class SurveyServiceImpl implements SurveyService {
     @Autowired(required = false)
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
+    /** E10.2: mở khảo sát từ QR trên bill POS. Không bắt buộc (test đơn vị tạo service không có POS). */
+    @Autowired(required = false)
+    private com.cxshield.backend.pos.PosSurveyService posSurveyService;
+
     public SurveyServiceImpl(
             QrCodeRepository qrCodeRepository,
             BranchRepository branchRepository,
@@ -102,12 +106,24 @@ public class SurveyServiceImpl implements SurveyService {
             throw new IllegalArgumentException("Mã QR không hợp lệ hoặc bị trống");
         }
 
-        // 1. Tìm mã QR trong CSDL Supabase
-        QrCode qrCode = qrCodeRepository.findByCode(qrCodeValue.trim())
-                .orElseThrow(() -> new IllegalArgumentException("Mã QR không tồn tại trong hệ thống: " + qrCodeValue));
+        // 1. Tìm mã QR trong CSDL Supabase; không có thì thử mã QR trên bill POS (E10.2: {prefix}.{mã hoá đơn})
+        String code = qrCodeValue.trim();
+        java.util.Optional<QrCode> found = qrCodeRepository.findByCode(code);
+        com.cxshield.backend.pos.PosSurveyService.BillSession bill = null;
+        if (found.isEmpty() && posSurveyService != null) {
+            bill = posSurveyService.resolveBillCode(code).orElse(null);
+        }
+        if (found.isEmpty() && bill == null) {
+            throw new IllegalArgumentException("Mã QR không tồn tại trong hệ thống: " + qrCodeValue);
+        }
+        UUID qrCodeId = found.isPresent() ? found.get().getId() : bill.qrCodeId();
+        UUID qrBranchId = found.isPresent() ? found.get().getBranchId() : bill.branchId();
+        String qrName = found.isPresent() ? found.get().getName()
+                : (bill.tableCode() != null && !bill.tableCode().isBlank() ? bill.tableCode() : "Hoá đơn");
+        String publicCode = found.isPresent() ? found.get().getCode() : code;
 
         // 2. Tìm chi nhánh & cơ sở tương ứng
-        Branch branch = branchRepository.findById(qrCode.getBranchId())
+        Branch branch = branchRepository.findById(qrBranchId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy chi nhánh cho mã QR này"));
         Business business = businessRepository.findById(branch.getBusinessId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cơ sở kinh doanh"));
@@ -121,8 +137,11 @@ public class SurveyServiceImpl implements SurveyService {
         SurveySession session = new SurveySession();
         session.setBusinessId(business.getId());
         session.setBranchId(branch.getId());
-        session.setQrCodeId(qrCode.getId());
-        session.setTableOrAreaCode(qrCode.getName());
+        session.setQrCodeId(qrCodeId);
+        session.setTableOrAreaCode(qrName);
+        if (bill != null) {
+            session.setPosTransactionId(bill.transactionId());
+        }
         session.setClientIp(clientIp);
         session.setUserAgent(userAgent);
         surveySessionRepository.save(session);
@@ -130,11 +149,11 @@ public class SurveyServiceImpl implements SurveyService {
         // 4. Trả về DTO khởi tạo cho màn hình M1-01
         SurveyInitResponseDto dto = new SurveyInitResponseDto();
         dto.setSessionId(session.getId());
-        dto.setQrCode(qrCode.getCode());
+        dto.setQrCode(publicCode);
         dto.setBusinessName(business.getDisplayName());
         dto.setBranchName(branch.getName());
         dto.setBranchAddress(branch.getAddress());
-        dto.setTableOrAreaCode(qrCode.getName());
+        dto.setTableOrAreaCode(qrName);
         BrandSettingsRow brandSettings = brandSettingsRepository != null
                 ? brandSettingsRepository.findByBusinessId(business.getId()).orElse(null)
                 : null;
@@ -178,6 +197,13 @@ public class SurveyServiceImpl implements SurveyService {
         session.setCompletedAt(Instant.now());
         session.setUpdatedAt(Instant.now());
         surveySessionRepository.save(session);
+        if (posSurveyService != null && session.getPosTransactionId() != null) {
+            posSurveyService.markRated(session.getPosTransactionId());
+        }
+
+        // E21.2 (SCRUM-302): chọn kênh đánh giá theo tỷ lệ % ngay khi chấm 4–5 sao và lưu review_platform_id
+        // vào survey_responses để lần bấm chuyển hướng kế tiếp đi đúng kênh đã hiển thị trên M1-02.
+        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
 
         // Lưu bản ghi kết quả đánh giá survey_responses vào Supabase
         SurveyResponse response = new SurveyResponse();
@@ -185,6 +211,9 @@ public class SurveyServiceImpl implements SurveyService {
         response.setSessionId(session.getId());
         response.setStarRating(stars);
         response.setSentimentGroup(sentimentGroup);
+        if (isPositive && platform != null && platform.getId() != null) {
+            response.setReviewPlatformId(platform.getId());
+        }
         response.setRatedAt(Instant.now());
         response.setUpdatedAt(Instant.now());
         surveyResponseRepository.save(response);
@@ -234,11 +263,11 @@ public class SurveyServiceImpl implements SurveyService {
 
         // SCRUM-611: không dùng fallback Place ID giả khi chi nhánh chưa cấu hình Google Maps —
         // reviewDirectUrl để trống để frontend hiển thị thông báo chưa cấu hình và cho bỏ qua.
-        ReviewPlatform platform = selectReviewPlatform(session.getBranchId()).orElse(null);
         String platformLabel = displayPlatformName(platform);
         result.setReviewDirectUrl(platform != null ? platform.getReviewDirectUrl() : null);
         result.setPlaceName(platform != null ? platform.getPlaceName() : null);
         result.setPlatformName(platformLabel);
+        result.setReviewPlatformId(platform != null ? platform.getId() : null);
         if (surveyRewardIssuer != null) {
             try {
                 surveyRewardIssuer.award(session).ifPresent(result::setRewardAward);
@@ -327,8 +356,9 @@ public class SurveyServiceImpl implements SurveyService {
         SurveySession session = surveySessionRepository.findById(response.getSessionId())
                 .orElseThrow(() -> ApiException.notFound("SESSION_NOT_FOUND", "Không tìm thấy phiên khảo sát tương ứng"));
 
-        // SCRUM-611: chi nhánh chưa cấu hình Google Maps thì báo rõ, không dùng Place ID giả.
-        ReviewPlatform platform = selectReviewPlatform(session.getBranchId())
+        // SCRUM-302 (E21.2): ưu tiên giữ đúng kênh đã phân luồng ở bước chấm sao (review_platform_id)
+        // để khớp 100% với nút hiển thị trên M1-02; chỉ chọn lại theo tỷ lệ nếu chưa có hoặc kênh đã tắt.
+        ReviewPlatform platform = resolvePlatformForResponse(session.getBranchId(), response.getReviewPlatformId())
                 .orElseThrow(() -> ApiException.badRequest("GOOGLE_MAPS_NOT_CONFIGURED",
                         "Cơ sở chưa cấu hình liên kết đánh giá Google Maps"));
         if (platform.getId() == null || platform.getReviewDirectUrl() == null
@@ -406,6 +436,21 @@ public class SurveyServiceImpl implements SurveyService {
                 branchName,
                 session.getStatus(),
                 session.getTableOrAreaCode());
+    }
+
+    Optional<ReviewPlatform> resolvePlatformForResponse(UUID branchId, UUID preferredPlatformId) {
+        if (preferredPlatformId != null) {
+            List<ReviewPlatform> activePlatforms = reviewPlatformRepository.findAllActiveByBranchId(branchId);
+            if (activePlatforms != null) {
+                Optional<ReviewPlatform> matched = activePlatforms.stream()
+                        .filter(p -> preferredPlatformId.equals(p.getId()))
+                        .findFirst();
+                if (matched.isPresent()) {
+                    return matched;
+                }
+            }
+        }
+        return selectReviewPlatform(branchId);
     }
 
     Optional<ReviewPlatform> selectReviewPlatform(UUID branchId) {

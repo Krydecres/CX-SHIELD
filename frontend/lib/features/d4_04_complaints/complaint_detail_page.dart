@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/session/session_controller.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/notice_banner.dart';
 import '../../core/widgets/voice_audio_player.dart';
+import '../../core/widgets/voice_file_picker.dart';
 import '../d6_01_rewards/reward_api.dart';
 import '../d6_01_rewards/reward_models.dart';
 import 'complaint_api.dart';
@@ -19,12 +21,16 @@ class ComplaintDetailPage extends StatefulWidget {
     required this.feedbackId,
     this.api,
     this.rewardApi,
+    this.pickVoiceFile,
+    this.openVoiceUrl,
   });
 
   final SessionController session;
   final String feedbackId;
   final ComplaintApi? api;
   final RewardApi? rewardApi;
+  final Future<PickedVoiceFile?> Function()? pickVoiceFile;
+  final Future<bool> Function(Uri uri)? openVoiceUrl;
 
   @override
   State<ComplaintDetailPage> createState() => _ComplaintDetailPageState();
@@ -54,6 +60,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   bool _loading = true;
   bool _saving = false;
   bool _escalating = false;
+  bool _voiceBusy = false;
   String? _error;
   String? _notice;
   // Audit: phân loại thông báo tường minh thay vì đoán tiền tố "Đã" (lỗi gateway
@@ -349,6 +356,120 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
     }
   }
 
+  /// SCRUM-301 (E20.3): Đính kèm / thay thế tệp âm thanh bằng chứng trong hồ sơ khiếu nại CRM.
+  Future<void> _uploadVoiceAttachment() async {
+    final branchId = _branchId;
+    if (branchId == null || _voiceBusy || !_isManager) return;
+    final picker = widget.pickVoiceFile ?? pickVoiceAudioFile;
+    final picked = await picker();
+    if (picked == null || !mounted) return;
+    setState(() {
+      _voiceBusy = true;
+      _notice = null;
+      _noticeIsSuccess = false;
+    });
+    try {
+      final updated = await _api.attachVoice(
+        branchId,
+        widget.feedbackId,
+        bytes: picked.bytes,
+        fileName: picked.fileName,
+        contentType: picked.contentType,
+      );
+      if (!mounted) return;
+      setState(() {
+        _item = updated;
+        _notice = 'Đã lưu tệp âm thanh đính kèm vào hồ sơ khiếu nại.';
+        _noticeIsSuccess = true;
+      });
+      await _refreshLogs();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = e.message;
+          _noticeIsSuccess = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = 'Không thể lưu tệp âm thanh: $e';
+          _noticeIsSuccess = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
+    }
+  }
+
+  /// SCRUM-301 (E20.3): Gỡ tệp âm thanh đính kèm khỏi hồ sơ khiếu nại CRM.
+  Future<void> _removeVoiceAttachment() async {
+    final branchId = _branchId;
+    if (branchId == null || _voiceBusy || !_isManager) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Gỡ tệp âm thanh?'),
+        content: const Text(
+          'Tệp âm thanh sẽ được gỡ khỏi hồ sơ khiếu nại này. Bạn có chắc chắn muốn tiếp tục?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const Key('complaint-voice-delete-confirm-button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Gỡ tệp'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _voiceBusy = true;
+      _notice = null;
+      _noticeIsSuccess = false;
+    });
+    try {
+      final updated = await _api.removeVoice(branchId, widget.feedbackId);
+      if (!mounted) return;
+      setState(() {
+        _item = updated;
+        _notice = 'Đã gỡ tệp âm thanh khỏi hồ sơ khiếu nại.';
+        _noticeIsSuccess = true;
+      });
+      await _refreshLogs();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = e.message;
+          _noticeIsSuccess = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _notice = 'Không thể gỡ tệp âm thanh: $e';
+          _noticeIsSuccess = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _voiceBusy = false);
+    }
+  }
+
+  Future<void> _downloadVoiceAttachment(String voiceUrl) async {
+    final resolved = resolveVoiceRecordUrl(voiceUrl);
+    if (resolved.isEmpty) return;
+    final uri = Uri.tryParse(resolved);
+    if (uri == null) return;
+    final launcher = widget.openVoiceUrl ??
+        (u) => launchUrl(u, webOnlyWindowName: '_blank');
+    await launcher(uri);
+  }
+
   @override
   Widget build(BuildContext context) => AdminPage(
     title: 'Chi tiết khiếu nại',
@@ -384,7 +505,16 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
           action: TextButton(onPressed: _load, child: const Text('Tải lại')),
         )
       else if (_item != null) ...[
-        _ComplaintSummary(item: _item!),
+        _ComplaintSummary(
+          item: _item!,
+          canManageVoice: _isManager,
+          voiceBusy: _voiceBusy,
+          onUploadVoice: _uploadVoiceAttachment,
+          onRemoveVoice: _removeVoiceAttachment,
+          onDownloadVoice: _item!.hasVoiceRecording
+              ? () => _downloadVoiceAttachment(_item!.voiceRecordUrl!)
+              : null,
+        ),
         const SizedBox(height: 16),
         Form(
           key: _formKey,
@@ -640,9 +770,21 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
 }
 
 class _ComplaintSummary extends StatelessWidget {
-  const _ComplaintSummary({required this.item});
+  const _ComplaintSummary({
+    required this.item,
+    this.canManageVoice = false,
+    this.voiceBusy = false,
+    this.onUploadVoice,
+    this.onRemoveVoice,
+    this.onDownloadVoice,
+  });
 
   final ComplaintItem item;
+  final bool canManageVoice;
+  final bool voiceBusy;
+  final VoidCallback? onUploadVoice;
+  final VoidCallback? onRemoveVoice;
+  final VoidCallback? onDownloadVoice;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -704,15 +846,105 @@ class _ComplaintSummary extends StatelessWidget {
               ],
             ),
           ],
-          if (item.voiceRecordUrl?.isNotEmpty == true) ...[
-            const SizedBox(height: 12),
-            Text('Ghi âm của khách', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            VoiceAudioPlayer(
-              key: const Key('complaint-voice-player'),
-              url: resolveVoiceRecordUrl(item.voiceRecordUrl),
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('complaint-voice-crm-section'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Icon(Icons.mic_rounded, size: 18, color: Color(0xFF2563EB)),
+                    Text(
+                      'Tệp âm thanh bằng chứng (CRM)',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    if (item.voiceDurationSeconds != null)
+                      Chip(
+                        key: const Key('complaint-voice-duration-chip'),
+                        visualDensity: VisualDensity.compact,
+                        label: Text(
+                          'Thời lượng: ${_formatVoiceDuration(item.voiceDurationSeconds!)}',
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (item.hasVoiceRecording) ...[
+                  Text(
+                    'Ghi âm của khách',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
+                  VoiceAudioPlayer(
+                    key: const Key('complaint-voice-player'),
+                    url: resolveVoiceRecordUrl(item.voiceRecordUrl),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const Key('complaint-voice-download-button'),
+                        onPressed: voiceBusy ? null : onDownloadVoice,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: const Text('Tải tệp ghi âm'),
+                      ),
+                      if (canManageVoice) ...[
+                        FilledButton.tonalIcon(
+                          key: const Key('complaint-voice-upload-button'),
+                          onPressed: voiceBusy ? null : onUploadVoice,
+                          icon: voiceBusy
+                              ? const SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.upload_file_rounded, size: 18),
+                          label: const Text('Thay tệp ghi âm'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('complaint-voice-delete-button'),
+                          onPressed: voiceBusy ? null : onRemoveVoice,
+                          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                          label: const Text('Gỡ tệp ghi âm'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ] else ...[
+                  Text(
+                    'Chưa có tệp âm thanh đính kèm trong hồ sơ khiếu nại này.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (canManageVoice) ...[
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      key: const Key('complaint-voice-upload-button'),
+                      onPressed: voiceBusy ? null : onUploadVoice,
+                      icon: voiceBusy
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.attach_file_rounded, size: 18),
+                      label: const Text('Đính kèm tệp ghi âm'),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
           if (item.transcriptText?.isNotEmpty == true) ...[
             const SizedBox(height: 12),
             Text(
@@ -781,6 +1013,13 @@ String _localizeLogAction(String action) {
 String _formatDateTime(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} '
     '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+String _formatVoiceDuration(int totalSeconds) {
+  final safe = totalSeconds < 0 ? 0 : totalSeconds;
+  final minutes = safe ~/ 60;
+  final seconds = safe % 60;
+  return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+}
 
 /// SCRUM-165 (E18.2): dòng thời gian nhật ký tiến độ xử lý (ticket_logs) trên D4-05.
 class _ComplaintLogsSection extends StatelessWidget {
