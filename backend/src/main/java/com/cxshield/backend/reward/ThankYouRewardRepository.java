@@ -155,6 +155,23 @@ public class ThankYouRewardRepository {
 				""", now, limit);
 	}
 
+	/**
+	 * SCRUM-285: tin Zalo thất bại mà bật dự phòng SMS thì tạo một tin SMS cùng nội dung, gửi ngay. Chỉ tạo một lần
+	 * cho mỗi tin gốc.
+	 */
+	public int createSmsFallback(UUID failedMessageId) {
+		return db.update(db.service(), """
+				insert into outbound_messages (customer_id, channel, template, content, status, scheduled_at,
+				                               pos_transaction_id)
+				select o.customer_id, 'SMS', o.template, o.content, 'PENDING', now(), o.pos_transaction_id
+				from outbound_messages o
+				where o.id = ? and o.channel = 'ZALO' and o.fallback_to_sms = true and o.status = 'FAILED'
+				  and not exists (select 1 from outbound_messages s
+				                  where s.channel = 'SMS' and s.customer_id = o.customer_id and s.content = o.content
+				                    and s.created_at >= o.created_at)
+				""", failedMessageId);
+	}
+
 	public void updateOutboundMessageStatus(UUID messageId, String status, OffsetDateTime sentAt, String providerMsgId,
 			String errorMessage) {
 		Map<String, Object> changes = new LinkedHashMap<>();

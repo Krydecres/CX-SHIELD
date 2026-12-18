@@ -37,6 +37,10 @@ import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
+import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
+import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
+import '../features/d5_04_ai_digest/ai_digest_page.dart';
+import '../features/d5_05_kpi/kpi_page.dart';
 import '../features/d5_10_billing/billing_models.dart';
 import '../features/d5_10_billing/checkout_page.dart';
 import '../features/d5_10_billing/payment_result_page.dart';
@@ -45,6 +49,9 @@ import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
 import '../features/d6_09_ab_tests/ab_tests_page.dart';
+import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
+import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
+import '../features/d5_09_shift_report/shift_report_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
@@ -56,6 +63,9 @@ const _splash = '/';
 const _login = '/login';
 const _onboarding = '/onboarding';
 const _dashboard = '/dashboard';
+const _branchComparison = '/reports/branch-comparison';
+const _aiFeedback = '/reports/ai-feedback';
+const _aiDigest = '/reports/ai-digest';
 const _branches = '/branches';
 const _staff = '/staff';
 const _googlePlace = '/funnel/google-place';
@@ -69,12 +79,16 @@ const _reviews = '/reviews';
 const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
+const _urgentAlerts = '/alerts/urgent';
 const _rewards = '/promotions';
 const _cashier = '/cashier';
 const _billingPlans = '/billing/plans';
 const _billingSubscription = '/billing/subscription';
 const _auditLogs = '/audit-logs';
 const _apiKeys = '/api-keys';
+const _posIntegrations = '/pos-integrations';
+const _shiftReport = '/reports/shifts';
+const _kpi = '/reports/kpi';
 const _security = '/settings/security';
 const _fraud = '/fraud';
 const _mfa = '/mfa';
@@ -91,6 +105,9 @@ const _billingResult = '$_billingPlans/result';
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
 const _builtPages = {
   _dashboard,
+  _branchComparison,
+  _aiFeedback,
+  _aiDigest,
   _today,
   _reviews,
   _notifications,
@@ -105,12 +122,16 @@ const _builtPages = {
   _alertChannels,
   _complaints,
   _crisisAlerts,
+  _urgentAlerts,
   _rewards,
   _cashier,
   _billingPlans,
   _billingSubscription,
   _auditLogs,
   _apiKeys,
+  _posIntegrations,
+  _shiftReport,
+  _kpi,
   _security,
   _fraud,
   _helpCenter,
@@ -260,6 +281,18 @@ GoRouter createRouter(SessionController session) {
                 : DashboardPage(session: session),
           ),
           GoRoute(
+            path: _aiDigest,
+            builder: (context, state) => AiDigestPage(session: session),
+          ),
+          GoRoute(
+            path: _aiFeedback,
+            builder: (context, state) => AiFeedbackPage(session: session),
+          ),
+          GoRoute(
+            path: _branchComparison,
+            builder: (context, state) => BranchComparisonPage(session: session),
+          ),
+          GoRoute(
             path: _branches,
             builder: (context, state) => BranchesPage(session: session),
           ),
@@ -335,6 +368,10 @@ GoRouter createRouter(SessionController session) {
             ),
           ),
           GoRoute(
+            path: _urgentAlerts,
+            builder: (context, state) => UrgentAlertsPage(session: session),
+          ),
+          GoRoute(
             path: _crisisAlerts,
             builder: (context, state) => CrisisAlertsPage(session: session),
           ),
@@ -357,6 +394,18 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _apiKeys,
             builder: (context, state) => ApiKeysPage(session: session),
+          ),
+          GoRoute(
+            path: _kpi,
+            builder: (context, state) => KpiPage(session: session),
+          ),
+          GoRoute(
+            path: _shiftReport,
+            builder: (context, state) => ShiftReportPage(session: session),
+          ),
+          GoRoute(
+            path: _posIntegrations,
+            builder: (context, state) => PosIntegrationsPage(session: session),
           ),
           GoRoute(
             path: _helpCenter,
