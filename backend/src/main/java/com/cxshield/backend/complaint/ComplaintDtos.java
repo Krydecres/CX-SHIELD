@@ -67,7 +67,17 @@ public final class ComplaintDtos {
 			UUID assignedToUserId,
 			String resolutionNote,
 			UUID compensationVoucherId,
+			UUID compensationRewardId,
+			String compensationVoucherCode,
+			String compensationDeliveryStatus,
+			String compensationDeliveryError,
 			Instant updatedAt) {
+
+		public ComplaintTicketResponse(UUID id, String status, String priority, UUID assignedToUserId,
+				String resolutionNote, UUID compensationVoucherId, Instant updatedAt) {
+			this(id, status, priority, assignedToUserId, resolutionNote, compensationVoucherId, null, null, null, null,
+				updatedAt);
+		}
 	}
 
 	public record UpdateComplaintTicketRequest(
@@ -75,6 +85,16 @@ public final class ComplaintDtos {
 			String priority,
 			UUID assignedToUserId,
 			String resolutionNote,
-			UUID compensationVoucherId) {
+		UUID compensationRewardId,
+		UUID compensationVoucherId) {
+
+		public UpdateComplaintTicketRequest(String status, String priority, UUID assignedToUserId,
+				String resolutionNote, UUID compensationVoucherId) {
+			this(status, priority, assignedToUserId, resolutionNote, null, compensationVoucherId);
+		}
+
+		public UUID selectedRewardId() {
+			return compensationRewardId != null ? compensationRewardId : compensationVoucherId;
+		}
 	}
 }

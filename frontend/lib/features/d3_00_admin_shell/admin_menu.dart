@@ -75,6 +75,12 @@ const adminMenu = [
     screenCode: 'D3-08',
   ),
   AdminMenuItem(
+    label: 'Widget đánh giá website',
+    path: '/reviews/widgets',
+    icon: Icons.widgets_outlined,
+    screenCode: 'D2-10',
+  ),
+  AdminMenuItem(
     label: 'A/B test phễu',
     path: '/funnel/ab-tests',
     icon: Icons.science_outlined,
@@ -104,6 +110,12 @@ const adminMenu = [
     icon: Icons.star_outline,
     screenCode: 'D4-07',
     flagKey: 'google_review_inbox',
+  ),
+  AdminMenuItem(
+    label: 'Ảnh đánh giá mạng xã hội',
+    path: '/reviews/social-image',
+    icon: Icons.photo_filter_outlined,
+    screenCode: 'D2-11',
   ),
   AdminMenuItem(
     label: 'Tự động trả lời 5★',
@@ -176,6 +188,11 @@ const adminMenu = [
     icon: Icons.loyalty_outlined,
   ),
   AdminMenuItem(
+    label: 'Hạng thành viên',
+    path: '/members/tiers',
+    icon: Icons.workspace_premium_outlined,
+  ),
+  AdminMenuItem(
     label: 'Chống gian lận',
     path: '/fraud',
     icon: Icons.gpp_maybe_outlined,
@@ -228,6 +245,12 @@ const adminMenu = [
     path: '/settings/security',
     icon: Icons.security_outlined,
     screenCode: 'D6-01',
+  ),
+  AdminMenuItem(
+    label: 'Quyền riêng tư dữ liệu',
+    path: '/settings/privacy',
+    icon: Icons.privacy_tip_outlined,
+    screenCode: 'D5-15',
   ),
   AdminMenuItem(
     label: 'Thiết lập ban đầu',

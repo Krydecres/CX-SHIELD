@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import com.cxshield.backend.audit.AuditLogService;
 
@@ -36,6 +37,10 @@ public class ThankYouRewardService {
 	private final ThankYouRewardRepository repository;
 	private final ThankYouSender sender;
 	private final Db db;
+	@Autowired(required = false)
+	private CustomerPortalTokenService portalTokens;
+	@Value("${cxshield.frontend.url:http://localhost:3000}")
+	private String frontendUrl = "http://localhost:3000";
 
 	// SCRUM-167 audit: khóa theo phone+business để enforceFrequencyLimit (đếm → so sánh → tạo)
 	// không bị race bởi 2 request song song cùng SĐT. Striped lock cố định, không phình bộ nhớ.
@@ -50,6 +55,9 @@ public class ThankYouRewardService {
 
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
+
+	@Autowired(required = false)
+	private LoyaltyCardService loyaltyCardService;
 
 	public ThankYouRewardService(ThankYouRewardRepository repository, ThankYouSender sender, Db db) {
 		this.repository = repository;
@@ -94,13 +102,28 @@ public class ThankYouRewardService {
 		}
 
 		String brandName = business.brandName() != null ? business.brandName() : "CX-SHIELD";
-		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code();
+		String portalLink = buildPortalLink(customerId, request.businessId());
+		String content = "Cảm ơn bạn đã ghé thăm " + brandName + "! Mã ưu đãi của bạn là: " + voucher.code()
+				+ " Xem ví voucher và lịch sử khảo sát: " + portalLink;
 
-		OutboundMessageRow existingMessage = repository.findExistingMessage(customerId, channel, content).orElse(null);
-		if (existingMessage != null && !"FAILED".equals(existingMessage.status())) {
+		OutboundMessageRow existingMessage = repository.findLatestVoucherMessage(customerId, channel, voucher.code()).orElse(null);
+		if (existingMessage == null && portalTokens == null) {
+			existingMessage = repository.findExistingMessage(customerId, channel, content).orElse(null);
+		}
+		if (existingMessage != null && portalTokens == null) {
+			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), existingMessage.id(), channel,
+					existingMessage.status(), false, existingMessage.scheduledAt(), existingMessage.sentAt(),
+					existingMessage.content(), "Yêu cầu đã được ghi nhận trước đó.", null);
+		}
+		if (existingMessage != null && existingMessage.content() != null
+				&& existingMessage.content().contains("/customer-portal?token=")
+				&& !"FAILED".equals(existingMessage.status())) {
+			int linkStart = existingMessage.content().lastIndexOf("http");
+			portalLink = existingMessage.content().substring(linkStart).trim();
+			content = existingMessage.content();
 			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), existingMessage.id(), channel,
 					existingMessage.status(), false, existingMessage.scheduledAt(), existingMessage.sentAt(), content,
-					"Yêu cầu đã được ghi nhận trước đó.");
+					"Yêu cầu đã được ghi nhận trước đó.", memberCardLink(customerId, request.businessId()), portalLink);
 		}
 
 		// SCRUM-620: API công khai luôn dùng cấu hình thank_you_delay_minutes của cơ sở (0..1440),
@@ -114,7 +137,7 @@ public class ThankYouRewardService {
 					"PENDING", scheduledAt, null, null, null);
 			return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), scheduledMsg.id(), channel,
 					"PENDING", false, scheduledAt, null, content,
-					"Tin nhắn cảm ơn sẽ được gửi sau " + delayMinutes + " phút.");
+					"Tin nhắn cảm ơn sẽ được gửi sau " + delayMinutes + " phút.", memberCardLink(customerId, request.businessId()), portalLink);
 		}
 
 		SendOutcome outcome = sender.send(channel, phone, content, voucher.code());
@@ -128,7 +151,18 @@ public class ThankYouRewardService {
 						: "Không gửi được tin nhắn: " + outcome.errorMessage());
 
 		return new ClaimRewardResponse(customerId, voucher.id(), voucher.code(), msg.id(), channel, msg.status(),
-				outcome.simulated(), scheduledAt, sentAt, content, notice);
+				outcome.simulated(), scheduledAt, sentAt, content, notice, memberCardLink(customerId, request.businessId()), portalLink);
+	}
+
+	private String memberCardLink(UUID customerId, UUID businessId) {
+		return loyaltyCardService == null ? null : loyaltyCardService.link(customerId, businessId);
+	}
+
+	private String buildPortalLink(UUID customerId, UUID businessId) {
+		if (portalTokens == null) return "";
+		String token = portalTokens.issue(customerId, businessId);
+		String base = frontendUrl == null ? "http://localhost:3000" : frontendUrl.trim().replaceAll("/+$", "");
+		return base + "/#/customer-portal?token=" + java.net.URLEncoder.encode(token, java.nio.charset.StandardCharsets.UTF_8);
 	}
 
 	public VoucherRow markVoucherUsed(UUID businessId, UUID branchId, String code) {

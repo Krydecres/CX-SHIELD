@@ -7,6 +7,7 @@ class FeedbackResponseModel {
   final String submittedAt;
   final List<String> topicIds;
   final List<String> topicNames;
+  final String? complaintTrackingLink;
 
   const FeedbackResponseModel({
     required this.feedbackId,
@@ -17,6 +18,7 @@ class FeedbackResponseModel {
     required this.submittedAt,
     this.topicIds = const [],
     this.topicNames = const [],
+    this.complaintTrackingLink,
   });
 
   factory FeedbackResponseModel.fromJson(Map<String, dynamic> json) {
@@ -37,7 +39,7 @@ class FeedbackResponseModel {
       submittedAt: json['submittedAt'] as String? ?? '',
       topicIds: tIds,
       topicNames: tNames,
+      complaintTrackingLink: json['complaintTrackingLink'] as String?,
     );
   }
 }
-

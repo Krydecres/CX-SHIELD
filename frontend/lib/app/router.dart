@@ -25,12 +25,15 @@ import '../features/d3_05_google_place/google_place_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_08_review_platforms/review_platforms_page.dart';
+import '../features/d2_10_review_widget/review_widget_page.dart';
 import '../features/d3_09_qr_studio/d3_09_qr_studio_page.dart';
 import '../features/d6_01_account_security/account_security_page.dart';
 import '../features/d6_01_account_security/mfa_verify_page.dart';
 import '../features/d6_01_account_security/security_api.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
+import '../features/w2_09_public_reputation/public_reputation_page.dart';
+import '../features/d2_11_social_review_image/social_review_image_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
@@ -38,6 +41,7 @@ import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d4_10_retention_campaigns/retention_campaigns_page.dart';
+import '../features/e24_2_privacy_retention/privacy_retention_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
@@ -56,6 +60,8 @@ import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
 import '../features/d6_07_survey_builder/survey_builder_page.dart';
 import '../features/d6_08_nps_analytics/m6_01_nps_survey_page.dart';
 import '../features/d6_08_nps_analytics/nps_analytics_page.dart';
+import '../features/d6_01_rewards/loyalty_page.dart';
+import '../features/d6_01_rewards/loyalty_tiers_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
@@ -66,6 +72,9 @@ import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
+import '../screens/member_card_screen.dart';
+import '../screens/complaint_tracking_screen.dart';
+import '../screens/customer_portal_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -85,6 +94,8 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _socialReviewImage = '/reviews/social-image';
+const _reviewWidgets = '/reviews/widgets';
 const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
@@ -100,6 +111,7 @@ const _posIntegrations = '/pos-integrations';
 const _shiftReport = '/reports/shifts';
 const _kpi = '/reports/kpi';
 const _security = '/settings/security';
+const _privacy = '/settings/privacy';
 const _fraud = '/fraud';
 const _mfa = '/mfa';
 const _helpCenter = '/help';
@@ -120,6 +132,8 @@ const _builtPages = {
   _aiDigest,
   _today,
   _reviews,
+  _socialReviewImage,
+  _reviewWidgets,
   _autoReplyRules,
   _notifications,
   _branches,
@@ -137,6 +151,7 @@ const _builtPages = {
   _rewards,
   _cashier,
   '/customers/retention',
+  _privacy,
   _billingPlans,
   _billingSubscription,
   _auditLogs,
@@ -180,7 +195,11 @@ String? sessionRedirect(
       path == '/voucher' ||
       path == '/referral' ||
       path.startsWith('/referral/') ||
-      path.startsWith('/r/')) {
+      path.startsWith('/reputation/') ||
+      path.startsWith('/r/') ||
+      path == '/member-card' ||
+      path == '/complaint-tracking' ||
+      path == '/customer-portal') {
     return null;
   }
 
@@ -206,7 +225,9 @@ String? sessionRedirect(
       if (path == _onboarding) return '$_googlePlace?step=onboarding';
       if (path == _splash || path == _login || path == _mfa) return _dashboard;
       // D6-12: cờ tính năng tắt thì chặn cả đường dẫn trực tiếp, không chỉ ẩn menu.
-      if (path == _reviews && features['google_review_inbox'] == false) return _dashboard;
+      if (path == _reviews && features['google_review_inbox'] == false) {
+        return _dashboard;
+      }
       return null;
   }
 }
@@ -299,15 +320,36 @@ GoRouter createRouter(SessionController session) {
         ),
       ),
       GoRoute(
+        path: '/reputation/:slug',
+        builder: (context, state) => PublicReputationPage(
+          slug: state.pathParameters['slug'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/member-card',
+        builder: (context, state) =>
+            MemberCardScreen(token: state.uri.queryParameters['token'] ?? ''),
+      ),
+      GoRoute(
+        path: '/complaint-tracking',
+        builder: (context, state) => ComplaintTrackingScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/customer-portal',
+        builder: (context, state) => CustomerPortalScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: _splash,
         builder: (context, state) => SplashPage(session: session),
       ),
       GoRoute(
         path: _login,
-        builder: (context, state) => AuthPage(
-          session: session,
-          securityApi: SecurityApi(session.api),
-        ),
+        builder: (context, state) =>
+            AuthPage(session: session, securityApi: SecurityApi(session.api)),
       ),
       GoRoute(
         path: _mfa,
@@ -327,7 +369,8 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _dashboard,
             // E35.1: trên điện thoại, màn mặc định sau đăng nhập là M6-02 (trang chủ trong ngày).
-            builder: (context, state) => MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
+            builder: (context, state) =>
+                MediaQuery.sizeOf(context).width < AdminShell.phoneWidth
                 ? MobileTodayPage(session: session)
                 : DashboardPage(session: session),
           ),
@@ -405,11 +448,20 @@ GoRouter createRouter(SessionController session) {
           ),
           GoRoute(
             path: _notifications,
-            builder: (context, state) => NotificationInboxPage(session: session),
+            builder: (context, state) =>
+                NotificationInboxPage(session: session),
           ),
           GoRoute(
             path: _reviews,
             builder: (context, state) => ReviewInboxPage(session: session),
+          ),
+          GoRoute(
+            path: _socialReviewImage,
+            builder: (context, state) => SocialReviewImagePage(session: session),
+          ),
+          GoRoute(
+            path: _reviewWidgets,
+            builder: (context, state) => ReviewWidgetPage(session: session),
           ),
           GoRoute(
             path: _autoReplyRules,
@@ -433,6 +485,14 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _rewards,
             builder: (context, state) => RewardsPage(session: session),
+          ),
+          GoRoute(
+            path: '/members',
+            builder: (context, state) => LoyaltyPage(session: session),
+          ),
+          GoRoute(
+            path: '/members/tiers',
+            builder: (context, state) => LoyaltyTiersPage(session: session),
           ),
           GoRoute(
             path: _cashier,
@@ -526,6 +586,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _security,
             builder: (context, state) => AccountSecurityPage(session: session),
+          ),
+          GoRoute(
+            path: _privacy,
+            builder: (context, state) => PrivacyRetentionPage(session: session),
           ),
           GoRoute(
             path: _fraud,

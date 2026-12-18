@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.audit.AuditLogService;
+import com.cxshield.backend.reward.LoyaltyAwardService;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.shift.ShiftMatcher;
 import com.cxshield.backend.pos.KiotVietClient.Credentials;
@@ -92,11 +93,17 @@ public class PosIntegrationService {
 	private final Clock clock;
 
 	private PosSurveyService surveyService;
+	private LoyaltyAwardService loyaltyAwardService;
 
 	/** SCRUM-285: lên lịch tin khảo sát sau thanh toán; không bắt buộc để test đơn vị không cần. */
 	@Autowired(required = false)
 	void setSurveyService(PosSurveyService surveyService) {
 		this.surveyService = surveyService;
+	}
+
+	@Autowired(required = false)
+	void setLoyaltyAwardService(LoyaltyAwardService loyaltyAwardService) {
+		this.loyaltyAwardService = loyaltyAwardService;
 	}
 
 	@Autowired
@@ -523,6 +530,10 @@ public class PosIntegrationService {
 		columns.put("raw_payload", invoice.raw() == null ? Map.of() : JSON.convertValue(invoice.raw(), Map.class));
 		columns.put("updated_at", clock.instant());
 		repository.upsertTransaction(columns);
+		if (loyaltyAwardService != null && invoice.customerPhone() != null && !SOURCE_TEST.equals(source)) {
+			repository.findTransaction(integration.id(), invoice.invoiceCode())
+					.ifPresent(row -> loyaltyAwardService.awardPayment(integration.businessId(), row.id(), invoice.amount()));
+		}
 		if (surveyService != null) {
 			surveyService.onInvoiceSaved(integration, invoice.invoiceCode(), invoice.customerPhone(),
 					invoice.customerName(), paidAt);
