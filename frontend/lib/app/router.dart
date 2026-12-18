@@ -73,6 +73,7 @@ import '../screens/m2_02_voucher_screen.dart';
 import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
 import '../screens/member_card_screen.dart';
+import '../screens/complaint_tracking_screen.dart';
 import 'splash_page.dart';
 
 const _splash = '/';
@@ -195,7 +196,8 @@ String? sessionRedirect(
       path.startsWith('/referral/') ||
       path.startsWith('/reputation/') ||
       path.startsWith('/r/') ||
-      path == '/member-card') {
+      path == '/member-card' ||
+      path == '/complaint-tracking') {
     return null;
   }
 
@@ -325,6 +327,12 @@ GoRouter createRouter(SessionController session) {
         path: '/member-card',
         builder: (context, state) =>
             MemberCardScreen(token: state.uri.queryParameters['token'] ?? ''),
+      ),
+      GoRoute(
+        path: '/complaint-tracking',
+        builder: (context, state) => ComplaintTrackingScreen(
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
       ),
       GoRoute(
         path: _splash,

@@ -81,6 +81,8 @@ public class ComplaintService {
 	void setAuditLogService(AuditLogService auditLogService) {
 		this.auditLogService = auditLogService;
 	}
+	@Autowired(required = false)
+	private ComplaintCustomerNotifier customerNotifier;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -184,6 +186,11 @@ public class ComplaintService {
 		else if (compensationService != null && rewardId == null && existing != null
 				&& existing.compensationRewardId() != null) {
 			compensationService.cancelPending(feedbackId, userId);
+		}
+		boolean compensationAdded = saved.compensationVoucherId() != null
+				&& !saved.compensationVoucherId().equals(existing == null ? null : existing.compensationVoucherId());
+		if (customerNotifier != null && (!currentStatus.equals(status) || compensationAdded)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), status);
 		}
 
 		// SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự khi được phân công mới.
@@ -300,7 +307,7 @@ public class ComplaintService {
 
 		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
 				row.commentText(), nextTranscript, nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
-				row.status(), row.submittedAt(), row.surveyResponse(), storedUrl, nextDuration);
+				row.status(), row.submittedAt(), row.surveyResponse(), storedUrl, nextDuration, row.hasContactConsent());
 		return toResponse(updatedRow, ticket);
 	}
 
@@ -355,7 +362,7 @@ public class ComplaintService {
 
 		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
 				row.commentText(), row.transcriptText(), nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
-				row.status(), row.submittedAt(), row.surveyResponse(), null, null);
+				row.status(), row.submittedAt(), row.surveyResponse(), null, null, row.hasContactConsent());
 		return toResponse(updatedRow, ticket);
 	}
 
@@ -553,6 +560,9 @@ public class ComplaintService {
 		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
 				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
 		complaintRepository.insertLog(token, log);
+		if (customerNotifier != null && !currentStatus.equals(newStatus)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), newStatus);
+		}
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",

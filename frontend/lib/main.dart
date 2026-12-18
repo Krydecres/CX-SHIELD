@@ -15,6 +15,7 @@ import 'features/e35_1_mobile_app/push_device_registrar.dart';
 import 'features/e35_2_push_notifications/push_messaging.dart';
 import 'screens/m1_01_rating_screen.dart';
 import 'screens/member_card_screen.dart';
+import 'screens/complaint_tracking_screen.dart';
 
 /// Trích xuất mã QR từ URL (nếu là luồng khách hàng quét mã).
 /// Chỉ nhận qua tham số ?qr= hoặc đường dẫn /s/{mã}.
@@ -49,6 +50,12 @@ Future<void> main() async {
   final memberCardToken = extractMemberCardToken(Uri.base);
   if (memberCardToken != null) {
     runApp(MemberCardStandaloneApp(token: memberCardToken));
+    return;
+  }
+  // SCRUM-299: liên kết theo dõi khiếu nại là trang công khai, mở được không cần đăng nhập.
+  final complaintToken = extractComplaintTrackingToken(Uri.base);
+  if (complaintToken != null) {
+    runApp(ComplaintTrackingStandaloneApp(token: complaintToken));
     return;
   }
 
@@ -100,6 +107,15 @@ Future<void> main() async {
 String? extractMemberCardToken(Uri uri) {
   final route = Uri.tryParse(uri.fragment);
   if (route == null || route.path != '/member-card') return null;
+  final token = route.queryParameters['token']?.trim();
+  return token == null || token.isEmpty ? null : token;
+}
+
+String? extractComplaintTrackingToken(Uri uri) {
+  final fragment = uri.fragment;
+  if (fragment.isEmpty) return null;
+  final route = Uri.tryParse(fragment);
+  if (route == null || route.path != '/complaint-tracking') return null;
   final token = route.queryParameters['token']?.trim();
   return token == null || token.isEmpty ? null : token;
 }
