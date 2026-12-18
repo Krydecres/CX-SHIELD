@@ -63,8 +63,8 @@ public class ReferralAnalyticsRepository {
 						       r.referrer_customer_id,
 						       coalesce(nullif(trim(c.full_name), ''), c.phone, 'Khách hàng ẩn danh') as referrer_name,
 						       c.phone as referrer_phone,
-						       coalesce(r.code, r.referral_code) as code,
-						       coalesce(r.status, 'PENDING') as status,
+						       r.code as code,
+						       coalesce(r.status::text, 'PENDING') as status,
 						       r.created_at,
 						       count(rc.id) as total_clicks,
 						       count(rc.converted_at) as total_conversions,
@@ -76,7 +76,7 @@ public class ReferralAnalyticsRepository {
 						  and r.branch_id = ?
 						group by r.id, coalesce(r.business_id, c.business_id), r.branch_id, r.referrer_customer_id,
 						         coalesce(nullif(trim(c.full_name), ''), c.phone, 'Khách hàng ẩn danh'),
-						         c.phone, coalesce(r.code, r.referral_code), coalesce(r.status, 'PENDING'), r.created_at
+						         c.phone, r.code, coalesce(r.status::text, 'PENDING'), r.created_at
 						order by total_conversions desc, total_clicks desc, r.created_at desc
 						""", since, businessId, branchId);
 			}
@@ -87,8 +87,8 @@ public class ReferralAnalyticsRepository {
 					       r.referrer_customer_id,
 					       coalesce(nullif(trim(c.full_name), ''), c.phone, 'Khách hàng ẩn danh') as referrer_name,
 					       c.phone as referrer_phone,
-					       coalesce(r.code, r.referral_code) as code,
-					       coalesce(r.status, 'PENDING') as status,
+					       r.code as code,
+					       coalesce(r.status::text, 'PENDING') as status,
 					       r.created_at,
 					       count(rc.id) as total_clicks,
 					       count(rc.converted_at) as total_conversions,
@@ -99,7 +99,7 @@ public class ReferralAnalyticsRepository {
 					where coalesce(r.business_id, c.business_id) = ?
 					group by r.id, coalesce(r.business_id, c.business_id), r.branch_id, r.referrer_customer_id,
 					         coalesce(nullif(trim(c.full_name), ''), c.phone, 'Khách hàng ẩn danh'),
-					         c.phone, coalesce(r.code, r.referral_code), coalesce(r.status, 'PENDING'), r.created_at
+					         c.phone, r.code, coalesce(r.status::text, 'PENDING'), r.created_at
 					order by total_conversions desc, total_clicks desc, r.created_at desc
 					""", since, businessId);
 		}
