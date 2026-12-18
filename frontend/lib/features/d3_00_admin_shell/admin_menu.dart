@@ -106,6 +106,12 @@ const adminMenu = [
     flagKey: 'google_review_inbox',
   ),
   AdminMenuItem(
+    label: 'Ảnh đánh giá mạng xã hội',
+    path: '/reviews/social-image',
+    icon: Icons.photo_filter_outlined,
+    screenCode: 'D2-11',
+  ),
+  AdminMenuItem(
     label: 'Tự động trả lời 5★',
     path: '/reviews/auto-reply',
     icon: Icons.auto_awesome_outlined,
