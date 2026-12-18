@@ -7,6 +7,10 @@
 
 BEGIN;
 
+ALTER TABLE public.referrals
+    ADD COLUMN IF NOT EXISTS business_id UUID REFERENCES public.businesses (id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS branch_id UUID REFERENCES public.branches (id) ON DELETE SET NULL;
+
 CREATE TABLE IF NOT EXISTS public.referral_clicks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     referral_id UUID NOT NULL REFERENCES public.referrals (id) ON DELETE CASCADE,
@@ -22,6 +26,11 @@ CREATE TABLE IF NOT EXISTS public.referral_clicks (
     converted_at TIMESTAMPTZ
 );
 
+ALTER TABLE public.referral_clicks
+    ADD COLUMN IF NOT EXISTS business_id UUID REFERENCES public.businesses (id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS branch_id UUID REFERENCES public.branches (id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS converted_at TIMESTAMPTZ;
+
 CREATE OR REPLACE VIEW public.v_referral_conversion_stats AS
 SELECT
     r.id AS referral_id,
@@ -30,8 +39,8 @@ SELECT
     r.referrer_customer_id,
     COALESCE(NULLIF(TRIM(c.full_name), ''), c.phone, 'Khách hàng ẩn danh') AS referrer_name,
     c.phone AS referrer_phone,
-    COALESCE(r.code, r.referral_code) AS code,
-    COALESCE(r.status, 'PENDING') AS status,
+    r.code AS code,
+    COALESCE(r.status::text, 'PENDING') AS status,
     r.created_at,
     COUNT(rc.id) AS total_clicks,
     COUNT(rc.converted_at) AS total_conversions,
@@ -50,8 +59,8 @@ GROUP BY
     r.referrer_customer_id,
     COALESCE(NULLIF(TRIM(c.full_name), ''), c.phone, 'Khách hàng ẩn danh'),
     c.phone,
-    COALESCE(r.code, r.referral_code),
-    COALESCE(r.status, 'PENDING'),
+    r.code,
+    COALESCE(r.status::text, 'PENDING'),
     r.created_at;
 
 GRANT SELECT ON public.v_referral_conversion_stats TO authenticated;

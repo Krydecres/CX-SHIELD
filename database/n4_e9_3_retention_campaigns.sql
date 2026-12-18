@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS public.retention_campaigns (
 ALTER TABLE public.retention_campaigns
     ADD COLUMN IF NOT EXISTS branch_id UUID,
     ADD COLUMN IF NOT EXISTS trigger_days INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'ZALO_OA',
     ADD COLUMN IF NOT EXISTS reward_id UUID,
     ADD COLUMN IF NOT EXISTS reward_label TEXT,
     ADD COLUMN IF NOT EXISTS is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
@@ -35,6 +36,14 @@ ALTER TABLE public.retention_campaigns
     ADD COLUMN IF NOT EXISTS created_by UUID,
     ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_type WHERE typname = 'trigger_type') THEN
+        ALTER TYPE public.trigger_type ADD VALUE IF NOT EXISTS 'INACTIVE_30_DAYS';
+        ALTER TYPE public.trigger_type ADD VALUE IF NOT EXISTS 'VOUCHER_EXPIRING_3_DAYS';
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_retention_campaigns_business
     ON public.retention_campaigns (business_id, is_enabled);

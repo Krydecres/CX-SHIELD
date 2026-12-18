@@ -22,6 +22,17 @@ CREATE TABLE IF NOT EXISTS public.referral_clicks (
     converted_at TIMESTAMPTZ
 );
 
+ALTER TABLE public.referral_clicks
+    ADD COLUMN IF NOT EXISTS business_id UUID REFERENCES public.businesses (id) ON DELETE CASCADE,
+    ADD COLUMN IF NOT EXISTS branch_id UUID REFERENCES public.branches (id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS client_ip TEXT,
+    ADD COLUMN IF NOT EXISTS user_agent TEXT,
+    ADD COLUMN IF NOT EXISTS referee_phone VARCHAR(32),
+    ADD COLUMN IF NOT EXISTS referee_name VARCHAR(120),
+    ADD COLUMN IF NOT EXISTS voucher_id UUID,
+    ADD COLUMN IF NOT EXISTS voucher_code VARCHAR(64),
+    ADD COLUMN IF NOT EXISTS converted_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_referral_clicks_referral_clicked
     ON public.referral_clicks (referral_id, clicked_at DESC);
 

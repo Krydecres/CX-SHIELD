@@ -137,7 +137,7 @@ public class RetentionCampaignRepository {
 				    id, business_id, branch_id, name, trigger_type, trigger_days, channel,
 				    message_template, reward_id, reward_label, is_enabled, last_run_at,
 				    last_sent_count, total_sent_count, created_by, created_at, updated_at
-				) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				) values (?, ?, ?, ?, ?::trigger_type, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				returning id, business_id, branch_id, name, trigger_type, trigger_days, channel,
 				          message_template, reward_id, reward_label, is_enabled, last_run_at,
 				          last_sent_count, total_sent_count, created_by, created_at, updated_at
@@ -181,7 +181,7 @@ public class RetentionCampaignRepository {
 				update retention_campaigns
 				set branch_id = ?,
 				    name = ?,
-				    trigger_type = ?,
+				    trigger_type = ?::trigger_type,
 				    trigger_days = ?,
 				    channel = ?,
 				    message_template = ?,
