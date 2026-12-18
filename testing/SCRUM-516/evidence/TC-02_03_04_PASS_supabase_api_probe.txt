@@ -1,0 +1,600 @@
+=== SCRUM-516 [E34.1] API PROBE (2026-12-18 21:32:43) ===
+
+--- 01. Không token -> 401 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/survey-templates
+HTTP STATUS: 401
+null
+
+--- 02. OWNER lấy 4 mẫu ngành -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/survey-templates/presets
+HTTP STATUS: 200
+[
+  {
+    "industry": "DENTAL",
+    "label": "Nha khoa",
+    "title": "Khảo sát Trải nghiệm Phòng khám Nha khoa",
+    "description": "Đo lường sự êm ái khi điều trị, tư vấn phác đồ bác sĩ và vệ sinh vô trùng.",
+    "questions": [
+      {
+        "id": null,
+        "sortOrder": 1,
+        "questionText": "Bạn vừa thực hiện dịch vụ nào tại nha khoa?",
+        "questionType": "SINGLE_CHOICE",
+        "options": [
+          "Khám & Lấy cao răng",
+          "Trám / Nhổ răng",
+          "Niềng răng / Chỉnh nha",
+          "Bọc răng sứ / Implant"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 2,
+        "questionText": "Mức độ êm ái và nhẹ nhàng của bác sĩ trong quá trình điều trị?",
+        "questionType": "RATING_SCALE",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 3,
+        "questionText": "Bác sĩ và phụ tá có điểm nào khiến bạn chưa thoải mái?",
+        "questionType": "TEXT",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": 2,
+        "conditionOperator": "LTE",
+        "conditionValue": "3"
+      },
+      {
+        "id": null,
+        "sortOrder": 4,
+        "questionText": "Yếu tố nào bạn hài lòng nhất hôm nay?",
+        "questionType": "MULTI_CHOICE",
+        "options": [
+          "Bác sĩ tư vấn rõ ràng",
+          "Phòng khám sạch sẽ",
+          "Không phải chờ lâu",
+          "Chi phí minh bạch"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": false,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      }
+    ]
+  },
+  {
+    "industry": "SPA",
+    "label": "Spa & Làm đẹp",
+    "title": "Khảo sát Trải nghiệm Liệu trình Spa",
+    "description": "Đánh giá tay nghề kỹ thuật viên, không gian thư giãn và hiệu quả chăm sóc.",
+    "questions": [
+      {
+        "id": null,
+        "sortOrder": 1,
+        "questionText": "Bạn đánh giá tay nghề kỹ thuật viên hôm nay thế nào?",
+        "questionType": "RATING_SCALE",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 2,
+        "questionText": "Không gian, mùi hương và âm nhạc tại phòng trị liệu?",
+        "questionType": "SINGLE_CHOICE",
+        "options": [
+          "Rất thư giãn",
+          "Ổn",
+          "Hơi ồn / cần cải thiện"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 3,
+        "questionText": " Vui lòng chia sẻ điều khiến không gian chưa trọn vẹn:",
+        "questionType": "TEXT",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": 2,
+        "conditionOperator": "EQUALS",
+        "conditionValue": "Hơi ồn / cần cải thiện"
+      },
+      {
+        "id": null,
+        "sortOrder": 4,
+        "questionText": "Dịch vụ bạn quan tâm cho lần ghé tới?",
+        "questionType": "MULTI_CHOICE",
+        "options": [
+          "Chăm sóc da chuyên sâu",
+          "Massage cổ vai gáy",
+          "Gội đầu dưỡng sinh",
+          "Triệt lông / Công nghệ cao"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": false,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      }
+    ]
+  },
+  {
+    "industry": "FNB",
+    "label": "Nhà hàng & Cà phê (F&B)",
+    "title": "Khảo sát Chất lượng Món & Phục vụ F&B",
+    "description": "Thu thập phản hồi nhanh về hương vị món ăn, đồ uống và tốc độ lên món.",
+    "questions": [
+      {
+        "id": null,
+        "sortOrder": 1,
+        "questionText": "Bạn dùng bữa theo hình thức nào?",
+        "questionType": "SINGLE_CHOICE",
+        "options": [
+          "Dùng tại quán",
+          "Mua mang đi",
+          "Đặt giao hàng"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 2,
+        "questionText": "Chất lượng món ăn / đồ uống hôm nay đạt mấy điểm?",
+        "questionType": "RATING_SCALE",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 3,
+        "questionText": "Món nào chưa hợp khẩu vị để bếp điều chỉnh ngay?",
+        "questionType": "TEXT",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": 2,
+        "conditionOperator": "LTE",
+        "conditionValue": "3"
+      },
+      {
+        "id": null,
+        "sortOrder": 4,
+        "questionText": "Điểm cộng bạn ấn tượng tại quán?",
+        "questionType": "MULTI_CHOICE",
+        "options": [
+          "Đồ ăn/uống ngon",
+          "Nhân viên thân thiện",
+          "Lên món nhanh",
+          "Không gian đẹp"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": false,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      }
+    ]
+  },
+  {
+    "industry": "HOTEL",
+    "label": "Khách sạn & Lưu trú",
+    "title": "Khảo sát Trải nghiệm Lưu trú Khách sạn",
+    "description": "Đánh giá thủ tục nhận phòng, độ sạch sẽ buồng phòng và tiện ích nghỉ dưỡng.",
+    "questions": [
+      {
+        "id": null,
+        "sortOrder": 1,
+        "questionText": "Độ sạch sẽ và tiện nghi của phòng nghỉ?",
+        "questionType": "RATING_SCALE",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 2,
+        "questionText": "Hạng mục nào trong phòng cần bộ phận buồng phòng khắc phục?",
+        "questionType": "TEXT",
+        "options": [],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": 1,
+        "conditionOperator": "LTE",
+        "conditionValue": "3"
+      },
+      {
+        "id": null,
+        "sortOrder": 3,
+        "questionText": "Bạn đã sử dụng những tiện ích nào trong kỳ nghỉ?",
+        "questionType": "MULTI_CHOICE",
+        "options": [
+          "Buffet sáng",
+          "Hồ bơi / Gym",
+          "Đưa đón sân bay",
+          "Quầy Bar / Nhà hàng"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": false,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      },
+      {
+        "id": null,
+        "sortOrder": 4,
+        "questionText": "Tốc độ làm thủ tục Check-in / Check-out của lễ tân?",
+        "questionType": "SINGLE_CHOICE",
+        "options": [
+          "Nhanh chóng (< 5 phút)",
+          "Bình thường",
+          "Chờ lâu"
+        ],
+        "scaleMin": 1,
+        "scaleMax": 5,
+        "required": true,
+        "conditionQuestionOrder": null,
+        "conditionOperator": null,
+        "conditionValue": null
+      }
+    ]
+  }
+]
+
+--- 03. CASHIER xem danh sách -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/survey-templates
+HTTP STATUS: 200
+{
+  "items": [],
+  "presets": [
+    {
+      "industry": "DENTAL",
+      "label": "Nha khoa",
+      "title": "Khảo sát Trải nghiệm Phòng khám Nha khoa",
+      "description": "Đo lường sự êm ái khi điều trị, tư vấn phác đồ bác sĩ và vệ sinh vô trùng.",
+      "questions": [
+        {
+          "id": null,
+          "sortOrder": 1,
+          "questionText": "Bạn vừa thực hiện dịch vụ nào tại nha khoa?",
+          "questionType": "SINGLE_CHOICE",
+          "options": [
+            "Khám & Lấy cao răng",
+            "Trám / Nhổ răng",
+            "Niềng răng / Chỉnh nha",
+            "Bọc răng sứ / Implant"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 2,
+          "questionText": "Mức độ êm ái và nhẹ nhàng của bác sĩ trong quá trình điều trị?",
+          "questionType": "RATING_SCALE",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 3,
+          "questionText": "Bác sĩ và phụ tá có điểm nào khiến bạn chưa thoải mái?",
+          "questionType": "TEXT",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": 2,
+          "conditionOperator": "LTE",
+          "conditionValue": "3"
+        },
+        {
+          "id": null,
+          "sortOrder": 4,
+          "questionText": "Yếu tố nào bạn hài lòng nhất hôm nay?",
+          "questionType": "MULTI_CHOICE",
+          "options": [
+            "Bác sĩ tư vấn rõ ràng",
+            "Phòng khám sạch sẽ",
+            "Không phải chờ lâu",
+            "Chi phí minh bạch"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": false,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        }
+      ]
+    },
+    {
+      "industry": "SPA",
+      "label": "Spa & Làm đẹp",
+      "title": "Khảo sát Trải nghiệm Liệu trình Spa",
+      "description": "Đánh giá tay nghề kỹ thuật viên, không gian thư giãn và hiệu quả chăm sóc.",
+      "questions": [
+        {
+          "id": null,
+          "sortOrder": 1,
+          "questionText": "Bạn đánh giá tay nghề kỹ thuật viên hôm nay thế nào?",
+          "questionType": "RATING_SCALE",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 2,
+          "questionText": "Không gian, mùi hương và âm nhạc tại phòng trị liệu?",
+          "questionType": "SINGLE_CHOICE",
+          "options": [
+            "Rất thư giãn",
+            "Ổn",
+            "Hơi ồn / cần cải thiện"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 3,
+          "questionText": " Vui lòng chia sẻ điều khiến không gian chưa trọn vẹn:",
+          "questionType": "TEXT",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": 2,
+          "conditionOperator": "EQUALS",
+          "conditionValue": "Hơi ồn / cần cải thiện"
+        },
+        {
+          "id": null,
+          "sortOrder": 4,
+          "questionText": "Dịch vụ bạn quan tâm cho lần ghé tới?",
+          "questionType": "MULTI_CHOICE",
+          "options": [
+            "Chăm sóc da chuyên sâu",
+            "Massage cổ vai gáy",
+            "Gội đầu dưỡng sinh",
+            "Triệt lông / Công nghệ cao"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": false,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        }
+      ]
+    },
+    {
+      "industry": "FNB",
+      "label": "Nhà hàng & Cà phê (F&B)",
+      "title": "Khảo sát Chất lượng Món & Phục vụ F&B",
+      "description": "Thu thập phản hồi nhanh về hương vị món ăn, đồ uống và tốc độ lên món.",
+      "questions": [
+        {
+          "id": null,
+          "sortOrder": 1,
+          "questionText": "Bạn dùng bữa theo hình thức nào?",
+          "questionType": "SINGLE_CHOICE",
+          "options": [
+            "Dùng tại quán",
+            "Mua mang đi",
+            "Đặt giao hàng"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 2,
+          "questionText": "Chất lượng món ăn / đồ uống hôm nay đạt mấy điểm?",
+          "questionType": "RATING_SCALE",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 3,
+          "questionText": "Món nào chưa hợp khẩu vị để bếp điều chỉnh ngay?",
+          "questionType": "TEXT",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": 2,
+          "conditionOperator": "LTE",
+          "conditionValue": "3"
+        },
+        {
+          "id": null,
+          "sortOrder": 4,
+          "questionText": "Điểm cộng bạn ấn tượng tại quán?",
+          "questionType": "MULTI_CHOICE",
+          "options": [
+            "Đồ ăn/uống ngon",
+            "Nhân viên thân thiện",
+            "Lên món nhanh",
+            "Không gian đẹp"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": false,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        }
+      ]
+    },
+    {
+      "industry": "HOTEL",
+      "label": "Khách sạn & Lưu trú",
+      "title": "Khảo sát Trải nghiệm Lưu trú Khách sạn",
+      "description": "Đánh giá thủ tục nhận phòng, độ sạch sẽ buồng phòng và tiện ích nghỉ dưỡng.",
+      "questions": [
+        {
+          "id": null,
+          "sortOrder": 1,
+          "questionText": "Độ sạch sẽ và tiện nghi của phòng nghỉ?",
+          "questionType": "RATING_SCALE",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 2,
+          "questionText": "Hạng mục nào trong phòng cần bộ phận buồng phòng khắc phục?",
+          "questionType": "TEXT",
+          "options": [],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": 1,
+          "conditionOperator": "LTE",
+          "conditionValue": "3"
+        },
+        {
+          "id": null,
+          "sortOrder": 3,
+          "questionText": "Bạn đã sử dụng những tiện ích nào trong kỳ nghỉ?",
+          "questionType": "MULTI_CHOICE",
+          "options": [
+            "Buffet sáng",
+            "Hồ bơi / Gym",
+            "Đưa đón sân bay",
+            "Quầy Bar / Nhà hàng"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": false,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        },
+        {
+          "id": null,
+          "sortOrder": 4,
+          "questionText": "Tốc độ làm thủ tục Check-in / Check-out của lễ tân?",
+          "questionType": "SINGLE_CHOICE",
+          "options": [
+            "Nhanh chóng (< 5 phút)",
+            "Bình thường",
+            "Chờ lâu"
+          ],
+          "scaleMin": 1,
+          "scaleMax": 5,
+          "required": true,
+          "conditionQuestionOrder": null,
+          "conditionOperator": null,
+          "conditionValue": null
+        }
+      ]
+    }
+  ],
+  "canManage": false
+}
+
+--- 04. CASHIER tạo từ mẫu ngành -> 403 ---
+REQUEST: POST http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/survey-templates/from-preset?industry=FNB
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới được tạo hoặc chỉnh sửa bảng khảo sát."
+}
+
+--- 05. OUTSIDER xem danh sách -> 403 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/survey-templates
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Bạn không có quyền truy cập doanh nghiệp này."
+}
+
+--- 06. Public GET UUID không tồn tại -> 404 ---
+REQUEST: GET http://localhost:8080/api/v1/public/survey-forms/00000000-0000-0000-0000-000000000001
+HTTP STATUS: 404
+{
+  "code": "SURVEY_FORM_NOT_FOUND",
+  "message": "Bảng khảo sát không tồn tại hoặc đã tạm đóng."
+}

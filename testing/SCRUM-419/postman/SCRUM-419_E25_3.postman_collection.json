@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "SCRUM-419 — [E25.3] Thống kê giới thiệu bạn bè",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics"
+      }
+    },
+    {
+      "name": "GET OWNER 30 ngày -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics?days=30"
+      }
+    },
+    {
+      "name": "GET OWNER lọc chi nhánh -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics?branchId={{branchId}}"
+      }
+    },
+    {
+      "name": "GET days=0 -> 422 INVALID_PERIOD",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics?days=0"
+      }
+    },
+    {
+      "name": "GET days=366 -> 422 INVALID_PERIOD",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics?days=366"
+      }
+    },
+    {
+      "name": "GET OUTSIDER -> 403 BUSINESS_FORBIDDEN",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/referrals/analytics"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+=== SUPABASE DB VERIFICATION E25.2 & E25.3 (2026-12-18 21:31:02) ===
+
+--- public.referrals (HTTP 200, rows=2) ---
+[
+  {
+    "id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
+    "code": "QA252CN01",
+    "branch_id": "14f56955-1354-4aad-ab48-1cd222cd045c",
+    "status": "PENDING",
+    "created_at": "2026-12-18T14:30:23.03774+00:00"
+  },
+  {
+    "id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
+    "code": "QA252CN02",
+    "branch_id": "f49fc234-c587-4b9a-9cbf-de0e88e4d0cc",
+    "status": "PENDING",
+    "created_at": "2026-12-18T14:30:24.665127+00:00"
+  }
+]
+
+--- public.referral_clicks (HTTP 200, rows=4) ---
+[
+  {
+    "id": "984028d0-b670-4081-896f-4dcb56567a33",
+    "referral_id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
+    "branch_id": null,
+    "referee_phone": "0988018201",
+    "voucher_code": "REF-HCCC2P",
+    "clicked_at": "2026-12-18T14:30:36.483161+00:00",
+    "converted_at": "2026-12-18T14:30:36.483161+00:00"
+  },
+  {
+    "id": "ab0b67e9-6329-4ab5-b6ac-679c13d1613d",
+    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
+    "branch_id": null,
+    "referee_phone": "0988018102",
+    "voucher_code": "REF-R24GMC",
+    "clicked_at": "2026-12-18T14:30:34.345784+00:00",
+    "converted_at": "2026-12-18T14:30:34.345784+00:00"
+  },
+  {
+    "id": "9208f0dd-80cb-4bff-a326-32bdaeafd976",
+    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
+    "branch_id": null,
+    "referee_phone": "0988018101",
+    "voucher_code": "REF-HZK6V3",
+    "clicked_at": "2026-12-18T14:30:30.686638+00:00",
+    "converted_at": "2026-12-18T14:30:30.686638+00:00"
+  },
+  {
+    "id": "15cd6fc0-49b7-4069-9096-9a5058c57069",
+    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
+    "branch_id": null,
+    "referee_phone": null,
+    "voucher_code": null,
+    "clicked_at": "2026-12-18T14:30:27.352085+00:00",
+    "converted_at": null
+  }
+]
+
+--- public.v_referral_conversion_stats (HTTP 200, rows=2) ---
+[
+  {
+    "referral_id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
+    "business_id": "46947db4-c80c-4d23-acaa-b66a317de395",
+    "branch_id": "f49fc234-c587-4b9a-9cbf-de0e88e4d0cc",
+    "referrer_customer_id": "2892b8ea-ac11-4d18-b24d-c88abe57e8a8",
+    "referrer_name": "Trần Đại Sứ CN02",
+    "referrer_phone": "0900018222",
+    "code": "QA252CN02",
+    "status": "PENDING",
+    "created_at": "2026-12-18T14:30:24.665127+00:00",
+    "total_clicks": 1,
+    "total_conversions": 1,
+    "conversion_rate_percent": 100.0,
+    "last_converted_at": "2026-12-18T14:30:36.483161+00:00"
+  },
+  {
+    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
+    "business_id": "46947db4-c80c-4d23-acaa-b66a317de395",
+    "branch_id": "14f56955-1354-4aad-ab48-1cd222cd045c",
+    "referrer_customer_id": "78b33753-f433-4268-8968-ba453379d457",
+    "referrer_name": "Nguyễn Đại Sứ CN01",
+    "referrer_phone": "0900018111",
+    "code": "QA252CN01",
+    "status": "PENDING",
+    "created_at": "2026-12-18T14:30:23.03774+00:00",
+    "total_clicks": 3,
+    "total_conversions": 2,
+    "conversion_rate_percent": 66.67,
+    "last_converted_at": "2026-12-18T14:30:34.345784+00:00"
+  }
+]
