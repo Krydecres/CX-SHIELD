@@ -35,8 +35,10 @@ import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
+import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
+import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
 import '../features/d5_03_ai_feedback/ai_feedback_page.dart';
 import '../features/d5_04_ai_digest/ai_digest_page.dart';
@@ -48,14 +50,17 @@ import '../features/d5_10_billing/pricing_page.dart';
 import '../features/d5_10_billing/subscription_page.dart';
 import '../features/d5_14_audit_logs/audit_logs_page.dart';
 import '../features/d6_01_rewards/rewards_page.dart';
-import '../features/d6_09_ab_tests/ab_tests_page.dart';
+import '../features/d6_07_survey_builder/m6_01_multi_survey_page.dart';
+import '../features/d6_07_survey_builder/survey_builder_page.dart';
 import '../features/d5_08_pos_integrations/pos_integrations_page.dart';
 import '../features/x4_03_urgent_alerts/urgent_alerts_page.dart';
 import '../features/d5_09_shift_report/shift_report_page.dart';
 import '../features/d5_13_api_keys/api_keys_page.dart';
+import '../features/d6_09_ab_tests/ab_tests_page.dart';
 import '../screens/m1_01_rating_screen.dart';
 import '../screens/m2_01_reward_screen.dart';
 import '../screens/m2_02_voucher_screen.dart';
+import '../screens/m2_04_referral_landing_screen.dart';
 import '../screens/m2_08_cashier_screen.dart';
 import 'splash_page.dart';
 
@@ -76,6 +81,7 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
 const _crisisAlerts = '/alerts/crisis';
@@ -110,6 +116,7 @@ const _builtPages = {
   _aiDigest,
   _today,
   _reviews,
+  _autoReplyRules,
   _notifications,
   _branches,
   _staff,
@@ -136,12 +143,14 @@ const _builtPages = {
   _fraud,
   _helpCenter,
   _checklist,
+  '/survey-builder',
   _supportTickets,
   _platformTickets,
   _platformTenants,
   _platformSaas,
   _platformFlags,
   '/customers/segments',
+  '/reports/referrals',
 };
 
 /// Điều hướng theo trạng thái phiên:
@@ -158,9 +167,12 @@ String? sessionRedirect(
   // Luồng khách hàng quét mã QR (E1.1 - không cần đăng nhập) và M2-01 Nhận ưu đãi (E9.1), M2-03 Giới thiệu (E25.1)
   if (path == '/survey' ||
       path.startsWith('/s/') ||
+      path.startsWith('/survey-form/') ||
       path == '/reward' ||
       path == '/voucher' ||
-      path == '/referral') {
+      path == '/referral' ||
+      path.startsWith('/referral/') ||
+      path.startsWith('/r/')) {
     return null;
   }
 
@@ -220,6 +232,12 @@ GoRouter createRouter(SessionController session) {
         },
       ),
       GoRoute(
+        path: '/survey-form/:templateId',
+        builder: (context, state) => M601MultiSurveyPage(
+          templateId: state.pathParameters['templateId']!,
+        ),
+      ),
+      GoRoute(
         path: '/reward',
         builder: (context, state) {
           final businessId = state.uri.queryParameters['businessId'] ?? '';
@@ -246,6 +264,24 @@ GoRouter createRouter(SessionController session) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: '/r/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral/:code',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.pathParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/referral',
+        builder: (context, state) => M204ReferralLandingScreen(
+          referralCode: state.uri.queryParameters['code'] ?? '',
+        ),
       ),
       GoRoute(
         path: _splash,
@@ -361,6 +397,10 @@ GoRouter createRouter(SessionController session) {
             builder: (context, state) => ReviewInboxPage(session: session),
           ),
           GoRoute(
+            path: _autoReplyRules,
+            builder: (context, state) => AutoReplyRulesPage(session: session),
+          ),
+          GoRoute(
             path: '/complaints/:feedbackId',
             builder: (context, state) => ComplaintDetailPage(
               session: session,
@@ -386,6 +426,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/customers/segments',
             builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: '/reports/referrals',
+            builder: (context, state) => ReferralAnalyticsPage(session: session),
           ),
           GoRoute(
             path: _brandSettings,
@@ -414,6 +458,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _checklist,
             builder: (context, state) => ChecklistPage(session: session),
+          ),
+          GoRoute(
+            path: '/survey-builder',
+            builder: (context, state) => SurveyBuilderPage(session: session),
           ),
           GoRoute(
             path: _supportTickets,

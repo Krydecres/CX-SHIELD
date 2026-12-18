@@ -106,6 +106,12 @@ const adminMenu = [
     flagKey: 'google_review_inbox',
   ),
   AdminMenuItem(
+    label: 'Tự động trả lời 5★',
+    path: '/reviews/auto-reply',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D4-08',
+  ),
+  AdminMenuItem(
     label: 'Ngưỡng cảnh báo khủng hoảng',
     path: '/alerts/crisis',
     icon: Icons.warning_amber_rounded,
@@ -122,6 +128,12 @@ const adminMenu = [
     path: '/customers/segments',
     icon: Icons.group_work_outlined,
     screenCode: 'D4-09',
+  ),
+  AdminMenuItem(
+    label: 'Thống kê giới thiệu',
+    path: '/reports/referrals',
+    icon: Icons.leaderboard_outlined,
+    screenCode: 'D5-07',
   ),
   AdminMenuItem(
     label: 'Ấn phẩm QR / NFC',
@@ -210,6 +222,12 @@ const adminMenu = [
     path: '/setup/checklist',
     icon: Icons.checklist_outlined,
     screenCode: 'D6-05',
+  ),
+  AdminMenuItem(
+    label: 'Trình tạo khảo sát',
+    path: '/survey-builder',
+    icon: Icons.assignment_outlined,
+    screenCode: 'D6-07',
   ),
   AdminMenuItem(
     label: 'Yêu cầu hỗ trợ',
