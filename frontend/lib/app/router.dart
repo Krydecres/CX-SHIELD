@@ -37,6 +37,7 @@ import '../features/d4_04_complaints/complaints_page.dart';
 import '../features/d4_06_crisis_alerts/crisis_alerts_page.dart';
 import '../features/d4_08_auto_reply_rules/auto_reply_rules_page.dart';
 import '../features/d4_09_customer_segments/customer_segments_page.dart';
+import '../features/d4_10_retention_campaigns/retention_campaigns_page.dart';
 import '../features/d5_01_dashboard/dashboard_page.dart';
 import '../features/d5_07_referral_analytics/referral_analytics_page.dart';
 import '../features/d5_02_branch_comparison/branch_comparison_page.dart';
@@ -131,6 +132,7 @@ const _builtPages = {
   _urgentAlerts,
   _rewards,
   _cashier,
+  '/customers/retention',
   _billingPlans,
   _billingSubscription,
   _auditLogs,
@@ -422,6 +424,11 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: '/customers/segments',
             builder: (context, state) => CustomerSegmentsPage(session: session),
+          ),
+          GoRoute(
+            path: '/customers/retention',
+            builder: (context, state) =>
+                RetentionCampaignsPage(session: session),
           ),
           GoRoute(
             path: '/reports/referrals',

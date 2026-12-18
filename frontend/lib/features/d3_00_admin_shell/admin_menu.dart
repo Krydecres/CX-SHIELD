@@ -124,6 +124,12 @@ const adminMenu = [
     screenCode: 'D4-09',
   ),
   AdminMenuItem(
+    label: 'Chăm sóc tự động',
+    path: '/customers/retention',
+    icon: Icons.mark_chat_read_outlined,
+    screenCode: 'D4-10',
+  ),
+  AdminMenuItem(
     label: 'Thống kê giới thiệu',
     path: '/reports/referrals',
     icon: Icons.leaderboard_outlined,
