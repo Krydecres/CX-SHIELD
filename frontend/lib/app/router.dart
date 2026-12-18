@@ -31,6 +31,7 @@ import '../features/d6_01_account_security/mfa_verify_page.dart';
 import '../features/d6_01_account_security/security_api.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
+import '../features/d2_11_social_review_image/social_review_image_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
 import '../features/d4_04_complaints/complaints_page.dart';
@@ -85,6 +86,7 @@ const _funnelKeywords = '/funnel/keywords';
 const _alertChannels = '/alerts/channels';
 const _complaints = '/complaints';
 const _reviews = '/reviews';
+const _socialReviewImage = '/reviews/social-image';
 const _autoReplyRules = '/reviews/auto-reply';
 const _notifications = '/notifications';
 const _today = '/today';
@@ -120,6 +122,7 @@ const _builtPages = {
   _aiDigest,
   _today,
   _reviews,
+  _socialReviewImage,
   _autoReplyRules,
   _notifications,
   _branches,
@@ -410,6 +413,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _reviews,
             builder: (context, state) => ReviewInboxPage(session: session),
+          ),
+          GoRoute(
+            path: _socialReviewImage,
+            builder: (context, state) => SocialReviewImagePage(session: session),
           ),
           GoRoute(
             path: _autoReplyRules,
