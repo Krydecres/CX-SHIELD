@@ -1,0 +1,17 @@
+
+Running 12 tests using 1 worker
+
+  ok  1 e2e\scrum_287_e3_2_branch_comparison.spec.js:27:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm A (không cần tài khoản / CI smoke) › TC-01 Gọi API so sánh chi nhánh khi chưa đăng nhập bị từ chối 401 (29ms)
+  ok  2 e2e\scrum_287_e3_2_branch_comparison.spec.js:32:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm A (không cần tài khoản / CI smoke) › TC-02 JWT sai chữ ký / giả mạo bị từ chối 401 (7ms)
+  ok  3 e2e\scrum_287_e3_2_branch_comparison.spec.js:39:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm A (không cần tài khoản / CI smoke) › TC-03 Header Authorization Bearer rỗng bị từ chối 401 (7ms)
+  ok  4 e2e\scrum_287_e3_2_branch_comparison.spec.js:46:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm A (không cần tài khoản / CI smoke) › TC-04 Gọi POST không được hỗ trợ khi chưa đăng nhập bị từ chối 401 (11ms)
+  ok  5 e2e\scrum_287_e3_2_branch_comparison.spec.js:51:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm A (không cần tài khoản / CI smoke) › TC-05 Tham số ngày sai định dạng khi chưa đăng nhập vẫn bị chặn 401 trước controller (6ms)
+  ok  6 e2e\scrum_287_e3_2_branch_comparison.spec.js:60:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-06 Chủ cơ sở lấy báo cáo mặc định 30 ngày thành công (200) và xếp hạng đúng (3.2s)
+  ok  7 e2e\scrum_287_e3_2_branch_comparison.spec.js:82:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-07 Khoảng ngày biên 366 ngày hợp lệ (200) và vượt quá 366 ngày bị từ chối (400) (5.5s)
+  ok  8 e2e\scrum_287_e3_2_branch_comparison.spec.js:99:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-08 Ngày bắt đầu sau ngày kết thúc (from > to) trả 400 INVALID_DATE_RANGE (1.8s)
+  ok  9 e2e\scrum_287_e3_2_branch_comparison.spec.js:110:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-09 Tham số ngày sai định dạng ISO trả 400 BAD_REQUEST (1.8s)
+  ok 10 e2e\scrum_287_e3_2_branch_comparison.spec.js:120:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-10 Cơ sở không tồn tại hoặc người ngoài cơ sở bị chặn 404 BUSINESS_NOT_FOUND (4.2s)
+  ok 11 e2e\scrum_287_e3_2_branch_comparison.spec.js:136:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-11 Quản lý chi nhánh chỉ thấy đúng chi nhánh được gán qua RLS (3.2s)
+  ok 12 e2e\scrum_287_e3_2_branch_comparison.spec.js:150:3 › SCRUM-287 [E3.2] So sánh chi nhánh — Nhóm B (có tài khoản thử nối Supabase) › TC-12 Thu ngân chỉ thấy chi nhánh của mình qua RLS (3.2s)
+
+  12 passed (23.3s)

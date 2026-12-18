@@ -132,7 +132,7 @@ jobs:
           cat backend.log
           exit 1
 
-      - name: Run Survey QR smoke tests and Sprint 2 + Sprint 3 QA tests (E25.2, E25.3, E10.3, E11.2, E20.3, E34.1, E11.1, E11.3)
+      - name: Run Survey QR smoke tests and Sprint 2 + Sprint 3 QA tests (E3.2, E25.2, E25.3, E10.3, E11.2, E20.3, E34.1, E11.1, E11.3)
         # Feature branches use the backend startup/health smoke above; the broad
         # Playwright suite is reserved for dev and PRs where its dependencies are integrated.
         if: github.event_name != 'push' || github.ref == 'refs/heads/dev'
@@ -156,6 +156,7 @@ jobs:
           e2e/scrum_267_e12_1_review_inbox.spec.js
           e2e/scrum_268_e12_2_reply_templates.spec.js
           e2e/scrum_283_webhooks.spec.js
+          e2e/scrum_287_e3_2_branch_comparison.spec.js
           e2e/scrum_294_e25_2_referral_landing.spec.js
           e2e/scrum_295_e25_3_referral_analytics.spec.js
           e2e/scrum_289_e10_3_shift_report.spec.js
