@@ -31,6 +31,7 @@ import '../features/d6_01_account_security/mfa_verify_page.dart';
 import '../features/d6_01_account_security/security_api.dart';
 import '../features/d3_10_qr_management/qr_management_page.dart';
 import '../features/d3_11_print_nfc/d3_11_print_nfc_page.dart';
+import '../features/w2_09_public_reputation/public_reputation_page.dart';
 import '../features/d2_11_social_review_image/social_review_image_page.dart';
 import '../features/d4_01_alert_channels/alert_channels_page.dart';
 import '../features/d4_04_complaints/complaint_detail_page.dart';
@@ -186,6 +187,7 @@ String? sessionRedirect(
       path == '/voucher' ||
       path == '/referral' ||
       path.startsWith('/referral/') ||
+      path.startsWith('/reputation/') ||
       path.startsWith('/r/')) {
     return null;
   }
@@ -302,6 +304,12 @@ GoRouter createRouter(SessionController session) {
         path: '/referral',
         builder: (context, state) => M204ReferralLandingScreen(
           referralCode: state.uri.queryParameters['code'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/reputation/:slug',
+        builder: (context, state) => PublicReputationPage(
+          slug: state.pathParameters['slug'] ?? '',
         ),
       ),
       GoRoute(
