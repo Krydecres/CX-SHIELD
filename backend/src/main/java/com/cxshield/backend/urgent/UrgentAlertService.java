@@ -22,6 +22,7 @@ import com.cxshield.backend.common.BranchAccessGuard;
 import com.cxshield.backend.urgent.UrgentAlertRepository.AlertRow;
 import com.cxshield.backend.urgent.UrgentAlertRepository.FeedbackInfo;
 import com.cxshield.backend.urgent.UrgentAlertRepository.SettingsRow;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * Cảnh báo khẩn tại bàn (E26.2 · X4-03): khi khách bấm "yêu cầu gọi lại" hoặc chi nhánh vượt ngưỡng khủng hoảng,
@@ -59,6 +60,22 @@ public class UrgentAlertService {
 
 	public record UrgentSettings(boolean enabled, List<String> phones, boolean smsFlash, boolean voiceCall,
 			boolean onUrgentCallback, boolean onCrisis, boolean smsConfigured, boolean voiceConfigured) {
+	}
+
+	/**
+	 * Dữ liệu chủ cơ sở gửi lên khi lưu cấu hình. Chỉ gồm các trường sửa được; {@code smsConfigured} và
+	 * {@code voiceConfigured} do máy chủ tự tính nên không bắt buộc (gửi kèm cũng bị bỏ qua). Trường bỏ trống
+	 * lấy giá trị mặc định như khi chi nhánh chưa cấu hình.
+	 */
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record UrgentSettingsRequest(Boolean enabled, List<String> phones, Boolean smsFlash, Boolean voiceCall,
+			Boolean onUrgentCallback, Boolean onCrisis) {
+
+		public UrgentSettings toSettings() {
+			return new UrgentSettings(Boolean.TRUE.equals(enabled), phones == null ? List.of() : phones,
+					smsFlash == null || smsFlash, Boolean.TRUE.equals(voiceCall),
+					onUrgentCallback == null || onUrgentCallback, onCrisis == null || onCrisis, false, false);
+		}
 	}
 
 	public record Delivery(String channel, String recipient, boolean sent, String error) {
@@ -290,12 +307,14 @@ public class UrgentAlertService {
 		values.put("branch_id", branchId);
 		values.put("feedback_id", feedbackId);
 		values.put("user_id", userId);
+		// notifications.recipient bắt buộc (NOT NULL): ghi người xác nhận đã xử lý.
+		values.put("recipient", userId.toString());
 		values.put("type", "URGENT_ACK");
 		values.put("title", "Đã xử lý cảnh báo khẩn");
 		values.put("content", note == null || note.isBlank() ? "Đã liên hệ khách." : note.trim());
 		values.put("severity", 1);
 		values.put("status", "DELIVERED");
-		values.put("read_at", clock.instant().toString());
+		values.put("read_at", clock.instant());
 		repository.insertNotification(values);
 	}
 
