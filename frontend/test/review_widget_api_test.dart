@@ -32,13 +32,18 @@ void main() {
     final client = MockClient((request) async {
       expect(request.method, 'POST');
       expect(request.url.path, '/api/v1/businesses/business-1/review-widgets');
+      expect(request.headers['Authorization'], 'Bearer test-token');
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body, {'branchId': 'branch-1', 'layout': 'CAROUSEL', 'minRating': 5});
       return http.Response(jsonEncode({
         'data': {'id': 'widget-2', 'businessId': 'business-1', 'branchId': 'branch-1', 'layout': 'CAROUSEL', 'minRating': 5, 'embedToken': List.filled(43, 'b').join()},
       }), 200, headers: {'content-type': 'application/json'});
     });
-    final api = ReviewWidgetApi(ApiClient(httpClient: client, baseUrl: 'https://api.example'));
+    final api = ReviewWidgetApi(ApiClient(
+      httpClient: client,
+      baseUrl: 'https://api.example',
+      accessToken: () => 'test-token',
+    ));
 
     final widget = await api.create('business-1', branchId: 'branch-1', layout: 'CAROUSEL', minRating: 5);
 
