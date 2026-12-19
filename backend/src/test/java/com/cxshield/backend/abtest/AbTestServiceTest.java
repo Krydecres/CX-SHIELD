@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import com.cxshield.backend.abtest.AbTestDtos.AssignVariantResponse;
 import com.cxshield.backend.abtest.AbTestDtos.UpsertAbTestRequest;
 import com.cxshield.backend.abtest.AbTestDtos.VariantInputRequest;
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.BusinessRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
@@ -113,5 +115,61 @@ class AbTestServiceTest {
 				new VariantInputRequest(50, "Lời mời bản B hợp lệ", "Bấm B", null, "BOTTOM"))))
 				.isInstanceOf(ApiException.class)
 				.satisfies(ex -> assertThat(((ApiException) ex).getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+	}
+
+	@Test
+	void branchManagerCannotCreateViewSelectWinnerOrDeleteAnotherBranchAbTest() {
+		UUID bmId = UUID.randomUUID();
+		UUID br1 = UUID.randomUUID();
+		UUID br2 = UUID.randomUUID();
+		String bmToken = "bm-br1-token";
+
+		BusinessRow biz = new BusinessRow(businessId, "Pizza 4P's", "Pizza 4P's", "FNB",
+				"0909111222", null, "#1D4ED8");
+		BranchRow br1Row = new BranchRow(br1, businessId, "BR1", "Chi nhánh 1", null, null, "ACTIVE", null);
+		BranchRow br2Row = new BranchRow(br2, businessId, "BR2", "Chi nhánh 2", null, null, "ACTIVE", null);
+
+		when(accountRepository.findActiveMemberships(bmToken, bmId))
+				.thenReturn(List.of(new MembershipRow(UUID.randomUUID(), businessId, "ACTIVE",
+						new RoleRef("BRANCH_MANAGER"), biz)));
+		when(accountRepository.findBranches(bmToken, businessId)).thenReturn(List.of(br1Row));
+		when(accountRepository.findBranch(bmToken, br1)).thenReturn(Optional.of(br1Row));
+		when(accountRepository.findBranch(bmToken, br2)).thenReturn(Optional.empty());
+		when(accountRepository.findBranch("owner-token", br2)).thenReturn(Optional.of(br2Row));
+
+		VariantInputRequest varA = new VariantInputRequest(50, "Lời mời bản A hợp lệ", "Bấm A", null, "BOTTOM");
+		VariantInputRequest varB = new VariantInputRequest(50, "Lời mời bản B hợp lệ", "Bấm B", null, "TOP");
+
+		// OWNER tạo A/B test thuộc BR2
+		AbTestDto br2Test = service.createTest("owner-token", ownerId, businessId,
+				new UpsertAbTestRequest(br2, "Test riêng BR2", "RUNNING", varA, varB));
+
+		// BRANCH_MANAGER của BR1 tạo/sửa/chốt/xóa cho BR2 -> bị chặn 404 BRANCH_NOT_FOUND
+		assertThatThrownBy(() -> service.createTest(bmToken, bmId, businessId,
+				new UpsertAbTestRequest(br2, "Tạo chéo BR2", "RUNNING", varA, varB)))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.updateTest(bmToken, bmId, businessId, br2Test.id(),
+				new UpsertAbTestRequest(br2, "Sửa chéo BR2", "PAUSED", varA, varB)))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.selectWinner(bmToken, bmId, businessId, br2Test.id(), "A"))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.deleteTest(bmToken, bmId, businessId, br2Test.id()))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		// Danh sách của BR1 manager không lộ A/B test thuộc BR2
+		assertThat(service.listTests(bmToken, bmId, businessId).items())
+				.extracting(AbTestDto::id)
+				.doesNotContain(br2Test.id());
+
+		// Tạo, chốt thắng và xóa A/B test của chính BR1 hoạt động bình thường
+		AbTestDto br1Test = service.createTest(bmToken, bmId, businessId,
+				new UpsertAbTestRequest(br1, "Test riêng BR1", "RUNNING", varA, varB));
+		assertThat(br1Test.branchId()).isEqualTo(br1);
+		AbTestDto won = service.selectWinner(bmToken, bmId, businessId, br1Test.id(), "A");
+		assertThat(won.winnerVariantKey()).isEqualTo("A");
+		service.deleteTest(bmToken, bmId, businessId, br1Test.id());
 	}
 }
