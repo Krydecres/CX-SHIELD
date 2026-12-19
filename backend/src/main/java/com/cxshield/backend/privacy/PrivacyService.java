@@ -14,7 +14,7 @@ import com.cxshield.backend.privacy.PrivacyDtos.*;
 @Service
 public class PrivacyService {
     private static final Set<String> ROLES = Set.of("OWNER");
-    private static final Set<String> TYPES = Set.of("CUSTOMER_PROFILE", "FEEDBACK", "SURVEY_SESSION", "SURVEY_ANSWER", "NPS_RESPONSE", "POS_TRANSACTION");
+    private static final Set<String> TYPES = Set.of("CUSTOMER_PROFILE", "FEEDBACK", "SURVEY_SESSION", "SURVEY_RESPONSE", "SURVEY_ANSWER", "NPS_RESPONSE", "POS_TRANSACTION");
     private static final Set<String> ACTIONS = Set.of("ANONYMIZE", "DELETE");
     private static final Set<String> REQUEST_TYPES = Set.of("ACCESS", "RECTIFY", "ERASE", "RESTRICT", "EXPORT");
     private static final Set<String> STATUSES = Set.of("RECEIVED", "IN_PROGRESS", "COMPLETED", "REJECTED");

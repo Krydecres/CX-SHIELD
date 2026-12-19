@@ -37,7 +37,10 @@ public class PrivacyRepository {
         return db.list(db.service(), SubjectRequest.class, "select id,code,customer_id,type::text,channel,received_at,due_at,status::text,result_file_url from data_subject_requests where business_id=? order by received_at desc", businessId);
     }
     public boolean ownsCustomer(UUID businessId, UUID customerId) {
-        return Boolean.TRUE.equals(db.value(db.service(), Boolean.class,"select exists(select 1 from customers where business_id=? and id=?)",businessId,customerId));
+        // The JDBC scalar endpoint returns PostgreSQL booleans as "t"/"f", which are not JSON booleans.
+        return Integer.valueOf(1).equals(db.value(db.service(), Integer.class,
+                "select case when exists(select 1 from customers where business_id=? and id=?) then 1 else 0 end",
+                businessId, customerId));
     }
     public List<CustomerOption> customers(UUID businessId) {
         return db.list(db.service(),CustomerOption.class,"select id,coalesce(full_name,name,'Khách hàng') as name,coalesce(phone_number,phone) as phone from customers where business_id=? and anonymized_at is null order by coalesce(full_name,name,'') limit 500",businessId);
@@ -58,6 +61,7 @@ public class PrivacyRepository {
             case "CUSTOMER_PROFILE" -> countEligibleCustomers(businessId,days);
             case "FEEDBACK" -> db.value(db.service(),Integer.class,"select count(*)::int from feedbacks where business_id=? and created_at < now() - (? * interval '1 day')",businessId,days);
             case "SURVEY_SESSION" -> db.value(db.service(),Integer.class,"select count(*)::int from survey_sessions where business_id=? and started_at < now() - (? * interval '1 day')",businessId,days);
+            case "SURVEY_RESPONSE" -> db.value(db.service(),Integer.class,"select count(*)::int from survey_responses where business_id=? and rated_at < now() - (? * interval '1 day')",businessId,days);
             case "SURVEY_ANSWER" -> db.value(db.service(),Integer.class,"select count(*)::int from survey_answers where business_id=? and submitted_at < now() - (? * interval '1 day')",businessId,days);
             case "NPS_RESPONSE" -> db.value(db.service(),Integer.class,"select count(*)::int from nps_responses where business_id=? and submitted_at < now() - (? * interval '1 day')",businessId,days);
             case "POS_TRANSACTION" -> db.value(db.service(),Integer.class,"select count(*)::int from pos_transactions pt join pos_integrations pi on pi.id=pt.integration_id join branches b on b.id=pi.branch_id where b.business_id=? and pt.paid_at < now() - (? * interval '1 day')",businessId,days);
