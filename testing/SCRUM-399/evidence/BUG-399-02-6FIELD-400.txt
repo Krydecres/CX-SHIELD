@@ -1,0 +1,33 @@
+BUG-399-02 — PUT /urgent-alerts/settings yêu cầu 2 field read-only (smsConfigured/voiceConfigured)
+Severity: Medium (làm hỏng client/Postman gửi đúng field cấu hình; UI Flutter vẫn gửi đủ 8 field)
+Status: Open — cần tách request DTO/đặt default; chưa tạo Jira Bug theo yêu cầu.
+
+Repro (PowerShell, token thật, quản lý):
+  $url = "http://localhost:8080/api/v1/businesses/fc271221-b125-4ee0-9931-4b77369ced94/branches/eb66fee8-f5fe-4c94-b0dd-931a05da6ba8/urgent-alerts/settings"
+  Body chỉ 6 field editable:
+  {"enabled":true,"phones":["0901234567"],"smsFlash":true,"voiceCall":false,
+   "onUrgentCallback":true,"onCrisis":true}
+
+Actual: HTTP 400
+  {"code":"BAD_REQUEST","message":"Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."}
+Expected: HTTP 200 và readback enabled=true, phones=["0901234567"].
+
+Khoa chứng:
+  Gửi đủ 8 field (thêm "smsConfigured":false,"voiceConfigured":false) -> 200.
+  Thêm 2 field read-only vào request là thừa; chúng do server tính
+  (UrgentMessenger.smsConfigured()/voiceConfigured()).
+
+Code:
+  backend/src/main/java/com/cxshield/backend/urgent/UrgentAlertController.java:59-63
+  @RequestBody UrgentSettings request — record 8 thành phần
+  (UrgentAlertService.java:60-61) gồm smsConfigured/voiceConfigured.
+  Jackson deserialize record requires đủ components -> missing 2 field
+  sinh HttpMessageNotReadableException -> 400 chung chung
+  (GlobalExceptionHandler.java:82-99).
+
+Impact: Client/API gateway/Postman gửi đúng payload cấu hình nhưng bị 400;
+tài liệu API cần ghi đủ 8 field (không rõ 2 field là read-only).
+
+Suggested fix: tách UrgentSettingsRequest (6 field editable) và
+UrgentSettingsResponse (8 field, có smsConfigured/voiceConfigured);
+hoặc đặt default cho 2 field read-only và không đưa vào request DTO.
