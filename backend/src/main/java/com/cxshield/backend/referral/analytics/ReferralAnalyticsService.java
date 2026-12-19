@@ -7,13 +7,17 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.referral.analytics.ReferralAnalyticsDtos.ReferralAmbassadorItem;
 import com.cxshield.backend.referral.analytics.ReferralAnalyticsDtos.ReferralAnalyticsResponse;
@@ -47,13 +51,21 @@ public class ReferralAnalyticsService {
 
 	public ReferralAnalyticsResponse getAnalytics(String token, UUID userId, UUID businessId, UUID branchId,
 			Integer daysParam, Integer limitParam) {
-		requireBusinessMember(token, userId, businessId);
+		MembershipRow membership = requireBusinessMember(token, userId, businessId);
+		Set<UUID> allowedBranchIds = null;
 		if (branchId != null) {
 			var branch = accountRepository.findBranch(token, branchId)
 				.orElseThrow(() -> ApiException.notFound("BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh."));
 			if (!businessId.equals(branch.businessId())) {
 				throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN", "Chi nhánh không thuộc cơ sở này.");
 			}
+		}
+		else if (!isBusinessWideRole(membership.roleName())) {
+			// SCRUM-635: Quản lý chi nhánh / nhân viên không truyền branchId chỉ được xem dữ liệu
+			// thuộc các chi nhánh mình được phân quyền (RLS theo token), không lộ dữ liệu chi nhánh khác.
+			allowedBranchIds = accountRepository.findBranches(token, businessId).stream()
+				.map(BranchRow::id)
+				.collect(Collectors.toSet());
 		}
 
 		int days = daysParam == null ? DEFAULT_DAYS : daysParam;
@@ -64,6 +76,12 @@ public class ReferralAnalyticsService {
 
 		Instant since = Instant.now(clock).minus(days, ChronoUnit.DAYS);
 		List<ReferralStatRow> rows = repository.findStats(businessId, branchId, since);
+		if (allowedBranchIds != null) {
+			Set<UUID> permitted = allowedBranchIds;
+			rows = rows.stream()
+				.filter(row -> row.branchId() != null && permitted.contains(row.branchId()))
+				.toList();
+		}
 
 		long totalReferrals = rows.size();
 		long totalClicks = rows.stream().mapToLong(ReferralStatRow::totalClicks).sum();
@@ -101,13 +119,18 @@ public class ReferralAnalyticsService {
 				topAmbassadors);
 	}
 
-	private void requireBusinessMember(String token, UUID userId, UUID businessId) {
-		boolean member = accountRepository.findActiveMemberships(token, userId).stream()
-			.anyMatch(m -> businessId.equals(m.businessId()) && "ACTIVE".equalsIgnoreCase(m.status()));
-		if (!member) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_FORBIDDEN",
-					"Bạn không có quyền xem thống kê giới thiệu của cơ sở này.");
-		}
+	private MembershipRow requireBusinessMember(String token, UUID userId, UUID businessId) {
+		return accountRepository.findActiveMemberships(token, userId).stream()
+			.filter(m -> businessId.equals(m.businessId()) && "ACTIVE".equalsIgnoreCase(m.status()))
+			.findFirst()
+			.orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_FORBIDDEN",
+					"Bạn không có quyền xem thống kê giới thiệu của cơ sở này."));
+	}
+
+	private static boolean isBusinessWideRole(String roleName) {
+		return "OWNER".equalsIgnoreCase(roleName)
+				|| "SUPPORT_READONLY".equalsIgnoreCase(roleName)
+				|| "PLATFORM_ADMIN".equalsIgnoreCase(roleName);
 	}
 
 	static BigDecimal percent(long conversions, long clicks) {

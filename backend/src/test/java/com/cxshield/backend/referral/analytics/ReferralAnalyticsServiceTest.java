@@ -99,4 +99,38 @@ class ReferralAnalyticsServiceTest {
 				assertThat(ex.getCode()).isEqualTo("INVALID_PERIOD");
 			});
 	}
+
+	@Test
+	void branchManagerWithoutBranchIdOnlySeesAssignedBranchesAndNotOtherBranchData() {
+		UUID branch2Id = UUID.randomUUID();
+		UUID managerId = UUID.randomUUID();
+		String managerToken = "bm-token";
+
+		when(accountRepository.findActiveMemberships(managerToken, managerId)).thenReturn(List.of(
+				new MembershipRow(UUID.randomUUID(), BUSINESS_ID, "ACTIVE", new RoleRef("BRANCH_MANAGER"), null)));
+		when(accountRepository.findBranches(managerToken, BUSINESS_ID)).thenReturn(List.of(
+				new BranchRow(BRANCH_ID, BUSINESS_ID, "CN01", "Quận 1", null, null, "ACTIVE", null)));
+
+		repository.addForTest(new ReferralStatRow(UUID.randomUUID(), BUSINESS_ID, BRANCH_ID, UUID.randomUUID(),
+				"Khách CN01", "0900018111", "QA252CN01", "CONVERTED", NOW.minusSeconds(3600), 5, 2, NOW));
+		repository.addForTest(new ReferralStatRow(UUID.randomUUID(), BUSINESS_ID, branch2Id, UUID.randomUUID(),
+				"Khách CN02", "0900018222", "QA252CN02", "PENDING", NOW.minusSeconds(1800), 8, 1, NOW));
+		repository.addForTest(new ReferralStatRow(UUID.randomUUID(), BUSINESS_ID, null, UUID.randomUUID(),
+				"Khách Không Chi Nhánh", "0900018333", "QA252NULL", "PENDING", NOW.minusSeconds(900), 4, 0, null));
+
+		// Quản lý chi nhánh bỏ trống branchId -> chỉ thấy dữ liệu CN01, không lộ mã và SĐT CN02
+		ReferralAnalyticsResponse bmRes = service.getAnalytics(managerToken, managerId, BUSINESS_ID, null, 30, 20);
+		assertThat(bmRes.totalReferrals()).isEqualTo(1);
+		assertThat(bmRes.totalClicks()).isEqualTo(5);
+		assertThat(bmRes.totalConversions()).isEqualTo(2);
+		assertThat(bmRes.conversionRatePercent()).isEqualByComparingTo("40.00");
+		assertThat(bmRes.topAmbassadors()).hasSize(1);
+		assertThat(bmRes.topAmbassadors().get(0).code()).isEqualTo("QA252CN01");
+		assertThat(bmRes.topAmbassadors().get(0).referrerPhone()).isEqualTo("0900018111");
+
+		// Chủ cơ sở (OWNER) bỏ trống branchId -> vẫn xem toàn bộ 3 mã của cơ sở
+		ReferralAnalyticsResponse ownerRes = service.getAnalytics(TOKEN, USER_ID, BUSINESS_ID, null, 30, 20);
+		assertThat(ownerRes.totalReferrals()).isEqualTo(3);
+		assertThat(ownerRes.topAmbassadors()).hasSize(3);
+	}
 }
