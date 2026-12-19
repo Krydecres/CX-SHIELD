@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import com.cxshield.backend.abtest.AbTestDtos.VariantInputRequest;
 import com.cxshield.backend.abtest.AbTestRepository.TestRow;
 import com.cxshield.backend.abtest.AbTestRepository.VariantRow;
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
 
@@ -48,7 +50,14 @@ public class AbTestService {
 
 	public AbTestListResponse listTests(String token, UUID userId, UUID businessId) {
 		MembershipRow membership = requireMembership(token, userId, businessId);
-		List<AbTestDto> items = repository.findTestsByBusiness(businessId).stream()
+		List<TestRow> rows = repository.findTestsByBusiness(businessId);
+		if (!isBusinessWideRole(membership.roleName())) {
+			Set<UUID> allowed = allowedBranchIds(token, businessId);
+			rows = rows.stream()
+					.filter(t -> t.branchId() == null || allowed.contains(t.branchId()))
+					.toList();
+		}
+		List<AbTestDto> items = rows.stream()
 				.map(t -> toDto(t, repository.findVariantsByTest(t.id())))
 				.toList();
 		int runningCount = (int) items.stream()
@@ -58,10 +67,11 @@ public class AbTestService {
 	}
 
 	public AbTestDto createTest(String token, UUID userId, UUID businessId, UpsertAbTestRequest request) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
 		ValidatedExperiment v = validateExperiment(request);
+		UUID effectiveBranchId = resolveBranchForMutation(token, membership, businessId, v.branchId());
 		TestRow saved = repository.saveTestWithVariants(
-				new TestRow(null, businessId, v.branchId(), v.name(), v.status(), null, userId, null, null, null),
+				new TestRow(null, businessId, effectiveBranchId, v.name(), v.status(), null, userId, null, null, null),
 				v.varA(),
 				v.varB(),
 				true);
@@ -70,18 +80,20 @@ public class AbTestService {
 
 	public AbTestDto updateTest(String token, UUID userId, UUID businessId, UUID testId,
 			UpsertAbTestRequest request) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
 		TestRow existing = repository.findTestById(testId)
 				.filter(t -> businessId.equals(t.businessId()))
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "AB_TEST_NOT_FOUND",
 						"Không tìm thấy thử nghiệm A/B."));
+		verifyTestBranchAccess(token, membership, businessId, existing.branchId());
 		if (AbTestDtos.STATUS_CONCLUDED.equals(existing.status())) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AB_TEST_CONCLUDED",
 					"Thử nghiệm A/B đã kết thúc và chốt phiên bản thắng, không thể chỉnh sửa.");
 		}
 		ValidatedExperiment v = validateExperiment(request);
+		UUID effectiveBranchId = resolveBranchForMutation(token, membership, businessId, v.branchId());
 		TestRow saved = repository.saveTestWithVariants(
-				new TestRow(existing.id(), businessId, v.branchId(), v.name(), v.status(),
+				new TestRow(existing.id(), businessId, effectiveBranchId, v.name(), v.status(),
 						existing.winnerVariantKey(), existing.createdBy(), existing.createdAt(), Instant.now(), null),
 				v.varA(),
 				v.varB(),
@@ -90,12 +102,17 @@ public class AbTestService {
 	}
 
 	public AbTestDto selectWinner(String token, UUID userId, UUID businessId, UUID testId, String variantKey) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
 		String normKey = variantKey == null ? "" : variantKey.trim().toUpperCase(Locale.ROOT);
 		if (!"A".equals(normKey) && !"B".equals(normKey)) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_VARIANT_KEY",
 					"Phiên bản được chọn phải là A hoặc B.");
 		}
+		TestRow existing = repository.findTestById(testId)
+				.filter(t -> businessId.equals(t.businessId()))
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "AB_TEST_NOT_FOUND",
+						"Không tìm thấy thử nghiệm A/B."));
+		verifyTestBranchAccess(token, membership, businessId, existing.branchId());
 		TestRow updated = repository.markWinner(businessId, testId, normKey)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "AB_TEST_NOT_FOUND",
 						"Không tìm thấy thử nghiệm A/B."));
@@ -103,7 +120,12 @@ public class AbTestService {
 	}
 
 	public void deleteTest(String token, UUID userId, UUID businessId, UUID testId) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
+		TestRow existing = repository.findTestById(testId)
+				.filter(t -> businessId.equals(t.businessId()))
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "AB_TEST_NOT_FOUND",
+						"Không tìm thấy thử nghiệm A/B để xóa."));
+		verifyTestBranchAccess(token, membership, businessId, existing.branchId());
 		if (!repository.deleteTest(businessId, testId)) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "AB_TEST_NOT_FOUND",
 					"Không tìm thấy thử nghiệm A/B để xóa.");
@@ -294,6 +316,61 @@ public class AbTestService {
 	private static boolean canManage(MembershipRow membership) {
 		String role = membership.roleName();
 		return role != null && MANAGER_ROLES.contains(role.toUpperCase(Locale.ROOT));
+	}
+
+	private static boolean isBusinessWideRole(String roleName) {
+		return "OWNER".equalsIgnoreCase(roleName)
+				|| "SUPPORT_READONLY".equalsIgnoreCase(roleName)
+				|| "PLATFORM_ADMIN".equalsIgnoreCase(roleName);
+	}
+
+	private void verifyBranchAccess(String token, UUID businessId, UUID branchId) {
+		if (branchId == null) {
+			return;
+		}
+		BranchRow branch = accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> ApiException.notFound("BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh."));
+		if (!businessId.equals(branch.businessId())) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN", "Chi nhánh không thuộc cơ sở này.");
+		}
+	}
+
+	private Set<UUID> allowedBranchIds(String token, UUID businessId) {
+		return accountRepository.findBranches(token, businessId).stream()
+				.map(BranchRow::id)
+				.collect(Collectors.toSet());
+	}
+
+	private UUID resolveBranchForMutation(String token, MembershipRow membership, UUID businessId, UUID requestedBranchId) {
+		if (requestedBranchId != null) {
+			verifyBranchAccess(token, businessId, requestedBranchId);
+			return requestedBranchId;
+		}
+		if (isBusinessWideRole(membership.roleName())) {
+			return null;
+		}
+		List<BranchRow> assigned = accountRepository.findBranches(token, businessId);
+		if (assigned.size() == 1) {
+			return assigned.get(0).id();
+		}
+		if (assigned.isEmpty()) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN",
+					"Bạn chưa được phân quyền chi nhánh nào để tạo thử nghiệm A/B.");
+		}
+		throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "BRANCH_REQUIRED",
+				"Vui lòng chọn chi nhánh áp dụng thử nghiệm A/B.");
+	}
+
+	private void verifyTestBranchAccess(String token, MembershipRow membership, UUID businessId, UUID testBranchId) {
+		if (isBusinessWideRole(membership.roleName())) {
+			return;
+		}
+		if (testBranchId != null) {
+			verifyBranchAccess(token, businessId, testBranchId);
+			return;
+		}
+		throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN",
+				"Chỉ Chủ cơ sở mới được thao tác thử nghiệm A/B áp dụng toàn cơ sở.");
 	}
 
 	private record ValidatedExperiment(
