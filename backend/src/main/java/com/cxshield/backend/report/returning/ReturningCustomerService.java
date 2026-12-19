@@ -7,13 +7,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
+import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.report.returning.ReturningCustomerDtos.ReturningCustomerItem;
 import com.cxshield.backend.report.returning.ReturningCustomerDtos.ReturningCustomerReportResponse;
@@ -45,17 +49,28 @@ public class ReturningCustomerService {
 
 	public ReturningCustomerReportResponse getReport(String token, UUID userId, UUID businessId, UUID branchId,
 			Integer daysParam) {
-		boolean member = accountRepository.findActiveMemberships(token, userId).stream()
-			.anyMatch(m -> businessId.equals(m.businessId()) && "ACTIVE".equalsIgnoreCase(m.status()));
-		if (!member) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_FORBIDDEN",
-					"Bạn không có quyền xem báo cáo khách quay lại của cơ sở này.");
-		}
+		MembershipRow membership = accountRepository.findActiveMemberships(token, userId).stream()
+			.filter(m -> businessId.equals(m.businessId()) && "ACTIVE".equalsIgnoreCase(m.status()))
+			.findFirst()
+			.orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "BUSINESS_FORBIDDEN",
+					"Bạn không có quyền xem báo cáo khách quay lại của cơ sở này."));
+
+		UUID effectiveBranchId = branchId;
+		Set<UUID> allowedBranchIds = null;
 		if (branchId != null) {
 			var branch = accountRepository.findBranch(token, branchId)
 				.orElseThrow(() -> ApiException.notFound("BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh."));
 			if (!businessId.equals(branch.businessId())) {
 				throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN", "Chi nhánh không thuộc cơ sở này.");
+			}
+		}
+		else if (!isBusinessWideRole(membership.roleName())) {
+			// SCRUM-651: Quản lý chi nhánh / nhân viên không truyền branchId chỉ được xem dữ liệu
+			// trong phạm vi các chi nhánh được phân quyền (nếu chỉ có 1 chi nhánh thì trả rõ branchId đó).
+			List<BranchRow> assigned = accountRepository.findBranches(token, businessId);
+			allowedBranchIds = assigned.stream().map(BranchRow::id).collect(Collectors.toSet());
+			if (assigned.size() == 1) {
+				effectiveBranchId = assigned.get(0).id();
 			}
 		}
 
@@ -65,7 +80,13 @@ public class ReturningCustomerService {
 		}
 
 		Instant since = Instant.now(clock).minus(days, ChronoUnit.DAYS);
-		List<DetractorReturnRow> all = repository.findByBusiness(businessId, branchId, since);
+		List<DetractorReturnRow> all = repository.findByBusiness(businessId, effectiveBranchId, since);
+		if (effectiveBranchId == null && allowedBranchIds != null) {
+			Set<UUID> permitted = allowedBranchIds;
+			all = all.stream()
+				.filter(row -> row.branchId() != null && permitted.contains(row.branchId()))
+				.toList();
+		}
 
 		long totalDetractors = all.size();
 		List<ReturningCustomerItem> returnedItems = all.stream()
@@ -102,7 +123,7 @@ public class ReturningCustomerService {
 
 		return new ReturningCustomerReportResponse(
 				businessId,
-				branchId,
+				effectiveBranchId,
 				days,
 				totalDetractors,
 				returnedCount,
@@ -111,6 +132,12 @@ public class ReturningCustomerService {
 				recoveryRate,
 				avgDays,
 				returnedItems);
+	}
+
+	private static boolean isBusinessWideRole(String roleName) {
+		return "OWNER".equalsIgnoreCase(roleName)
+				|| "SUPPORT_READONLY".equalsIgnoreCase(roleName)
+				|| "PLATFORM_ADMIN".equalsIgnoreCase(roleName);
 	}
 
 	static BigDecimal percent(long part, long total) {
