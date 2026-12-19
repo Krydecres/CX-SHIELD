@@ -89,6 +89,9 @@ class ReferralLandingServiceTest {
 		assertThat(first.voucherCode()).startsWith("REF-");
 		assertThat(first.businessName()).isEqualTo("Maison Coffee");
 		assertThat(first.expiresAt()).isAfter(NOW);
+		// SCRUM-636: bảng referrals phải cập nhật status từ PENDING sang CONVERTED sau khi nhận quà
+		assertThat(repository.findReferralByCode("FRIEND2026")).isPresent();
+		assertThat(repository.findReferralByCode("FRIEND2026").orElseThrow().status()).isEqualTo("CONVERTED");
 
 		// Cùng số điện thoại (dạng 0987654321) bấm lại -> trả đúng voucher đã cấp, không phát trùng
 		ClaimReferralVoucherResponse second = service.claimVoucher("FRIEND2026",
