@@ -22,7 +22,10 @@ class CustomerPortalTokenServiceTest {
 
     @Test void rejectsModifiedLink() {
         String token = service.issue(UUID.randomUUID(), UUID.randomUUID());
-        assertThatThrownBy(() -> service.verify(token.substring(0, token.length() - 1) + "x"))
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char changed = token.charAt(signatureStart) == 'A' ? 'B' : 'A';
+        String tampered = token.substring(0, signatureStart) + changed + token.substring(signatureStart + 1);
+        assertThatThrownBy(() -> service.verify(tampered))
                 .hasMessageContaining("Liên kết đã hết hạn");
     }
 }
