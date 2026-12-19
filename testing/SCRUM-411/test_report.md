@@ -42,25 +42,29 @@
 
 ## Nguyên nhân ban đầu (không phải lỗi app)
 
-- Flutter Web dùng CanvasKit, Playwright DOM không tương tác trực tiếp được. Kiểm thử thay bằng API trực tiếp localhost:8080 và unit test.
+- Flutter Web dùng CanvasKit, Playwright DOM không tương tác trực tiếp được. Kiểm thử thay bằng API trực tiếp localhost:8080, unit test, và chrome-devtools + dart MCP.
 - Không có bug app; chưa tạo Jira bug.
 
 ## Bằng chứng
 
 - `testing/SCRUM-411/test_cases.md` — 18 test case
 - `testing/SCRUM-411/test_report.md` — báo cáo này
+- `testing/SCRUM-411/evidence/d4-08-screen.png` — chụp màn hình D4-08 trên trình duyệt (http://localhost:3000/#/reviews/auto-reply)
+- `testing/SCRUM-411/evidence/api_test_results.md` — kết quả kiểm tra API trực tiếp
 - Unit test output: `BUILD SUCCESS`, 5 tests pass (AutoReplyServiceTest 3 + AutoReplyControllerTest 2), 0 fail
 - API test: GET rule 200 OK, GET templates 200 OK, PUT save rule 200 OK, POST run dryRun=true 200 OK, validation 422 OK (2 cases)
+- Dart MCP: `dart_get_runtime_errors` = 0 lỗi sau khi xóa; `dart_widget_inspector` không khả dụng (Flutter Web CanvasKit không hiển thị widget tree qua DTD)
 
 ## Comment Jira
 
 ```
 Kiểm thử SCRUM-411 (qa-bb, E12.3) cập nhật 19/12/2026.
 Tổng: 18 TC — PASS 18 | FAIL 0 | BLOCKED 0 | Bug app thật: 0.
-- Kiểm thử màn hình D4-08: quy tắc tự động trả lời đánh giá 5 sao không lời.
+- Kiểm thử màn hình D4-08: quy tắc tự động trả lời đánh giá 5 sao không lời. Mở http://localhost:3000/#/reviews/auto-reply bằng chrome-devtools, chụp ảnh màn hình (evidence/d4-08-screen.png).
 - Unit test: AutoReplyServiceTest 3 pass, AutoReplyControllerTest 2 pass.
 - Kiểm tra API trực tiếp localhost:8080: GET /auto-reply-rules 200, GET /auto-reply-rules/templates 200, PUT /auto-reply-rules 200, POST /auto-reply-rules/run?dryRun=true 200, validation INVALID_DELAY_RANGE/TEMPLATES_REQUIRED 422.
+- Dart MCP: dart_get_runtime_errors = 0 lỗi; dart_widget_inspector không khả dụng (Flutter Web CanvasKit không hiển thị widget tree qua DTD).
 - Kiểm tra logic: quy tắc tự động phản hồi 5 sao không lời, độ trễ tự nhiên 5-120p, chỉ xử lý rating 5 sao không nội dung, dry-run mode, phân quyền OWNER/BRANCH_MANAGER, smoke test fallback in-memory.
-- Giới hạn: Flutter Web CanvasKit, Playwright DOM không tương tác trực tiếp; kiểm thử qua API + unit test.
+- Giới hạn: Flutter Web CanvasKit, Playwright DOM không tương tác trực tiếp; kiểm thử qua API + unit test + chrome-devtools screenshot.
 Artifacts: testing/SCRUM-411/
 ```
