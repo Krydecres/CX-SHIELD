@@ -106,4 +106,36 @@ class ReturningCustomerServiceTest {
 				assertThat(ex.getCode()).isEqualTo("INVALID_PERIOD");
 			});
 	}
+
+	@Test
+	void branchManagerWithoutBranchIdOnlySeesAssignedBranchAndReceivesExplicitBranchId() {
+		UUID branch2Id = UUID.randomUUID();
+		UUID managerId = UUID.randomUUID();
+		String managerToken = "bm-token";
+
+		when(accountRepository.findActiveMemberships(managerToken, managerId)).thenReturn(List.of(
+				new MembershipRow(UUID.randomUUID(), BUSINESS_ID, "ACTIVE", new RoleRef("BRANCH_MANAGER"), null)));
+		when(accountRepository.findBranches(managerToken, BUSINESS_ID)).thenReturn(List.of(
+				new BranchRow(BRANCH_ID, BUSINESS_ID, "BR1", "Quận 1", null, null, "ACTIVE", null)));
+
+		Instant neg = NOW.minus(15, ChronoUnit.DAYS);
+		Instant ret = NOW.minus(5, ChronoUnit.DAYS);
+		repository.addForTest(new DetractorReturnRow(BUSINESS_ID, BRANCH_ID, "Quận 1", "0901", "Khách BR1",
+				"0901111111", 2, neg, 1, true, ret, 5, true));
+		repository.addForTest(new DetractorReturnRow(BUSINESS_ID, branch2Id, "Quận 2", "0902", "Khách BR2",
+				"0902222222", 1, neg, 1, true, ret, 4, true));
+
+		// BRANCH_MANAGER bỏ trống branchId -> tự khóa vào BR1, trả rõ branchId=BR1, không lộ dữ liệu BR2
+		ReturningCustomerReportResponse bmReport = service.getReport(managerToken, managerId, BUSINESS_ID, null, 30);
+		assertThat(bmReport.branchId()).isEqualTo(BRANCH_ID);
+		assertThat(bmReport.totalDetractors()).isEqualTo(1);
+		assertThat(bmReport.returnedCount()).isEqualTo(1);
+		assertThat(bmReport.returningCustomers()).hasSize(1);
+		assertThat(bmReport.returningCustomers().get(0).customerName()).isEqualTo("Khách BR1");
+
+		// OWNER bỏ trống branchId -> vẫn xem toàn cơ sở (branchId=null, cả BR1 và BR2)
+		ReturningCustomerReportResponse ownerReport = service.getReport(TOKEN, USER_ID, BUSINESS_ID, null, 30);
+		assertThat(ownerReport.branchId()).isNull();
+		assertThat(ownerReport.totalDetractors()).isEqualTo(2);
+	}
 }

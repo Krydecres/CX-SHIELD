@@ -64,4 +64,17 @@ GRANT SELECT ON public.referral_clicks TO authenticated;
 
 COMMIT;
 
+-- SCRUM-636 (E25.2): bổ sung giá trị CONVERTED vào enum public.referral_status để cập nhật trạng thái khi khách nhận quà thành công
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace
+        WHERE n.nspname = 'public' AND t.typname = 'referral_status'
+    ) THEN
+        ALTER TYPE public.referral_status ADD VALUE IF NOT EXISTS 'CONVERTED';
+    END IF;
+END $$;
+
 NOTIFY pgrst, 'reload schema';

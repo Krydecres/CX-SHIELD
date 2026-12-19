@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -25,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.common.ApiException;
 import com.cxshield.backend.retention.RetentionCampaignDtos.EligibleCustomerPreviewDto;
@@ -67,7 +69,17 @@ public class RetentionCampaignService {
 
 	public RetentionCampaignListResponse list(String token, UUID userId, UUID businessId, UUID branchId) {
 		MembershipRow membership = requireMembership(token, userId, businessId);
-		List<RetentionCampaignDto> items = campaignRepository.findByBusiness(businessId, branchId).stream()
+		if (branchId != null) {
+			verifyBranchAccess(token, businessId, branchId);
+		}
+		List<CampaignRow> rows = campaignRepository.findByBusiness(businessId, branchId);
+		if (branchId == null && !isBusinessWideRole(membership.roleName())) {
+			Set<UUID> allowed = allowedBranchIds(token, businessId);
+			rows = rows.stream()
+					.filter(c -> c.branchId() == null || allowed.contains(c.branchId()))
+					.toList();
+		}
+		List<RetentionCampaignDto> items = rows.stream()
 				.map(this::toDto)
 				.toList();
 		int activeCount = (int) items.stream().filter(RetentionCampaignDto::enabled).count();
@@ -79,10 +91,11 @@ public class RetentionCampaignService {
 			UpsertRetentionCampaignRequest request) {
 		MembershipRow membership = requireManager(token, userId, businessId);
 		ValidatedInput input = validateRequest(request);
+		UUID effectiveBranchId = resolveBranchForMutation(token, membership, businessId, input.branchId());
 		CampaignRow saved = campaignRepository.insert(new CampaignRow(
 				null,
 				businessId,
-				input.branchId(),
+				effectiveBranchId,
 				input.name(),
 				input.triggerType(),
 				input.triggerDays(),
@@ -102,15 +115,17 @@ public class RetentionCampaignService {
 
 	public RetentionCampaignDto update(String token, UUID userId, UUID businessId, UUID campaignId,
 			UpsertRetentionCampaignRequest request) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
 		CampaignRow existing = campaignRepository.findById(businessId, campaignId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND",
 						"Không tìm thấy kịch bản chăm sóc khách hàng."));
+		verifyCampaignBranchAccess(token, membership, businessId, existing.branchId(), true);
 		ValidatedInput input = validateRequest(request);
+		UUID effectiveBranchId = resolveBranchForMutation(token, membership, businessId, input.branchId());
 		CampaignRow updated = campaignRepository.update(new CampaignRow(
 				existing.id(),
 				businessId,
-				input.branchId(),
+				effectiveBranchId,
 				input.name(),
 				input.triggerType(),
 				input.triggerDays(),
@@ -131,7 +146,11 @@ public class RetentionCampaignService {
 	}
 
 	public void delete(String token, UUID userId, UUID businessId, UUID campaignId) {
-		requireManager(token, userId, businessId);
+		MembershipRow membership = requireManager(token, userId, businessId);
+		CampaignRow existing = campaignRepository.findById(businessId, campaignId)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND",
+						"Không tìm thấy kịch bản chăm sóc khách hàng để xóa."));
+		verifyCampaignBranchAccess(token, membership, businessId, existing.branchId(), true);
 		boolean deleted = campaignRepository.delete(businessId, campaignId);
 		if (!deleted) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND",
@@ -147,6 +166,7 @@ public class RetentionCampaignService {
 		CampaignRow campaign = campaignRepository.findById(businessId, campaignId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND",
 						"Không tìm thấy kịch bản chăm sóc khách hàng."));
+		verifyCampaignBranchAccess(token, membership, businessId, campaign.branchId(), !dryRun);
 		if (!dryRun && !campaign.isEnabled()) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CAMPAIGN_DISABLED",
 					"Kịch bản đang tắt. Vui lòng bật kịch bản trước khi gửi tin nhắn.");
@@ -154,7 +174,14 @@ public class RetentionCampaignService {
 
 		String brandName = resolveBrandName(membership);
 		Instant now = Instant.now();
-		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, campaign.branchId());
+		UUID candidateBranchId = campaign.branchId();
+		if (candidateBranchId == null && !isBusinessWideRole(membership.roleName())) {
+			List<BranchRow> assigned = accountRepository.findBranches(token, businessId);
+			if (assigned.size() == 1) {
+				candidateBranchId = assigned.get(0).id();
+			}
+		}
+		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, candidateBranchId);
 		List<EligibleCustomerPreviewDto> recipients = evaluateRecipients(campaign, candidates, brandName, now);
 
 		int sentCount = dryRun ? 0 : recipients.size();
@@ -175,9 +202,23 @@ public class RetentionCampaignService {
 
 	public byte[] exportExcel(String token, UUID userId, UUID businessId, UUID branchId) {
 		MembershipRow membership = requireMembership(token, userId, businessId);
+		if (branchId != null) {
+			verifyBranchAccess(token, businessId, branchId);
+		}
 		String brandName = resolveBrandName(membership);
 		List<CampaignRow> campaigns = campaignRepository.findByBusiness(businessId, branchId);
-		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, branchId);
+		UUID candidateBranchId = branchId;
+		if (branchId == null && !isBusinessWideRole(membership.roleName())) {
+			List<BranchRow> assigned = accountRepository.findBranches(token, businessId);
+			Set<UUID> allowed = assigned.stream().map(BranchRow::id).collect(Collectors.toSet());
+			campaigns = campaigns.stream()
+					.filter(c -> c.branchId() == null || allowed.contains(c.branchId()))
+					.toList();
+			if (assigned.size() == 1) {
+				candidateBranchId = assigned.get(0).id();
+			}
+		}
+		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, candidateBranchId);
 		Instant now = Instant.now();
 
 		try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -410,6 +451,64 @@ public class RetentionCampaignService {
 	private static boolean canManage(MembershipRow membership) {
 		String role = membership.roleName();
 		return role != null && MANAGER_ROLES.contains(role.toUpperCase(Locale.ROOT));
+	}
+
+	private static boolean isBusinessWideRole(String roleName) {
+		return "OWNER".equalsIgnoreCase(roleName)
+				|| "SUPPORT_READONLY".equalsIgnoreCase(roleName)
+				|| "PLATFORM_ADMIN".equalsIgnoreCase(roleName);
+	}
+
+	private void verifyBranchAccess(String token, UUID businessId, UUID branchId) {
+		if (branchId == null) {
+			return;
+		}
+		BranchRow branch = accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> ApiException.notFound("BRANCH_NOT_FOUND", "Không tìm thấy chi nhánh."));
+		if (!businessId.equals(branch.businessId())) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN", "Chi nhánh không thuộc cơ sở này.");
+		}
+	}
+
+	private Set<UUID> allowedBranchIds(String token, UUID businessId) {
+		return accountRepository.findBranches(token, businessId).stream()
+				.map(BranchRow::id)
+				.collect(Collectors.toSet());
+	}
+
+	private UUID resolveBranchForMutation(String token, MembershipRow membership, UUID businessId, UUID requestedBranchId) {
+		if (requestedBranchId != null) {
+			verifyBranchAccess(token, businessId, requestedBranchId);
+			return requestedBranchId;
+		}
+		if (isBusinessWideRole(membership.roleName())) {
+			return null;
+		}
+		List<BranchRow> assigned = accountRepository.findBranches(token, businessId);
+		if (assigned.size() == 1) {
+			return assigned.get(0).id();
+		}
+		if (assigned.isEmpty()) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN",
+					"Bạn chưa được phân quyền chi nhánh nào để thao tác kịch bản chăm sóc.");
+		}
+		throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "BRANCH_REQUIRED",
+				"Vui lòng chọn chi nhánh áp dụng kịch bản chăm sóc.");
+	}
+
+	private void verifyCampaignBranchAccess(String token, MembershipRow membership, UUID businessId,
+			UUID campaignBranchId, boolean forMutation) {
+		if (isBusinessWideRole(membership.roleName())) {
+			return;
+		}
+		if (campaignBranchId != null) {
+			verifyBranchAccess(token, businessId, campaignBranchId);
+			return;
+		}
+		if (forMutation) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "BRANCH_FORBIDDEN",
+					"Chỉ Chủ cơ sở mới được chỉnh sửa, gửi hoặc xóa kịch bản áp dụng toàn cơ sở.");
+		}
 	}
 
 	private static String resolveBrandName(MembershipRow membership) {

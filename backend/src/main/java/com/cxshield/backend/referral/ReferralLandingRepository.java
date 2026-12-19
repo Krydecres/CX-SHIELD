@@ -57,11 +57,11 @@ public class ReferralLandingRepository {
 		try {
 			return db.one(db.service(), ReferralDetailRow.class, """
 					select r.id,
-					       coalesce(r.code, r.referral_code) as code,
+					       r.code as code,
 					       coalesce(r.business_id, c.business_id) as business_id,
 					       r.branch_id,
 					       r.referrer_customer_id,
-					       r.status,
+					       r.status::text as status,
 					       r.created_at,
 					       coalesce(b.display_name, b.brand_name) as business_name,
 					       br.name as branch_name,
@@ -73,7 +73,7 @@ public class ReferralLandingRepository {
 					left join customers c on c.id = r.referrer_customer_id
 					left join businesses b on b.id = coalesce(r.business_id, c.business_id)
 					left join branches br on br.id = r.branch_id
-					where upper(coalesce(r.code, r.referral_code, '')) = ?
+					where upper(coalesce(r.code, '')) = ?
 					limit 1
 					""", normalized);
 		}
@@ -242,15 +242,43 @@ public class ReferralLandingRepository {
 					: v);
 			return;
 		}
+		Instant ts = updatedAt == null ? Instant.now() : updatedAt;
 		try {
-			Map<String, Object> updates = new LinkedHashMap<>();
-			updates.put("status", "CONVERTED");
-			updates.put("referee_voucher_id", voucherId);
-			updates.put("updated_at", updatedAt.toString());
-			db.updateColumns(db.service(), "referrals", updates, "id = ?", referralId);
+			if (voucherId != null) {
+				db.update(db.service(), """
+						update referrals
+						set status = 'CONVERTED',
+						    referee_voucher_id = case
+						        when exists (select 1 from vouchers where id = ?) then ?
+						        else referee_voucher_id
+						    end,
+						    updated_at = ?
+						where id = ?
+						""", voucherId, voucherId, ts, referralId);
+			}
+			else {
+				db.update(db.service(), """
+						update referrals
+						set status = 'CONVERTED',
+						    updated_at = ?
+						where id = ?
+						""", ts, referralId);
+			}
 		}
-		catch (DatabaseException ignored) {
-			// Best-effort
+		catch (DatabaseException ex) {
+			try {
+				db.update(db.service(), "update referrals set status = 'CONVERTED', updated_at = ? where id = ?",
+						ts, referralId);
+			}
+			catch (DatabaseException ignored) {
+				try {
+					db.update(db.service(), "update referrals set status = 'SUCCESSFUL', updated_at = ? where id = ?",
+							ts, referralId);
+				}
+				catch (DatabaseException ignoredAgain) {
+					// Best-effort
+				}
+			}
 		}
 	}
 

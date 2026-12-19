@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.db.Db;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Repository
@@ -42,6 +43,7 @@ public class SocialReviewPostRepository {
         return db.update(db.service(), "delete from social_review_posts where branch_id = ? and id = ?", branchId, id) > 0;
     }
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record PostRow(UUID id, @JsonProperty("business_id") UUID businessId,
             @JsonProperty("branch_id") UUID branchId, @JsonProperty("review_id") UUID reviewId,
             @JsonProperty("created_by") UUID createdBy, String format, String template, String quote,

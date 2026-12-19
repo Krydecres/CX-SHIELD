@@ -35,6 +35,13 @@ class PrivacyServiceTest {
         assertThat(service.savePolicy("token",user,business,new UpsertPolicy("CUSTOMER_PROFILE","ANONYMIZE",365,true))).isEqualTo(expected);
     }
 
+    @Test void ownerCanSaveSurveyResponseAnonymizationPolicy(){
+        when(accounts.findActiveMemberships("token",user)).thenReturn(List.of(new MembershipRow(UUID.randomUUID(),business,"ACTIVE",new RoleRef("OWNER"),null)));
+        var expected=new Policy(UUID.randomUUID(),"SURVEY_RESPONSE","ANONYMIZE",30,true,null);
+        when(repository.savePolicy(eq(business),any())).thenReturn(expected);
+        assertThat(service.savePolicy("token",user,business,new UpsertPolicy("SURVEY_RESPONSE","ANONYMIZE",30,true))).isEqualTo(expected);
+    }
+
     @Test void staffCannotReadPrivacySettings(){
         when(accounts.findActiveMemberships("token",user)).thenReturn(List.of(new MembershipRow(UUID.randomUUID(),business,"ACTIVE",new RoleRef("STAFF"),null)));
         assertThatThrownBy(()->service.settings("token",user,business)).isInstanceOf(ApiException.class).hasMessageContaining("chủ doanh nghiệp");

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.cxshield.backend.account.AccountRepository;
+import com.cxshield.backend.account.AccountRepository.BranchRow;
 import com.cxshield.backend.account.AccountRepository.BusinessRow;
 import com.cxshield.backend.account.AccountRepository.MembershipRow;
 import com.cxshield.backend.account.AccountRepository.RoleRef;
@@ -174,5 +176,64 @@ class RetentionCampaignServiceTest {
 			assertThat(wb.getSheetAt(0).getPhysicalNumberOfRows()).isGreaterThanOrEqualTo(4);
 			assertThat(wb.getSheetAt(1).getPhysicalNumberOfRows()).isGreaterThanOrEqualTo(2);
 		}
+	}
+
+	@Test
+	void branchManagerCannotAccessOrMutateAnotherBranchCampaigns() {
+		UUID bmId = UUID.randomUUID();
+		UUID br1 = UUID.randomUUID();
+		UUID br2 = UUID.randomUUID();
+		String bmToken = "bm-br1-token";
+
+		BusinessRow business = new BusinessRow(businessId, "Highland Coffee", "Highland Coffee Q1", "FNB",
+				"0901234567", null, "#1E40AF");
+		BranchRow br1Row = new BranchRow(br1, businessId, "BR1", "Chi nhánh 1", null, null, "ACTIVE", null);
+		BranchRow br2Row = new BranchRow(br2, businessId, "BR2", "Chi nhánh 2", null, null, "ACTIVE", null);
+
+		when(accountRepository.findActiveMemberships(bmToken, bmId))
+				.thenReturn(List.of(new MembershipRow(UUID.randomUUID(), businessId, "ACTIVE",
+						new RoleRef("BRANCH_MANAGER"), business)));
+		when(accountRepository.findBranches(bmToken, businessId)).thenReturn(List.of(br1Row));
+		when(accountRepository.findBranch(bmToken, br1)).thenReturn(Optional.of(br1Row));
+		when(accountRepository.findBranch(bmToken, br2)).thenReturn(Optional.empty());
+		when(accountRepository.findBranch("owner-token", br2)).thenReturn(Optional.of(br2Row));
+
+		// OWNER tạo kịch bản cho BR2
+		RetentionCampaignDto br2Campaign = service.create("owner-token", ownerId, businessId,
+				new UpsertRetentionCampaignRequest(
+						br2, "Kịch bản riêng BR2", RetentionCampaignDtos.TRIGGER_INACTIVE_30_DAYS, 30,
+						RetentionCampaignDtos.CHANNEL_SMS, "Chào {customer_name}, mời quay lại BR2!", null, null, true));
+
+		// BRANCH_MANAGER của BR1 tạo/xem/chạy/sửa/xóa/export cho BR2 -> bị chặn 404 BRANCH_NOT_FOUND
+		assertThatThrownBy(() -> service.create(bmToken, bmId, businessId,
+				new UpsertRetentionCampaignRequest(
+						br2, "Tạo chéo BR2", RetentionCampaignDtos.TRIGGER_INACTIVE_30_DAYS, 30,
+						RetentionCampaignDtos.CHANNEL_SMS, "Chào {customer_name}, mời quay lại BR2!", null, null, true)))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.list(bmToken, bmId, businessId, br2))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.execute(bmToken, bmId, businessId, br2Campaign.id(), true))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.delete(bmToken, bmId, businessId, br2Campaign.id()))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		assertThatThrownBy(() -> service.exportExcel(bmToken, bmId, businessId, br2))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		// Danh sách không truyền branchId của BR1 manager không chứa kịch bản BR2
+		assertThat(service.list(bmToken, bmId, businessId, null).items())
+				.extracting(RetentionCampaignDto::id)
+				.doesNotContain(br2Campaign.id());
+
+		// Tạo & quản lý kịch bản của chính BR1 vẫn hoạt động bình thường
+		RetentionCampaignDto br1Campaign = service.create(bmToken, bmId, businessId,
+				new UpsertRetentionCampaignRequest(
+						br1, "Kịch bản riêng BR1", RetentionCampaignDtos.TRIGGER_INACTIVE_30_DAYS, 30,
+						RetentionCampaignDtos.CHANNEL_SMS, "Chào {customer_name}, mời quay lại BR1!", null, null, true));
+		assertThat(br1Campaign.branchId()).isEqualTo(br1);
+		service.delete(bmToken, bmId, businessId, br1Campaign.id());
 	}
 }
