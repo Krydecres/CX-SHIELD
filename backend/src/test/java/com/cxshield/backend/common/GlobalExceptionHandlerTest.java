@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import com.cxshield.backend.db.DatabaseException;
 
 class GlobalExceptionHandlerTest {
 
@@ -34,6 +35,11 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/api/v1/test-crash")
 		public String crash() {
 			throw new RuntimeException("Sensitive JDBC SQL details");
+		}
+
+		@GetMapping("/api/v1/test-duplicate")
+		public String duplicate() {
+			throw new DatabaseException(409, "23505", "duplicate key value violates unique constraint loyalty_tiers_business_min_points_uidx");
 		}
 	}
 
@@ -71,6 +77,14 @@ class GlobalExceptionHandlerTest {
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
 				.andExpect(jsonPath("$.message").value("Đã xảy ra lỗi máy chủ, vui lòng thử lại sau."));
+	}
+
+	@Test
+	void duplicateTierThreshold_returns409WithoutLeakingDatabaseDetails() throws Exception {
+		mockMvc.perform(get("/api/v1/test-duplicate"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("CONFLICT"))
+				.andExpect(jsonPath("$.message").value("Giá trị này đã tồn tại trong cơ sở."));
 	}
 
 }

@@ -114,6 +114,10 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(DatabaseException.class)
 	ResponseEntity<ApiErrorResponse> handleSupabase(DatabaseException ex) {
+		if (ex.isUniqueViolation()) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ApiErrorResponse("CONFLICT", "Giá trị này đã tồn tại trong cơ sở."));
+		}
 		if (ex.isPermissionDenied()) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(new ApiErrorResponse("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này."));
