@@ -131,7 +131,7 @@ class RetentionCampaignServiceTest {
 	@Test
 	void executeMatchesAllThreeTriggersAndUpdatesStats() {
 		Instant now = Instant.now();
-		LocalDate today = LocalDate.now();
+		LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
 		repository.seedCandidatesForTest(businessId, List.of(
 				new CustomerCandidateRow(UUID.randomUUID(), "Lan Sinh Nhật", "0901000111", "PROMOTERS",
 						now.minus(3, ChronoUnit.DAYS), today, "BDAY-99", now.plus(10, ChronoUnit.DAYS)),
