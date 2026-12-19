@@ -69,7 +69,8 @@ BEGIN
         JOIN public.survey_sessions s ON s.id = sr.session_id
         JOIN public.pos_transactions pt ON pt.id = s.pos_transaction_id
         JOIN public.pos_integrations i ON i.id = pt.integration_id
-        JOIN public.customers c ON c.business_id = i.business_id AND c.phone = pt.customer_phone
+        JOIN public.branches b ON b.id = i.branch_id
+        JOIN public.customers c ON c.business_id = b.business_id AND c.phone = pt.customer_phone
        WHERE sr.id = p_source_id LIMIT 1;
       IF v_customer IS NULL THEN
         INSERT INTO public.customers (id, business_id)
@@ -77,18 +78,20 @@ BEGIN
       END IF;
     END IF;
   ELSE
-    SELECT i.business_id, c.id INTO p_business_id, v_customer
+    SELECT b.business_id, c.id INTO p_business_id, v_customer
       FROM public.pos_transactions pt
       JOIN public.pos_integrations i ON i.id = pt.integration_id
-      LEFT JOIN public.customers c ON c.business_id = i.business_id AND c.phone = pt.customer_phone
+      JOIN public.branches b ON b.id = i.branch_id
+      LEFT JOIN public.customers c ON c.business_id = b.business_id AND c.phone = pt.customer_phone
      WHERE pt.id = p_source_id;
     IF NOT FOUND THEN RETURN 0; END IF;
   END IF;
   v_customer := COALESCE(v_customer, p_customer_id);
   IF v_customer IS NULL AND p_source_type = 'PAYMENT_SUCCESS' THEN
     INSERT INTO public.customers (id, business_id, phone)
-      SELECT gen_random_uuid(), i.business_id, pt.customer_phone
+      SELECT gen_random_uuid(), b.business_id, pt.customer_phone
         FROM public.pos_transactions pt JOIN public.pos_integrations i ON i.id = pt.integration_id
+        JOIN public.branches b ON b.id = i.branch_id
        WHERE pt.id = p_source_id RETURNING id INTO v_customer;
   END IF;
   IF v_customer IS NULL THEN RETURN 0; END IF;
