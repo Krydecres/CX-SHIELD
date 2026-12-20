@@ -2,15 +2,15 @@
 
 ## 1. Thông tin chung
 - **Subtask QA:** `SCRUM-437` | **Story:** `SCRUM-171` | **Task code:** `SCRUM-301` (Dong Gun Lê Ngô, PR #97)
-- **Người kiểm thử:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 18/12/2026
-- **Môi trường:** Backend Spring Boot (`localhost:8080`) kết nối Supabase thật (`rpfuwnwanlbovozkykee`), Flutter 3.47.3, commit `dev@54799fc`
+- **Người kiểm thử:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 20/12/2026 (retest trên `dev@ccbd1e6`)
+- **Môi trường:** Backend Spring Boot (`localhost:8080`) kết nối Supabase thật (`rpfuwnwanlbovozkykee`), Flutter 3.47.3, commit `dev@ccbd1e6`
 - **Kết quả Unit Test:** Backend `ComplaintVoiceServiceTest (7/7 PASS)`; Frontend `complaint_voice_test.dart (3/3 PASS)`
 - **Postman Collection:** `testing/SCRUM-437/postman/SCRUM-437_E20_3.postman_collection.json`
 
 ## 2. Tổng hợp kết quả
 | Tổng test case | PASS | FAIL | BLOCKED | Trạng thái đề xuất |
 |---:|---:|---:|---:|---|
-| **6** | **5** | **0** | **1** | In Review (code E20.3 đạt UT 10/10; luồng live bị chặn bởi SCRUM-638 từ E31.1) |
+| **6** | **5** | **0** | **1** | Blocked (code E20.3 đạt UT 10/10; luồng live trên Supabase còn bị chặn 403 bởi SCRUM-638 từ E31.1) |
 
 ## 3. Chi tiết kết quả & bằng chứng
 | ID | Tên Test Case | Trạng thái | Bằng chứng |
@@ -23,6 +23,5 @@
 | TC-06 | Kiểm tra Postman Collection & rà soát mã nguồn PR #97 | **PASS** | `testing/SCRUM-437/evidence/../postman/SCRUM-437_E20_3.postman_collection.json` |
 
 ## 4. Lỗi phát hiện & Ghi chú
-- SCRUM-638 (Highest — Blocker từ SCRUM-300 / Huỳnh Gia Phong): Bảng `compensation_requests` chưa được chạy migration trên Supabase khiến `ComplaintService.getDetail` (được `ComplaintVoiceService.attachVoice` gọi sau khi lưu file) trả HTTP 502.
-- *Ghi chú môi trường Sprint 3:* Trong quá trình chuẩn bị dữ liệu kiểm thử, phát hiện thêm lỗi hồi quy `SCRUM-637` (Highest — `POST /api/v1/surveys/rate` trả 502 do thiếu hàm `award_loyalty_points` từ `SCRUM-296`) và `SCRUM-638` (Highest — thiếu bảng `compensation_requests` từ `SCRUM-300`); cả hai đã được mở Bug gán cho Huỳnh Gia Phong.
-- Toàn bộ dữ liệu kiểm thử (`QA Sprint3 1812` và 4 tài khoản QA) đã được xóa sạch khỏi Supabase sau khi hoàn tất.
+- **SCRUM-638 (Highest — Blocker từ SCRUM-300 / Huỳnh Gia Phong — RETEST CHƯA ĐẠT, chuyển lại `To Do`):** Sau PR #134, bảng `public.compensation_requests` đã tồn tại trên Supabase nên không còn trả 502, nhưng dòng 64 của `database/n6_e31_1_compensation_delivery.sql` thực hiện `REVOKE ALL ON public.compensation_requests FROM anon, authenticated;` trong khi `ComplaintRepository.findTickets` (dòng 54–62) truy vấn `LEFT JOIN compensation_requests` bằng phiên `db.user(token)` (`role = authenticated`). Do đó hễ chi nhánh có >= 1 khiếu nại, `OWNER` / `BRANCH_MANAGER` gọi `GET /complaints`, `GET /complaints/{id}` hoặc `POST /voice` đều bị PostgreSQL trả `42501 permission denied for table compensation_requests` → HTTP `403 FORBIDDEN`.
+- Toàn bộ dữ liệu kiểm thử (`QA Sprint3 Retest 1912`) đã được xóa sạch khỏi Supabase sau khi hoàn tất.

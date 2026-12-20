@@ -3,7 +3,7 @@
 - **Subtask QA:** `SCRUM-439` (Story `SCRUM-171`, Task code `SCRUM-301`, Dev: Dong Gun Lê Ngô)
 - **Tệp script tự động:** `e2e/scrum_301_e20_3_voice_crm.spec.js`
 - **Tích hợp CI:** `.github/workflows/smoke-test.yml` (chạy tự động Nhóm A trên `SPRING_PROFILES_ACTIVE=smoke`)
-- **Người thực hiện:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 18/12/2026
+- **Người thực hiện:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 20/12/2026 (retest trên `dev@ccbd1e6`)
 
 ## Danh sách Test Cases Tự Động (8 TCs)
 
@@ -14,6 +14,6 @@
 | TC-03 | Playwright [Nhóm A]: GET tải file ghi âm không token trả 401 | **PASS** | `AUTO_playwright_smoke.txt, AUTO_playwright_supabase_run_1.txt` |
 | TC-04 | Playwright [Nhóm A]: JWT giả mạo trả 401 | **PASS** | `AUTO_playwright_smoke.txt, AUTO_playwright_supabase_run_1.txt` |
 | TC-05 | Playwright [Nhóm A]: Authorization Bearer rỗng trả 401 | **PASS** | `AUTO_playwright_smoke.txt, AUTO_playwright_supabase_run_1.txt` |
-| TC-06 | Playwright [Nhóm B]: OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công | **BLOCKED** | `AUTO_playwright_supabase_run_1.txt (502 bởi SCRUM-638)` |
+| TC-06 | Playwright [Nhóm B]: OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công | **BLOCKED** | `AUTO_playwright_supabase_run_1.txt (403 bởi SCRUM-638)` |
 | TC-07 | Playwright [Nhóm B]: Từ chối file sai định dạng (.txt) và thời lượng âm | **PASS** | `AUTO_playwright_supabase_run_1.txt` |
 | TC-08 | Playwright [Nhóm B]: Thu ngân/Nhân viên và người ngoài bị chặn đính kèm/gỡ file (403/404) | **PASS** | `AUTO_playwright_supabase_run_1.txt` |

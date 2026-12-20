@@ -1,59 +1,72 @@
-=== SUPABASE DB VERIFICATION E25.2 & E25.3 (2026-12-18 21:31:02) ===
+=== SUPABASE DB VERIFICATION E25.2 & E25.3 — RETEST SCRUM-636 & SCRUM-635 (2026-12-20 21:36:21) ===
 
 --- public.referrals (HTTP 200, rows=2) ---
 [
   {
-    "id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "code": "QA252CN01",
-    "branch_id": "14f56955-1354-4aad-ab48-1cd222cd045c",
-    "status": "PENDING",
-    "created_at": "2026-12-18T14:30:23.03774+00:00"
+    "id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "status": "CONVERTED",
+    "referee_voucher_id": null,
+    "created_at": "2026-12-20T14:36:17.214777+00:00",
+    "updated_at": "2026-12-20T14:36:26.008152+00:00"
   },
   {
-    "id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-    "code": "QA252CN02",
-    "branch_id": "f49fc234-c587-4b9a-9cbf-de0e88e4d0cc",
-    "status": "PENDING",
-    "created_at": "2026-12-18T14:30:24.665127+00:00"
+    "id": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "code": "QA1912CN2",
+    "branch_id": "e1741bcb-a897-4281-bcc9-7ee88301d3c2",
+    "status": "CONVERTED",
+    "referee_voucher_id": null,
+    "created_at": "2026-12-20T14:36:17.663239+00:00",
+    "updated_at": "2026-12-20T14:36:27.88004+00:00"
   }
 ]
 
---- public.referral_clicks (HTTP 200, rows=4) ---
+--- public.referral_clicks (HTTP 200, rows=5) ---
 [
   {
-    "id": "984028d0-b670-4081-896f-4dcb56567a33",
-    "referral_id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-    "branch_id": null,
-    "referee_phone": "0988018201",
-    "voucher_code": "REF-HCCC2P",
-    "clicked_at": "2026-12-18T14:30:36.483161+00:00",
-    "converted_at": "2026-12-18T14:30:36.483161+00:00"
+    "id": "dfa0360f-7f41-42f1-80d2-cc7e73f435e1",
+    "referral_id": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "branch_id": "e1741bcb-a897-4281-bcc9-7ee88301d3c2",
+    "referee_phone": "0988019201",
+    "voucher_code": "REF-8NZR7U",
+    "clicked_at": "2026-12-20T14:36:27.88004+00:00",
+    "converted_at": "2026-12-20T14:36:27.88004+00:00"
   },
   {
-    "id": "ab0b67e9-6329-4ab5-b6ac-679c13d1613d",
-    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "branch_id": null,
-    "referee_phone": "0988018102",
-    "voucher_code": "REF-R24GMC",
-    "clicked_at": "2026-12-18T14:30:34.345784+00:00",
-    "converted_at": "2026-12-18T14:30:34.345784+00:00"
-  },
-  {
-    "id": "9208f0dd-80cb-4bff-a326-32bdaeafd976",
-    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "branch_id": null,
-    "referee_phone": "0988018101",
-    "voucher_code": "REF-HZK6V3",
-    "clicked_at": "2026-12-18T14:30:30.686638+00:00",
-    "converted_at": "2026-12-18T14:30:30.686638+00:00"
-  },
-  {
-    "id": "15cd6fc0-49b7-4069-9096-9a5058c57069",
-    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "branch_id": null,
+    "id": "aa0068be-fed3-4d0e-bdaf-1b880f150acb",
+    "referral_id": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "branch_id": "e1741bcb-a897-4281-bcc9-7ee88301d3c2",
     "referee_phone": null,
     "voucher_code": null,
-    "clicked_at": "2026-12-18T14:30:27.352085+00:00",
+    "clicked_at": "2026-12-20T14:36:26.642788+00:00",
+    "converted_at": null
+  },
+  {
+    "id": "12743d84-ffae-4208-9677-649d7ea7a004",
+    "referral_id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "referee_phone": "0988019102",
+    "voucher_code": "REF-49CATG",
+    "clicked_at": "2026-12-20T14:36:26.008152+00:00",
+    "converted_at": "2026-12-20T14:36:26.008152+00:00"
+  },
+  {
+    "id": "c3b8aa01-e214-4278-a60b-0aa6ef8c61bb",
+    "referral_id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "referee_phone": "0988019101",
+    "voucher_code": "REF-DMHUCH",
+    "clicked_at": "2026-12-20T14:36:24.341316+00:00",
+    "converted_at": "2026-12-20T14:36:24.341316+00:00"
+  },
+  {
+    "id": "f233e482-d519-4338-b787-c02a0e49d351",
+    "referral_id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "referee_phone": null,
+    "voucher_code": null,
+    "clicked_at": "2026-12-20T14:36:22.815709+00:00",
     "converted_at": null
   }
 ]
@@ -61,33 +74,33 @@
 --- public.v_referral_conversion_stats (HTTP 200, rows=2) ---
 [
   {
-    "referral_id": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-    "business_id": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "branch_id": "f49fc234-c587-4b9a-9cbf-de0e88e4d0cc",
-    "referrer_customer_id": "2892b8ea-ac11-4d18-b24d-c88abe57e8a8",
-    "referrer_name": "Trần Đại Sứ CN02",
-    "referrer_phone": "0900018222",
-    "code": "QA252CN02",
-    "status": "PENDING",
-    "created_at": "2026-12-18T14:30:24.665127+00:00",
-    "total_clicks": 1,
-    "total_conversions": 1,
-    "conversion_rate_percent": 100.0,
-    "last_converted_at": "2026-12-18T14:30:36.483161+00:00"
-  },
-  {
-    "referral_id": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "business_id": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "branch_id": "14f56955-1354-4aad-ab48-1cd222cd045c",
-    "referrer_customer_id": "78b33753-f433-4268-8968-ba453379d457",
+    "referral_id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "business_id": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "referrer_customer_id": "58faf675-238b-4420-8916-322e66d682ab",
     "referrer_name": "Nguyễn Đại Sứ CN01",
-    "referrer_phone": "0900018111",
-    "code": "QA252CN01",
-    "status": "PENDING",
-    "created_at": "2026-12-18T14:30:23.03774+00:00",
+    "referrer_phone": "0900019111",
+    "code": "QA1912CN1",
+    "status": "CONVERTED",
+    "created_at": "2026-12-20T14:36:17.214777+00:00",
     "total_clicks": 3,
     "total_conversions": 2,
     "conversion_rate_percent": 66.67,
-    "last_converted_at": "2026-12-18T14:30:34.345784+00:00"
+    "last_converted_at": "2026-12-20T14:36:26.008152+00:00"
+  },
+  {
+    "referral_id": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "business_id": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "branch_id": "e1741bcb-a897-4281-bcc9-7ee88301d3c2",
+    "referrer_customer_id": "3b7af682-cb60-404e-9a35-fce518111198",
+    "referrer_name": "Trần Đại Sứ CN02",
+    "referrer_phone": "0900019222",
+    "code": "QA1912CN2",
+    "status": "CONVERTED",
+    "created_at": "2026-12-20T14:36:17.663239+00:00",
+    "total_clicks": 2,
+    "total_conversions": 1,
+    "conversion_rate_percent": 50.0,
+    "last_converted_at": "2026-12-20T14:36:27.88004+00:00"
   }
 ]

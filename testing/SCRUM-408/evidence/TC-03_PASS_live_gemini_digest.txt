@@ -1,0 +1,75 @@
+=== SCRUM-408 [E11.3] LIVE GOOGLE GEMINI AI DIGEST VERIFICATION (2026-12-20 22:13:58) ===
+Commit: dev@ccbd1e6 | Business: b81be9b0-5d53-4f6d-a323-c5833ed3304c
+
+--- 01. GET /ai/digests/settings -> HTTP 200 ---
+{
+  "enabled": false,
+  "frequency": "WEEKLY",
+  "sendDayTime": "MON 08:00",
+  "channels": [
+    "EMAIL"
+  ],
+  "sections": [
+    "OVERVIEW",
+    "BRANCHES",
+    "COMPLAINTS",
+    "TOPICS",
+    "RECOMMENDATIONS"
+  ],
+  "extraRecipients": [],
+  "lastSentPeriod": null,
+  "lastError": null,
+  "aiConfigured": true,
+  "emailConfigured": false
+}
+
+--- 02. [TC-03 LIVE GEMINI] POST /ai/digests?send=false -> HTTP 200 ---
+{
+  "digest": {
+    "id": "296ea110-d712-4e65-b281-ba9f86f22a3c",
+    "period": "2026-W50",
+    "summary": "Chi Nhánh Quận 1 ghi nhận không có lượt tương tác và đánh giá nào trong kỳ này.",
+    "text": "📊 Bản tin tuần 07/12/2026 – 13/12/2026 – Chi Nhánh Quận 1\n\nChi Nhánh Quận 1 ghi nhận không có lượt tương tác và đánh giá nào trong kỳ này.\n\nTỔNG QUAN\n• Lượt quét QR: 0\n• Hài lòng 4–5 sao: — trên 0 lượt đánh giá\n• Chuyển sang kênh đánh giá: 0\n\nCHI NHÁNH\n• Chi Nhánh Quận 1: 0 lượt quét, hài lòng —\n\nKHIẾU NẠI\n• 0 khiếu nại, đã xử lý 0\n\nĐIỂM TÍCH CỰC\n• Không ghi nhận khiếu nại hoặc góp ý tiêu cực từ khách hàng trong kỳ này.\n\nCẦN CHÚ Ý\n• Số liệu lượt quét QR và đánh giá bằng không cho thấy dữ liệu hiện tại chưa đủ để kết luận về trải nghiệm khách hàng.\n• Sự thiếu vắng tương tác qua mã QR có thể làm mất đi kênh thu thập phản hồi quan trọng.\n\nĐỀ XUẤT\n• Kiểm tra lại vị trí đặt mã QR tại bàn để đảm bảo khách hàng dễ dàng nhìn thấy và quét.\n• Nhân viên phục vụ chủ động nhắc nhở và hướng dẫn khách hàng quét mã QR để đánh giá trải nghiệm.\n\n— Bản tin tự động từ CX-SHIELD (AI tổng hợp, vui lòng đối chiếu số liệu trên hệ thống).",
+    "details": {
+      "to": "2026-12-13",
+      "from": "2026-12-07",
+      "text": "📊 Bản tin tuần 07/12/2026 – 13/12/2026 – Chi Nhánh Quận 1\n\nChi Nhánh Quận 1 ghi nhận không có lượt tương tác và đánh giá nào trong kỳ này.\n\nTỔNG QUAN\n• Lượt quét QR: 0\n• Hài lòng 4–5 sao: — trên 0 lượt đánh giá\n• Chuyển sang kênh đánh giá: 0\n\nCHI NHÁNH\n• Chi Nhánh Quận 1: 0 lượt quét, hài lòng —\n\nKHIẾU NẠI\n• 0 khiếu nại, đã xử lý 0\n\nĐIỂM TÍCH CỰC\n• Không ghi nhận khiếu nại hoặc góp ý tiêu cực từ khách hàng trong kỳ này.\n\nCẦN CHÚ Ý\n• Số liệu lượt quét QR và đánh giá bằng không cho thấy dữ liệu hiện tại chưa đủ để kết luận về trải nghiệm khách hàng.\n• Sự thiếu vắng tương tác qua mã QR có thể làm mất đi kênh thu thập phản hồi quan trọng.\n\nĐỀ XUẤT\n• Kiểm tra lại vị trí đặt mã QR tại bàn để đảm bảo khách hàng dễ dàng nhìn thấy và quét.\n• Nhân viên phục vụ chủ động nhắc nhở và hướng dẫn khách hàng quét mã QR để đánh giá trải nghiệm.\n\n— Bản tin tự động từ CX-SHIELD (AI tổng hợp, vui lòng đối chiếu số liệu trên hệ thống).",
+      "model": "gemini-3.5-flash-lite",
+      "title": "Bản tin tuần 07/12/2026 – 13/12/2026",
+      "totals": {
+        "rated": 0,
+        "scans": 0,
+        "resolved": 0,
+        "redirects": 0,
+        "satisfied": 0,
+        "complaints": 0
+      },
+      "analysis": {
+        "risks": [
+          "Số liệu lượt quét QR và đánh giá bằng không cho thấy dữ liệu hiện tại chưa đủ để kết luận về trải nghiệm khách hàng.",
+          "Sự thiếu vắng tương tác qua mã QR có thể làm mất đi kênh thu thập phản hồi quan trọng."
+        ],
+        "actions": [
+          "Kiểm tra lại vị trí đặt mã QR tại bàn để đảm bảo khách hàng dễ dàng nhìn thấy và quét.",
+          "Nhân viên phục vụ chủ động nhắc nhở và hướng dẫn khách hàng quét mã QR để đánh giá trải nghiệm."
+        ],
+        "headline": "Chi Nhánh Quận 1 ghi nhận không có lượt tương tác và đánh giá nào trong kỳ này.",
+        "highlights": [
+          "Không ghi nhận khiếu nại hoặc góp ý tiêu cực từ khách hàng trong kỳ này."
+        ]
+      },
+      "previousTotals": {
+        "rated": 0,
+        "scans": 0,
+        "resolved": 0,
+        "redirects": 0,
+        "satisfied": 0,
+        "complaints": 0
+      }
+    },
+    "sentAt": null,
+    "createdAt": "2026-12-20T15:14:44.568462Z"
+  },
+  "deliveries": []
+}
+

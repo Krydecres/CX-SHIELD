@@ -7,12 +7,12 @@
 - **Playwright (Supabase thật):** 8/8 PASS × 3 lần liên tiếp (Supabase thật)
 - **Playwright (CI `smoke` profile — không env token):** 5/5 PASS, 3 skipped (Nhóm B cần env token)
 - **Flutter Widget Automation (3 lần liên tiếp):** 5/5 PASS × 3 lần liên tiếp (Flutter Widget)
-- **Người kiểm thử:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 18/12/2026
+- **Người kiểm thử:** Đặng Ngọc Châu (`NgokChou`) | **Ngày:** 20/12/2026 (retest trên `dev@ccbd1e6`)
 
 ## 2. Tổng hợp kết quả
 | Tổng test case | PASS | FAIL | BLOCKED | Trạng thái đề xuất |
 |---:|---:|---:|---:|---|
-| **13** | **13** | **0** | **0** | In Review |
+| **13** | **13** | **0** | **0** | Done |
 
 ## 3. Chi tiết kết quả & bằng chứng
 | ID | Tên Test Case | Trạng thái | Bằng chứng |
