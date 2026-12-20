@@ -11,7 +11,7 @@
 ## 2. Tổng hợp kết quả
 | Tổng test case | PASS | FAIL | BLOCKED | Trạng thái đề xuất |
 |---:|---:|---:|---:|---|
-| **8** | **8** | **0** | **0** | In Review |
+| **8** | **8** | **0** | **0** | Done |
 
 ## 3. Chi tiết kết quả & bằng chứng
 | ID | Tên Test Case | Trạng thái | Bằng chứng |

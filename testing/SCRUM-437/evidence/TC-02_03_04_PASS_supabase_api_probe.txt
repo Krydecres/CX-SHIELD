@@ -1,38 +1,84 @@
-=== SCRUM-437 [E20.3] API PROBE (2026-12-18 21:32:32) ===
+=== SCRUM-437 [E20.3] & RETEST SCRUM-638 API WHITE-BOX PROBE (Supabase thật) ===
+Timestamp: 2026-12-20 21:36:21 | Branch: dev@ccbd1e6
+Branch CN01=0e932c42-b4f8-4c81-902f-d9b65b0a7a13 (có 1 khiếu nại) | CN02=e1741bcb-a897-4281-bcc9-7ee88301d3c2 (0 khiếu nại) | Complaint feedbackId=1a545922-a8c5-4877-868c-69d6d78e4802
 
 --- 01. Không token -> 401 ---
-REQUEST: DELETE http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice
+REQUEST: DELETE http://localhost:8080/api/v1/branches/0e932c42-b4f8-4c81-902f-d9b65b0a7a13/complaints/1a545922-a8c5-4877-868c-69d6d78e4802/voice (Auth: NONE) body=NONE
 HTTP STATUS: 401
 null
 
---- 02. OWNER xem chi tiết khiếu nại -> 200 ---
-REQUEST: GET http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22
-HTTP STATUS: 502
+--- 02. OWNER xem danh sách khiếu nại trên CN02 (0 khiếu nại, không chạm findTickets) -> 200 [] ---
+REQUEST: GET http://localhost:8080/api/v1/branches/e1741bcb-a897-4281-bcc9-7ee88301d3c2/complaints (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 200
+[]
+
+--- 03. [RETEST SCRUM-638] OWNER xem danh sách khiếu nại D4-04 trên CN01 (có khiếu nại -> gọi findTickets LEFT JOIN compensation_requests bằng role authenticated) -> 403 FORBIDDEN (SQLSTATE 42501 do REVOKE ALL FROM authenticated) ---
+REQUEST: GET http://localhost:8080/api/v1/branches/0e932c42-b4f8-4c81-902f-d9b65b0a7a13/complaints (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 403
 {
-  "code": "UPSTREAM_ERROR",
-  "message": "Không kết nối được cơ sở dữ liệu, vui lòng thử lại."
+  "code": "FORBIDDEN",
+  "message": "Bạn không có quyền thực hiện thao tác này."
 }
 
---- 03. CASHIER gỡ file ghi âm -> 403/404 ---
-REQUEST: DELETE http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice
+--- 04. [RETEST SCRUM-638] OWNER xem chi tiết khiếu nại D4-05 -> 403 FORBIDDEN (SQLSTATE 42501) ---
+REQUEST: GET http://localhost:8080/api/v1/branches/0e932c42-b4f8-4c81-902f-d9b65b0a7a13/complaints/1a545922-a8c5-4877-868c-69d6d78e4802 (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Bạn không có quyền thực hiện thao tác này."
+}
+
+--- 05. Tệp sai định dạng (.txt) -> 422 ---
+{
+  "code": "INVALID_VOICE_FILE",
+  "message": "Định dạng ghi âm không được hỗ trợ. Chỉ chấp nhận: audio/webm, audio/ogg, audio/mp4, audio/mpeg, audio/wav"
+}
+
+--- 06. Thời lượng âm (-5) -> 422 ---
+{
+  "code": "INVALID_VOICE_DURATION",
+  "message": "Thời lượng ghi âm phải từ 0 đến 3600 giây."
+}
+
+--- 07. [RETEST SCRUM-638] OWNER đính kèm tệp .wav hợp lệ (14s) -> 403 ---
+{
+  "code": "FORBIDDEN",
+  "message": "Bạn không có quyền thực hiện thao tác này."
+}
+
+--- 08. CASHIER bị chặn gỡ file ghi âm -> 403/404 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/0e932c42-b4f8-4c81-902f-d9b65b0a7a13/complaints/1a545922-a8c5-4877-868c-69d6d78e4802/voice (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 403
+{
+  "code": "VOICE_MANAGE_FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được gỡ tệp âm thanh khiếu nại."
+}
+
+--- 09. OUTSIDER bị chặn tải file ghi âm -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/0e932c42-b4f8-4c81-902f-d9b65b0a7a13/complaints/1a545922-a8c5-4877-868c-69d6d78e4802/voice/download (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 404
 {
   "code": "BRANCH_NOT_FOUND",
   "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
 }
 
---- 04. OUTSIDER tải file ghi âm -> 403/404 ---
-REQUEST: GET http://localhost:8080/api/v1/branches/14f56955-1354-4aad-ab48-1cd222cd045c/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice/download
-HTTP STATUS: 404
-{
-  "code": "BRANCH_NOT_FOUND",
-  "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
-}
-
---- 05. Sai chi nhánh (CN02) tải file CN01 -> 404 ---
-REQUEST: GET http://localhost:8080/api/v1/branches/f49fc234-c587-4b9a-9cbf-de0e88e4d0cc/complaints/3f5291ca-803c-4780-83de-556b1a6b3d22/voice/download
+--- 10. Sai chi nhánh (CN02) tải file CN01 -> 404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/e1741bcb-a897-4281-bcc9-7ee88301d3c2/complaints/1a545922-a8c5-4877-868c-69d6d78e4802/voice/download (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 404
 {
   "code": "COMPLAINT_NOT_FOUND",
   "message": "Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."
 }
+
+--- 11. Kiểm tra bảng public.feedbacks & public.compensation_requests (service_role) trên Supabase ---
+feedbacks (service_role) HTTP 200: [
+  {
+    "id": "1a545922-a8c5-4877-868c-69d6d78e4802",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "voice_record_url": "/uploads/voices/d73acaf0-8492-449b-899b-47445885b719.wav",
+    "voice_duration_seconds": 14,
+    "transcript_text": "Khách phản ánh món ra trễ 25 phút",
+    "status": "NEW"
+  }
+]
+compensation_requests (service_role) HTTP 200: []

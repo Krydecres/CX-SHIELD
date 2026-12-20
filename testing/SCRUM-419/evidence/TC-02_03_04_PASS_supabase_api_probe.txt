@@ -1,75 +1,75 @@
-=== SCRUM-419 [E25.3] API WHITE-BOX PROBE (Supabase thật) ===
-Timestamp: 2026-12-18 21:30:37
-Business: 46947db4-c80c-4d23-acaa-b66a317de395 | CN01=14f56955-1354-4aad-ab48-1cd222cd045c | CN02=f49fc234-c587-4b9a-9cbf-de0e88e4d0cc
+=== SCRUM-419 [E25.3] & RETEST SCRUM-635 API WHITE-BOX PROBE (Supabase thật) ===
+Timestamp: 2026-12-20 21:36:21 | Branch: dev@425eac4
+Business: 1ace4830-27ef-4aa8-8c2e-e7cba898ed77 | CN01=0e932c42-b4f8-4c81-902f-d9b65b0a7a13 | CN02=e1741bcb-a897-4281-bcc9-7ee88301d3c2
 
 --- 01. Không có JWT -> 401 ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics (Auth: NONE)
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics (Auth: NONE) body=NONE
 HTTP STATUS: 401
 null
 
 --- 02. OUTSIDER -> 403 BUSINESS_FORBIDDEN ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics (Auth: <REDACTED_JWT>)
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 403
 {
   "code": "BUSINESS_FORBIDDEN",
   "message": "Bạn không có quyền xem thống kê giới thiệu của cơ sở này."
 }
 
---- 03. OWNER mặc định 30 ngày -> 200 ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics (Auth: <REDACTED_JWT>)
+--- 03. OWNER mặc định 30 ngày (toàn cơ sở: CN01 + CN02) -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Thành công",
   "data": {
-    "businessId": "46947db4-c80c-4d23-acaa-b66a317de395",
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
     "branchId": null,
     "days": 30,
     "totalReferrals": 2,
-    "totalClicks": 4,
+    "totalClicks": 5,
     "totalConversions": 3,
-    "conversionRatePercent": 75.0,
+    "conversionRatePercent": 60.0,
     "topAmbassadors": [
       {
         "rank": 1,
-        "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-        "referrerCustomerId": "78b33753-f433-4268-8968-ba453379d457",
+        "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+        "referrerCustomerId": "58faf675-238b-4420-8916-322e66d682ab",
         "referrerName": "Nguyễn Đại Sứ CN01",
-        "referrerPhone": "0900018111",
-        "code": "QA252CN01",
+        "referrerPhone": "0900019111",
+        "code": "QA1912CN1",
         "clicks": 3,
         "conversions": 2,
         "conversionRatePercent": 66.67,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:34.345784Z"
+        "status": "CONVERTED",
+        "lastConvertedAt": "2026-12-20T14:36:26.008152Z"
       },
       {
         "rank": 2,
-        "referralId": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-        "referrerCustomerId": "2892b8ea-ac11-4d18-b24d-c88abe57e8a8",
+        "referralId": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+        "referrerCustomerId": "3b7af682-cb60-404e-9a35-fce518111198",
         "referrerName": "Trần Đại Sứ CN02",
-        "referrerPhone": "0900018222",
-        "code": "QA252CN02",
-        "clicks": 1,
+        "referrerPhone": "0900019222",
+        "code": "QA1912CN2",
+        "clicks": 2,
         "conversions": 1,
-        "conversionRatePercent": 100.0,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:36.483161Z"
+        "conversionRatePercent": 50.0,
+        "status": "CONVERTED",
+        "lastConvertedAt": "2026-12-20T14:36:27.880040Z"
       }
     ]
   },
-  "timestamp": "2026-12-18T14:30:42.916679300Z"
+  "timestamp": "2026-12-20T14:36:34.135491300Z"
 }
 
 --- 04. OWNER lọc CN01 -> 200 ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics?branchId=14f56955-1354-4aad-ab48-1cd222cd045c&days=30 (Auth: <REDACTED_JWT>)
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?branchId=0e932c42-b4f8-4c81-902f-d9b65b0a7a13&days=30 (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Thành công",
   "data": {
-    "businessId": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "branchId": "14f56955-1354-4aad-ab48-1cd222cd045c",
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "branchId": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
     "days": 30,
     "totalReferrals": 1,
     "totalClicks": 3,
@@ -78,24 +78,24 @@ HTTP STATUS: 200
     "topAmbassadors": [
       {
         "rank": 1,
-        "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-        "referrerCustomerId": "78b33753-f433-4268-8968-ba453379d457",
+        "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+        "referrerCustomerId": "58faf675-238b-4420-8916-322e66d682ab",
         "referrerName": "Nguyễn Đại Sứ CN01",
-        "referrerPhone": "0900018111",
-        "code": "QA252CN01",
+        "referrerPhone": "0900019111",
+        "code": "QA1912CN1",
         "clicks": 3,
         "conversions": 2,
         "conversionRatePercent": 66.67,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:34.345784Z"
+        "status": "CONVERTED",
+        "lastConvertedAt": "2026-12-20T14:36:26.008152Z"
       }
     ]
   },
-  "timestamp": "2026-12-18T14:30:46.132907300Z"
+  "timestamp": "2026-12-20T14:36:35.994929400Z"
 }
 
 --- 05. OWNER days=0 -> 422 INVALID_PERIOD ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics?days=0 (Auth: <REDACTED_JWT>)
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?days=0 (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 422
 {
   "code": "INVALID_PERIOD",
@@ -103,22 +103,22 @@ HTTP STATUS: 422
 }
 
 --- 06. OWNER days=366 -> 422 INVALID_PERIOD ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics?days=366 (Auth: <REDACTED_JWT>)
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?days=366 (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 422
 {
   "code": "INVALID_PERIOD",
   "message": "Khoảng thời gian thống kê phải từ 1 đến 365 ngày."
 }
 
---- 07. BM (CN01) lọc CN01 -> 200 ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics?branchId=14f56955-1354-4aad-ab48-1cd222cd045c (Auth: <REDACTED_JWT>)
+--- 07. [RETEST SCRUM-635] BM (chỉ quản lý CN01) KHÔNG truyền branchId -> 200 chỉ trả CN01, KHÔNG lộ CN02 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?days=30 (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Thành công",
   "data": {
-    "businessId": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "branchId": "14f56955-1354-4aad-ab48-1cd222cd045c",
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "branchId": null,
     "days": 30,
     "totalReferrals": 1,
     "totalClicks": 3,
@@ -127,72 +127,60 @@ HTTP STATUS: 200
     "topAmbassadors": [
       {
         "rank": 1,
-        "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-        "referrerCustomerId": "78b33753-f433-4268-8968-ba453379d457",
+        "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+        "referrerCustomerId": "58faf675-238b-4420-8916-322e66d682ab",
         "referrerName": "Nguyễn Đại Sứ CN01",
-        "referrerPhone": "0900018111",
-        "code": "QA252CN01",
+        "referrerPhone": "0900019111",
+        "code": "QA1912CN1",
         "clicks": 3,
         "conversions": 2,
         "conversionRatePercent": 66.67,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:34.345784Z"
+        "status": "CONVERTED",
+        "lastConvertedAt": "2026-12-20T14:36:26.008152Z"
       }
     ]
   },
-  "timestamp": "2026-12-18T14:30:55.475208300Z"
+  "timestamp": "2026-12-20T14:36:40.941362400Z"
 }
 
---- 08. BM (CN01) lọc CN02 (không thuộc quyền) -> 404 BRANCH_NOT_FOUND ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics?branchId=f49fc234-c587-4b9a-9cbf-de0e88e4d0cc (Auth: <REDACTED_JWT>)
+--- 08. BM (CN01) truyền branchId=CN01 -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?branchId=0e932c42-b4f8-4c81-902f-d9b65b0a7a13 (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 200
+{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "branchId": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "days": 30,
+    "totalReferrals": 1,
+    "totalClicks": 3,
+    "totalConversions": 2,
+    "conversionRatePercent": 66.67,
+    "topAmbassadors": [
+      {
+        "rank": 1,
+        "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+        "referrerCustomerId": "58faf675-238b-4420-8916-322e66d682ab",
+        "referrerName": "Nguyễn Đại Sứ CN01",
+        "referrerPhone": "0900019111",
+        "code": "QA1912CN1",
+        "clicks": 3,
+        "conversions": 2,
+        "conversionRatePercent": 66.67,
+        "status": "CONVERTED",
+        "lastConvertedAt": "2026-12-20T14:36:26.008152Z"
+      }
+    ]
+  },
+  "timestamp": "2026-12-20T14:36:42.788672800Z"
+}
+
+--- 09. BM (CN01) cố truyền branchId=CN02 -> 404 BRANCH_NOT_FOUND ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/referrals/analytics?branchId=e1741bcb-a897-4281-bcc9-7ee88301d3c2 (Auth: <REDACTED_JWT>) body=NONE
 HTTP STATUS: 404
 {
   "code": "BRANCH_NOT_FOUND",
   "message": "Không tìm thấy chi nhánh."
 }
 
---- 09. [SECURITY PROBE] BM (chỉ gán CN01) gọi KHÔNG truyền branchId ---
-REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/referrals/analytics (Auth: <REDACTED_JWT>)
-HTTP STATUS: 200
-{
-  "success": true,
-  "message": "Thành công",
-  "data": {
-    "businessId": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "branchId": null,
-    "days": 30,
-    "totalReferrals": 2,
-    "totalClicks": 4,
-    "totalConversions": 3,
-    "conversionRatePercent": 75.0,
-    "topAmbassadors": [
-      {
-        "rank": 1,
-        "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-        "referrerCustomerId": "78b33753-f433-4268-8968-ba453379d457",
-        "referrerName": "Nguyễn Đại Sứ CN01",
-        "referrerPhone": "0900018111",
-        "code": "QA252CN01",
-        "clicks": 3,
-        "conversions": 2,
-        "conversionRatePercent": 66.67,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:34.345784Z"
-      },
-      {
-        "rank": 2,
-        "referralId": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-        "referrerCustomerId": "2892b8ea-ac11-4d18-b24d-c88abe57e8a8",
-        "referrerName": "Trần Đại Sứ CN02",
-        "referrerPhone": "0900018222",
-        "code": "QA252CN02",
-        "clicks": 1,
-        "conversions": 1,
-        "conversionRatePercent": 100.0,
-        "status": "PENDING",
-        "lastConvertedAt": "2026-12-18T14:30:36.483161Z"
-      }
-    ]
-  },
-  "timestamp": "2026-12-18T14:31:02.036285300Z"
-}

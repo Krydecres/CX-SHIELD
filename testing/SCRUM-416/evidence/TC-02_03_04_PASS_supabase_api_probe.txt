@@ -1,9 +1,9 @@
-=== SCRUM-416 [E25.2] API WHITE-BOX PROBE (Supabase thật) ===
-Timestamp: 2026-12-18 21:30:24
-Referral Code CN01: QA252CN01 (referrerPhone=0900018111), CN02: QA252CN02
+=== SCRUM-416 [E25.2] & RETEST SCRUM-636 API WHITE-BOX PROBE (Supabase thật) ===
+Timestamp: 2026-12-20 21:36:21 | Branch: dev@ccbd1e6
+Referral Code CN01: QA1912CN1 (referrerPhone=0900019111), CN02: QA1912CN2 (referrerPhone=0900019222)
 
 --- 01. Mã sai định dạng -> 422 INVALID_REFERRAL_CODE ---
-REQUEST: GET http://localhost:8080/api/v1/public/referrals/bad%20code!! body=NONE
+REQUEST: GET http://localhost:8080/api/v1/public/referrals/bad%20code!! (Auth: NONE) body=NONE
 HTTP STATUS: 422
 {
   "code": "INVALID_REFERRAL_CODE",
@@ -11,7 +11,7 @@ HTTP STATUS: 422
 }
 
 --- 02. Mã không tồn tại -> 404 REFERRAL_NOT_FOUND ---
-REQUEST: GET http://localhost:8080/api/v1/public/referrals/NO_SUCH_999 body=NONE
+REQUEST: GET http://localhost:8080/api/v1/public/referrals/NO_SUCH_999 (Auth: NONE) body=NONE
 HTTP STATUS: 404
 {
   "code": "REFERRAL_NOT_FOUND",
@@ -19,17 +19,17 @@ HTTP STATUS: 404
 }
 
 --- 03. Mở trang nhận quà công khai CN01 (chưa đăng nhập) -> 200 ---
-REQUEST: GET http://localhost:8080/api/v1/public/referrals/QA252CN01 body=NONE
+REQUEST: GET http://localhost:8080/api/v1/public/referrals/QA1912CN1 (Auth: NONE) body=NONE
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Thành công",
   "data": {
-    "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "code": "QA252CN01",
-    "businessId": "46947db4-c80c-4d23-acaa-b66a317de395",
-    "businessName": "Quận 1",
-    "branchName": null,
+    "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "businessName": "Chi Nhánh Quận 1",
+    "branchName": "Chi Nhánh Quận 1",
     "primaryColor": "#F97316",
     "logoUrl": null,
     "referrerDisplayName": "Nguyễn Đại Sứ CN01",
@@ -41,11 +41,11 @@ HTTP STATUS: 200
     "totalClicks": 1,
     "totalClaims": 0
   },
-  "timestamp": "2026-12-18T14:30:28.445591600Z"
+  "timestamp": "2026-12-20T14:36:23.442609300Z"
 }
 
 --- 04. Nhận quà SĐT rỗng -> 422 PHONE_REQUIRED ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "  ", "refereeName": "QA"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "  ", "refereeName": "QA"}
 HTTP STATUS: 422
 {
   "code": "PHONE_REQUIRED",
@@ -53,7 +53,7 @@ HTTP STATUS: 422
 }
 
 --- 05. Nhận quà SĐT sai định dạng -> 422 INVALID_PHONE ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "12345", "refereeName": "QA"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "12345", "refereeName": "QA"}
 HTTP STATUS: 422
 {
   "code": "INVALID_PHONE",
@@ -61,7 +61,7 @@ HTTP STATUS: 422
 }
 
 --- 06. Tự giới thiệu bằng SĐT người mời (+84) -> 422 SELF_REFERRAL_NOT_ALLOWED ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "+84900018111", "refereeName": "Self"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "+84900019111", "refereeName": "Self"}
 HTTP STATUS: 422
 {
   "code": "SELF_REFERRAL_NOT_ALLOWED",
@@ -69,89 +69,138 @@ HTTP STATUS: 422
 }
 
 --- 07. Khách mới 1 nhận voucher CN01 -> 200 (alreadyClaimed=false) ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "0988018101", "refereeName": "Khách Mới 1"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "0988019101", "refereeName": "Khách Mới 1"}
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới.",
   "data": {
-    "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "code": "QA252CN01",
-    "voucherId": "9d2ac30c-3f3b-4a6d-aea5-10a9c07de818",
-    "voucherCode": "REF-HZK6V3",
+    "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "voucherId": "c1dcfc4a-0961-4ccc-9d4b-f946f30c26dd",
+    "voucherCode": "REF-DMHUCH",
     "rewardName": "Ưu đãi chào mừng khách mới giảm 15%",
     "rewardType": "DISCOUNT_PERCENT",
     "rewardValue": 15,
-    "businessName": "Quận 1",
-    "expiresAt": "2027-01-17T14:30:30.686638300Z",
+    "businessName": "Chi Nhánh Quận 1",
+    "expiresAt": "2027-01-19T14:36:24.341315900Z",
     "alreadyClaimed": false,
     "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới."
   },
-  "timestamp": "2026-12-18T14:30:31.418873200Z"
+  "timestamp": "2026-12-20T14:36:24.754406100Z"
 }
 
 --- 08. Khách mới 1 nhận lại (+84) -> 200 idempotent (alreadyClaimed=true) ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "+84988018101", "refereeName": "Khách Mới 1"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "+84988019101", "refereeName": "Khách Mới 1"}
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Số điện thoại này đã nhận voucher từ liên kết giới thiệu này. Dưới đây là mã ưu đãi của bạn.",
   "data": {
-    "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "code": "QA252CN01",
-    "voucherId": "9d2ac30c-3f3b-4a6d-aea5-10a9c07de818",
-    "voucherCode": "REF-HZK6V3",
+    "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "voucherId": "c1dcfc4a-0961-4ccc-9d4b-f946f30c26dd",
+    "voucherCode": "REF-DMHUCH",
     "rewardName": "Ưu đãi chào mừng khách mới giảm 15%",
     "rewardType": "DISCOUNT_PERCENT",
     "rewardValue": 15,
-    "businessName": "Quận 1",
-    "expiresAt": "2027-01-17T14:30:30.686638Z",
+    "businessName": "Chi Nhánh Quận 1",
+    "expiresAt": "2027-01-19T14:36:24.341316Z",
     "alreadyClaimed": true,
     "message": "Số điện thoại này đã nhận voucher từ liên kết giới thiệu này. Dưới đây là mã ưu đãi của bạn."
   },
-  "timestamp": "2026-12-18T14:30:32.908766100Z"
+  "timestamp": "2026-12-20T14:36:25.390082Z"
 }
 
 --- 09. Khách mới 2 nhận voucher CN01 -> 200 ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN01/claim body={"refereePhone": "0988018102", "refereeName": "Khách Mới 2"}
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN1/claim (Auth: NONE) body={"refereePhone": "0988019102", "refereeName": "Khách Mới 2"}
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới.",
   "data": {
-    "referralId": "f4ca59cb-3ce9-49d7-b40e-6459e2e36426",
-    "code": "QA252CN01",
-    "voucherId": "7f5bc748-f5b3-4151-820d-1a4b9c2a2e31",
-    "voucherCode": "REF-R24GMC",
+    "referralId": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "voucherId": "a0dd672d-f811-496b-aba7-0622379d33b4",
+    "voucherCode": "REF-49CATG",
     "rewardName": "Ưu đãi chào mừng khách mới giảm 15%",
     "rewardType": "DISCOUNT_PERCENT",
     "rewardValue": 15,
-    "businessName": "Quận 1",
-    "expiresAt": "2027-01-17T14:30:34.345784Z",
+    "businessName": "Chi Nhánh Quận 1",
+    "expiresAt": "2027-01-19T14:36:26.008152300Z",
     "alreadyClaimed": false,
     "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới."
   },
-  "timestamp": "2026-12-18T14:30:35.051983700Z"
+  "timestamp": "2026-12-20T14:36:26.432499Z"
 }
 
 --- 10. Mở & nhận 1 voucher cho CN02 -> 200 ---
-REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA252CN02/claim body={"refereePhone": "0988018201", "refereeName": "Khách Mới CN02"}
+REQUEST: GET http://localhost:8080/api/v1/public/referrals/QA1912CN2 (Auth: NONE) body=NONE
+HTTP STATUS: 200
+{
+  "success": true,
+  "message": "Thành công",
+  "data": {
+    "referralId": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "code": "QA1912CN2",
+    "businessId": "1ace4830-27ef-4aa8-8c2e-e7cba898ed77",
+    "businessName": "Chi Nhánh Quận 1",
+    "branchName": "Chi Nhánh Quận 3",
+    "primaryColor": "#F97316",
+    "logoUrl": null,
+    "referrerDisplayName": "Trần Đại Sứ CN02",
+    "rewardName": "Ưu đãi chào mừng khách mới giảm 15%",
+    "rewardDescription": "Áp dụng cho lần trải nghiệm đầu tiên qua lời mời bạn bè.",
+    "rewardType": "DISCOUNT_PERCENT",
+    "rewardValue": 15,
+    "status": "PENDING",
+    "totalClicks": 1,
+    "totalClaims": 0
+  },
+  "timestamp": "2026-12-20T14:36:27.253963800Z"
+}
+
+--- 11. Khách mới CN02 nhận voucher -> 200 ---
+REQUEST: POST http://localhost:8080/api/v1/public/referrals/QA1912CN2/claim (Auth: NONE) body={"refereePhone": "0988019201", "refereeName": "Khách Mới CN02"}
 HTTP STATUS: 200
 {
   "success": true,
   "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới.",
   "data": {
-    "referralId": "9b552077-ccdc-4d62-b13e-0b295b9c6eee",
-    "code": "QA252CN02",
-    "voucherId": "dd112be9-7502-4743-9f77-aa6e93ee981b",
-    "voucherCode": "REF-HCCC2P",
+    "referralId": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "code": "QA1912CN2",
+    "voucherId": "a6c36556-0f36-40b8-9220-7c849a9ac01c",
+    "voucherCode": "REF-8NZR7U",
     "rewardName": "Ưu đãi chào mừng khách mới giảm 15%",
     "rewardType": "DISCOUNT_PERCENT",
     "rewardValue": 15,
-    "businessName": "Quận 1",
-    "expiresAt": "2027-01-17T14:30:36.483160900Z",
+    "businessName": "Chi Nhánh Quận 1",
+    "expiresAt": "2027-01-19T14:36:27.880039900Z",
     "alreadyClaimed": false,
     "message": "Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới."
   },
-  "timestamp": "2026-12-18T14:30:37.190330400Z"
+  "timestamp": "2026-12-20T14:36:28.287405700Z"
 }
+
+--- 12. [RETEST SCRUM-636] Kiểm tra trực tiếp bảng public.referrals trên Supabase ---
+HTTP STATUS: 200 (all rows status == CONVERTED)
+[
+  {
+    "id": "544f22a2-e758-446d-8597-836a0db2dde2",
+    "code": "QA1912CN1",
+    "branch_id": "0e932c42-b4f8-4c81-902f-d9b65b0a7a13",
+    "status": "CONVERTED",
+    "referee_voucher_id": null,
+    "created_at": "2026-12-20T14:36:17.214777+00:00",
+    "updated_at": "2026-12-20T14:36:26.008152+00:00"
+  },
+  {
+    "id": "5f49ea57-1510-4a3c-91d0-b9f9cf0a78fa",
+    "code": "QA1912CN2",
+    "branch_id": "e1741bcb-a897-4281-bcc9-7ee88301d3c2",
+    "status": "CONVERTED",
+    "referee_voucher_id": null,
+    "created_at": "2026-12-20T14:36:17.663239+00:00",
+    "updated_at": "2026-12-20T14:36:27.88004+00:00"
+  }
+]

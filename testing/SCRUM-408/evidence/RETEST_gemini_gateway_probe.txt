@@ -1,0 +1,92 @@
+=== SCRUM-393 [E11.1] & SCRUM-408 [E11.3] GEMINI AI GATEWAY PROBE (dev@ccbd1e6) ===
+Timestamp: 2026-12-20 21:36:21 | Business: 1ace4830-27ef-4aa8-8c2e-e7cba898ed77
+
+--- 01. E11.1 GET /ai/topics (OWNER) -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/ai/topics (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 200
+[
+  {
+    "id": "af3a07df-bf17-4971-ba36-89a8b8737832",
+    "name": "Món ăn / đồ uống",
+    "active": true
+  },
+  {
+    "id": "466fbd94-45b7-4c15-9bef-71919e8d0855",
+    "name": "Phục vụ chậm",
+    "active": true
+  },
+  {
+    "id": "f72ccd1c-8d77-40b3-92d3-8f5157b704ba",
+    "name": "Thái độ nhân viên",
+    "active": true
+  },
+  {
+    "id": "a4954a69-3af3-4314-8df1-cee746afa4af",
+    "name": "Không gian ồn / chật",
+    "active": true
+  },
+  {
+    "id": "73ca8c51-5d72-4fee-9e1a-4da1449e86c9",
+    "name": "Vệ sinh",
+    "active": true
+  },
+  {
+    "id": "58219fd3-705e-4111-aa04-0dfb8f87850f",
+    "name": "Giá cả / hoá đơn",
+    "active": true
+  },
+  {
+    "id": "9238f696-c4bf-48ab-b6a8-4533562dc106",
+    "name": "Khác",
+    "active": true
+  }
+]
+
+--- 02. E11.1 POST /ai/feedback-topics/analyze khi chưa cấu hình GEMINI_API_KEY -> 503 AI_NOT_CONFIGURED ---
+REQUEST: POST http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/ai/feedback-topics/analyze (Auth: <REDACTED_JWT>) body={}
+HTTP STATUS: 503
+{
+  "code": "AI_NOT_CONFIGURED",
+  "message": "Chưa cấu hình khoá AI (GEMINI_API_KEY trong backend/.env). Thêm khoá rồi khởi động lại backend."
+}
+
+--- 03. E11.3 GET /ai/digests/settings (OWNER) -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/ai/digests/settings (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 200
+{
+  "enabled": false,
+  "frequency": "WEEKLY",
+  "sendDayTime": "MON 08:00",
+  "channels": [
+    "EMAIL"
+  ],
+  "sections": [
+    "OVERVIEW",
+    "BRANCHES",
+    "COMPLAINTS",
+    "TOPICS",
+    "RECOMMENDATIONS"
+  ],
+  "extraRecipients": [],
+  "lastSentPeriod": null,
+  "lastError": null,
+  "aiConfigured": false,
+  "emailConfigured": false
+}
+
+--- 04. E11.3 POST /ai/digests khi chưa cấu hình GEMINI_API_KEY -> 503 AI_NOT_CONFIGURED ---
+REQUEST: POST http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/ai/digests (Auth: <REDACTED_JWT>) body={"periodType": "WEEKLY"}
+HTTP STATUS: 503
+{
+  "code": "AI_NOT_CONFIGURED",
+  "message": "Chưa cấu hình khoá AI (GEMINI_API_KEY trong backend/.env). Thêm khoá rồi khởi động lại backend."
+}
+
+--- 05. E11.3 GET /ai/digests/settings (BRANCH_MANAGER) -> 403 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/1ace4830-27ef-4aa8-8c2e-e7cba898ed77/ai/digests/settings (Auth: <REDACTED_JWT>) body=NONE
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở được cấu hình bản tin AI."
+}
+

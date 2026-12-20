@@ -103,4 +103,27 @@ test.describe('SCRUM-295 [E25.3] Thống kê giới thiệu — Nhóm B (Supabas
     expect(deniedRes.status()).toBe(404);
     expect((await deniedRes.json()).code).toBe('BRANCH_NOT_FOUND');
   });
+
+  test('TC-10 [SCRUM-635] Quản lý chi nhánh không truyền branchId chỉ nhận số liệu chi nhánh mình được gán', async ({ request }) => {
+    test.skip(!BM_TOKEN || !OWNER_TOKEN || !BRANCH_ID || !BRANCH2_ID, 'Cần BM_TOKEN, OWNER_TOKEN, BRANCH_ID, BRANCH2_ID');
+    const bmDefaultRes = await request.get(url(BUSINESS_ID), { headers: bearer(BM_TOKEN) });
+    expect(bmDefaultRes.status()).toBe(200);
+    const bmDefault = (await bmDefaultRes.json()).data;
+
+    const ownerBr1Res = await request.get(url(BUSINESS_ID, `branchId=${BRANCH_ID}`), { headers: bearer(OWNER_TOKEN) });
+    expect(ownerBr1Res.status()).toBe(200);
+    const ownerBr1 = (await ownerBr1Res.json()).data;
+
+    const ownerBr2Res = await request.get(url(BUSINESS_ID, `branchId=${BRANCH2_ID}`), { headers: bearer(OWNER_TOKEN) });
+    expect(ownerBr2Res.status()).toBe(200);
+    const ownerBr2 = (await ownerBr2Res.json()).data;
+    const br2Codes = new Set((ownerBr2.topAmbassadors || []).map((a) => a.code));
+
+    expect(bmDefault.totalReferrals).toBe(ownerBr1.totalReferrals);
+    expect(bmDefault.totalClicks).toBe(ownerBr1.totalClicks);
+    expect(bmDefault.totalConversions).toBe(ownerBr1.totalConversions);
+    for (const amb of bmDefault.topAmbassadors || []) {
+      expect(br2Codes.has(amb.code)).toBe(false);
+    }
+  });
 });

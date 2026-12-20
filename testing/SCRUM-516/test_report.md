@@ -10,7 +10,7 @@
 ## 2. Tổng hợp kết quả
 | Tổng test case | PASS | FAIL | BLOCKED | Trạng thái đề xuất |
 |---:|---:|---:|---:|---|
-| **6** | **6** | **0** | **0** | In Review |
+| **6** | **6** | **0** | **0** | Done |
 
 ## 3. Chi tiết kết quả & bằng chứng
 | ID | Tên Test Case | Trạng thái | Bằng chứng |
