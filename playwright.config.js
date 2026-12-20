@@ -9,6 +9,9 @@ module.exports = defineConfig({
     ['html', { outputFolder: 'playwright-report', open: 'never' }]
   ],
   use: {
-    baseURL: process.env.API_BASE_URL || 'http://localhost:8080'
+    baseURL: process.env.API_BASE_URL || 'http://localhost:8080',
+    extraHTTPHeaders: {
+      'Content-Type': 'application/json'
+    }
   }
 });
