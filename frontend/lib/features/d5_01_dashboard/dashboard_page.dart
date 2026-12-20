@@ -203,9 +203,10 @@ class _DashboardPageState extends State<DashboardPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(width: 210, child: branchFilter),
+        // Flexible để ô lọc co lại khi phần đầu trang hẹp thay vì tràn ngang.
+        Flexible(child: SizedBox(width: 210, child: branchFilter)),
         const SizedBox(width: AppSpace.md),
-        SizedBox(width: 210, child: rangeFilter),
+        Flexible(child: SizedBox(width: 210, child: rangeFilter)),
       ],
     );
   }
