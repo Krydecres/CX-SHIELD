@@ -159,7 +159,7 @@ class _AiDigestPageState extends State<AiDigestPage> {
               NoticeBanner(
                 type: NoticeType.warning,
                 message: [
-                  if (!s.aiConfigured) 'Máy chủ chưa có khoá AI (ANTHROPIC_API_KEY) nên chưa tạo được bản tin.',
+                  if (!s.aiConfigured) 'Máy chủ chưa có khoá AI (GEMINI_API_KEY) nên chưa tạo được bản tin.',
                   if (!s.emailConfigured) 'Chưa cấu hình máy chủ email (MAIL_HOST / MAIL_FROM) nên kênh Email sẽ báo lỗi.',
                 ].join(' '),
               ),

@@ -36,7 +36,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Trợ lý AI phân tích chủ đề góp ý tiêu cực &amp; nguyên nhân gốc rễ (E11.1 · D5-03).
  * <ul>
  * <li>Chủ đề là danh mục của từng cơ sở (mặc định 6 chủ đề, sửa / thêm / tắt được).</li>
- * <li>"Phân tích bằng AI" gửi các góp ý 1–3 sao chưa gán chủ đề (tối đa 60 mỗi lượt) cho Claude để gán chủ đề;
+ * <li>"Phân tích bằng AI" gửi các góp ý 1–3 sao chưa gán chủ đề (tối đa 60 mỗi lượt) cho AI để gán chủ đề;
  * người quản lý sửa tay được, bản sửa tay đánh dấu MANUAL.</li>
  * <li>Báo cáo nguyên nhân gốc rễ hằng tháng tổng hợp từ khiếu nại đã giải quyết / đóng trong tháng, lưu ở ai_reports.</li>
  * </ul>

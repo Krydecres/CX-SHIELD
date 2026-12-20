@@ -40,7 +40,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Bản tin AI định kỳ (E11.3 · D5-04): tổng hợp số liệu tuần / tháng vừa qua (lượt quét, hài lòng, chuyển kênh đánh
- * giá, khiếu nại, chi nhánh, chủ đề góp ý), nhờ Claude viết tóm tắt điều hành, lưu ai_reports (type DIGEST) rồi gửi
+ * giá, khiếu nại, chi nhánh, chủ đề góp ý), nhờ AI viết tóm tắt điều hành, lưu ai_reports (type DIGEST) rồi gửi
  * qua email (Chủ cơ sở + người nhận thêm) và kênh Telegram / Zalo của các chi nhánh.
  */
 @Service

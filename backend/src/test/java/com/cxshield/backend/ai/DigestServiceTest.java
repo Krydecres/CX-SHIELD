@@ -73,7 +73,7 @@ class DigestServiceTest {
 				Clock.fixed(NOW, ZoneOffset.ofHours(7)));
 		role("OWNER");
 		when(ai.configured()).thenReturn(true);
-		when(ai.model()).thenReturn("claude-opus-5-5");
+		when(ai.model()).thenReturn("gemini-3.8-flash");
 		when(repository.isEnabled()).thenReturn(true);
 		when(repository.businessName(businessId)).thenReturn(Optional.of("Phở Demo"));
 		when(repository.totals(eq(businessId), any(), any())).thenReturn(new Totals(200, 100, 80, 40, 12, 9),
@@ -160,10 +160,10 @@ class DigestServiceTest {
 	@Test
 	void missingAiKeyGives503AndStoresNothing() {
 		when(ai.structured(anyString(), anyString(), any(), anyLong()))
-			.thenThrow(new AiException("AI_NOT_CONFIGURED", "Chưa cấu hình khoá AI (ANTHROPIC_API_KEY)"));
+			.thenThrow(new AiException("AI_NOT_CONFIGURED", "Chưa cấu hình khoá AI (GEMINI_API_KEY)"));
 
 		assertThatThrownBy(() -> service.generateNow(TOKEN, userId, businessId, false))
-			.isInstanceOf(ApiException.class).hasMessageContaining("ANTHROPIC_API_KEY");
+			.isInstanceOf(ApiException.class).hasMessageContaining("GEMINI_API_KEY");
 		verify(repository, never()).insertReport(anyMap());
 	}
 

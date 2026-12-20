@@ -69,7 +69,7 @@ class FeedbackTopicAiServiceTest {
 		accounts = mock(AccountRepository.class);
 		repository = mock(FeedbackTopicAiRepository.class);
 		ai = mock(AiGateway.class);
-		when(ai.model()).thenReturn("claude-opus-5-5");
+		when(ai.model()).thenReturn("gemini-3.8-flash");
 		when(ai.configured()).thenReturn(true);
 		service = new FeedbackTopicAiService(new BranchAccessGuard(accounts), repository, ai,
 				Clock.fixed(Instant.parse("2026-12-17T03:00:00Z"), ZoneOffset.UTC));
@@ -138,11 +138,11 @@ class FeedbackTopicAiServiceTest {
 		when(repository.findUnlabeled(any(), any(), any(), any(), anyInt()))
 			.thenReturn(List.of(new FeedbackRow(f1, "Dơ", 1, "Q1")));
 		when(ai.structured(anyString(), anyString(), any(), anyLong()))
-			.thenThrow(new AiException("AI_NOT_CONFIGURED", "Chưa cấu hình khoá AI (ANTHROPIC_API_KEY)"));
+			.thenThrow(new AiException("AI_NOT_CONFIGURED", "Chưa cấu hình khoá AI (GEMINI_API_KEY)"));
 
 		assertThatThrownBy(() -> service.analyze(TOKEN, userId, businessId, null, null, null))
 			.isInstanceOf(ApiException.class)
-			.hasMessageContaining("ANTHROPIC_API_KEY");
+			.hasMessageContaining("GEMINI_API_KEY");
 		verify(repository, never()).replaceLinks(any(), any(), anyString(), anyDouble(), anyBoolean());
 	}
 

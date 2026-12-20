@@ -1,11 +1,11 @@
 package com.cxshield.backend.ai;
 
 /**
- * Cổng gọi mô hình AI (Claude). Tách giao diện để dịch vụ nghiệp vụ test được mà không gọi mạng.
+ * Cổng gọi mô hình AI (Google Gemini). Tách giao diện để dịch vụ nghiệp vụ test được mà không gọi mạng.
  */
 public interface AiGateway {
 
-	/** Có khoá ANTHROPIC_API_KEY hay chưa. */
+	/** Có khoá GEMINI_API_KEY hay chưa. */
 	boolean configured();
 
 	/** Tên model đang dùng (hiển thị trên báo cáo). */

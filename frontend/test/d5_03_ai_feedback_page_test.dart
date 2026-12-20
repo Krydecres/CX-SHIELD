@@ -71,7 +71,7 @@ void main() {
             'labeledCount': analyzed ? 5 : 2,
             'unlabeledCount': analyzed ? 0 : 3,
             'aiConfigured': configured,
-            'aiModel': 'claude-opus-5-5',
+            'aiModel': 'gemini-3.8-flash',
             'topics': [
               {'id': 't-1', 'name': 'Phục vụ chậm', 'active': true, 'count': 4, 'oneStar': 1, 'share': 80.0, 'previousCount': 2, 'change': 100.0},
               {'id': 't-2', 'name': 'Vệ sinh', 'active': true, 'count': 1, 'oneStar': 0, 'share': 20.0, 'previousCount': 0, 'change': null},
@@ -101,10 +101,10 @@ void main() {
         if (path == '$_base/feedback-topics/feedbacks/f-1') return http.Response('', 204);
         if (path == '$_base/feedback-topics/analyze') {
           if (!configured) {
-            return _json({'code': 'AI_NOT_CONFIGURED', 'message': 'Chưa cấu hình khoá AI (ANTHROPIC_API_KEY)'}, 503);
+            return _json({'code': 'AI_NOT_CONFIGURED', 'message': 'Chưa cấu hình khoá AI (GEMINI_API_KEY)'}, 503);
           }
           analyzed = true;
-          return _json({'analyzed': 3, 'labeled': 3, 'remaining': 0, 'model': 'claude-opus-5-5'});
+          return _json({'analyzed': 3, 'labeled': 3, 'remaining': 0, 'model': 'gemini-3.8-flash'});
         }
         if (path == '$_base/root-cause-reports' && request.method == 'GET') {
           return _json([
