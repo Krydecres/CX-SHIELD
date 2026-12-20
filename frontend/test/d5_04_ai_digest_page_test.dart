@@ -95,7 +95,7 @@ void main() {
         if (path == _base && request.method == 'GET') return _json([_digest('d-1')]);
         if (path == _base && request.method == 'POST') {
           if (!aiConfigured) {
-            return _json({'code': 'AI_NOT_CONFIGURED', 'message': 'Chưa cấu hình khoá AI (ANTHROPIC_API_KEY)'}, 503);
+            return _json({'code': 'AI_NOT_CONFIGURED', 'message': 'Chưa cấu hình khoá AI (GEMINI_API_KEY)'}, 503);
           }
           final send = request.url.queryParameters['send'] == 'true';
           return _json({

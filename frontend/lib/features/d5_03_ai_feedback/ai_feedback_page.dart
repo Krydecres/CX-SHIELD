@@ -284,7 +284,7 @@ class _AiFeedbackPageState extends State<AiFeedbackPage> {
             if (!o.aiConfigured) ...[
               const NoticeBanner(
                 type: NoticeType.warning,
-                message: 'Máy chủ chưa có khoá AI (ANTHROPIC_API_KEY). Vẫn xem và gán chủ đề bằng tay được; '
+                message: 'Máy chủ chưa có khoá AI (GEMINI_API_KEY). Vẫn xem và gán chủ đề bằng tay được; '
                     'nút phân tích AI và báo cáo sẽ hoạt động khi thêm khoá.',
               ),
               const SizedBox(height: AppSpace.lg),
