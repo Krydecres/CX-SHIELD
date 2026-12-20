@@ -1,0 +1,24 @@
+SCRUM-399 — run summary (final, no skip/blocked)
+Date: 2026-12-18
+Spec: e2e/scrum_399_e26_2_urgent_alert.spec.js (API black box, 11 tests)
+Command:
+  $env:TEST_EMAIL="longcuongctb@gmail.com"; $env:TEST_PASS="admin1";
+  $env:RESPONSE_ID="18f7ef9a-22e7-4bf0-9ee7-b878e5ee6625";
+  npx playwright test e2e/scrum_399_e26_2_urgent_alert.spec.js --reporter=line
+
+Result: 9 passed, 2 failed, 0 skipped, 0 blocked.
+  PASS: TC-01, TC-02, TC-04, TC-05, TC-06, TC-07, TC-08, TC-09, TC-10
+  FAIL: TC-03 (BUG-399-02: 6 editable fields -> 400 instead of 200)
+        TC-11 (BUG-399-01: ACK -> 502 UPSTREAM_ERROR instead of 204)
+
+Environment:
+  Backend http://localhost:8080, branch eb66fee8-f5fe-4c94-b0dd-931a05da6ba8,
+  business fc271221-b125-4ee0-9931-4b77369ced94, Supabase thật.
+  Settings restored to enabled:false, phones:[] after the run.
+
+Test data note: TC-10/TC-11 create urgent feedbacks on responseId
+18f7ef9a-22e7-4bf0-9ee7-b878e5ee6625 with phone 0905050600. These are QA-created
+records; no production account/real customer data was used.
+
+Artifacts: final_run.log, test-results/*/error-context.md,
+BUG-399-01-ACK-502.txt, BUG-399-02-6FIELD-400.txt.
