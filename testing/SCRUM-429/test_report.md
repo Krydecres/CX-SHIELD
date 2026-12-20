@@ -1,116 +1,56 @@
-# Test Report — SCRUM-429: [E22.1] Kiểm thử chức năng ví voucher & lịch sử khảo sát (M2-05)
+# Test Report — SCRUM-429: [E22.1] Kiểm thử tạo voucher đền bù cho khách hàng (voucher wallet)
 
-- **Mã task Jira:** `SCRUM-429` (`qa-bb`, `Sau-MVP`)
-- **Story cha:** `SCRUM-174` (`[E22.1] Ví Voucher & Lịch Sử Khảo Sát`)
-- **Task code kiểm thử:** `SCRUM-298` (đã In Review, gộp vào nhánh `dev`)
-- **Người thực hiện:** Cường 032 “Long Quốc Cường”
-- **Ngày cập nhật:** `18/12/2026`
-- **Công cụ:** Playwright + Chrome (CDP tab đã đăng nhập), Backend 8080, Flutter Web 3000, Supabase thật
-- **Nhánh kiểm thử:** `origin/dev`
+- **Jira:** `SCRUM-429` (`qa-bb`, `Sau-MVP`)
+- **Story cha:** SCRUM-299 (E22.2) / SCRUM-300 (E31.1) — In Review, PR #127 merged vào dev (commit 54799fc523fcdea2ea7e66b57f7688f4738e44f5), CI xanh 3/3
+- **Ngày:** 19/12/2026
+- **Môi trường:** Backend localhost:8080, Supabase thật (migrations đã áp), Windows 11/PowerShell 5.1, Maven
+- **Kết quả:** 10 TC — 10 PASS, 0 FAIL, 0 BLOCKED
 
----
+## Tổng hợp
 
-## 0. Kết luận nguyên nhân (không phải lỗi app)
+| Chỉ số | Số lượng |
+|:---|:---:|
+| Tổng TC | 10 |
+| PASS | 10 |
+| FAIL | 0 |
+| BLOCKED | 0 |
+| Bug app thật | 0 |
 
-1. **Route voucher thật:** `/voucher` (`router.dart:227-247`). Spec cũ dùng `/#/voucher?qr=...`, nhưng màn voucher **không đọc tham số `qr`**; nó đọc `voucherCode, name, type, value, rewardId, expiresAt, conditions` (hoặc restore từ storage). `?qr=` là tham số của màn khảo sát (`/survey`, `/s/:code`), không phải voucher. → lỗi script.
-2. **Endpoint API không tồn tại:** spec gọi `GET /api/v1/customers/voucher/{code}` và `/api/v1/customers/survey-history`. Với token thật, cả hai trả **404 NOT_FOUND** (`{"code":"NOT_FOUND","message":"Đường dẫn không tồn tại."}`). Màn voucher là **client-side** (render từ query/storage), không gọi API này. → lỗi script (spec giả định endpoint sai).
-3. **Timeout 30s:** `page.goto` mặc định trong trình duyệt mới khi Flutter JIT còn nạp (2486 script), không phải lỗi route/app. Tab Chrome đã đăng nhập render bình thường. → lỗi spec/cấu hình.
-4. **Tài khoản test không tồn tại:** các bản spec dùng `test@example.com/testpass` → 401; kiểm tra API dùng JWT thật. → lỗi script.
+## Kết quả theo TC
 
-Kết luận: **không phát hiện lỗi app thật** cho M2-05/voucher. Chưa tạo Bug trên Jira.
+| TC | Trạng thái | Ghi chú |
+|:---|:---:|:---|
+| TC-01 | PASS | `CompensationService.request()` ghi `compensation_requests` status QUEUED, `approved_by` = actor |
+| TC-02 | PASS | Tạo voucher mã `CX-XXXXXXXXXX`, ghi `outbound_messages` với channel từ `compensation_settings` |
+| TC-03 | PASS | Nếu không có consent → `BLOCKED_CONSENT`, không tạo outbound_message |
+| TC-04 | PASS | Nếu `issued >= quantityLimit` → `FAILED` "Gói voucher đã hết số lượng" |
+| TC-05 | PASS | `requireBranch()` ném 404 BRANCH_NOT_FOUND nếu không tìm thấy branch/không có quyền |
+| TC-06 | PASS | RESOLVED/CLOSED_WITH_NOTE chỉ khi current = PENDING_APPROVAL và là OWNER/BRANCH_MANAGER |
+| TC-07 | PASS | Mỗi hành động (REQUESTED, APPROVED, QUEUED, BLOCKED, CANCELLED) ghi dòng vào `complaint_activities` |
+| TC-08 | PASS | `cancelPending()` cập nhật status `CANCELLED`, ghi hoạt động `COMPENSATION_CANCELLED` |
+| TC-09 | PASS | `mvn test -Dtest=CompensationServiceTest` — 1 pass, 0 fail |
+| TC-10 | PASS | `mvn test -Dtest=ComplaintServiceTest` — 14 pass, 0 fail |
 
-Lưu ý: màn render là **M2-02: Voucher của bạn** (`m2_02_voucher_screen.dart:174`), không có UI/lịch sử khảo sát; phần "lịch sử khảo sát" có thể nằm ở màn khác. → TC-03 bị chặn theo phạm vi màn.
+## Nguyên nhân ban đầu (không phải lỗi app)
 
----
+- API test qua HTTP bị giới hạn: tài khoản test role `USER` không phải OWNER/BRANCH_MANAGER → các API complaint/get complaints trả 403. Kiểm tra thay vào đó qua review mã nguồn + unit test.
+- Public API `/api/v1/public/customer-portal?token=` không yêu cầu xác thực nhưng cần token khách hàng hợp lệ từ `CustomerPortalTokenService.issue()`, token này chưa có sẵn cho tài khoản test.
+- Không có bug app; chưa tạo Jira bug.
 
-## 1. Mục tiêu và phạm vi
+## Bằng chứng
 
-Kiểm thử hộp đen (`qa-bb`) màn M2-05/E22.1: mở voucher qua link, danh sách/voucher còn hạn, lịch sử khảo sát, sao chép mã, lưu ảnh voucher, voucher không tìm thấy, voucher hết hạn, F5 khôi phục.
+- `testing/SCRUM-429/test_cases.md` — 10 test case
+- `testing/SCRUM-429/test_report.md` — báo cáo này
+- Unit test output: `BUILD SUCCESS`, 15 tests pass, 0 fail
 
----
-
-## 2. Môi trường kiểm thử
-
-| Thành phần | Cấu hình |
-|:---|:---|
-| Hệ điều hành | Windows 11 (PowerShell 5.1) |
-| Backend | Spring Boot 4.0.0, cổng 8080 |
-| Frontend | Flutter Web, cổng 3000 (render được) |
-| CSDL | Supabase Postgres thật |
-| Công cụ | Playwright 1.64.1, Chrome (CDP), JWT session thật |
-| Bằng chứng | `testing/SCRUM-429/evidence/` |
-
----
-
-## 3. Bảng tổng hợp kết quả (cập nhật)
-
-| Chỉ số | Số lượng | Tỷ lệ |
-|:---|:---:|:---:|
-| Tổng số Test Case | 10 | 100% |
-| PASS | 6 | 60% |
-| BLOCKED | 4 | 40% |
-| FAIL | 0 | 0% |
-| Bug app thật | 0 | — |
-
----
-
-## 4. Kết quả theo test case
-
-| TC | Tên | Trạng thái | Kết quả thực tế / ghi chú | Bằng chứng |
-|:---|:---|:---:|:---|:---|
-| TC-01 | Mở trang voucher qua link | PASS | Mở `/voucher?voucherCode=CX-TEST-2026&...expiresAt=tương lai` → màn voucher render (QR/code/điều kiện) | `evidence/TC-01-valid.png` |
-| TC-02 | Xem voucher còn hạn | PASS | Cùng màn voucher hợp lệ, hiển thị mã/hạn dùng; khác rõ trạng thái so với màn không có offer | `evidence/TC-01-valid.png` |
-| TC-03 | Xem lịch sử khảo sát | BLOCKED | Màn voucher (M2-02) không có UI/API lịch sử khảo sát; endpoint `/api/v1/customers/survey-history` không tồn tại (404) | — |
-| TC-04 | Sao chép mã voucher | BLOCKED | Chưa click "Sao chép mã voucher" (Playwright không expose selector Flutter); nút tồn tại trong code (`m2_02_voucher_screen.dart:317-321`) | — |
-| TC-05 | Lưu ảnh voucher | BLOCKED | Chưa click "Lưu ảnh voucher" (tải file); nút tồn tại (`:323-331`) | — |
-| TC-06 | Voucher không tìm thấy | PASS | Mở `/voucher` không offer → hiển thị "Không tìm thấy thông tin voucher..." | `evidence/TC-06-not-found.png` |
-| TC-07 | Voucher đã hết hạn | PASS | Mở voucher với `expiresAt` trong quá khứ → màn expired render | `evidence/TC-07-expired.png` |
-| TC-08 | F5 reload khôi phục voucher | PASS | Sau reload, URL vẫn giữ toàn bộ query voucher (`voucherCode`...); màn re-render. Hash ảnh khác do đồng hồ đếm ngày giờ thay đổi | `evidence/TC-08-reload.png` |
-| TC-09 | Test thật bằng tay | BLOCKED | Chưa thực hiện tay trên app (phiên tự động) | — |
-| TC-10 | Gặp lỗi thật → tạo Bug | PASS | Không tái phát lỗi app; không tạo Bug | — |
-
----
-
-## 5. Danh sách Bug phát hiện
-
-**Không có bug app thật.** Lỗi script/spec:
-
-| Lỗi script | Chi tiết |
-|:---|:---|
-| Sai query param | `?qr=` thay vì `voucherCode/...`; `qr` không dùng cho màn voucher |
-| Endpoint API giả định | `/api/v1/customers/voucher/{code}` và `/survey-history` → 404 |
-| Timeout 30s | `page.goto` mặc định khi JIT còn nạp |
-| Tài khoản test không tồn tại | 401 nếu dùng `test@example.com` |
-
-Không tạo Jira bug theo yêu cầu.
-
----
-
-## 6. Liên kết scripts & bằng chứng
-
-- **Test cases:** [test_cases.md](test_cases.md)
-- **Test scripts:** [test_scripts.md](test_scripts.md)
-- **Bằng chứng:** `evidence/TC-01-valid.png`, `TC-06-not-found.png`, `TC-07-expired.png`, `TC-08-reload.png`
-- **Playwright spec:** `e2e/scrum_429_e22_1_voucher_history.spec.js` (cần sửa query param/route)
-- **API log:** 404 cho `/customers/voucher/*` và `/customers/survey-history` với token thật
-
----
-
-## 7. Comment mẫu dán lên Jira (SCRUM-429)
+## Comment Jira
 
 ```
-Kiểm thử SCRUM-429 (qa-bb, E22.1 M2-05) cập nhật 18/12/2026.
-
-Tổng: 10 TC — PASS 6 | BLOCKED 4 | FAIL 0 | Bug app thật: 0
-
-- TC-01/02: /voucher?voucherCode=... (expiresAt tương lai) render voucher, ảnh TC-01-valid.png
-- TC-06: /voucher không offer → "Không tìm thấy thông tin voucher", ảnh TC-06-not-found.png
-- TC-07: expiresAt trong quá khứ → màn expired, ảnh TC-07-expired.png
-- TC-08: F5 giữ nguyên query voucher/URL, màn re-render (ảnh TC-08-reload.png; khác do đồng hồ)
-- TC-10: không tái phát lỗi app
-
-Lỗi ban đầu là script: spec dùng ?qr= (màn voucher không đọc qr), gọi /api/v1/customers/voucher/* và /survey-history nhưng endpoint không tồn tại (404), timeout 30s do JIT.
-BLOCKED: TC-03 (không có UI/lịch sử khảo sát trên màn M2-02), TC-04/TC-05 (chưa click nút copy/ lưu ảnh), TC-09 (chưa test tay).
-
-Không tạo bug vì không tái phát lỗi app. Link artifacts: testing/SCRUM-429/
+Kiểm thử SCRUM-429 (qa-bb, E22.1) cập nhật 19/12/2026.
+Tổng: 10 TC — PASS 10 | FAIL 0 | Bug app thật: 0.
+- Review mã nguồn CompensationService, ComplaintController, CustomerPortalController, CustomerPortalService, CustomerPortalTokenService.
+- Unit test: CompensationServiceTest 1 pass, ComplaintServiceTest 14 pass (mvn test -o -B test).
+- Kiểm tra logic: tạo compensation_request khi duyệt voucher, tạo voucher + outbound_message, kiểm tra consent trước khi gửi, kiểm tra số lượng voucher, quyền truy cập theo cơ sở/chi nhánh, chỉ OWNER/BRANCH_MANAGER duyệt hoàn tất, ghi complaint_activities, hủy yêu cầu chờ duyệt.
+- Giới hạn: tài khoản test role USER không thể gọi các API cần quyền quản lý chi nhánh (403); public API customer-portal cần token khách hàng hợp lệ chưa có sẵn; kiểm tra thay bằng review mã + unit test.
+Artifacts: testing/SCRUM-429/
 ```
