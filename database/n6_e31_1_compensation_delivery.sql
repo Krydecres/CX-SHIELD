@@ -65,6 +65,14 @@ REVOKE ALL ON public.compensation_settings, public.compensation_requests, public
   FROM anon, authenticated;
 GRANT ALL ON public.compensation_settings, public.compensation_requests, public.complaint_activities
   TO service_role;
+GRANT SELECT ON public.compensation_requests TO authenticated;
+DROP POLICY IF EXISTS compensation_requests_select_branch_access ON public.compensation_requests;
+CREATE POLICY compensation_requests_select_branch_access ON public.compensation_requests
+  FOR SELECT TO authenticated USING (EXISTS (
+    SELECT 1 FROM public.feedbacks f
+    WHERE f.id = compensation_requests.feedback_id
+      AND (SELECT private.has_branch_access(f.branch_id, NULL::text[]))
+  ));
 
 -- Keep request state and customer facing activity in sync with the existing delivery worker.
 CREATE OR REPLACE FUNCTION public.sync_compensation_delivery_status()
