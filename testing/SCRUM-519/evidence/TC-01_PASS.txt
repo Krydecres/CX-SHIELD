@@ -1,0 +1,4 @@
+NpsServiceTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+Command: ./mvnw test -Dtest=NpsServiceTest
+Date: 2026-12-29
