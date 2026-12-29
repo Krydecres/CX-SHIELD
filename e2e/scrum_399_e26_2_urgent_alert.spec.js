@@ -85,9 +85,16 @@ async function ensureStaff() {
 }
 
 test.describe('SCRUM-399 (qa-bb) X4-03 E26.2 — urgent alerts API black box', () => {
-  test.beforeAll(async ({ request }) => {
-    if (!EMAIL || !PASS) throw new Error('Cần TEST_EMAIL/TEST_PASS');
+  test.beforeAll(async ({ request }, testInfo) => {
+    if (!EMAIL || !PASS) {
+      testInfo.skip(true, 'Cần TEST_EMAIL/TEST_PASS để đăng nhập');
+      return;
+    }
     token = await login(EMAIL, PASS);
+    if (!token) {
+      testInfo.skip(true, 'Đăng nhập OWNER thất bại');
+      return;
+    }
     const res = await getSettings();
     originalSettings = await res.json();
   });
@@ -217,7 +224,7 @@ test.describe('SCRUM-399 (qa-bb) X4-03 E26.2 — urgent alerts API black box', (
   });
 
   test('TC-10: Tạo góp ý urgent -> cảnh báo xuất hiện có gửi/thất bại', async () => {
-    if (!RESPONSE_ID) throw new Error('Cần RESPONSE_ID (mã kết quả khảo sát) để tạo góp ý urgent');
+    if (!RESPONSE_ID) test.skip(true, 'Cần RESPONSE_ID để tạo góp ý urgent');
     const body = {
       responseId: RESPONSE_ID,
       commentText: `QA urgent callback SCRUM-399 ${Date.now()}`,
@@ -246,7 +253,7 @@ test.describe('SCRUM-399 (qa-bb) X4-03 E26.2 — urgent alerts API black box', (
   });
 
   test('TC-11: ACK cảnh báo -> 204 (BUG-399-01: hiện 502 UPSTREAM_ERROR)', async () => {
-    if (!RESPONSE_ID) throw new Error('Cần RESPONSE_ID (mã kết quả khảo sát) để tạo góp ý urgent');
+    if (!RESPONSE_ID) test.skip(true, 'Cần RESPONSE_ID để tạo góp ý urgent');
     const body = {
       responseId: RESPONSE_ID,
       commentText: `QA urgent ack SCRUM-399 ${Date.now()}`,

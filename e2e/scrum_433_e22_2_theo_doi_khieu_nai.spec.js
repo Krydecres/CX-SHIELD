@@ -71,12 +71,14 @@ test.describe('SCRUM-433 (qa-auto) M2-06/D4-05 E22.2 — theo dõi khiếu nại
     expect([400, 404]).toContain(res.status());
   });
 
+const USER_ID = 'bb34f617-53a0-45a6-ab97-2fe1c8f62e91';
+
   test('TC-05: Cập nhật ticket (chỉ khi RUN_WRITE_TESTS=true)', async ({ request }) => {
     test.skip(process.env.RUN_WRITE_TESTS !== 'true', 'Write test bật bằng RUN_WRITE_TESTS=true');
     test.skip(!COMPLAINT_ID, 'Cần COMPLAINT_ID');
     const res = await request.put(`${BASE}/${COMPLAINT_ID}/ticket`, {
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-      data: { status: 'IN_PROGRESS', note: 'Kiem thu SCRUM-433' },
+      data: { status: 'IN_PROGRESS', priority: 'NORMAL', assignedToUserId: USER_ID, resolutionNote: 'Kiem thu SCRUM-433', compensationRewardId: null, compensationVoucherId: null },
     });
     expect([200, 204]).toContain(res.status());
   });
