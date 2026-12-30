@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -22,6 +23,7 @@ public class SurveyController {
 
     private final SurveyService surveyService;
     private final ReferralService referralService;
+    private com.cxshield.backend.referral.ReferralLandingService referralLandingService;
 
     public SurveyController(SurveyService surveyService) {
         this(surveyService, null);
@@ -33,6 +35,12 @@ public class SurveyController {
         this.referralService = referralService;
     }
 
+    /** E25.3: đếm lượt giới thiệu qua link khảo sát; không bắt buộc để test dựng controller không cần. */
+    @Autowired(required = false)
+    void setReferralLandingService(com.cxshield.backend.referral.ReferralLandingService referralLandingService) {
+        this.referralLandingService = referralLandingService;
+    }
+
     /**
      * E1.1 - Quét mã QR mở trang khảo sát (< 1s)
      * Nhận diện chi nhánh, vị trí bàn và tạo survey_session
@@ -40,11 +48,15 @@ public class SurveyController {
     @GetMapping("/qr/{code}")
     public ApiResponse<SurveyInitResponseDto> scanQr(
             @PathVariable("code") String code,
+            @RequestParam(value = "ref", required = false) String ref,
             HttpServletRequest request) {
         String clientIp = request.getRemoteAddr();
         String userAgent = request.getHeader("User-Agent");
 
         SurveyInitResponseDto result = surveyService.getOrInitSession(code, clientIp, userAgent);
+        if (referralLandingService != null && ref != null) {
+            referralLandingService.recordSurveyVisit(ref, result.getSessionId(), clientIp, userAgent);
+        }
         return ApiResponse.success("Khởi tạo khảo sát thành công", result);
     }
 
@@ -55,6 +67,9 @@ public class SurveyController {
     @PostMapping("/rate")
     public ApiResponse<RateResultDto> submitRating(@RequestBody RateRequestDto requestDto) {
         RateResultDto result = surveyService.submitRating(requestDto);
+        if (referralLandingService != null && result.getRewardAward() != null) {
+            referralLandingService.convertSurveyVisit(result.getSessionId(), result.getRewardAward().voucherCode());
+        }
         return ApiResponse.success("Ghi nhận đánh giá thành công", result);
     }
 

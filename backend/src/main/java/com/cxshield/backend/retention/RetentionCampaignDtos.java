@@ -34,6 +34,9 @@ public final class RetentionCampaignDtos {
 			Instant lastRunAt,
 			int lastSentCount,
 			int totalSentCount,
+			int pendingCount,
+			int failedCount,
+			String lastError,
 			Instant createdAt,
 			Instant updatedAt) {
 	}
@@ -74,7 +77,10 @@ public final class RetentionCampaignDtos {
 			String channel,
 			boolean dryRun,
 			int matchedCount,
+			/** Số tin vừa đưa vào hàng gửi; kết quả gửi thật nằm ở pendingCount/totalSentCount/failedCount. */
 			int sentCount,
+			/** Khách bị bỏ qua vì đã nhận tin của kịch bản này gần đây hoặc không có mã ưu đãi để gửi. */
+			int skippedCount,
 			Instant executedAt,
 			List<EligibleCustomerPreviewDto> recipients) {
 	}

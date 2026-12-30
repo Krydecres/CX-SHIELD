@@ -104,7 +104,7 @@ public class ThankYouRewardRepository {
 	public VoucherRow markVoucherUsed(UUID voucherId) {
 		// Chỉ đổi voucher còn ACTIVE; voucher đã dùng thì không có dòng nào được trả về.
 		return db.one(db.service(), VoucherRow.class, """
-				update vouchers set status = 'USED', used_at = now()
+				update vouchers set status = 'USED', updated_at = now()
 				where id = ? and status = 'ACTIVE'
 				returning id, code, reward_id, customer_id, status
 				""", voucherId).orElse(null);
@@ -156,7 +156,12 @@ public class ThankYouRewardRepository {
 		}
 		return db.list(db.service(), DueMessageRow.class, """
 				select o.id, o.customer_id, o.channel, o.content, o.status, o.scheduled_at,
-				       (select json_build_object('phone', c.phone) from customers c where c.id = o.customer_id) as customers
+				       (select json_build_object('phone', coalesce(nullif(c.phone, ''), nullif(c.phone_number, ''),
+				         (select nullif(f.customer_phone, '') from feedbacks f
+				            join survey_responses r on r.id = f.response_id
+				            join survey_sessions s on s.id = r.session_id
+				          where s.customer_id = c.id and f.consent_at is not null
+				          order by f.created_at desc limit 1))) from customers c where c.id = o.customer_id) as customers
 				from outbound_messages o
 				where o.status = 'PENDING' and o.error_message is null and o.scheduled_at <= ?
 				order by o.scheduled_at

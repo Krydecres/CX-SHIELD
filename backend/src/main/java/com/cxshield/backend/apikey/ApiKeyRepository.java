@@ -111,10 +111,10 @@ public class ApiKeyRepository {
 	}
 
 	public List<CustomerExportRow> findCustomersByBranch(UUID businessId, UUID branchId, int limit, int offset) {
-		return db.list(db.service(), CustomerExportRow.class, """
+		return db.list(db.service(), CustomerExportRow.class, com.cxshield.backend.segment.CustomerSegmentRepository.SEGMENTS + """
 				select id, business_id, branch_id, customer_id, customer_name, customer_phone, segment, last_rating,
 				       complaint_count, last_interaction_at
-				from customer_segments
+				from segments
 				where business_id = ? and branch_id = ?
 				order by last_interaction_at desc
 				limit ? offset ?

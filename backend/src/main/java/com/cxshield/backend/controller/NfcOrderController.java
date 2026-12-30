@@ -28,6 +28,20 @@ public class NfcOrderController {
 
     private final NfcOrderRepository nfcOrderRepository;
     private final PrintDesignRepository printDesignRepository;
+    private com.cxshield.backend.common.CurrentMemberGuard memberGuard;
+
+    /** Không bắt buộc để test đơn vị dựng controller không cần. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMemberGuard(com.cxshield.backend.common.CurrentMemberGuard memberGuard) {
+        this.memberGuard = memberGuard;
+    }
+
+    private void requireMember(UUID businessId) {
+        if (memberGuard != null) {
+            memberGuard.requireMember(businessId);
+        }
+    }
+
 
     public NfcOrderController(NfcOrderRepository nfcOrderRepository,
                               PrintDesignRepository printDesignRepository) {
@@ -41,6 +55,7 @@ public class NfcOrderController {
     @GetMapping
     public ApiResponse<List<NfcOrderResponseDto>> getOrders(
             @RequestParam(required = false) UUID businessId) {
+        requireMember(businessId);
         List<NfcOrder> orders = nfcOrderRepository.findByBusinessId(businessId);
         List<NfcOrderResponseDto> dtos = orders.stream().map(this::toDto).toList();
         return ApiResponse.success("Lấy danh sách đơn đặt thẻ NFC thành công", dtos);
@@ -53,6 +68,7 @@ public class NfcOrderController {
     public ApiResponse<NfcOrderResponseDto> getOrderById(@PathVariable UUID id) {
         NfcOrder order = nfcOrderRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Không tìm thấy đơn đặt thẻ NFC"));
+        requireMember(order.getBusinessId());
         return ApiResponse.success(toDto(order));
     }
 
@@ -95,6 +111,10 @@ public class NfcOrderController {
         UUID businessId = request.businessId() != null
                 ? request.businessId()
                 : design.getBusinessId();
+        requireMember(businessId);
+        if (memberGuard != null && !businessId.equals(design.getBusinessId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DESIGN_NOT_FOUND", "Mẫu thiết kế không tồn tại");
+        }
 
         NfcOrder order = new NfcOrder(
                 null,
@@ -113,7 +133,8 @@ public class NfcOrderController {
     }
 
     private NfcOrderResponseDto toDto(NfcOrder order) {
-        return toDto(order, WOOD_PRICE_VND, WOOD_PRICE_VND * order.getQuantity());
+        long unitPrice = "MICA".equalsIgnoreCase(order.getMaterial()) ? MICA_PRICE_VND : WOOD_PRICE_VND;
+        return toDto(order, unitPrice, unitPrice * order.getQuantity());
     }
 
     private NfcOrderResponseDto toDto(NfcOrder order, long unitPrice, long totalAmount) {

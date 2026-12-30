@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -145,7 +144,8 @@ public class AuthService {
 		AuthUserRepository.AuthUserRow user = users.findById(UUID.fromString(jwt.getSubject()))
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
 					"Tài khoản không còn tồn tại."));
-		return tokens.issue(user, UUID.fromString(sessionId));
+		return tokens.issue(user, UUID.fromString(sessionId),
+				"aal2".equals(jwt.getClaimAsString("aal")) ? "aal2" : "aal1");
 	}
 
 	/** Đăng xuất: thu hồi phiên để refresh token và access token của phiên này không dùng được nữa. */

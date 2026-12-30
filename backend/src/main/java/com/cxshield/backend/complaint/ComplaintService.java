@@ -590,7 +590,7 @@ public class ComplaintService {
 		if (entry.actorName() != null && !entry.actorName().isBlank()) {
 			return entry.actorName();
 		}
-		return entry.userId() == null ? "Hệ thống" : entry.userId().toString();
+		return entry.userId() == null ? "Hệ thống" : "Nhân viên";
 	}
 
 	private void notifyAssignee(String token, BranchRow branch, IncidentTicketRow ticket, UUID assigneeUserId,

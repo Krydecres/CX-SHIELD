@@ -79,8 +79,9 @@ public class ComplaintRepository {
 
 	/** SCRUM-165 (E18.2): nhật ký xử lý của ticket theo thứ tự thời gian, kèm tên người thao tác. */
 	public List<TicketLogRow> findLogs(String token, UUID ticketId) {
-		return db.list(db.user(token), TicketLogRow.class, """
-				select l.id, l.user_id, u.full_name as actor_name, l.action, l.created_at
+		// Đọc bằng service role vì RLS của bảng users giấu tên đồng nghiệp; quyền xem khiếu nại đã được kiểm tra trước.
+		return db.list(db.service(), TicketLogRow.class, """
+				select l.id, l.user_id, coalesce(nullif(u.full_name, ''), u.email) as actor_name, l.action, l.created_at
 				from ticket_logs l
 				left join users u on u.id = l.user_id
 				where l.ticket_id = ?
@@ -90,7 +91,7 @@ public class ComplaintRepository {
 
 	public List<TicketLogRow> findActivities(UUID feedbackId) {
 		return db.list(db.service(), TicketLogRow.class, """
-				select a.id, a.actor_user_id as user_id, coalesce(u.full_name, 'Hệ thống') as actor_name,
+				select a.id, a.actor_user_id as user_id, coalesce(nullif(u.full_name, ''), u.email, 'Hệ thống') as actor_name,
 				       a.message as action, a.created_at
 				from complaint_activities a left join users u on u.id = a.actor_user_id
 				where a.feedback_id = ? order by a.created_at asc, a.id asc

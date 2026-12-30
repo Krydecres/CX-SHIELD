@@ -66,7 +66,7 @@ public class ShiftService {
 		values.put("branch_id", branchId);
 		ShiftRow saved = repository.insert(values)
 			.orElseThrow(() -> ApiException.badRequest("SHIFT_NOT_SAVED", "Không lưu được ca làm việc."));
-		audit(token, businessId, userId, "SHIFT_CREATED", saved.id(), null, values);
+		audit(token, businessId, userId, "CREATE", saved.id(), null, values);
 		return ShiftResponse.of(saved);
 	}
 
@@ -77,7 +77,7 @@ public class ShiftService {
 		Map<String, Object> values = validate(request, branchId, shiftId);
 		values.put("updated_at", Instant.now());
 		repository.update(branchId, shiftId, values);
-		audit(token, businessId, userId, "SHIFT_UPDATED", shiftId,
+		audit(token, businessId, userId, "UPDATE", shiftId,
 				Map.of("name", existing.name(), "start_time", existing.startTime(), "end_time", existing.endTime()),
 				values);
 		return ShiftResponse.of(require(branchId, shiftId));
@@ -87,7 +87,7 @@ public class ShiftService {
 		guard.requireManager(token, userId, businessId, branchId, DENIED);
 		ShiftRow existing = require(branchId, shiftId);
 		repository.delete(branchId, shiftId);
-		audit(token, businessId, userId, "SHIFT_DELETED", shiftId,
+		audit(token, businessId, userId, "DELETE", shiftId,
 				Map.of("name", existing.name(), "start_time", existing.startTime(), "end_time", existing.endTime()),
 				null);
 	}

@@ -40,6 +40,7 @@ public class AlertDispatcher {
 
 	private static final Logger log = LoggerFactory.getLogger(AlertDispatcher.class);
 	private static final int MAX_ERROR_LENGTH = 300;
+	private static final String IN_APP = "IN_APP";
 
 	private final AlertAdminRepository alertRepository;
 	private final FeedbackRepository feedbackRepository;
@@ -115,10 +116,6 @@ public class AlertDispatcher {
 			executor.execute(() -> urgentAlertService.trigger(event.getFeedbackId(), event.isUrgentCallback(), isCrisis));
 		}
 		List<AlertChannelRow> channels = alertRepository.findEnabledChannels(event.getBranchId());
-		if (channels.isEmpty()) {
-			log.info("Chi nhánh {} chưa bật kênh cảnh báo nào", event.getBranchId());
-			return;
-		}
 
 		Feedback feedback = feedbackRepository.findById(event.getFeedbackId()).orElse(null);
 		String tableCode = findTableCode(event.getResponseId());
@@ -140,9 +137,32 @@ public class AlertDispatcher {
 		String notificationSubject = subject;
 		String notificationText = text;
 
+		if (channels.isEmpty()) {
+			log.info("Chi nhánh {} chưa bật kênh cảnh báo nào, chỉ báo trong ứng dụng", event.getBranchId());
+			saveInAppNotification(event, branch.get().businessId(), ruleId, text, tableCode, severity);
+			return;
+		}
 		for (AlertChannelRow channel : channels) {
 			executor.execute(() -> sendToChannel(event, channel, ruleId, notificationSubject, notificationText, tableCode, severity));
 		}
+	}
+
+	/** Chưa có kênh ngoài thì vẫn ghi notifications để hộp thư trong ứng dụng (M6-03) nhận được góp ý. */
+	private void saveInAppNotification(FeedbackCreatedEvent event, UUID businessId, UUID ruleId, String text,
+			String tableCode, int severity) {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("business_id", businessId);
+		values.put("branch_id", event.getBranchId());
+		values.put("rule_id", ruleId);
+		values.put("feedback_id", event.getFeedbackId());
+		values.put("recipient", IN_APP);
+		values.put("content", text);
+		values.put("table_code", tableCode);
+		values.put("severity", severity);
+		values.put("type", IN_APP);
+		values.put("status", "DELIVERED");
+		values.put("sent_at", clock.instant().toString());
+		insertNotification(event, values);
 	}
 
 	private boolean isCrisis(UUID branchId, AlertRuleRow rule) {
@@ -199,6 +219,10 @@ public class AlertDispatcher {
 			values.put("status", "FAILED");
 			values.put("error_message", "Lỗi hệ thống khi gửi tin.");
 		}
+		insertNotification(event, values);
+	}
+
+	private void insertNotification(FeedbackCreatedEvent event, Map<String, Object> values) {
 		try {
 			alertRepository.insertNotification(values);
 		}

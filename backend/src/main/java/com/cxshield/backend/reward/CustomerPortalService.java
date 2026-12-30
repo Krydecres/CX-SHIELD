@@ -23,7 +23,8 @@ public class CustomerPortalService {
         var identity = tokens.verify(token);
         var vouchers = db.list(db.service(), PortalVoucher.class, """
                 select v.id, v.code, r.name as reward_name, r.type as reward_type, r.value as reward_value,
-                       v.status, v.issued_at, v.expires_at, v.used_at,
+                       v.status, v.issued_at, v.expires_at,
+                       (select max(vr.redeemed_at) from voucher_redemptions vr where vr.voucher_id = v.id) as used_at,
                        case when v.status = 'ACTIVE' and v.expires_at is not null and v.expires_at <= now()
                             then true else false end as expired
                   from vouchers v join rewards r on r.id = v.reward_id

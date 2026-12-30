@@ -5,6 +5,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -83,6 +84,11 @@ public class JwtTokenService {
 	}
 
 	public Tokens issue(AuthUserRepository.AuthUserRow user, UUID sessionId) {
+		return issue(user, sessionId, "aal1");
+	}
+
+	/** {@code aal} là mức xác thực của phiên: {@code aal2} khi đã qua bước 2FA, được giữ nguyên khi làm mới token. */
+	public Tokens issue(AuthUserRepository.AuthUserRow user, UUID sessionId, String aal) {
 		Instant now = clock.instant();
 		Instant accessExpires = now.plus(accessTtl);
 		JwtClaimsSet access = JwtClaimsSet.builder()
@@ -96,7 +102,7 @@ public class JwtTokenService {
 			.claim("phone", "")
 			.claim("app_metadata", user.appMetadata() == null ? Map.of() : user.appMetadata())
 			.claim("user_metadata", user.userMetadata() == null ? Map.of() : user.userMetadata())
-			.claim("aal", "aal1")
+			.claim("aal", aal)
 			.claim("amr", List.of(Map.of("method", "password", "timestamp", now.getEpochSecond())))
 			.claim("session_id", sessionId.toString())
 			.claim("is_anonymous", false)
@@ -109,8 +115,16 @@ public class JwtTokenService {
 			.expiresAt(now.plus(refreshTtl))
 			.id(UUID.randomUUID().toString())
 			.claim("session_id", sessionId.toString())
+			.claim("aal", aal)
 			.build();
 		return new Tokens(encode(access), encode(refresh), accessTtl.toSeconds(), accessExpires);
+	}
+
+	/** Khoá TOTP riêng của từng người dùng, suy ra từ khoá ký nên không cần lưu. */
+	byte[] totpSecret(UUID userId) {
+		byte[] derived = Totp.hmac("HmacSHA256", key.getEncoded(),
+				("totp:" + userId).getBytes(StandardCharsets.UTF_8));
+		return Arrays.copyOf(derived, 20);
 	}
 
 	/** Bộ giải mã access token do backend ký (dùng trong {@code SecurityConfig}). */

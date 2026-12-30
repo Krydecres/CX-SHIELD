@@ -30,7 +30,7 @@ public class AlertAdminRepository {
 	}
 
 	public Optional<BranchInfo> findBranch(UUID branchId) {
-		return db.one(db.service(), BranchInfo.class, "select id, name from branches where id = ?", branchId);
+		return db.one(db.service(), BranchInfo.class, "select id, name, business_id from branches where id = ?", branchId);
 	}
 
 	public List<AlertChannelRow> findEnabledChannels(UUID branchId) {
@@ -57,7 +57,8 @@ public class AlertAdminRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record BranchInfo(UUID id, String name) {
+	public record BranchInfo(UUID id, String name,
+			@com.fasterxml.jackson.annotation.JsonProperty("business_id") UUID businessId) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

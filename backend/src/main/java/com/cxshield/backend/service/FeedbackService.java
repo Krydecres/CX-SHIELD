@@ -6,6 +6,7 @@ import com.cxshield.backend.entity.FeedbackTopic;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface FeedbackService {
     /**
@@ -27,5 +28,10 @@ public interface FeedbackService {
      * Lấy danh sách các chủ đề góp ý đang hoạt động
      */
     List<FeedbackTopic> getActiveTopics();
+
+    /** Chủ đề của cơ sở ứng với phiên khảo sát. */
+    default List<FeedbackTopic> getActiveTopics(UUID sessionId) {
+        return getActiveTopics();
+    }
 }
 

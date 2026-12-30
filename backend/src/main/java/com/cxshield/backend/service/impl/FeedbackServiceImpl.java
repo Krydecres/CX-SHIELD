@@ -313,6 +313,11 @@ public class FeedbackServiceImpl implements FeedbackService {
     }
 
     @Override
+    public List<FeedbackTopic> getActiveTopics(UUID sessionId) {
+        return feedbackTopicRepository.findActiveBySession(sessionId);
+    }
+
+    @Override
     public FeedbackResponseDto requestUrgentCallback(UUID responseId, String customerPhone) {
         if (responseId == null) {
             throw new IllegalArgumentException("Mã kết quả đánh giá (responseId) không được để trống");

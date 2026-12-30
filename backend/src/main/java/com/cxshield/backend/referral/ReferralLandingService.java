@@ -27,6 +27,7 @@ import com.cxshield.backend.referral.ReferralLandingRepository.RewardSummaryRow;
 @Service
 public class ReferralLandingService {
 
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ReferralLandingService.class);
 	private static final Pattern VN_PHONE_PATTERN = Pattern.compile("^(0|\\+84)(3|5|7|8|9)[0-9]{8}$");
 	private static final String VOUCHER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private static final int DEFAULT_EXPIRY_DAYS = 30;
@@ -142,7 +143,7 @@ public class ReferralLandingService {
 		String voucherCode = generateVoucherCode();
 
 		repository.tryInsertVoucher(voucherId, referral.businessId(), reward != null ? reward.id() : null,
-				voucherCode, expiresAt);
+				voucherCode, expiresAt, phone, refereeName);
 		repository.insertClick(new ReferralClickRow(UUID.randomUUID(), referral.id(), referral.businessId(),
 				referral.branchId(), trimLimit(clientIp, 128), trimLimit(userAgent, 300), phone, refereeName,
 				voucherId, voucherCode, now, now));
@@ -160,6 +161,38 @@ public class ReferralLandingService {
 				expiresAt,
 				false,
 				"Chúc mừng! Bạn đã nhận thành công voucher ưu đãi khách mới.");
+	}
+
+	/**
+	 * Khách mở khảo sát bằng link giới thiệu /s/{mã QR}?ref={mã}: ghi một lượt bấm. Id lượt bấm chính là id
+	 * phiên khảo sát để {@link #convertSurveyVisit} tìm lại được. Lỗi ở đây không được chặn khảo sát.
+	 */
+	public void recordSurveyVisit(String code, UUID sessionId, String clientIp, String userAgent) {
+		if (code == null || code.isBlank() || sessionId == null) {
+			return;
+		}
+		try {
+			repository.findReferralByCode(requireCode(code))
+				.ifPresent(referral -> repository.insertSurveyVisit(new ReferralClickRow(sessionId, referral.id(),
+						referral.businessId(), referral.branchId(), trimLimit(clientIp, 128), trimLimit(userAgent, 300),
+						null, null, null, null, Instant.now(clock), null)));
+		}
+		catch (RuntimeException ex) {
+			log.warn("Không ghi được lượt giới thiệu cho phiên {}: {}", sessionId, ex.getMessage());
+		}
+	}
+
+	/** Khách đến từ link giới thiệu đã hoàn tất khảo sát và được cấp quà. */
+	public void convertSurveyVisit(UUID sessionId, String voucherCode) {
+		if (sessionId == null || voucherCode == null || voucherCode.isBlank()) {
+			return;
+		}
+		try {
+			repository.convertSurveyVisit(sessionId, voucherCode, Instant.now(clock));
+		}
+		catch (RuntimeException ex) {
+			log.warn("Không ghi được chuyển đổi giới thiệu cho phiên {}: {}", sessionId, ex.getMessage());
+		}
 	}
 
 	private String generateVoucherCode() {

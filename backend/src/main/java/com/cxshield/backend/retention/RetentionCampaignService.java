@@ -8,12 +8,14 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.Cell;
@@ -22,6 +24,8 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +40,9 @@ import com.cxshield.backend.retention.RetentionCampaignDtos.RetentionCampaignLis
 import com.cxshield.backend.retention.RetentionCampaignDtos.UpsertRetentionCampaignRequest;
 import com.cxshield.backend.retention.RetentionCampaignRepository.CampaignRow;
 import com.cxshield.backend.retention.RetentionCampaignRepository.CustomerCandidateRow;
+import com.cxshield.backend.retention.RetentionCampaignRepository.DeliveryStats;
+import com.cxshield.backend.retention.RetentionCampaignRepository.EnabledCampaignRow;
+import com.cxshield.backend.retention.RetentionCampaignRepository.RewardRow;
 
 /**
  * SCRUM-304 (E9.3 / D4-10): Nghiệp vụ kịch bản chăm sóc khách hàng cũ tự động qua Zalo OA / SMS
@@ -52,6 +59,11 @@ public class RetentionCampaignService {
 	private static final Set<String> VALID_CHANNELS = Set.of(
 			RetentionCampaignDtos.CHANNEL_ZALO_OA,
 			RetentionCampaignDtos.CHANNEL_SMS);
+
+	private static final Logger log = LoggerFactory.getLogger(RetentionCampaignService.class);
+
+	/** Hạn dùng của mã cấp kèm tin chăm sóc. */
+	private static final int VOUCHER_DAYS = 30;
 
 	private static final Set<String> MANAGER_ROLES = Set.of("OWNER", "BRANCH_MANAGER");
 	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -79,8 +91,9 @@ public class RetentionCampaignService {
 					.filter(c -> c.branchId() == null || allowed.contains(c.branchId()))
 					.toList();
 		}
+		Map<UUID, DeliveryStats> stats = campaignRepository.findDeliveryStats(businessId);
 		List<RetentionCampaignDto> items = rows.stream()
-				.map(this::toDto)
+				.map(row -> toDto(row, stats.get(row.id())))
 				.toList();
 		int activeCount = (int) items.stream().filter(RetentionCampaignDto::enabled).count();
 		int totalSent = items.stream().mapToInt(RetentionCampaignDto::totalSentCount).sum();
@@ -110,7 +123,7 @@ public class RetentionCampaignService {
 				userId,
 				null,
 				null));
-		return toDto(saved);
+		return toDto(saved, null);
 	}
 
 	public RetentionCampaignDto update(String token, UUID userId, UUID businessId, UUID campaignId,
@@ -142,7 +155,7 @@ public class RetentionCampaignService {
 				Instant.now()))
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND",
 						"Không tìm thấy kịch bản chăm sóc khách hàng."));
-		return toDto(updated);
+		return toDto(updated, campaignRepository.findDeliveryStats(businessId).get(updated.id()));
 	}
 
 	public void delete(String token, UUID userId, UUID businessId, UUID campaignId) {
@@ -183,9 +196,12 @@ public class RetentionCampaignService {
 		}
 		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, candidateBranchId);
 		List<EligibleCustomerPreviewDto> recipients = evaluateRecipients(campaign, candidates, brandName, now);
+		int matchedCount = recipients.size();
 
-		int sentCount = dryRun ? 0 : recipients.size();
+		int sentCount = 0;
 		if (!dryRun) {
+			recipients = queueMessages(campaign, candidates, brandName, now);
+			sentCount = recipients.size();
 			campaignRepository.recordExecution(businessId, campaignId, sentCount, now);
 		}
 		return new ExecuteCampaignResponse(
@@ -194,10 +210,100 @@ public class RetentionCampaignService {
 				campaign.triggerType(),
 				campaign.channel(),
 				dryRun,
-				recipients.size(),
+				matchedCount,
 				sentCount,
+				dryRun ? 0 : matchedCount - sentCount,
 				now,
 				recipients);
+	}
+
+	/**
+	 * Chạy mọi kịch bản đang bật (gọi từ {@link RetentionCampaignJob}). Chỉ chạy kịch bản có kênh gửi được tin thật,
+	 * để không cấp mã rồi để tin hỏng hàng loạt mỗi ngày. Trả về số tin đã đưa vào hàng gửi.
+	 */
+	public int runEnabledCampaigns(Predicate<String> channelReady) {
+		int queued = 0;
+		for (EnabledCampaignRow enabled : campaignRepository.findEnabledCampaigns()) {
+			try {
+				CampaignRow campaign = campaignRepository.findById(enabled.businessId(), enabled.id()).orElse(null);
+				if (campaign == null || !channelReady.test(messageChannel(campaign.channel()))) {
+					continue;
+				}
+				Instant now = Instant.now();
+				List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(campaign.businessId(),
+						campaign.branchId());
+				int count = queueMessages(campaign, candidates, enabled.brandName(), now).size();
+				campaignRepository.recordExecution(campaign.businessId(), campaign.id(), count, now);
+				queued += count;
+			}
+			catch (RuntimeException ex) {
+				// Một kịch bản lỗi không được chặn kịch bản của cơ sở khác.
+				log.warn("Không chạy được kịch bản chăm sóc {}: {}", enabled.id(), ex.getMessage());
+			}
+		}
+		return queued;
+	}
+
+	/** Cấp mã nếu cần rồi đưa tin vào hàng gửi; trả về những khách thực sự có tin. */
+	private List<EligibleCustomerPreviewDto> queueMessages(CampaignRow campaign, List<CustomerCandidateRow> candidates,
+			String brandName, Instant now) {
+		int days = repeatAfterDays(campaign);
+		Set<UUID> contacted = campaignRepository.findRecentlyContacted(campaign.id(), days);
+		LocalDate today = now.atZone(VN_ZONE).toLocalDate();
+		boolean needsVoucher = campaign.messageTemplate().contains("{voucher_code}")
+				|| campaign.messageTemplate().contains("{expiry_date}");
+		RewardRow reward = null;
+		boolean rewardLoaded = false;
+		// Kịch bản toàn cơ sở: khách ghé nhiều chi nhánh chỉ nhận một tin.
+		Set<UUID> handled = new HashSet<>(contacted);
+		List<EligibleCustomerPreviewDto> queued = new ArrayList<>();
+		for (CustomerCandidateRow c : candidates) {
+			if (matchCandidate(campaign, c, today, now) == null || !handled.add(c.customerId())) {
+				continue;
+			}
+			CustomerCandidateRow target = c;
+			if (needsVoucher && !hasVoucher(c)) {
+				if (!rewardLoaded) {
+					reward = campaignRepository.findReward(campaign.businessId(), campaign.rewardId()).orElse(null);
+					rewardLoaded = true;
+				}
+				if (reward == null) {
+					continue;
+				}
+				String code = "CARE-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+					.toUpperCase(Locale.ROOT);
+				Instant expiresAt = now.plus(VOUCHER_DAYS, ChronoUnit.DAYS);
+				if (reward.expiresAt() != null && reward.expiresAt().isBefore(expiresAt)) {
+					expiresAt = reward.expiresAt();
+				}
+				campaignRepository.issueVoucher(reward.id(), c.customerId(), code, expiresAt);
+				target = new CustomerCandidateRow(c.customerId(), c.customerName(), c.customerPhone(), c.segment(),
+						c.lastInteractionAt(), c.birthday(), code, expiresAt);
+			}
+			EligibleCustomerPreviewDto message = toRecipient(campaign, target, brandName, today, now);
+			if (campaignRepository.enqueueMessage(campaign.id(), c.customerId(), messageChannel(campaign.channel()),
+					message.renderedMessage(), days)) {
+				queued.add(message);
+			}
+		}
+		return queued;
+	}
+
+	private static boolean hasVoucher(CustomerCandidateRow c) {
+		return c.voucherCode() != null && !c.voucherCode().isBlank();
+	}
+
+	private static String messageChannel(String campaignChannel) {
+		return RetentionCampaignDtos.CHANNEL_ZALO_OA.equals(campaignChannel) ? "ZALO" : "SMS";
+	}
+
+	/** Số ngày phải chờ trước khi gửi lại cùng kịch bản cho một khách. */
+	private static int repeatAfterDays(CampaignRow campaign) {
+		return switch (campaign.triggerType()) {
+			case RetentionCampaignDtos.TRIGGER_BIRTHDAY -> 300;
+			case RetentionCampaignDtos.TRIGGER_INACTIVE_30_DAYS -> Math.max(7, campaign.triggerDays());
+			default -> campaign.triggerDays() + 1;
+		};
 	}
 
 	public byte[] exportExcel(String token, UUID userId, UUID businessId, UUID branchId) {
@@ -220,6 +326,7 @@ public class RetentionCampaignService {
 		}
 		List<CustomerCandidateRow> candidates = campaignRepository.findCustomerCandidates(businessId, candidateBranchId);
 		Instant now = Instant.now();
+		Map<UUID, DeliveryStats> stats = campaignRepository.findDeliveryStats(businessId);
 
 		try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 			CellStyle headerStyle = workbook.createCellStyle();
@@ -244,7 +351,7 @@ public class RetentionCampaignService {
 				row.createCell(4).setCellValue(channelLabel(c.channel()));
 				row.createCell(5).setCellValue(safe(c.rewardLabel()));
 				row.createCell(6).setCellValue(c.isEnabled() ? "Đang bật" : "Đang tắt");
-				row.createCell(7).setCellValue(c.totalSentCount());
+				row.createCell(7).setCellValue(toDto(c, stats.get(c.id())).totalSentCount());
 				row.createCell(8).setCellValue(c.lastRunAt() != null ? DATETIME_FMT.format(c.lastRunAt()) : "-");
 				row.createCell(9).setCellValue(safe(c.messageTemplate()));
 			}
@@ -292,34 +399,26 @@ public class RetentionCampaignService {
 			List<CustomerCandidateRow> candidates, String brandName, Instant now) {
 		LocalDate today = now.atZone(VN_ZONE).toLocalDate();
 		List<EligibleCustomerPreviewDto> matched = new ArrayList<>();
+		Set<UUID> seen = new HashSet<>();
 
 		for (CustomerCandidateRow c : candidates) {
-			String reason = matchCandidate(campaign, c, today, now);
-			if (reason == null) {
-				continue;
+			if (matchCandidate(campaign, c, today, now) != null && seen.add(c.customerId())) {
+				matched.add(toRecipient(campaign, c, brandName, today, now));
 			}
-			String voucherCode = (c.voucherCode() != null && !c.voucherCode().isBlank())
-					? c.voucherCode()
-					: defaultVoucherCode(campaign.triggerType());
-			String expiryStr = c.voucherExpiresAt() != null
-					? DATE_FMT.format(c.voucherExpiresAt())
-					: DATE_FMT.format(now.plus(3, ChronoUnit.DAYS));
-			String rendered = renderTemplate(
-					campaign.messageTemplate(),
-					c.customerName() != null ? c.customerName() : "Quý khách",
-					brandName,
-					voucherCode,
-					expiryStr);
-			matched.add(new EligibleCustomerPreviewDto(
-					c.customerId(),
-					c.customerName(),
-					c.customerPhone(),
-					c.segment(),
-					reason,
-					voucherCode,
-					rendered));
 		}
 		return matched;
+	}
+
+	private EligibleCustomerPreviewDto toRecipient(CampaignRow campaign, CustomerCandidateRow c, String brandName,
+			LocalDate today, Instant now) {
+		// Khách chưa có mã: mã thật chỉ được cấp lúc gửi, bản xem trước nói rõ thay vì hiện mã không dùng được.
+		String voucherCode = hasVoucher(c) ? c.voucherCode() : "[mã cấp khi gửi]";
+		String expiryStr = DATE_FMT.format(c.voucherExpiresAt() != null ? c.voucherExpiresAt()
+				: now.plus(VOUCHER_DAYS, ChronoUnit.DAYS));
+		String rendered = renderTemplate(campaign.messageTemplate(),
+				c.customerName() != null ? c.customerName() : "Quý khách", brandName, voucherCode, expiryStr);
+		return new EligibleCustomerPreviewDto(c.customerId(), c.customerName(), c.customerPhone(), c.segment(),
+				matchCandidate(campaign, c, today, now), voucherCode, rendered);
 	}
 
 	private String matchCandidate(CampaignRow campaign, CustomerCandidateRow c, LocalDate today, Instant now) {
@@ -531,14 +630,6 @@ public class RetentionCampaignService {
 		};
 	}
 
-	private static String defaultVoucherCode(String triggerType) {
-		return switch (triggerType) {
-			case RetentionCampaignDtos.TRIGGER_BIRTHDAY -> "HAPPY-BDAY";
-			case RetentionCampaignDtos.TRIGGER_INACTIVE_30_DAYS -> "WELCOME-BACK";
-			default -> "REMIND-VOUCHER";
-		};
-	}
-
 	private static String renderTemplate(String template, String customerName, String brandName,
 			String voucherCode, String expiryDate) {
 		return template
@@ -574,7 +665,7 @@ public class RetentionCampaignService {
 		return value == null ? "" : value;
 	}
 
-	private RetentionCampaignDto toDto(CampaignRow row) {
+	private RetentionCampaignDto toDto(CampaignRow row, DeliveryStats stats) {
 		return new RetentionCampaignDto(
 				row.id(),
 				row.businessId(),
@@ -589,7 +680,10 @@ public class RetentionCampaignService {
 				row.isEnabled(),
 				row.lastRunAt(),
 				row.lastSentCount(),
-				row.totalSentCount(),
+				stats != null ? stats.sent() : campaignRepository.countsWithoutQueue() ? row.totalSentCount() : 0,
+				stats != null ? stats.pending() : 0,
+				stats != null ? stats.failed() : 0,
+				stats != null ? stats.lastError() : null,
 				row.createdAt(),
 				row.updatedAt());
 	}
