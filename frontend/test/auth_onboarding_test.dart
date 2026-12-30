@@ -109,6 +109,22 @@ void main() {
       expect(sessionRedirect(SessionStatus.profileError, false, u('/dashboard')), '/');
     });
 
+    test('tải lại trang thì quay lại đúng trang đang mở', () {
+      final splash = sessionRedirect(SessionStatus.initializing, false, u('/complaints/abc?tab=1'))!;
+      expect(Uri.parse(splash).path, '/');
+      expect(sessionRedirect(SessionStatus.ready, true, Uri.parse(splash)), '/complaints/abc?tab=1');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/?from=https://evil.example/complaints')), '/dashboard');
+    });
+
+    test('thu ngân và nhân viên phục vụ chỉ mở được trang trong quyền', () {
+      expect(sessionRedirect(SessionStatus.ready, true, u('/login'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/complaints/abc'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/today'), role: 'SERVER'), '/qr-management');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/members'), role: 'CASHIER'), isNull);
+      expect(sessionRedirect(SessionStatus.ready, true, u('/members/tiers'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/complaints'), role: 'CS_STAFF'), isNull);
+    });
+
     test('chưa có cơ sở không vào được khung admin', () {
       expect(sessionRedirect(SessionStatus.ready, false, u('/funnel/google-place')), '/onboarding');
       expect(sessionRedirect(SessionStatus.ready, false, u('/onboarding')), isNull);

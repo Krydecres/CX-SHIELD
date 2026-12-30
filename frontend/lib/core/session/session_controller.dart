@@ -28,6 +28,7 @@ class SessionController extends ChangeNotifier {
 
   /// Đang đăng nhập bằng email/mật khẩu qua backend.
   bool get backendSession => _backend.signedIn;
+  BackendAuth get backendAuth => _backend;
   late final StreamSubscription<AuthState> _subscription;
 
   SessionStatus status = SessionStatus.initializing;
@@ -178,18 +179,27 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Phiên do backend cấp (email hoặc Google) hỏi backend xem đã bật 2FA chưa; phiên Supabase cũ hỏi Supabase.
+  Future<bool> _needsMfa() async {
+    if (_backend.signedIn) {
+      if (_backend.mfaVerified) return false;
+      final status = await api.get('/security/2fa');
+      return status is Map<String, dynamic> && status['enabled'] == true;
+    }
+    final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
+    return !_mfaSatisfiedByRecovery &&
+        assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
+        assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
+  }
+
   Future<void> reloadProfile() async {
     final generation = ++_profileGeneration;
     status = SessionStatus.loadingProfile;
     profileError = null;
     notifyListeners();
     try {
-      // 2FA TOTP chỉ có ở phiên Supabase (đăng nhập Google); phiên backend không có mức aal2.
-      final assurance = _auth.mfa.getAuthenticatorAssuranceLevel();
-      final needsMfa = !_backend.signedIn &&
-          !_mfaSatisfiedByRecovery &&
-          assurance.currentLevel == AuthenticatorAssuranceLevels.aal1 &&
-          assurance.nextLevel == AuthenticatorAssuranceLevels.aal2;
+      final needsMfa = await _needsMfa();
+      if (generation != _profileGeneration) return;
       if (needsMfa) {
         mfaRequired = true;
         status = SessionStatus.mfaRequired;

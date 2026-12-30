@@ -323,6 +323,29 @@ const adminMenu = [
   ),
 ];
 
+/// Trang thu ngân và nhân viên phục vụ được mở, theo ma trận quyền ở trang Nhân sự.
+/// Vai trò không có trong bảng thấy đủ menu; backend chặn API tương ứng (RoleAccessInterceptor).
+const _sharedPaths = {'/settings', '/settings/security', '/support/tickets', '/help', '/notifications'};
+const _roleMenus = {
+  'CASHIER': {'/cashier', '/members', ..._sharedPaths},
+  'SERVER': {'/qr-management', '/print-materials', ..._sharedPaths},
+};
+
+/// Trang mở đầu của từng vai trò sau khi đăng nhập.
+String homePathFor(String? role) => switch (role) {
+      'CASHIER' => '/cashier',
+      'SERVER' => '/qr-management',
+      _ => '/dashboard',
+    };
+
+bool roleCanOpen(String? role, String path) {
+  final allowed = _roleMenus[role];
+  if (allowed == null) return true;
+  // Khớp đúng trước, vì /members/tiers cũng nằm dưới /members.
+  final item = adminMenu.where((item) => item.path == path).firstOrNull ?? menuItemFor(path);
+  return item == null ? path != '/today' : allowed.contains(item.path);
+}
+
 AdminMenuItem? menuItemFor(String location) {
   for (final item in adminMenu) {
     if (location == item.path ||

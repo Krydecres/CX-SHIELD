@@ -15,9 +15,12 @@ class SurveyApiService {
   SurveyApiService({http.Client? client}) : _client = client ?? http.Client();
 
   /// Quét mã QR nhận diện cơ sở và tạo survey_session (< 1s)
-  Future<SurveyInitModel> initSurvey(String qrCode) async {
+  /// [refCode]: mã giới thiệu trong link chia sẻ, để thống kê giới thiệu đếm được lượt này.
+  Future<SurveyInitModel> initSurvey(String qrCode, {String? refCode}) async {
     final sanitizedCode = qrCode.trim().isEmpty ? 'MC-B04' : qrCode.trim();
-    final url = Uri.parse('${ApiConstants.surveyQrEndpoint}/$sanitizedCode');
+    final ref = refCode?.trim() ?? '';
+    final query = ref.isEmpty ? '' : '?ref=${Uri.encodeQueryComponent(ref)}';
+    final url = Uri.parse('${ApiConstants.surveyQrEndpoint}/$sanitizedCode$query');
 
     final response = await _client
         .get(url, headers: {'Accept': 'application/json'})
@@ -70,8 +73,9 @@ class SurveyApiService {
   }
 
   /// E1.3: Lấy danh sách chủ đề góp ý gợi ý (Feedback Topics)
-  Future<List<Map<String, dynamic>>> getFeedbackTopics() async {
-    final url = Uri.parse('${ApiConstants.feedbackEndpoint}/topics');
+  Future<List<Map<String, dynamic>>> getFeedbackTopics({String? sessionId}) async {
+    final query = sessionId == null || sessionId.isEmpty ? '' : '?sessionId=$sessionId';
+    final url = Uri.parse('${ApiConstants.feedbackEndpoint}/topics$query');
     final response = await _client
         .get(url, headers: {'Accept': 'application/json'})
         .timeout(ApiConstants.timeout);

@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeSurveyApi extends SurveyApiService {
   @override
-  Future<List<Map<String, dynamic>>> getFeedbackTopics() async => const [
+  Future<List<Map<String, dynamic>>> getFeedbackTopics({String? sessionId}) async => const [
         {'id': 't-1', 'name': 'Món ăn / Đồ uống'},
         {'id': 't-2', 'name': 'Thái độ phục vụ'},
       ];

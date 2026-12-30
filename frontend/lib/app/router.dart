@@ -22,6 +22,7 @@ import '../features/d3_02_onboarding/onboarding_page.dart';
 import '../features/d3_03_branches/branches_page.dart';
 import '../features/d3_04_staff/staff_page.dart';
 import '../features/d3_05_google_place/google_place_page.dart';
+import '../features/d3_00_admin_shell/system_settings_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_08_review_platforms/review_platforms_page.dart';
@@ -127,6 +128,7 @@ const _billingResult = '$_billingPlans/result';
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
 const _builtPages = {
   _dashboard,
+  '/settings',
   _branchComparison,
   _aiFeedback,
   _aiDigest,
@@ -183,6 +185,7 @@ String? sessionRedirect(
   Uri uri, {
   bool hasProfile = false,
   Map<String, bool> features = const {},
+  String? role,
 }) {
   final path = uri.path;
 
@@ -214,7 +217,11 @@ String? sessionRedirect(
     case SessionStatus.initializing:
     case SessionStatus.loadingProfile:
     case SessionStatus.profileError:
-      return path == _splash ? null : _splash;
+      if (path == _splash) return null;
+      // Tải lại trang giữa chừng: nhớ trang đang mở để quay lại sau khi khôi phục phiên.
+      return menuItemFor(path) == null || path == _dashboard
+          ? _splash
+          : Uri(path: _splash, queryParameters: {'from': uri.toString()}).toString();
     case SessionStatus.mfaRequired:
       return path == _mfa ? null : _mfa;
     case SessionStatus.signedOut:
@@ -223,7 +230,12 @@ String? sessionRedirect(
       if (!onboarded) return path == _onboarding ? null : _onboarding;
       // Vừa hoàn tất bước 1 onboarding → bước 2 là D3-05.
       if (path == _onboarding) return '$_googlePlace?step=onboarding';
-      if (path == _splash || path == _login || path == _mfa) return _dashboard;
+      if (path == _splash || path == _login || path == _mfa) {
+        final from = Uri.tryParse(uri.queryParameters['from'] ?? '');
+        final canReturn = from != null && !from.hasAuthority && menuItemFor(from.path) != null;
+        return canReturn && roleCanOpen(role, from.path) ? from.toString() : homePathFor(role);
+      }
+      if (!roleCanOpen(role, path)) return homePathFor(role);
       // D6-12: cờ tính năng tắt thì chặn cả đường dẫn trực tiếp, không chỉ ẩn menu.
       if (path == _reviews && features['google_review_inbox'] == false) {
         return _dashboard;
@@ -242,6 +254,7 @@ GoRouter createRouter(SessionController session) {
       state.uri,
       hasProfile: session.me != null,
       features: session.features,
+      role: session.membership?.role,
     ),
     routes: [
       GoRoute(
@@ -582,6 +595,10 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _auditLogs,
             builder: (context, state) => AuditLogsPage(session: session),
+          ),
+          GoRoute(
+            path: '/settings',
+            builder: (context, state) => SystemSettingsPage(session: session),
           ),
           GoRoute(
             path: _security,

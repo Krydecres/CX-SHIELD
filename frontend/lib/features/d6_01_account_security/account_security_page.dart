@@ -59,7 +59,8 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
   String? _passwordError;
 
   TwoFactorStatus? _twoFactor;
-  AuthMFAEnrollResponse? _pendingEnroll;
+  /// `factorId` chỉ có ở phiên Supabase cũ; phiên backend cấp thì không cần.
+  ({String? factorId, String uri, String secret})? _pendingEnroll;
   List<String>? _freshRecoveryCodes;
   SsoDomainList? _ssoList;
   LoginSessionsData? _sessions;
@@ -152,6 +153,13 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
 
   Future<void> _startEnroll2fa() async {
     final auth = _auth;
+    if (widget.session.backendSession) {
+      await _runAction(() async {
+        final enrolled = await widget.session.backendAuth.enrollMfa();
+        _showEnroll((factorId: null, uri: enrolled.uri, secret: enrolled.secret));
+      });
+      return;
+    }
     if (auth == null) return;
     await _runAction(() async {
       final existing = await auth.mfa.listFactors();
@@ -165,13 +173,19 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
         issuer: 'Review Funnel',
         friendlyName: 'Review Funnel Authenticator',
       );
-      if (!mounted) return;
-      setState(() {
-        _pendingEnroll = enrolled;
-        _freshRecoveryCodes = null;
-        _totpVerifyController.clear();
-        _info = 'Quét mã QR bằng ứng dụng Authenticator rồi nhập mã 6 số để xác nhận bật.';
-      });
+      final totp = enrolled.totp;
+      if (totp == null) return;
+      _showEnroll((factorId: enrolled.id, uri: totp.uri, secret: totp.secret));
+    });
+  }
+
+  void _showEnroll(({String? factorId, String uri, String secret}) enrolled) {
+    if (!mounted) return;
+    setState(() {
+      _pendingEnroll = enrolled;
+      _freshRecoveryCodes = null;
+      _totpVerifyController.clear();
+      _info = 'Quét mã QR bằng ứng dụng Authenticator rồi nhập mã 6 số để xác nhận bật.';
     });
   }
 
@@ -179,13 +193,18 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
     final auth = _auth;
     final enrolled = _pendingEnroll;
     final code = _totpVerifyController.text.trim();
-    if (auth == null || enrolled == null) return;
+    if (enrolled == null) return;
     if (code.length != 6) {
       setState(() => _error = 'Vui lòng nhập đủ 6 chữ số từ ứng dụng Authenticator.');
       return;
     }
     await _runAction(() async {
-      await auth.mfa.challengeAndVerify(factorId: enrolled.id, code: code);
+      final factorId = enrolled.factorId;
+      if (factorId == null) {
+        await widget.session.backendAuth.verifyMfa(code: code);
+      } else {
+        await auth!.mfa.challengeAndVerify(factorId: factorId, code: code);
+      }
       final codes = await _api.enableTwoFactor();
       final status = await _api.getTwoFactorStatus();
       if (!mounted) return;
@@ -210,9 +229,10 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
       _info = null;
     });
     final auth = _auth;
-    if (auth == null || enrolled == null) return;
+    final factorId = enrolled?.factorId;
+    if (auth == null || factorId == null) return;
     try {
-      await auth.mfa.unenroll(enrolled.id);
+      await auth.mfa.unenroll(factorId);
     } catch (_) {
       // Factor có thể đã bị gỡ ở nơi khác; không chặn người dùng quay lại.
     }
@@ -234,7 +254,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
   Future<void> _disable2fa() async {
     final auth = _auth;
     await _runAction(() async {
-      if (auth != null) {
+      if (auth != null && !widget.session.backendSession) {
         final factors = await auth.mfa.listFactors();
         for (final f in factors.totp) {
           await auth.mfa.unenroll(f.id);
@@ -508,7 +528,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                   ),
                 ),
               ],
-              if (_pendingEnroll != null && _pendingEnroll!.totp != null) ...[
+              if (_pendingEnroll != null) ...[
                 Wrap(
                   spacing: AppSpace.xl,
                   runSpacing: AppSpace.lg,
@@ -521,7 +541,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: colors.border),
                       ),
-                      child: QrImageView(data: _pendingEnroll!.totp!.uri, size: 170),
+                      child: QrImageView(data: _pendingEnroll!.uri, size: 170),
                     ),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 360),
@@ -530,7 +550,7 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> with SingleTi
                         children: [
                           const FormLabel('Khoá bí mật (nhập tay nếu không quét được QR)'),
                           SelectableText(
-                            _pendingEnroll!.totp!.secret,
+                            _pendingEnroll!.secret,
                             style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: AppSpace.md),

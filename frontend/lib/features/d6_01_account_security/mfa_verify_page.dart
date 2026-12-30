@@ -47,6 +47,15 @@ class _MfaVerifyPageState extends State<MfaVerifyPage> {
       _error = null;
     });
     try {
+      final session = widget.session;
+      if (session.backendSession) {
+        await session.backendAuth.verifyMfa(
+          code: _useRecoveryCode ? null : code,
+          recoveryCode: _useRecoveryCode ? code : null,
+        );
+        await session.completeMfaVerification();
+        return;
+      }
       if (_useRecoveryCode) {
         await _api.verifyRecoveryCode(code);
         await widget.session.completeMfaVerification(recoveryCode: true);

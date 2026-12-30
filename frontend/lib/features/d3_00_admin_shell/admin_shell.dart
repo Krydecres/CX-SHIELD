@@ -73,7 +73,10 @@ class AdminShell extends StatelessWidget {
 /// D6-12: các đường dẫn bị ẩn vì cờ tính năng đang tắt (dùng cho menu điện thoại).
 Set<String> disabledFeaturePaths(SessionController session) => {
   for (final item in adminMenu)
-    if (item.flagKey != null && !session.isFeatureEnabled(item.flagKey)) item.path,
+    if ((item.flagKey != null && !session.isFeatureEnabled(item.flagKey)) ||
+        !roleCanOpen(session.membership?.role, item.path))
+      item.path,
+  if (!roleCanOpen(session.membership?.role, '/today')) '/today',
 };
 
 class _Sidebar extends StatelessWidget {
@@ -118,7 +121,8 @@ class _Sidebar extends StatelessWidget {
                 children: [
                   for (final item in adminMenu.where(
                     (item) => (!item.platformOnly || session.platformAdmin) &&
-                        session.isFeatureEnabled(item.flagKey),
+                        session.isFeatureEnabled(item.flagKey) &&
+                        roleCanOpen(role, item.path),
                   ))
                     _MenuTile(item: item, selected: item == current),
                 ],

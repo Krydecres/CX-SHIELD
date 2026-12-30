@@ -57,6 +57,11 @@ class PrintNfcApi {
     return '${AppConfig.apiBaseUrl}/api/v1/print-designs/$designId/export?format=$format&dpi=$dpi';
   }
 
+  /// Tải nội dung file in ấn bằng phiên đăng nhập hiện tại
+  Future<List<int>> exportFile({required String designId, String format = 'pdf', int dpi = 300}) {
+    return _api.getBytes('/print-designs/$designId/export?format=$format&dpi=$dpi');
+  }
+
   /// Gửi đơn đặt mua phôi thẻ NFC vật lý
   Future<NfcOrderDto> createNfcOrder(NfcOrderCreateRequest request) async {
     final res = await _api.post('/nfc-orders', request.toJson()) as Map<String, dynamic>;

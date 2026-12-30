@@ -53,7 +53,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
 
   Future<void> _loadSurveyData() async {
     try {
-      final data = await _apiService.initSurvey(widget.qrCode);
+      final data = await _apiService.initSurvey(widget.qrCode, refCode: widget.refCode);
       if (mounted) {
         setState(() {
           _surveyData = data;
