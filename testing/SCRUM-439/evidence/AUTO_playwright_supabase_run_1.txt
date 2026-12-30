@@ -1,34 +1,13 @@
 
 Running 8 tests using 1 worker
 
-  ok 1 e2e\scrum_301_e20_3_voice_crm.spec.js:14:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-01 POST đính kèm file ghi âm không token trả 401 (41ms)
-  ok 2 e2e\scrum_301_e20_3_voice_crm.spec.js:17:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-02 DELETE gỡ file ghi âm không token trả 401 (8ms)
-  ok 3 e2e\scrum_301_e20_3_voice_crm.spec.js:20:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-03 GET tải file ghi âm không token trả 401 (8ms)
-  ok 4 e2e\scrum_301_e20_3_voice_crm.spec.js:23:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-04 JWT giả mạo trả 401 (14ms)
-  ok 5 e2e\scrum_301_e20_3_voice_crm.spec.js:26:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-05 Authorization Bearer rỗng trả 401 (9ms)
-  x  6 e2e\scrum_301_e20_3_voice_crm.spec.js:34:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-06 OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công (2.7s)
-  ok 7 e2e\scrum_301_e20_3_voice_crm.spec.js:68:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-07 Từ chối file sai định dạng (.txt) và thời lượng âm (4.3s)
-  ok 8 e2e\scrum_301_e20_3_voice_crm.spec.js:93:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-08 Thu ngân/Nhân viên và người ngoài bị chặn đính kèm/gỡ file (403/404) (4.9s)
+  ok 1 e2e\scrum_301_e20_3_voice_crm.spec.js:14:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-01 POST đính kèm file ghi âm không token trả 401 (73ms)
+  ok 2 e2e\scrum_301_e20_3_voice_crm.spec.js:17:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-02 DELETE gỡ file ghi âm không token trả 401 (34ms)
+  ok 3 e2e\scrum_301_e20_3_voice_crm.spec.js:20:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-03 GET tải file ghi âm không token trả 401 (16ms)
+  ok 4 e2e\scrum_301_e20_3_voice_crm.spec.js:23:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-04 JWT giả mạo trả 401 (18ms)
+  ok 5 e2e\scrum_301_e20_3_voice_crm.spec.js:26:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm A (CI smoke) › TC-05 Authorization Bearer rỗng trả 401 (23ms)
+  ok 6 e2e\scrum_301_e20_3_voice_crm.spec.js:34:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-06 OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công (8.8s)
+  ok 7 e2e\scrum_301_e20_3_voice_crm.spec.js:68:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-07 Từ chối file sai định dạng (.txt) và thời lượng âm (4.1s)
+  ok 8 e2e\scrum_301_e20_3_voice_crm.spec.js:93:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-08 Thu ngân/Nhân viên và người ngoài bị chặn đính kèm/gỡ file (403/404) (5.1s)
 
-
-  1) e2e\scrum_301_e20_3_voice_crm.spec.js:34:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-06 OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công 
-
-    Error: expect(received).toBe(expected) // Object.is equality
-
-    Expected: 200
-    Received: 403
-
-      45 |       });
-      46 |       // Ghi nhận rõ nếu đang bị chặn 502 bởi thiếu bảng compensation_requests (SCRUM-300)
-    > 47 |       expect(up.status()).toBe(200);
-         |                           ^
-      48 |       const upBody = await up.json();
-      49 |       expect(upBody.voiceRecordUrl).toContain('/uploads/voices/');
-      50 |       expect(upBody.voiceDurationSeconds).toBe(12);
-        at D:\Projects\CX-SHIELD\e2e\scrum_301_e20_3_voice_crm.spec.js:47:27
-
-    Error Context: test-results\scrum_301_e20_3_voice_crm--09afa-n-toàn-và-gỡ-tệp-thành-công\error-context.md
-
-  1 failed
-    e2e\scrum_301_e20_3_voice_crm.spec.js:34:3 › SCRUM-301 [E20.3] Quản lý tệp ghi âm CRM — Nhóm B (Supabase thật) › TC-06 OWNER đính kèm file audio hợp lệ, tải xuống an toàn và gỡ tệp thành công 
-  7 passed (13.3s)
+  8 passed (19.7s)
