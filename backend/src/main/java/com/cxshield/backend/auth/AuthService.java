@@ -145,7 +145,7 @@ public class AuthService {
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
 					"Tài khoản không còn tồn tại."));
 		return tokens.issue(user, UUID.fromString(sessionId),
-				"aal2".equals(jwt.getClaimAsString("aal")) ? "aal2" : "aal1");
+				"aal2".equals(jwt.getClaimAsString("aal")) ? "aal2" : "aal1", JwtTokenService.loginMethod(jwt));
 	}
 
 	/** Đăng xuất: thu hồi phiên để refresh token và access token của phiên này không dùng được nữa. */

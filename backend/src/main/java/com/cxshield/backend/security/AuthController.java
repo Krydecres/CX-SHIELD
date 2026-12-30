@@ -92,7 +92,8 @@ public class AuthController {
 		AppUser user = userRepository.findByEmail(google.email())
 				.orElseGet(() -> userRepository.createGoogleUser(google.email(), google.name()));
 		// Cấp token cùng loại với đăng nhập email: làm mới được, thu hồi được và vẫn phải qua 2FA nếu đã bật.
-		JwtTokenService.Tokens issued = tokens.issue(authUsers.findById(user.id()).orElseThrow(), UUID.randomUUID());
+		JwtTokenService.Tokens issued = tokens.issue(authUsers.findById(user.id()).orElseThrow(),
+				UUID.randomUUID(), "aal1", JwtTokenService.METHOD_GOOGLE);
 		return ResponseEntity.ok(new GoogleAuthResponse(issued.accessToken(), issued.refreshToken(), "Bearer",
 				issued.expiresIn(), issued.expiresAt(), user.id(), user.email(), user.fullName(), user.role()));
 	}

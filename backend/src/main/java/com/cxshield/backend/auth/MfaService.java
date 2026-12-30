@@ -104,7 +104,8 @@ public class MfaService {
 		AuthUserRepository.AuthUserRow user = users.findById(userId)
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_SESSION",
 					"Tài khoản không còn tồn tại."));
-		return tokens.issue(user, UUID.fromString(jwt.getClaimAsString("session_id")), "aal2");
+		return tokens.issue(user, UUID.fromString(jwt.getClaimAsString("session_id")), "aal2",
+				JwtTokenService.loginMethod(jwt));
 	}
 
 	private void checkCode(UUID userId, String code, Instant now) {

@@ -81,6 +81,22 @@ class MfaServiceTest {
 		assertThat(tokens.accessDecoder().decode(refreshed.accessToken()).getClaimAsString("aal")).isEqualTo("aal2");
 	}
 
+	/** E32.2: phiên Google phải còn là phiên Google sau 2FA và sau khi làm mới, nếu không "Bắt buộc dùng Google" sẽ chặn. */
+	@Test
+	void googleSessionKeepsLoginMethod() {
+		Jwt google = tokens.accessDecoder()
+			.decode(tokens.issue(users.findById(USER_ID).orElseThrow(), SESSION_ID, "aal1", JwtTokenService.METHOD_GOOGLE)
+				.accessToken());
+
+		JwtTokenService.Tokens issued = service.verify(google, currentCode(), null);
+		JwtTokenService.Tokens refreshed = new AuthService(users, tokens).refresh(issued.refreshToken());
+
+		assertThat(JwtTokenService.loginMethod(tokens.accessDecoder().decode(issued.accessToken()))).isEqualTo("oauth");
+		assertThat(JwtTokenService.loginMethod(tokens.accessDecoder().decode(refreshed.accessToken())))
+			.isEqualTo("oauth");
+		assertThat(JwtTokenService.loginMethod(session)).isEqualTo("password");
+	}
+
 	@Test
 	void usedCodeIsRejectedAndRepeatedFailuresAreLocked() {
 		String code = currentCode();
