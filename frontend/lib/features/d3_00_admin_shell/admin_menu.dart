@@ -325,7 +325,7 @@ const adminMenu = [
 
 /// Trang thu ngân và nhân viên phục vụ được mở, theo ma trận quyền ở trang Nhân sự.
 /// Vai trò không có trong bảng thấy đủ menu; backend chặn API tương ứng (RoleAccessInterceptor).
-const _sharedPaths = {'/settings', '/settings/security', '/support/tickets', '/help', '/notifications'};
+const _sharedPaths = {'/settings/security', '/support/tickets', '/help', '/notifications'};
 const _roleMenus = {
   'CASHIER': {'/cashier', '/members', ..._sharedPaths},
   'SERVER': {'/qr-management', '/print-materials', ..._sharedPaths},

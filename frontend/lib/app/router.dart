@@ -22,7 +22,6 @@ import '../features/d3_02_onboarding/onboarding_page.dart';
 import '../features/d3_03_branches/branches_page.dart';
 import '../features/d3_04_staff/staff_page.dart';
 import '../features/d3_05_google_place/google_place_page.dart';
-import '../features/d3_00_admin_shell/system_settings_page.dart';
 import '../features/d3_06_brand_settings/brand_settings_page.dart';
 import '../features/d3_07_funnel_settings/funnel_settings_page.dart';
 import '../features/d3_08_review_platforms/review_platforms_page.dart';
@@ -128,7 +127,6 @@ const _billingResult = '$_billingPlans/result';
 /// Các mục menu đã có màn thật; mục còn lại hiện trang "Sắp ra mắt".
 const _builtPages = {
   _dashboard,
-  '/settings',
   _branchComparison,
   _aiFeedback,
   _aiDigest,
@@ -595,10 +593,6 @@ GoRouter createRouter(SessionController session) {
           GoRoute(
             path: _auditLogs,
             builder: (context, state) => AuditLogsPage(session: session),
-          ),
-          GoRoute(
-            path: '/settings',
-            builder: (context, state) => SystemSettingsPage(session: session),
           ),
           GoRoute(
             path: _security,
