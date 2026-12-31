@@ -18,7 +18,7 @@ class GoogleTokenVerifierTest {
 
 	private final RestClient.Builder builder = RestClient.builder();
 	private final MockRestServiceServer google = MockRestServiceServer.bindTo(builder).build();
-	private final GoogleTokenVerifier verifier = new GoogleTokenVerifier("app-cua-minh", builder);
+	private final GoogleTokenVerifier verifier = new GoogleTokenVerifier("111-web.apps.example", builder);
 
 	private void answer(String url, String json) {
 		google.expect(requestTo(containsString(url))).andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
@@ -30,8 +30,8 @@ class GoogleTokenVerifierTest {
 	}
 
 	@Test
-	void acceptsAccessTokenIssuedForThisApp() {
-		answer("tokeninfo?access_token=", "{\"aud\":\"app-cua-minh\",\"email\":\"a@example.com\",\"email_verified\":\"true\"}");
+	void acceptsAccessTokenOfAnyClientInSameGoogleProject() {
+		answer("tokeninfo?access_token=", "{\"aud\":\"111-android.apps.example\",\"email\":\"a@example.com\",\"email_verified\":\"true\"}");
 		answer("userinfo", "{\"email\":\"a@example.com\",\"email_verified\":true,\"name\":\"Lan\"}");
 
 		assertThat(verifier.verify(null, "t")).isEqualTo(new GoogleTokenVerifier.GoogleUser("a@example.com", "Lan"));
@@ -39,7 +39,7 @@ class GoogleTokenVerifierTest {
 
 	@Test
 	void rejectsTokenOfAnotherApp() {
-		answer("tokeninfo?id_token=", "{\"aud\":\"app-khac\",\"email\":\"a@example.com\",\"email_verified\":\"true\"}");
+		answer("tokeninfo?id_token=", "{\"aud\":\"1112-web.apps.example\",\"email\":\"a@example.com\",\"email_verified\":\"true\"}");
 		assertRejected("t", null);
 	}
 

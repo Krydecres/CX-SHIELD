@@ -52,12 +52,22 @@ public class GoogleTokenVerifier {
 
 	private GoogleUser requireOwnApp(Map<?, ?> tokenInfo, Map<?, ?> profile) {
 		Object email = profile.get("email");
-		if (!clientIds.contains(String.valueOf(tokenInfo.get("aud"))) || email == null
+		if (!isOwnClient(String.valueOf(tokenInfo.get("aud"))) || email == null
 				|| !"true".equals(String.valueOf(profile.get("email_verified")))) {
 			throw invalid();
 		}
 		Object name = profile.get("name");
 		return new GoogleUser(email.toString(), name == null ? null : name.toString());
+	}
+
+	/**
+	 * Web, Android và iOS có client ID khác nhau nhưng cùng số dự án Google Cloud đứng trước dấu gạch,
+	 * nên nhận mọi client thuộc dự án của nhóm.
+	 */
+	private boolean isOwnClient(String audience) {
+		return clientIds.stream()
+			.anyMatch(id -> id.equals(audience)
+					|| (id.contains("-") && audience.startsWith(id.substring(0, id.indexOf('-') + 1))));
 	}
 
 	private Map<?, ?> get(String url, String token, String bearer) {
