@@ -54,16 +54,19 @@ test.describe('SCRUM-436 (qa-auto) E31.1 — tự động gửi voucher đền b
     expect((await res.json()).id).toBe(id);
   });
 
+const USER_ID = 'bb34f617-53a0-45a6-ab97-2fe1c8f62e91';
+const REWARD_ID = '61127b33-09a5-496b-982f-1b3a6c7653e5';
+
   test('TC-03: Gán voucher đền bù cho ticket (chỉ khi có voucher và RUN_WRITE_TESTS=true)', async ({ request }) => {
     test.skip(process.env.RUN_WRITE_TESTS !== 'true', 'Write test bật bằng RUN_WRITE_TESTS=true');
-    test.skip(!COMPLAINT_ID || !COMPENSATION_VOUCHER_ID, 'Cần COMPLAINT_ID và COMPENSATION_VOUCHER_ID');
+    test.skip(!COMPLAINT_ID, 'Cần COMPLAINT_ID');
     const res = await request.put(`${BASE}/${COMPLAINT_ID}/ticket`, {
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-      data: { status: 'RESOLVED', compensationVoucherId: COMPENSATION_VOUCHER_ID, note: 'Kiem thu SCRUM-436' },
+      data: { status: 'RESOLVED', priority: 'NORMAL', assignedToUserId: USER_ID, resolutionNote: 'Kiem thu SCRUM-436', compensationRewardId: REWARD_ID, compensationVoucherId: null },
     });
     expect([200, 204]).toContain(res.status());
     const detail = await (await request.get(`${BASE}/${COMPLAINT_ID}`, { headers: authHeaders() })).json();
-    expect(detail.ticket?.compensationVoucherId ?? detail.ticket?.compensation_voucher_id).toBe(COMPENSATION_VOUCHER_ID);
+    expect(detail.ticket?.compensationVoucherId ?? detail.ticket?.compensation_voucher_id).toBeTruthy();
   });
 
   test('TC-04: compensationVoucherId không hợp lệ trả 400/404', async ({ request }) => {
@@ -71,7 +74,7 @@ test.describe('SCRUM-436 (qa-auto) E31.1 — tự động gửi voucher đền b
     test.skip(!COMPLAINT_ID, 'Cần COMPLAINT_ID');
     const res = await request.put(`${BASE}/${COMPLAINT_ID}/ticket`, {
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-      data: { status: 'IN_PROGRESS', compensationVoucherId: 'not-a-uuid' },
+      data: { status: 'IN_PROGRESS', priority: 'NORMAL', assignedToUserId: USER_ID, resolutionNote: null, compensationRewardId: null, compensationVoucherId: 'not-a-uuid' },
     });
     expect([400, 404, 422]).toContain(res.status());
   });

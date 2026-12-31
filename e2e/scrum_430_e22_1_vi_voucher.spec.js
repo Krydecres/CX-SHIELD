@@ -18,7 +18,7 @@ const validParams = new URLSearchParams({
 const expiredParams = new URLSearchParams(validParams);
 expiredParams.set('expiresAt', new Date(Date.now() - 86400000).toISOString());
 
-const url = (params) => `${BASE_URL}/#/voucher?${params.toString()}`;
+const url = (params) => `${BASE_URL}/voucher?${params.toString()}`;
 
 async function login(request) {
   const res = await request.post(`${API_URL}/api/v1/public/auth/login`, {
