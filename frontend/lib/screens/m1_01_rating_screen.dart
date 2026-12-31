@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../core/models/ab_variant_model.dart';
 import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
@@ -28,6 +31,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
   late final SurveyApiService _apiService;
   late SurveyInitModel _surveyData;
   late final Future<void> _initFuture;
+  AbVariantModel? _variant;
   String? _loadError;
   bool _isSubmitting = false;
   int? _hoveredStar;
@@ -53,12 +57,13 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
 
   Future<void> _loadSurveyData() async {
     try {
-      final data = await _apiService.initSurvey(widget.qrCode);
+      final data = await _apiService.initSurvey(widget.qrCode, refCode: widget.refCode);
       if (mounted) {
         setState(() {
           _surveyData = data;
           _loadError = null;
         });
+        unawaited(_loadVariant(data));
       }
     } catch (_) {
       if (mounted) {
@@ -67,6 +72,14 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
         });
       }
     }
+  }
+
+  /// D6-09: lời mời đang thử nghiệm A/B; không có hoặc lỗi thì giữ giao diện mặc định.
+  Future<void> _loadVariant(SurveyInitModel data) async {
+    try {
+      final variant = await _apiService.assignAbVariant(data);
+      if (mounted && variant != null) setState(() => _variant = variant);
+    } catch (_) {}
   }
 
   Future<void> _handleRating(int stars) async {
@@ -90,6 +103,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
         sessionId: _surveyData.sessionId,
         starRating: stars,
       );
+      unawaited(_apiService.recordAbEvent(_variant, 'SURVEY_COMPLETED'));
 
       if (!mounted) return;
 
@@ -98,7 +112,7 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
       // TargetScreen M1-04 -> Form góp ý nội bộ
       final targetScreen = result.targetScreen;
       final Widget nextScreen = targetScreen == 'M1-02' || (targetScreen.isEmpty && stars >= 4)
-          ? M102GoogleReviewScreen(surveyData: _surveyData, rateResult: result)
+          ? M102GoogleReviewScreen(surveyData: _surveyData, rateResult: result, variant: _variant)
           : M104FeedbackScreen(surveyData: _surveyData, rateResult: result);
 
       // Chờ khách quay lại M1-01 (nút "← Trở lại khảo sát" hoặc Back) rồi mới mở khóa,
@@ -298,6 +312,15 @@ class _M101RatingScreenState extends State<M101RatingScreen> {
                             height: 1.3,
                           ),
                         ),
+                        if ((_variant?.headlineText ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _variant!.headlineText,
+                            key: const Key('ab-headline'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: primaryColor),
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         const Text(
                           'Chạm vào số sao để đánh giá ngay (không cần đăng nhập)',

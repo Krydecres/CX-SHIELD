@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "SCRUM-407 — [E11.3] Bản tin AI hàng tuần / tháng",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Digests không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/digests"
+      }
+    },
+    {
+      "name": "GET Cấu hình bản tin (OWNER) -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/digests/settings"
+      }
+    },
+    {
+      "name": "PUT Email sai định dạng -> 400",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/digests/settings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"frequency\": \"WEEKLY\",\n  \"extraEmails\": [\n    \"bad-email\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "POST Tạo bản tin (chưa có key) -> 503",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/digests?send=false"
+      }
+    }
+  ]
+}

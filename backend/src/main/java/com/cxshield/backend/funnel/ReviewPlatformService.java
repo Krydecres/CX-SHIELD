@@ -1,6 +1,7 @@
 package com.cxshield.backend.funnel;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,10 +19,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.audit.AuditLogService;
+import com.cxshield.backend.funnel.ReviewPlatformRepository.PlatformDistributionRow;
 import com.cxshield.backend.funnel.ReviewPlatformRepository.ReviewPlatformRow;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.PlatformDistributionItem;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.PlatformDistributionResponse;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.PlatformWeightItem;
 import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformItemDto;
 import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.ReviewPlatformsResponse;
 import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.SaveReviewPlatformsRequest;
+import com.cxshield.backend.funnel.dto.ReviewPlatformDtos.UpdatePlatformWeightsRequest;
 
 /**
  * E21.1 (SCRUM-278): Quản lý cấu hình đa kênh đánh giá và tỷ lệ điều hướng theo chi nhánh.
@@ -175,6 +181,138 @@ public class ReviewPlatformService {
 		}
 
 		return new ReviewPlatformsResponse(branchId, saved);
+	}
+
+	/**
+	 * SCRUM-302 (E21.2): cập nhật nhanh tỷ lệ % phân luồng và trạng thái bật/tắt của các kênh đã cấu hình
+	 * mà không cần gửi lại toàn bộ URL/Place ID. Tổng tỷ lệ của các kênh đang bật phải đúng 100%.
+	 */
+	public ReviewPlatformsResponse updateWeights(String token, UUID actorUserId, UUID branchId,
+			UpdatePlatformWeightsRequest request) {
+		var branch = accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
+		if (request == null || request.weights() == null || request.weights().isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách tỷ lệ không được để trống.");
+		}
+
+		List<ReviewPlatformRow> existing = platforms.findAllByBranchId(token, branchId);
+		Map<UUID, ReviewPlatformRow> byId = new HashMap<>();
+		Map<String, ReviewPlatformRow> byName = new HashMap<>();
+		for (ReviewPlatformRow row : existing) {
+			byId.put(row.id(), row);
+			if (row.platformName() != null) {
+				byName.put(row.platformName().toLowerCase(), row);
+				if (isGoogle(row.platformName())) {
+					byName.putIfAbsent("google", row);
+					byName.putIfAbsent("google maps", row);
+				}
+			}
+		}
+
+		Set<UUID> seenIds = new HashSet<>();
+		BigDecimal activeSum = BigDecimal.ZERO;
+		int activeCount = 0;
+		List<Map.Entry<ReviewPlatformRow, PlatformWeightItem>> resolved = new ArrayList<>();
+
+		for (PlatformWeightItem item : request.weights()) {
+			ReviewPlatformRow target = item.id() != null ? byId.get(item.id()) : null;
+			if (target == null && item.platformName() != null && !item.platformName().isBlank()) {
+				target = byName.get(item.platformName().trim().toLowerCase());
+			}
+			if (target == null) {
+				throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+						"Không tìm thấy kênh đánh giá cần cập nhật tỷ lệ.");
+			}
+			if (!seenIds.add(target.id())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Trùng lặp kênh trong danh sách cập nhật tỷ lệ: " + target.platformName());
+			}
+			BigDecimal weight = item.routingWeightPercent();
+			if (weight == null || weight.compareTo(BigDecimal.ZERO) < 0 || weight.compareTo(HUNDRED) > 0) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Tỷ lệ điều hướng phải nằm trong khoảng 0 - 100%.");
+			}
+			if (item.isActive()) {
+				boolean hasUrl = target.reviewDirectUrl() != null && isValidHttpUrl(target.reviewDirectUrl().trim());
+				boolean hasGooglePlace = isGoogle(target.platformName()) && target.googlePlaceId() != null
+						&& !target.googlePlaceId().isBlank();
+				if (!hasUrl && !hasGooglePlace) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Kênh đang bật (" + target.platformName() + ") chưa có đường dẫn đánh giá hợp lệ.");
+				}
+				activeCount++;
+				activeSum = activeSum.add(weight);
+			}
+			resolved.add(Map.entry(target, item));
+		}
+
+		// Cộng thêm trọng số các kênh đang bật nhưng không có trong request để bảo đảm tổng toàn chi nhánh = 100%.
+		for (ReviewPlatformRow row : existing) {
+			if (!seenIds.contains(row.id()) && Boolean.TRUE.equals(row.isActive())) {
+				activeCount++;
+				activeSum = activeSum.add(row.routingWeightPercent() != null ? row.routingWeightPercent() : BigDecimal.ZERO);
+			}
+		}
+
+		if (activeCount > 0 && activeSum.compareTo(HUNDRED) != 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Tổng tỷ lệ điều hướng của các kênh đang bật phải bằng 100% (hiện tại: "
+							+ activeSum.stripTrailingZeros().toPlainString() + "%).");
+		}
+
+		List<ReviewPlatformItemDto> updated = new ArrayList<>();
+		for (var entry : resolved) {
+			ReviewPlatformRow row = entry.getKey();
+			PlatformWeightItem item = entry.getValue();
+			Map<String, Object> values = new LinkedHashMap<>();
+			values.put("is_active", item.isActive());
+			values.put("connection_status", item.isActive() ? "CONNECTED" : "DISCONNECTED");
+			values.put("routing_weight_percent", item.isActive() ? item.routingWeightPercent() : BigDecimal.ZERO);
+			ReviewPlatformRow savedRow = platforms.update(token, row.id(), values)
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+							"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được cập nhật tỷ lệ phân luồng."));
+			updated.add(toDto(savedRow));
+		}
+
+		if (auditLogService != null && actorUserId != null) {
+			auditLogService.recordForUser(token, branch.businessId(), actorUserId, "UPDATE", "REVIEW_PLATFORMS",
+					branchId.toString(), branchId,
+					Map.of("action", "update_weights"),
+					Map.of("updatedCount", updated.size()),
+					"Cập nhật tỷ lệ phân luồng đánh giá đa nền tảng");
+		}
+
+		return getPlatforms(token, branchId);
+	}
+
+	/**
+	 * SCRUM-302 (E21.2): trả về thống kê phân bổ thực tế so với tỷ lệ % đã cấu hình trên từng nền tảng.
+	 */
+	public PlatformDistributionResponse getDistribution(String token, UUID branchId) {
+		accountRepository.findBranch(token, branchId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
+		List<PlatformDistributionRow> rows = platforms.findDistributionByBranch(token, branchId);
+		long totalAssigned = rows.stream().mapToLong(PlatformDistributionRow::assignedCount).sum();
+		long totalClicks = rows.stream().mapToLong(PlatformDistributionRow::redirectClickedCount).sum();
+
+		List<PlatformDistributionItem> items = rows.stream().map(row -> {
+			BigDecimal actualShare = totalAssigned > 0
+					? BigDecimal.valueOf(row.assignedCount())
+							.multiply(HUNDRED)
+							.divide(BigDecimal.valueOf(totalAssigned), 2, RoundingMode.HALF_UP)
+					: BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+			String displayName = isGoogle(row.platformName()) ? "Google Maps" : row.platformName();
+			return new PlatformDistributionItem(
+					row.platformId(),
+					displayName,
+					Boolean.TRUE.equals(row.isActive()),
+					row.routingWeightPercent() != null ? row.routingWeightPercent() : BigDecimal.ZERO,
+					row.assignedCount(),
+					row.redirectClickedCount(),
+					actualShare);
+		}).toList();
+
+		return new PlatformDistributionResponse(branchId, totalAssigned, totalClicks, items);
 	}
 
 	void validatePlatforms(List<ReviewPlatformItemDto> items) {

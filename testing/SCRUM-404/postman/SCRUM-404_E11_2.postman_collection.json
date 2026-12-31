@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "SCRUM-404 — [E11.2] KPI nhân viên và bảng đua top ca",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Leaderboard không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/kpi/leaderboard"
+      }
+    },
+    {
+      "name": "GET Thiết lập KPI -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/kpi/settings?scope=SHIFT"
+      }
+    },
+    {
+      "name": "PUT Lưu thiết lập KPI hợp lệ -> 200",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/kpi/settings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scope\": \"SHIFT\",\n  \"weightReviewRate\": 40,\n  \"weightSatisfaction\": 40,\n  \"weightComplaintResolve\": 20,\n  \"targetReviewsPerPeriod\": 25,\n  \"rewardFundVnd\": 500000,\n  \"announceZalo\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "PUT Trọng số sai (!=100) -> 400",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/kpi/settings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scope\": \"SHIFT\",\n  \"weightReviewRate\": 50,\n  \"weightSatisfaction\": 50,\n  \"weightComplaintResolve\": 20\n}"
+        }
+      }
+    },
+    {
+      "name": "POST Công bố bảng đua -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branches/{{branchId}}/kpi/leaderboard/announce?scope=SHIFT&period=WEEK&offset=0"
+      }
+    }
+  ]
+}

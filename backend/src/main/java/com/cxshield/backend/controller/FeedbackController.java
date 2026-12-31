@@ -60,8 +60,11 @@ public class FeedbackController {
      * Lấy danh sách các chủ đề góp ý phục vụ gợi ý trên form
      */
     @GetMapping("/topics")
-    public ApiResponse<List<FeedbackTopic>> getTopics() {
-        List<FeedbackTopic> topics = feedbackService.getActiveTopics();
+    public ApiResponse<List<FeedbackTopic>> getTopics(
+            @RequestParam(value = "sessionId", required = false) java.util.UUID sessionId) {
+        List<FeedbackTopic> topics = sessionId == null
+                ? feedbackService.getActiveTopics()
+                : feedbackService.getActiveTopics(sessionId);
         return ApiResponse.success(topics);
     }
 }

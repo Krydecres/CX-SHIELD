@@ -1,0 +1,10 @@
+TC-11 FAIL — BUG-399-01 (ACK trả 502 UPSTREAM_ERROR)
+Spec: e2e/scrum_399_e26_2_urgent_alert.spec.js
+Assertion: Expected: 204 / Received: 502
+Request: POST /api/v1/businesses/fc271221-b125-4ee0-9931-4b77369ced94/branches/eb66fee8-f5fe-4c94-b0dd-931a05da6ba8/urgent-alerts/{feedbackId}/acknowledge
+Body: {"note":"QA da xu ly"}
+Actual: 502 {"code":"UPSTREAM_ERROR","message":"Không kết nối được cơ sở dữ liệu, vui lòng thử lại."}
+Expected: 204 và GET /urgent-alerts?openOnly=false&days=7 có acknowledgedAt/acknowledgedBy.
+Code: UrgentAlertService.java:297 inserts notifications.status="DELIVERED";
+possibly invalid delivery_status enum value (needs DB enum check).
+See BUG-399-01-ACK-502.txt. Full error context: run-artifacts/...BUG-399-01...

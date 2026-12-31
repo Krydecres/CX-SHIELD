@@ -1,0 +1,16 @@
+﻿Spec: e2e/scrum_430_e22_1_vi_voucher.spec.js
+Chay: 3 lan lien tiep, reporter=line + html
+
+===== RUN 1 (exit=0) =====
+  2 skipped
+  5 passed (3.2m)
+
+===== RUN 2 (exit=0) =====
+  2 skipped
+  5 passed (2.8m)
+
+===== RUN 3 (exit=0) =====
+  2 skipped
+  5 passed (2.0m)
+
+STABLE_3_RUNS=True

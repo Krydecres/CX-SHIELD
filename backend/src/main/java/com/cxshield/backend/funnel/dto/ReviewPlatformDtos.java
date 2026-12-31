@@ -40,4 +40,38 @@ public final class ReviewPlatformDtos {
 			List<ReviewPlatformItemDto> platforms) {
 	}
 
+	/** SCRUM-302 (E21.2): cập nhật nhanh tỷ lệ % phân luồng cho các kênh đã cấu hình. */
+	public record PlatformWeightItem(
+			UUID id,
+			String platformName,
+			@NotNull(message = "Tỷ lệ điều hướng không được để trống")
+			@DecimalMin(value = "0.00", message = "Tỷ lệ điều hướng phải từ 0 đến 100")
+			@DecimalMax(value = "100.00", message = "Tỷ lệ điều hướng phải từ 0 đến 100")
+			BigDecimal routingWeightPercent,
+			boolean isActive) {
+	}
+
+	public record UpdatePlatformWeightsRequest(
+			@NotNull(message = "Danh sách tỷ lệ không được để trống")
+			@Valid List<PlatformWeightItem> weights) {
+	}
+
+	/** SCRUM-302 (E21.2): so sánh tỷ lệ cấu hình và tỷ lệ phân bổ thực tế theo từng nền tảng. */
+	public record PlatformDistributionItem(
+			UUID platformId,
+			String platformName,
+			boolean isActive,
+			BigDecimal configuredWeightPercent,
+			long assignedCount,
+			long redirectClickedCount,
+			BigDecimal actualSharePercent) {
+	}
+
+	public record PlatformDistributionResponse(
+			UUID branchId,
+			long totalAssigned,
+			long totalRedirectClicks,
+			List<PlatformDistributionItem> items) {
+	}
+
 }

@@ -1,0 +1,13 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 e2e\scrum_488_e34_1_survey_builder.spec.js:11:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm A (CI smoke) › TC-01 GET danh sách khảo sát không token trả 401 (34ms)
+  ok 2 e2e\scrum_488_e34_1_survey_builder.spec.js:14:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm A (CI smoke) › TC-02 POST tạo từ mẫu ngành không token trả 401 (12ms)
+  ok 3 e2e\scrum_488_e34_1_survey_builder.spec.js:17:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm A (CI smoke) › TC-03 JWT giả mạo trả 401 (9ms)
+  ok 4 e2e\scrum_488_e34_1_survey_builder.spec.js:20:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm A (CI smoke) › TC-04 Public GET form với UUID không tồn tại trả 404 (1.4s)
+  ok 5 e2e\scrum_488_e34_1_survey_builder.spec.js:23:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm A (CI smoke) › TC-05 Public POST submit với UUID không tồn tại trả 404 (587ms)
+  ok 6 e2e\scrum_488_e34_1_survey_builder.spec.js:32:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm B (Supabase thật) › TC-06 Lấy 4 mẫu ngành, tạo từ mẫu FNB, mở & nộp M6-01 kèm NPS 0-10 (ẩn câu điều kiện) rồi xóa mẫu (15.0s)
+  ok 7 e2e\scrum_488_e34_1_survey_builder.spec.js:77:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm B (Supabase thật) › TC-07 Validation 422 khi câu trắc nghiệm < 2 lựa chọn (2.7s)
+  ok 8 e2e\scrum_488_e34_1_survey_builder.spec.js:99:3 › SCRUM-488 [E34.1] Trình tạo khảo sát — Nhóm B (Supabase thật) › TC-08 RBAC: Thu ngân chỉ xem được danh sách (200), bị chặn tạo/xóa (403); Outsider bị chặn (403) (9.2s)
+
+  8 passed (29.6s)

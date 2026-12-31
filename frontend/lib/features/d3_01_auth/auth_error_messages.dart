@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api/api_client.dart';
@@ -7,6 +8,14 @@ import '../../core/validators/password_policy.dart';
 String authErrorMessage(Object error) {
   // Lỗi từ API đăng nhập của backend đã là tiếng Việt.
   if (error is ApiException) return error.message;
+  // Google Sign-In trên Android/iOS. Mã 10: tên gói và SHA-1 của bản cài chưa khai báo trong Google Cloud.
+  if (error is PlatformException) {
+    if (error.code == 'network_error') return 'Không kết nối được Google. Vui lòng kiểm tra mạng và thử lại.';
+    if ((error.message ?? '').contains('ApiException: 10')) {
+      return 'Ứng dụng này chưa được khai báo đăng nhập Google. Vui lòng đăng nhập bằng email.';
+    }
+    return 'Đăng nhập Google không thành công. Vui lòng thử lại.';
+  }
   if (error is AuthException) {
     switch (error.code) {
       case 'invalid_credentials':

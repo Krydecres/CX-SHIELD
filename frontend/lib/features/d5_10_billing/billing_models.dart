@@ -139,8 +139,8 @@ class PaymentHistoryItem {
         status: json['status'] as String? ?? 'PENDING',
         method: json['method'] as String? ?? 'VNPAY',
         gatewayResponseCode: json['gatewayResponseCode'] as String?,
-        paidAt: json['paidAt'] == null ? null : DateTime.parse(json['paidAt'] as String),
-        createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'] as String),
+        paidAt: json['paidAt'] == null ? null : DateTime.parse(json['paidAt'] as String).toLocal(),
+        createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'] as String).toLocal(),
         invoiceId: json['invoiceId'] as String?,
         invoiceNumber: json['invoiceNumber'] as String?,
       );
@@ -200,7 +200,7 @@ class InvoiceItem {
         vatRate: (json['vatRate'] as num?)?.toDouble() ?? 10.0,
         vatAmount: json['vatAmount'] as int? ?? 0,
         totalAmount: json['totalAmount'] as int? ?? 0,
-        issuedAt: json['issuedAt'] == null ? DateTime.now() : DateTime.parse(json['issuedAt'] as String),
+        issuedAt: json['issuedAt'] == null ? DateTime.now() : DateTime.parse(json['issuedAt'] as String).toLocal(),
         pdfUrl: json['pdfUrl'] as String? ?? '',
         xmlUrl: json['xmlUrl'] as String? ?? '',
       );

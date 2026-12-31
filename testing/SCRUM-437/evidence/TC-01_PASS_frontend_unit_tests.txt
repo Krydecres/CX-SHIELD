@@ -1,0 +1,6 @@
+﻿00:00 +0: loading D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart
+00:00 +0: ComplaintItem parses voiceRecordUrl and voiceDurationSeconds
+00:00 +1: D4-05 manager can attach, download and remove CRM voice evidence
+00:03 +2: D4-05 hides voice upload/remove buttons for non-manager staff
+00:03 +3: D4-04 shows voice badge and filters complaints with voice recordings
+00:04 +4: All tests passed!

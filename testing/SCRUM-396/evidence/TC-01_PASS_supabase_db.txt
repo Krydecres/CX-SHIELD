@@ -1,0 +1,101 @@
+=== SCRUM-396 [E3.2] SUPABASE DB VERIFICATION (TC-01) ===
+Timestamp: 2026-12-18 21:04:45
+Business ID (test): c0fe0f46-fd2e-4669-8984-a6edffb8548e
+
+--- TABLE: public.branches (HTTP 200, rows=3) ---
+[
+  {
+    "id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "code": "CN01",
+    "name": "Quận 1",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "a8747503-f67c-4505-926c-12d14c6079ba",
+    "code": "CN02",
+    "name": "Quận 3",
+    "status": "ACTIVE"
+  },
+  {
+    "id": "1d8e6491-d51d-4a0b-8180-1d0b6c23cf01",
+    "code": "CN03",
+    "name": "Quận 7",
+    "status": "ACTIVE"
+  }
+]
+
+--- TABLE: public.survey_sessions (HTTP 200, rows=7) ---
+[
+  {
+    "id": "88ab39d8-ed0c-48ac-9583-583d7668b15e",
+    "branch_id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:01:49.559346+00:00"
+  },
+  {
+    "id": "f0d6b9b1-82c5-422d-8ec6-182d73657d5a",
+    "branch_id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:01:54.254852+00:00"
+  },
+  {
+    "id": "37131790-2833-468b-a68b-1f74fd51031c",
+    "branch_id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:01:58.818858+00:00"
+  },
+  {
+    "id": "ce9d70bf-a562-40cf-9b81-a571bb10162e",
+    "branch_id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "status": "STARTED",
+    "started_at": "2026-12-18T14:03:57.563556+00:00"
+  },
+  {
+    "id": "2b4b7edc-6e1c-41a4-8800-0c8952db6665",
+    "branch_id": "a8747503-f67c-4505-926c-12d14c6079ba",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:04:04.571468+00:00"
+  },
+  {
+    "id": "ab86d57a-dac3-4724-bc03-385684e0ac10",
+    "branch_id": "a8747503-f67c-4505-926c-12d14c6079ba",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:04:09.186374+00:00"
+  },
+  {
+    "id": "3d8710e7-baa5-4d27-84a6-44d7b2793eb4",
+    "branch_id": "a8747503-f67c-4505-926c-12d14c6079ba",
+    "status": "COMPLETED",
+    "started_at": "2026-12-18T14:04:13.772399+00:00"
+  }
+]
+
+--- TABLE: public.survey_responses (HTTP 400, rows=err) ---
+{
+  "code": "42703",
+  "details": null,
+  "hint": null,
+  "message": "column survey_responses.branch_id does not exist"
+}
+
+--- TABLE: public.feedbacks (HTTP 200, rows=1) ---
+[
+  {
+    "id": "667dff33-c998-416b-8ac7-9f3e1640428f",
+    "response_id": "37f62368-eda2-420d-bef2-747a1c8fbee1",
+    "branch_id": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+    "comment_text": "QA E32 test feedback CN01",
+    "submitted_at": "2026-12-18T14:02:03.388706+00:00"
+  }
+]
+
+--- TABLE: public.incident_tickets (HTTP 200, rows=1) ---
+[
+  {
+    "id": "2eab9684-c24a-440e-8dc4-5cb7fc383d8a",
+    "feedback_id": "667dff33-c998-416b-8ac7-9f3e1640428f",
+    "status": "resolved",
+    "created_at": "2026-12-18T14:03:35.589623+00:00",
+    "updated_at": "2026-12-18T14:03:48.56855+00:00"
+  }
+]

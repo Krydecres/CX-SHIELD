@@ -1,0 +1,292 @@
+=== SCRUM-395 [E3.2] API WHITE-BOX PROBE (Supabase thật) ===
+Timestamp: 2026-12-18 21:04:24
+Business ID (test): c0fe0f46-fd2e-4669-8984-a6edffb8548e (QA E32 1812)
+Branches: CN01=b2123ff6-0c23-4cb2-b80d-5d819ab00d2e, CN02=a8747503-f67c-4505-926c-12d14c6079ba, CN03=1d8e6491-d51d-4a0b-8180-1d0b6c23cf01
+
+--- 01. Không có JWT -> 401 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: NONE)
+HTTP STATUS: 401
+null
+
+--- 02. JWT giả mạo -> 401 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: abc.def.ghi)
+HTTP STATUS: 401
+null
+
+--- 03. OWNER mặc định 30 ngày -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "totals": {
+    "scanCount": 7,
+    "ratedCount": 6,
+    "satisfiedCount": 5,
+    "satisfactionRate": 83.3,
+    "redirectCount": 0,
+    "redirectRate": 0.0,
+    "complaintCount": 1,
+    "resolvedCount": 1,
+    "resolvedRate": 100.0,
+    "avgResolveMinutes": 1.8
+  },
+  "branches": [
+    {
+      "branchId": "a8747503-f67c-4505-926c-12d14c6079ba",
+      "branchCode": "CN02",
+      "branchName": "Quận 3",
+      "scanCount": 3,
+      "ratedCount": 3,
+      "satisfiedCount": 3,
+      "satisfactionRate": 100.0,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 0,
+      "resolvedCount": 0,
+      "resolvedRate": null,
+      "avgResolveMinutes": null,
+      "rank": 1
+    },
+    {
+      "branchId": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+      "branchCode": "CN01",
+      "branchName": "Quận 1",
+      "scanCount": 4,
+      "ratedCount": 3,
+      "satisfiedCount": 2,
+      "satisfactionRate": 66.7,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 1,
+      "resolvedCount": 1,
+      "resolvedRate": 100.0,
+      "avgResolveMinutes": 1.8,
+      "rank": 2
+    },
+    {
+      "branchId": "1d8e6491-d51d-4a0b-8180-1d0b6c23cf01",
+      "branchCode": "CN03",
+      "branchName": "Quận 7",
+      "scanCount": 0,
+      "ratedCount": 0,
+      "satisfiedCount": 0,
+      "satisfactionRate": null,
+      "redirectCount": 0,
+      "redirectRate": null,
+      "complaintCount": 0,
+      "resolvedCount": 0,
+      "resolvedRate": null,
+      "avgResolveMinutes": null,
+      "rank": 3
+    }
+  ]
+}
+
+--- 04. OWNER biên 366 ngày -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison?from=2025-12-17&to=2026-12-18 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "from": "2025-12-17",
+  "to": "2026-12-18",
+  "totals": {
+    "scanCount": 7,
+    "ratedCount": 6,
+    "satisfiedCount": 5,
+    "satisfactionRate": 83.3,
+    "redirectCount": 0,
+    "redirectRate": 0.0,
+    "complaintCount": 1,
+    "resolvedCount": 1,
+    "resolvedRate": 100.0,
+    "avgResolveMinutes": 1.8
+  },
+  "branches": [
+    {
+      "branchId": "a8747503-f67c-4505-926c-12d14c6079ba",
+      "branchCode": "CN02",
+      "branchName": "Quận 3",
+      "scanCount": 3,
+      "ratedCount": 3,
+      "satisfiedCount": 3,
+      "satisfactionRate": 100.0,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 0,
+      "resolvedCount": 0,
+      "resolvedRate": null,
+      "avgResolveMinutes": null,
+      "rank": 1
+    },
+    {
+      "branchId": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+      "branchCode": "CN01",
+      "branchName": "Quận 1",
+      "scanCount": 4,
+      "ratedCount": 3,
+      "satisfiedCount": 2,
+      "satisfactionRate": 66.7,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 1,
+      "resolvedCount": 1,
+      "resolvedRate": 100.0,
+      "avgResolveMinutes": 1.8,
+      "rank": 2
+    },
+    {
+      "branchId": "1d8e6491-d51d-4a0b-8180-1d0b6c23cf01",
+      "branchCode": "CN03",
+      "branchName": "Quận 7",
+      "scanCount": 0,
+      "ratedCount": 0,
+      "satisfiedCount": 0,
+      "satisfactionRate": null,
+      "redirectCount": 0,
+      "redirectRate": null,
+      "complaintCount": 0,
+      "resolvedCount": 0,
+      "resolvedRate": null,
+      "avgResolveMinutes": null,
+      "rank": 3
+    }
+  ]
+}
+
+--- 05. OWNER from > to -> 400 INVALID_DATE_RANGE ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison?from=2026-12-18&to=2026-12-01 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 400
+{
+  "code": "INVALID_DATE_RANGE",
+  "message": "Ngày bắt đầu phải trước ngày kết thúc."
+}
+
+--- 06. OWNER > 366 ngày (367 ngày) -> 400 INVALID_DATE_RANGE ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison?from=2025-12-16&to=2026-12-18 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 400
+{
+  "code": "INVALID_DATE_RANGE",
+  "message": "Khoảng thời gian không được vượt quá 1 năm."
+}
+
+--- 07. OWNER sai định dạng ngày -> 400 BAD_REQUEST ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison?from=18-12-2026&to=2026-12-18 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 400
+{
+  "code": "BAD_REQUEST",
+  "message": "Yêu cầu không hợp lệ hoặc thiếu tham số bắt buộc."
+}
+
+--- 08. OUTSIDER truy cập cơ sở khác -> 404 BUSINESS_NOT_FOUND ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: <REDACTED_JWT>)
+HTTP STATUS: 404
+{
+  "code": "BUSINESS_NOT_FOUND",
+  "message": "Không tìm thấy cơ sở hoặc bạn không có quyền truy cập."
+}
+
+--- 09. BRANCH_MANAGER (chỉ gán CN01) -> 200 RLS chỉ 1 CN ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "totals": {
+    "scanCount": 4,
+    "ratedCount": 3,
+    "satisfiedCount": 2,
+    "satisfactionRate": 66.7,
+    "redirectCount": 0,
+    "redirectRate": 0.0,
+    "complaintCount": 1,
+    "resolvedCount": 1,
+    "resolvedRate": 100.0,
+    "avgResolveMinutes": 1.8
+  },
+  "branches": [
+    {
+      "branchId": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+      "branchCode": "CN01",
+      "branchName": "Quận 1",
+      "scanCount": 4,
+      "ratedCount": 3,
+      "satisfiedCount": 2,
+      "satisfactionRate": 66.7,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 1,
+      "resolvedCount": 1,
+      "resolvedRate": 100.0,
+      "avgResolveMinutes": 1.8,
+      "rank": 1
+    }
+  ]
+}
+
+--- 10. CASHIER (chỉ gán CN02) -> 200 RLS chỉ 1 CN ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/branch-comparison (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "totals": {
+    "scanCount": 3,
+    "ratedCount": 3,
+    "satisfiedCount": 3,
+    "satisfactionRate": 100.0,
+    "redirectCount": 0,
+    "redirectRate": 0.0,
+    "complaintCount": 0,
+    "resolvedCount": 0,
+    "resolvedRate": null,
+    "avgResolveMinutes": null
+  },
+  "branches": [
+    {
+      "branchId": "a8747503-f67c-4505-926c-12d14c6079ba",
+      "branchCode": "CN02",
+      "branchName": "Quận 3",
+      "scanCount": 3,
+      "ratedCount": 3,
+      "satisfiedCount": 3,
+      "satisfactionRate": 100.0,
+      "redirectCount": 0,
+      "redirectRate": 0.0,
+      "complaintCount": 0,
+      "resolvedCount": 0,
+      "resolvedRate": null,
+      "avgResolveMinutes": null,
+      "rank": 1
+    }
+  ]
+}
+
+--- 11. Đối chiếu D5-01 Dashboard cho CN01 (30 ngày) ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/c0fe0f46-fd2e-4669-8984-a6edffb8548e/dashboard?branchId=b2123ff6-0c23-4cb2-b80d-5d819ab00d2e&from=2026-11-19&to=2026-12-18 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "branchId": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e",
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "scanCount": 4,
+  "ratedCount": 3,
+  "satisfiedCount": 2,
+  "satisfactionRate": 66.7,
+  "googleRedirectCount": 0,
+  "googleReviewCount": null,
+  "googleAvgRating": null,
+  "weekly": [
+    {
+      "weekStart": "2026-12-14",
+      "scanCount": 4,
+      "satisfactionRate": 66.7,
+      "googleRedirectCount": 0,
+      "googleReviewCount": null,
+      "googleAvgRating": null
+    }
+  ]
+}
+
+=== ĐỐI CHIẾU SỐ LIỆU D5-02 (CN01) vs D5-01 (CN01) ===
+D5-02 CN01: scanCount=4, ratedCount=3, satisfactionRate=66.7, redirectCount=0
+D5-01 CN01: {"branchId": "b2123ff6-0c23-4cb2-b80d-5d819ab00d2e", "from": "2026-11-19", "to": "2026-12-18", "scanCount": 4, "ratedCount": 3, "satisfiedCount": 2, "satisfactionRate": 66.7, "googleRedirectCount": 0, "googleReviewCount": null, "googleAvgRating": null, "weekly": [{"weekStart": "2026-12-14", "scanCount": 4, "satisfactionRate": 66.7, "googleRedirectCount": 0, "googleReviewCount": null, "googleAvgRating": null}]}

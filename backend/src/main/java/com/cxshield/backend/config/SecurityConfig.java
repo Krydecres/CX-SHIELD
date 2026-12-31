@@ -35,6 +35,17 @@ public class SecurityConfig {
 		http
 			.csrf(csrf -> csrf.disable())
 			.cors(Customizer.withDefaults())
+			.headers(headers -> headers.frameOptions(frame -> frame.disable())
+				.addHeaderWriter((request, response) -> {
+					String path = request.getRequestURI();
+					if (path.matches(".*/api/v1/public/review-widgets/[^/]+/embed")) {
+						response.setHeader("Content-Security-Policy",
+								"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors *; base-uri 'none'");
+					}
+					else {
+						response.setHeader("X-Frame-Options", "DENY");
+					}
+				}))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

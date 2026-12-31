@@ -1,0 +1,193 @@
+{
+  "info": {
+    "name": "SCRUM-395 — [E3.2] So sánh chi nhánh (Branch Comparison API)",
+    "_postman_id": "a395e320-2870-4c00-9000-000000000395",
+    "description": "Bộ request kiểm thử mã nguồn (qa-wb) cho API GET /api/v1/businesses/{businessId}/branch-comparison (Story SCRUM-130, task code SCRUM-287).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "businessId", "value": "00000000-0000-0000-0000-000000000001" },
+    { "key": "unknownBusinessId", "value": "00000000-0000-0000-0000-000000000099" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "bmToken", "value": "" },
+    { "key": "outsiderToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01. Không có JWT -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison"
+      }
+    },
+    {
+      "name": "02. JWT giả mạo -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('HTTP 401 Unauthorized', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer abc.def.ghi" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison"
+      }
+    },
+    {
+      "name": "03. OWNER lấy so sánh mặc định 30 ngày -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Có totals và branches', () => {",
+              "  pm.expect(body).to.have.property('totals');",
+              "  pm.expect(body.branches).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison"
+      }
+    },
+    {
+      "name": "04. OWNER lọc khoảng ngày hợp lệ (biên 366 ngày) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison?from=2025-12-17&to=2026-12-18"
+      }
+    },
+    {
+      "name": "05. Khoảng ngày ngược (from > to) -> 400 INVALID_DATE_RANGE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Code INVALID_DATE_RANGE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DATE_RANGE'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison?from=2026-12-18&to=2026-12-01"
+      }
+    },
+    {
+      "name": "06. Khoảng ngày > 1 năm (367 ngày) -> 400 INVALID_DATE_RANGE",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Code INVALID_DATE_RANGE', () => pm.expect(pm.response.json().code).to.eql('INVALID_DATE_RANGE'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison?from=2025-12-16&to=2026-12-18"
+      }
+    },
+    {
+      "name": "07. Sai định dạng ngày (from=18-12-2026) -> 400 BAD_REQUEST",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Code BAD_REQUEST', () => pm.expect(pm.response.json().code).to.eql('BAD_REQUEST'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison?from=18-12-2026&to=2026-12-18"
+      }
+    },
+    {
+      "name": "08. Cơ sở không tồn tại / người ngoài cơ sở -> 404 BUSINESS_NOT_FOUND",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('Code BUSINESS_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('BUSINESS_NOT_FOUND'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{outsiderToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison"
+      }
+    },
+    {
+      "name": "09. BRANCH_MANAGER chỉ thấy đúng chi nhánh được gán (RLS) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Chỉ trả về chi nhánh của quản lý', () => pm.expect(pm.response.json().branches.length).to.eql(1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{bmToken}}" }],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/branch-comparison"
+      }
+    }
+  ]
+}

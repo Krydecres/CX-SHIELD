@@ -104,7 +104,7 @@ public class ThankYouRewardRepository {
 	public VoucherRow markVoucherUsed(UUID voucherId) {
 		// Chỉ đổi voucher còn ACTIVE; voucher đã dùng thì không có dòng nào được trả về.
 		return db.one(db.service(), VoucherRow.class, """
-				update vouchers set status = 'USED', used_at = now()
+				update vouchers set status = 'USED', updated_at = now()
 				where id = ? and status = 'ACTIVE'
 				returning id, code, reward_id, customer_id, status
 				""", voucherId).orElse(null);
@@ -118,6 +118,15 @@ public class ThankYouRewardRepository {
 				order by created_at desc
 				limit 1
 				""", customerId, channel, content);
+	}
+
+	public Optional<OutboundMessageRow> findLatestVoucherMessage(UUID customerId, String channel, String voucherCode) {
+		return db.one(db.service(), OutboundMessageRow.class, """
+				select id, customer_id, channel, content, status, scheduled_at, sent_at, provider_msg_id
+				from outbound_messages
+				where customer_id = ? and channel = ? and content like '%' || ? || '%'
+				order by created_at desc limit 1
+				""", customerId, channel, voucherCode);
 	}
 
 	public OutboundMessageRow createOutboundMessage(UUID customerId, String channel, String content, String status,
@@ -147,12 +156,34 @@ public class ThankYouRewardRepository {
 		}
 		return db.list(db.service(), DueMessageRow.class, """
 				select o.id, o.customer_id, o.channel, o.content, o.status, o.scheduled_at,
-				       (select json_build_object('phone', c.phone) from customers c where c.id = o.customer_id) as customers
+				       (select json_build_object('phone', coalesce(nullif(c.phone, ''), nullif(c.phone_number, ''),
+				         (select nullif(f.customer_phone, '') from feedbacks f
+				            join survey_responses r on r.id = f.response_id
+				            join survey_sessions s on s.id = r.session_id
+				          where s.customer_id = c.id and f.consent_at is not null
+				          order by f.created_at desc limit 1))) from customers c where c.id = o.customer_id) as customers
 				from outbound_messages o
 				where o.status = 'PENDING' and o.error_message is null and o.scheduled_at <= ?
 				order by o.scheduled_at
 				limit ?
 				""", now, limit);
+	}
+
+	/**
+	 * SCRUM-285: tin Zalo thất bại mà bật dự phòng SMS thì tạo một tin SMS cùng nội dung, gửi ngay. Chỉ tạo một lần
+	 * cho mỗi tin gốc.
+	 */
+	public int createSmsFallback(UUID failedMessageId) {
+		return db.update(db.service(), """
+				insert into outbound_messages (customer_id, channel, template, content, status, scheduled_at,
+				                               pos_transaction_id)
+				select o.customer_id, 'SMS', o.template, o.content, 'PENDING', now(), o.pos_transaction_id
+				from outbound_messages o
+				where o.id = ? and o.channel = 'ZALO' and o.fallback_to_sms = true and o.status = 'FAILED'
+				  and not exists (select 1 from outbound_messages s
+				                  where s.channel = 'SMS' and s.customer_id = o.customer_id and s.content = o.content
+				                    and s.created_at >= o.created_at)
+				""", failedMessageId);
 	}
 
 	public void updateOutboundMessageStatus(UUID messageId, String status, OffsetDateTime sentAt, String providerMsgId,

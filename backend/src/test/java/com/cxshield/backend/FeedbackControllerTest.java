@@ -232,7 +232,7 @@ class FeedbackControllerTest {
     @Test
     @DisplayName("E1.3: Lấy danh sách chủ đề góp ý (topics)")
     void testGetTopics() {
-        ApiResponse<List<FeedbackTopic>> response = feedbackController.getTopics();
+        ApiResponse<List<FeedbackTopic>> response = feedbackController.getTopics(null);
         assertTrue(response.isSuccess());
         assertNotNull(response.getData());
         assertFalse(response.getData().isEmpty());

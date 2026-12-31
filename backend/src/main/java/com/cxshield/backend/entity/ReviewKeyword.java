@@ -1,5 +1,6 @@
 package com.cxshield.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -74,8 +75,10 @@ public class ReviewKeyword {
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
     @Deprecated
+    @JsonIgnore
     public String getKeyword() { return text; }
 
     @Deprecated
+    @JsonIgnore
     public void setKeyword(String keyword) { this.text = keyword; }
 }

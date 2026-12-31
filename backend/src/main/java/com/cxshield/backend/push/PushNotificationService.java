@@ -58,6 +58,18 @@ public class PushNotificationService {
 
 	private static final List<String> MANAGER_ROLES = List.of("OWNER", "BRANCH_MANAGER");
 
+	/** E35.3 (M6-03): các loại thông báo chuẩn hỗ trợ lọc hộp thư và đặt giờ yên tĩnh riêng. */
+	public static final List<String> STANDARD_CATEGORIES = List.of("COMPLAINT", "REVIEW", "SYSTEM", "BILLING");
+
+	private static final Map<String, String> CATEGORY_LABELS = Map.of(
+			"COMPLAINT", "Khiếu nại & góp ý 1–3 sao",
+			"REVIEW", "Đánh giá công khai",
+			"SYSTEM", "Cảnh báo hệ thống",
+			"BILLING", "Thuê bao & hóa đơn");
+
+	private static final java.util.regex.Pattern HH_MM_PATTERN = java.util.regex.Pattern
+		.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
+
 	private final AccountRepository accountRepository;
 
 	private final PushNotificationRepository repository;
@@ -86,13 +98,23 @@ public class PushNotificationService {
 	// --------------------------------------------------------------- hộp thư
 
 	public InboxView inbox(String token, UUID userId, String filter, Integer limit) {
+		return inbox(token, userId, filter, null, limit);
+	}
+
+	/** E35.3 (M6-03): hộp thư hỗ trợ lọc theo trạng thái (all / unread / pinned) và loại thông báo (category). */
+	public InboxView inbox(String token, UUID userId, String filter, String category, Integer limit) {
 		requireAvailable();
 		List<UUID> businessIds = businessIds(token, userId);
-		boolean unreadOnly = "unread".equalsIgnoreCase(filter == null ? "" : filter.trim());
-		List<PushRow> rows = repository.findForUser(userId, businessIds, unreadOnly, clamp(limit));
+		String normFilter = filter == null ? "" : filter.trim().toLowerCase(java.util.Locale.ROOT);
+		boolean unreadOnly = "unread".equals(normFilter);
+		boolean pinnedOnly = "pinned".equals(normFilter);
+		String normCategory = normalizeCategoryFilter(category);
+		List<PushRow> rows = repository.findForUser(userId, businessIds, unreadOnly, pinnedOnly, normCategory,
+				clamp(limit));
 		int unread = repository.countUnread(userId, businessIds);
+		int pinnedCount = repository.countPinned(userId, businessIds);
 		return new InboxView(unread, rows.size(), rows.stream().map(PushNotificationService::view).toList(),
-				sender.isConfigured());
+				sender.isConfigured(), pinnedCount);
 	}
 
 	public int unreadCount(String token, UUID userId) {
@@ -122,6 +144,126 @@ public class PushNotificationService {
 	public int markAllRead(String token, UUID userId) {
 		requireAvailable();
 		return repository.markAllRead(userId, businessIds(token, userId), OffsetDateTime.now(clock));
+	}
+
+	/** E35.3 (M6-03): Đánh dấu lại thông báo là chưa đọc để xử lý sau. */
+	public PushView markUnread(UUID userId, UUID notificationId) {
+		requireAvailable();
+		PushRow row = requireAccessibleNotification(userId, notificationId);
+		if (row.readAt() != null) {
+			repository.markRead(notificationId, null);
+		}
+		return view(repository.findById(notificationId).orElse(row.withReadAt(null)));
+	}
+
+	/** E35.3 (M6-03): Ghim hoặc bỏ ghim một thông báo làm việc cần làm trong hộp thư. */
+	public PushView togglePin(UUID userId, UUID notificationId, Boolean pinned) {
+		requireAvailable();
+		PushRow row = requireAccessibleNotification(userId, notificationId);
+		boolean targetPinned = pinned != null ? pinned : (row.pinnedAt() == null);
+		OffsetDateTime pinnedAt = targetPinned ? OffsetDateTime.now(clock) : null;
+		repository.setPinned(notificationId, pinnedAt);
+		return view(repository.findById(notificationId).orElse(row.withPinnedAt(pinnedAt)));
+	}
+
+	private PushRow requireAccessibleNotification(UUID userId, UUID notificationId) {
+		PushRow row = repository.findById(notificationId)
+			.orElseThrow(() -> ApiException.notFound("PUSH_NOT_FOUND", "Không tìm thấy thông báo."));
+		if (row.userId() != null && !row.userId().equals(userId)) {
+			throw ApiException.forbidden("Thông báo này không phải của bạn.");
+		}
+		if (row.userId() == null && !repository.isActiveMember(row.businessId(), userId)) {
+			throw ApiException.forbidden("Thông báo này không thuộc cơ sở của bạn.");
+		}
+		return row;
+	}
+
+	// --------------------------------------------------------------- giờ yên tĩnh (E35.3)
+
+	/** E35.3 (M6-03): Lấy danh sách cấu hình nhận thông báo & giờ yên tĩnh theo từng loại. */
+	public List<NotificationPreferenceView> getPreferences(UUID userId) {
+		Map<String, PreferenceRow> savedByCat = new java.util.HashMap<>();
+		for (PreferenceRow row : repository.findAllPreferences(userId)) {
+			if (row.category() != null && !row.category().isBlank()) {
+				savedByCat.put(row.category().trim().toUpperCase(java.util.Locale.ROOT), row);
+			}
+		}
+		List<NotificationPreferenceView> result = new ArrayList<>();
+		for (String category : STANDARD_CATEGORIES) {
+			PreferenceRow pref = savedByCat.get(category);
+			boolean pushEnabled = pref == null || !Boolean.FALSE.equals(pref.pushEnabled());
+			String quietFrom = pref == null ? null : formatTimeShort(pref.quietFrom());
+			String quietTo = pref == null ? null : formatTimeShort(pref.quietTo());
+			int minPriority = pref == null || pref.minPriority() == null ? 1 : pref.minPriority();
+			boolean quietNow = pref != null && inQuietHours(pref);
+			result.add(new NotificationPreferenceView(category, CATEGORY_LABELS.getOrDefault(category, category),
+					pushEnabled, quietFrom, quietTo, minPriority, quietNow));
+		}
+		return result;
+	}
+
+	/** E35.3 (M6-03): Lưu cấu hình giờ yên tĩnh & mức ưu tiên cho từng loại thông báo. */
+	public List<NotificationPreferenceView> savePreferences(UUID userId, UpdatePreferencesRequest request) {
+		if (request == null || request.preferences() == null || request.preferences().isEmpty()) {
+			throw ApiException.badRequest("PREFERENCES_REQUIRED", "Danh sách cấu hình thông báo không được để trống.");
+		}
+		for (PreferenceItemRequest item : request.preferences()) {
+			if (item == null || item.category() == null || item.category().isBlank()) {
+				throw ApiException.badRequest("INVALID_CATEGORY", "Loại thông báo không được để trống.");
+			}
+			String category = item.category().trim().toUpperCase(java.util.Locale.ROOT);
+			if (!STANDARD_CATEGORIES.contains(category)) {
+				throw ApiException.badRequest("INVALID_CATEGORY", "Loại thông báo không hợp lệ: " + item.category());
+			}
+			int minPriority = item.minPriority() == null ? 1 : item.minPriority();
+			if (minPriority < 0 || minPriority > 2) {
+				throw ApiException.unprocessable("INVALID_MIN_PRIORITY",
+						"Mức ưu tiên tối thiểu phải từ 0 đến 2.");
+			}
+			String quietFrom = normalizeQuietTime(item.quietFrom());
+			String quietTo = normalizeQuietTime(item.quietTo());
+			if ((quietFrom == null) != (quietTo == null)) {
+				throw ApiException.unprocessable("INVALID_QUIET_HOURS",
+						"Vui lòng nhập đầy đủ cả giờ bắt đầu và giờ kết thúc cho giờ yên tĩnh.");
+			}
+			if (quietFrom != null && quietFrom.equals(quietTo)) {
+				throw ApiException.unprocessable("INVALID_QUIET_HOURS",
+						"Giờ bắt đầu và giờ kết thúc giờ yên tĩnh không được trùng nhau.");
+			}
+			boolean pushEnabled = item.pushEnabled() == null || item.pushEnabled();
+			repository.upsertPreference(userId, category, pushEnabled, quietFrom, quietTo, minPriority);
+		}
+		return getPreferences(userId);
+	}
+
+	private static String normalizeCategoryFilter(String category) {
+		if (category == null || category.isBlank() || "all".equalsIgnoreCase(category.trim())) {
+			return null;
+		}
+		return category.trim().toUpperCase(java.util.Locale.ROOT);
+	}
+
+	private static String normalizeQuietTime(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return null;
+		}
+		String trimmed = raw.trim();
+		if (trimmed.length() == 8 && trimmed.charAt(2) == ':' && trimmed.charAt(5) == ':') {
+			trimmed = trimmed.substring(0, 5);
+		}
+		if (!HH_MM_PATTERN.matcher(trimmed).matches()) {
+			throw ApiException.unprocessable("INVALID_QUIET_HOURS",
+					"Định dạng giờ yên tĩnh không hợp lệ (dùng HH:mm, ví dụ 22:00).");
+		}
+		return trimmed;
+	}
+
+	private static String formatTimeShort(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return null;
+		}
+		String trimmed = raw.trim();
+		return trimmed.length() >= 5 ? trimmed.substring(0, 5) : trimmed;
 	}
 
 	/**
@@ -436,16 +578,40 @@ public class PushNotificationService {
 
 	private static PushView view(PushRow row) {
 		return new PushView(row.id(), row.title(), row.body(), row.category(), row.priority(), row.deepLink(),
-				row.sourceType(), row.sourceId(), row.readAt() != null, row.createdAt(), row.readAt());
+				row.sourceType(), row.sourceId(), row.readAt() != null, row.createdAt(), row.readAt(),
+				row.pinnedAt() != null, row.pinnedAt());
 	}
 
 	// --------------------------------------------------------------- record
 
-	public record InboxView(int unread, int total, List<PushView> items, boolean pushEnabled) {
+	public record InboxView(int unread, int total, List<PushView> items, boolean pushEnabled, int pinnedCount) {
+		public InboxView(int unread, int total, List<PushView> items, boolean pushEnabled) {
+			this(unread, total, items, pushEnabled, 0);
+		}
 	}
 
 	public record PushView(UUID id, String title, String body, String category, String priority, String deepLink,
-			String sourceType, UUID sourceId, boolean read, OffsetDateTime createdAt, OffsetDateTime readAt) {
+			String sourceType, UUID sourceId, boolean read, OffsetDateTime createdAt, OffsetDateTime readAt,
+			boolean pinned, OffsetDateTime pinnedAt) {
+		public PushView(UUID id, String title, String body, String category, String priority, String deepLink,
+				String sourceType, UUID sourceId, boolean read, OffsetDateTime createdAt, OffsetDateTime readAt) {
+			this(id, title, body, category, priority, deepLink, sourceType, sourceId, read, createdAt, readAt, false,
+					null);
+		}
+	}
+
+	public record PinRequest(Boolean pinned) {
+	}
+
+	public record NotificationPreferenceView(String category, String label, boolean pushEnabled, String quietFrom,
+			String quietTo, int minPriority, boolean inQuietHoursNow) {
+	}
+
+	public record PreferenceItemRequest(String category, Boolean pushEnabled, String quietFrom, String quietTo,
+			Integer minPriority) {
+	}
+
+	public record UpdatePreferencesRequest(List<PreferenceItemRequest> preferences) {
 	}
 
 	public record CreateRequest(UUID businessId, UUID branchId, UUID userId, String category, String priority,

@@ -579,40 +579,38 @@ class _D309QrStudioPageState extends State<D309QrStudioPage> {
             ),
             const SizedBox(height: 24),
 
-            Row(
+            // Tự xuống dòng khi hẹp; ép hai nhóm nút vào một hàng trên điện thoại làm chữ vỡ từng ký tự.
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const FormLabel('Định dạng in'),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'PDF', label: Text('PDF Vector')),
-                          ButtonSegment(value: 'PNG', label: Text('PNG 300 DPI')),
-                        ],
-                        selected: {_selectedFormat},
-                        onSelectionChanged: (set) => setState(() => _selectedFormat = set.first),
-                      ),
-                    ],
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const FormLabel('Định dạng in'),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'PDF', label: Text('PDF Vector')),
+                        ButtonSegment(value: 'PNG', label: Text('PNG 300 DPI')),
+                      ],
+                      selected: {_selectedFormat},
+                      onSelectionChanged: (set) => setState(() => _selectedFormat = set.first),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const FormLabel('Kích cỡ'),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'A6', label: Text('A6 (Bàn)')),
-                          ButtonSegment(value: 'A5', label: Text('A5 (Quầy)')),
-                        ],
-                        selected: {_selectedSize},
-                        onSelectionChanged: (set) => setState(() => _selectedSize = set.first),
-                      ),
-                    ],
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const FormLabel('Kích cỡ'),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'A6', label: Text('A6 (Bàn)')),
+                        ButtonSegment(value: 'A5', label: Text('A5 (Quầy)')),
+                      ],
+                      selected: {_selectedSize},
+                      onSelectionChanged: (set) => setState(() => _selectedSize = set.first),
+                    ),
+                  ],
                 ),
               ],
             ),

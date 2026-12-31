@@ -522,29 +522,33 @@ class _FunnelTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _TabItem(
-            label: 'Google Place ID (D3-05)',
-            icon: Icons.place_outlined,
-            selected: currentPath == '/funnel/google-place',
-            onTap: () => context.go('/funnel/google-place'),
-          ),
-          Container(width: 1, height: 32, color: context.colors.border),
-          _TabItem(
-            label: 'Từ khóa SEO & Phân luồng (D3-07)',
-            icon: Icons.tune_rounded,
-            selected: currentPath == '/funnel/keywords',
-            onTap: () => context.go('/funnel/keywords'),
-          ),
-        ],
+    // Màn điện thoại hẹp hơn hai thẻ nên cho cuộn ngang, giống màn D3-07.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: context.colors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _TabItem(
+              label: 'Google Place ID (D3-05)',
+              icon: Icons.place_outlined,
+              selected: currentPath == '/funnel/google-place',
+              onTap: () => context.go('/funnel/google-place'),
+            ),
+            Container(width: 1, height: 32, color: context.colors.border),
+            _TabItem(
+              label: 'Từ khóa SEO & Phân luồng (D3-07)',
+              icon: Icons.tune_rounded,
+              selected: currentPath == '/funnel/keywords',
+              onTap: () => context.go('/funnel/keywords'),
+            ),
+          ],
+        ),
       ),
     );
   }

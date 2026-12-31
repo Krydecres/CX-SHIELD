@@ -1,0 +1,29 @@
+00:00 +0: loading D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart
+00:00 +0: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: hiện chủ đề nổi bật, báo cáo tháng và phân tích bằng AI
+00:03 +1: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: hiện chủ đề nổi bật, báo cáo tháng và phân tích bằng AI
+00:03 +2: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: hiện chủ đề nổi bật, báo cáo tháng và phân tích bằng AI
+00:04 +3: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: lưu cấu hình hằng tháng, kênh Telegram và email thêm
+00:04 +4: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: lưu cấu hình hằng tháng, kênh Telegram và email thêm
+00:04 +5: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: lưu cấu hình hằng tháng, kênh Telegram và email thêm
+00:04 +6: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: lưu cấu hình hằng tháng, kênh Telegram và email thêm
+00:04 +7: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: lưu cấu hình hằng tháng, kênh Telegram và email thêm
+00:05 +8: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: sửa chủ đề góp ý và lập báo cáo theo tháng nhập
+00:05 +9: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: sửa chủ đề góp ý và lập báo cáo theo tháng nhập
+00:05 +10: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: sửa chủ đề góp ý và lập báo cáo theo tháng nhập
+00:06 +11: D:/Projects/CX-SHIELD/frontend/test/d5_03_ai_feedback_page_test.dart: sửa chủ đề góp ý và lập báo cáo theo tháng nhập
+00:06 +12: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: chưa có khoá AI: cảnh báo và báo lỗi khi tạo
+00:06 +13: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: chưa có khoá AI: cảnh báo và báo lỗi khi tạo
+00:06 +14: D:/Projects/CX-SHIELD/frontend/test/d5_04_ai_digest_page_test.dart: chưa có khoá AI: cảnh báo và báo lỗi khi tạo
+00:06 +15: D:/Projects/CX-SHIELD/frontend/test/d5_07_referral_analytics_test.dart: SCRUM-295 (E25.3): D5-07 displays KPI metrics, ambassador leaderboard and switches period
+00:07 +16: D:/Projects/CX-SHIELD/frontend/test/d5_07_referral_analytics_test.dart: SCRUM-295 (E25.3): D5-07 displays KPI metrics, ambassador leaderboard and switches period
+00:07 +17: D:/Projects/CX-SHIELD/frontend/test/d5_07_referral_analytics_test.dart: SCRUM-295 (E25.3): D5-07 displays KPI metrics, ambassador leaderboard and switches period
+00:08 +18: D:/Projects/CX-SHIELD/frontend/test/d5_07_referral_analytics_test.dart: SCRUM-295 (E25.3): D5-07 displays KPI metrics, ambassador leaderboard and switches period
+00:09 +19: D:/Projects/CX-SHIELD/frontend/test/d5_07_referral_analytics_automation_test.dart: TC-FE-01 Tải D5-07 mặc định 30 ngày hiển thị đủ 4 KPI và bảng xếp hạng đại sứ
+00:09 +20: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 manager can attach, download and remove CRM voice evidence
+00:10 +21: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 manager can attach, download and remove CRM voice evidence
+00:10 +22: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 manager can attach, download and remove CRM voice evidence
+00:10 +23: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 manager can attach, download and remove CRM voice evidence
+00:10 +24: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 manager can attach, download and remove CRM voice evidence
+00:11 +25: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-05 hides voice upload/remove buttons for non-manager staff
+00:11 +26: D:/Projects/CX-SHIELD/frontend/test/complaint_voice_test.dart: D4-04 shows voice badge and filters complaints with voice recordings
+00:12 +27: All tests passed!

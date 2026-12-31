@@ -1,0 +1,28 @@
+BUG-399-01 — ACK cảnh báo khẩn trả 502 UPSTREAM_ERROR (không lưu URGENT_ACK)
+Severity: High (không xác nhận được cảnh báo khẩn đã xử lý)
+Status: Open — cần fix + retest; chưa tạo Jira Bug theo yêu cầu.
+
+Repro (PowerShell, token thật):
+  $t = <accessToken từ localStorage['flutter.cxshield.backend_auth']>
+  $url = "http://localhost:8080/api/v1/businesses/fc271221-b125-4ee0-9931-4b77369ced94/branches/eb66fee8-f5fe-4c94-b0dd-931a05da6ba8/urgent-alerts/8d4ac400-8211-4363-8e6e-87a4f5b360a9/acknowledge"
+  Invoke-RestMethod -Method Post -Uri $url -Headers @{Authorization="Bearer $t"} `
+    -ContentType "application/json" -Body '{"note":"QA da xu ly"}'
+
+Actual: HTTP 502
+  {"code":"UPSTREAM_ERROR","message":"Không kết nối được cơ sở dữ liệu, vui lòng thử lại."}
+Expected: HTTP 204, và GET /urgent-alerts?openOnly=false&days=7 trả
+  acknowledgedAt != null, acknowledgedBy = tên quản lý.
+
+Code:
+  backend/src/main/java/com/cxshield/backend/urgent/UrgentAlertService.java:283-300
+  - dòng 297: values.put("status", "DELIVERED");
+  - dòng 299: repository.insertNotification(values);
+  Notifications.status là enum public.delivery_status (database/n4_canh_bao.sql:65).
+  Nếu enum không có hạng tử DELIVERED (chỉ PENDING/SENT/FAILED), insert lỗi
+  và global handler trả 502 UPSTREAM_ERROR. Cần kiểm tra enum thật trên Supabase.
+
+Impact: Người quản lý bấm "Đã xử lý" trên X4-03 nhưng cảnh báo vẫn còn open;
+không có nhật ký URGENT_ACK; SLA/quy trình xử lý không được đóng.
+
+Suggested fix: dùng trạng thái hợp lệ (ví dụ SENT) hoặc thêm DELIVERED vào enum
+nếu thiết kế yêu cầu; thêm unit/integration test cho ACK trên Supabase thật.

@@ -69,7 +69,7 @@ class AlertDispatcherTest {
 				List.of(telegram, zalo), Runnable::run, Clock.fixed(NOW, ZoneOffset.UTC));
 
 		when(alertRepository.isEnabled()).thenReturn(true);
-		when(alertRepository.findBranch(BRANCH_ID)).thenReturn(Optional.of(new BranchInfo(BRANCH_ID, "Maison Q1")));
+		when(alertRepository.findBranch(BRANCH_ID)).thenReturn(Optional.of(new BranchInfo(BRANCH_ID, "Maison Q1", BUSINESS_ID)));
 		when(alertRepository.findLowRatingRule(BRANCH_ID)).thenReturn(Optional.empty());
 		when(alertRepository.findEnabledChannels(BRANCH_ID)).thenReturn(List.of(channel(AlertChannelType.TELEGRAM)));
 		when(alertRepository.findRecentRatings(any(), any())).thenReturn(List.of());
@@ -259,12 +259,19 @@ class AlertDispatcherTest {
 	}
 
 	@Test
-	void skipsWhenNoChannelEnabled() {
+	void savesInAppNotificationWhenNoChannelEnabled() {
 		when(alertRepository.findEnabledChannels(BRANCH_ID)).thenReturn(List.of());
+		FeedbackCreatedEvent event = event(2, false);
 
-		dispatcher.dispatch(event(2, false));
+		dispatcher.dispatch(event);
 
-		verifyNothingSent();
+		verify(telegram, never()).send(any(), anyString(), anyString());
+		assertThat(storedNotification()).containsEntry("status", "DELIVERED")
+			.containsEntry("type", "IN_APP")
+			.containsEntry("business_id", BUSINESS_ID)
+			.containsEntry("branch_id", BRANCH_ID)
+			.containsEntry("feedback_id", event.getFeedbackId())
+			.doesNotContainKey("channel_id");
 	}
 
 	@Test
@@ -326,6 +333,21 @@ class AlertDispatcherTest {
 	@SuppressWarnings({ "unchecked", "rawtypes" })
 	private static ArgumentCaptor<Map<String, Object>> notificationCaptor() {
 		return (ArgumentCaptor) ArgumentCaptor.forClass(Map.class);
+	}
+
+	@Test
+	void urgentCallbackAlsoTriggersFlashSmsAndCallEvenWithoutChannels() {
+		com.cxshield.backend.urgent.UrgentAlertService urgent = mock(com.cxshield.backend.urgent.UrgentAlertService.class);
+		dispatcher.setUrgentAlertService(urgent);
+		when(alertRepository.findEnabledChannels(BRANCH_ID)).thenReturn(List.of());
+		FeedbackCreatedEvent urgentEvent = event(1, true);
+
+		dispatcher.dispatch(urgentEvent);
+		dispatcher.dispatch(event(2, false));
+
+		verify(urgent).trigger(urgentEvent.getFeedbackId(), true, false);
+		verify(urgent, org.mockito.Mockito.times(1)).trigger(any(), org.mockito.ArgumentMatchers.anyBoolean(),
+				org.mockito.ArgumentMatchers.anyBoolean());
 	}
 
 }

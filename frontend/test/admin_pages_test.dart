@@ -175,6 +175,18 @@ void main() {
       expect(calls.last.url.queryParameters['branchId'], 'c1');
     });
 
+    testWidgets('bộ lọc không tràn ngang ở các bề rộng màn hình', (tester) async {
+      await show(tester, DashboardPage(session: session()));
+
+      for (final width in [360.0, 700.0, 760.0, 800.0, 900.0, 1000.0, 1200.0, 1400.0]) {
+        tester.view.physicalSize = Size(width, 2400);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'tràn ở bề rộng $width');
+        expect(find.text('Chi nhánh'), findsOneWidget);
+        expect(find.text('Khoảng thời gian'), findsOneWidget);
+      }
+    });
+
     testWidgets('hiện cảnh báo thuê bao gần hết hạn và mở trang quản lý', (tester) async {
       routes['/api/v1/businesses/biz/dashboard'] = {'scanCount': 0, 'ratedCount': 0, 'googleRedirectCount': 0, 'weekly': <Object>[]};
       routes['/api/v1/businesses/biz/subscription'] = {

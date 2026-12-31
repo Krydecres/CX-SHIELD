@@ -378,7 +378,7 @@ void main() {
         find.text('Chỉ Chủ cơ sở được quản lý thuê bao, cài đặt gia hạn và xem hóa đơn.'),
         findsOneWidget,
       );
-      final switchWidget = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+      final switchWidget = tester.widget<Switch>(find.byType(Switch));
       expect(switchWidget.onChanged, isNull);
     });
   });

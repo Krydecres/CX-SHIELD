@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "SCRUM-392 — [E11.1] AI phân tích chủ đề phản hồi tiêu cực",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "businessId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET Topics không JWT -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/topics"
+      }
+    },
+    {
+      "name": "GET Danh mục chủ đề mặc định -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/topics"
+      }
+    },
+    {
+      "name": "POST Tạo chủ đề mới -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/topics",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Chủ đề QA\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET Tổng quan chủ đề -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/feedback-topics"
+      }
+    },
+    {
+      "name": "POST Phân tích AI (chưa có key) -> 503",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/feedback-topics/analyze"
+      }
+    },
+    {
+      "name": "POST Báo cáo tháng tương lai -> 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/businesses/{{businessId}}/ai/root-cause-reports?month=2099-01"
+      }
+    }
+  ]
+}

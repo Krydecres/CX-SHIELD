@@ -1,0 +1,16 @@
+﻿Spec: e2e/scrum_433_e22_2_theo_doi_khieu_nai.spec.js
+Chay: 3 lan lien tiep, reporter=line + html
+
+===== RUN 1 (exit=0) =====
+  1 skipped
+  5 passed (56.4s)
+
+===== RUN 2 (exit=0) =====
+  1 skipped
+  5 passed (53.4s)
+
+===== RUN 3 (exit=0) =====
+  1 skipped
+  5 passed (47.9s)
+
+STABLE_3_RUNS=True

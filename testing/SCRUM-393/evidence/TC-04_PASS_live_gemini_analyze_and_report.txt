@@ -1,0 +1,188 @@
+=== SCRUM-393 [E11.1] LIVE GOOGLE GEMINI AI VERIFICATION (2026-12-20 22:13:58) ===
+Commit: dev@ccbd1e6 | Business: b81be9b0-5d53-4f6d-a323-c5833ed3304c | Branch: f2412c21-b6e3-4e45-a38d-c4926b1ec071
+
+--- 01. GET /ai/feedback-topics (before analyze) -> HTTP 200 ---
+{
+  "from": "2026-11-21",
+  "to": "2026-12-20",
+  "negativeCount": 3,
+  "labeledCount": 0,
+  "unlabeledCount": 3,
+  "aiConfigured": true,
+  "aiModel": "gemini-3.5-flash-lite",
+  "topics": [
+    {
+      "id": "898df988-27cd-4529-9ac8-b5036f05b8b4",
+      "name": "Món ăn / đồ uống",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "4083fd14-b884-4f9c-85b5-9db98dac28da",
+      "name": "Phục vụ chậm",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "9d900312-2464-4c7e-99a9-5818cc91b391",
+      "name": "Thái độ nhân viên",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "2c69208d-5014-4685-aafe-135461e913f7",
+      "name": "Không gian ồn / chật",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "c3f35f88-9ef7-45e0-92af-59b7ea5ca6f1",
+      "name": "Vệ sinh",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "03b95612-c74e-4af4-ab1c-c8b4cc518721",
+      "name": "Giá cả / hoá đơn",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    },
+    {
+      "id": "dc145e3e-ca93-4080-aff9-911c25352e45",
+      "name": "Khác",
+      "active": true,
+      "count": 0,
+      "oneStar": 0,
+      "share": null,
+      "previousCount": 0,
+      "change": null
+    }
+  ]
+}
+
+--- 02. [TC-04 LIVE GEMINI] POST /ai/feedback-topics/analyze -> HTTP 200 ---
+{
+  "analyzed": 3,
+  "labeled": 3,
+  "remaining": 0,
+  "model": "gemini-3.5-flash-lite"
+}
+
+--- 03. GET /ai/feedback-topics/feedbacks (after Gemini classification) -> HTTP 200 ---
+[
+  {
+    "id": "2923523a-6d26-4440-8634-4e4860250499",
+    "text": "Giá món nước cam ép khá cao so với dung tích ly và chờ thanh toán tại quầy mất 15 phút.",
+    "starRating": 1,
+    "branchName": "Chi Nhánh Quận 1",
+    "submittedAt": "2026-12-19T15:13:48.856112Z",
+    "topics": [
+      {
+        "id": "03b95612-c74e-4af4-ab1c-c8b4cc518721",
+        "name": "Giá cả / hoá đơn",
+        "source": "AI",
+        "confidence": 0.95
+      },
+      {
+        "id": "4083fd14-b884-4f9c-85b5-9db98dac28da",
+        "name": "Phục vụ chậm",
+        "source": "AI",
+        "confidence": 0.95
+      }
+    ]
+  },
+  {
+    "id": "acc82cf0-2ec8-4121-9db8-83b52ed17c95",
+    "text": "Nhạc trong quán mở quá ồn và bàn ăn chưa được lau sạch khi khách mới vào ngồi.",
+    "starRating": 2,
+    "branchName": "Chi Nhánh Quận 1",
+    "submittedAt": "2026-12-15T15:13:48.856112Z",
+    "topics": [
+      {
+        "id": "2c69208d-5014-4685-aafe-135461e913f7",
+        "name": "Không gian ồn / chật",
+        "source": "AI",
+        "confidence": 0.95
+      },
+      {
+        "id": "c3f35f88-9ef7-45e0-92af-59b7ea5ca6f1",
+        "name": "Vệ sinh",
+        "source": "AI",
+        "confidence": 0.95
+      }
+    ]
+  },
+  {
+    "id": "aeaa505f-dac1-4ac0-b2ea-12cf6fac633d",
+    "text": "Đợi món phở bò hơn 35 phút mà nước dùng bị nguội lạnh, nhân viên phục vụ thiếu nhiệt tình.",
+    "starRating": 1,
+    "branchName": "Chi Nhánh Quận 1",
+    "submittedAt": "2026-12-14T15:13:48.856112Z",
+    "topics": [
+      {
+        "id": "898df988-27cd-4529-9ac8-b5036f05b8b4",
+        "name": "Món ăn / đồ uống",
+        "source": "AI",
+        "confidence": 0.95
+      },
+      {
+        "id": "4083fd14-b884-4f9c-85b5-9db98dac28da",
+        "name": "Phục vụ chậm",
+        "source": "AI",
+        "confidence": 0.95
+      },
+      {
+        "id": "9d900312-2464-4c7e-99a9-5818cc91b391",
+        "name": "Thái độ nhân viên",
+        "source": "AI",
+        "confidence": 0.95
+      }
+    ]
+  }
+]
+
+--- 04. [TC-04 LIVE GEMINI] POST /ai/root-cause-reports?month=2026-12 -> HTTP 201 ---
+{
+  "id": "e402f759-5599-4048-a3e6-236d0eecfeab",
+  "period": "2026-12",
+  "summary": "Tháng 12/2026, nhà hàng ghi nhận hai khiếu nại liên quan đến chất lượng phục vụ, vệ sinh không gian và thời gian chuẩn bị món ăn tại Chi nhánh Quận 1. Các vấn đề đã được quản lý xử lý bằng cách quy định lại âm lượng nhạc, tăng cường kiểm tra vệ sinh bàn ghế và bổ sung nhân sự ca tối. Tuy nhiên, dữ liệu đầu vào quá ít để đưa ra bức tranh toàn diện cho toàn hệ thống.",
+  "details": {
+    "model": "gemini-3.5-flash-lite",
+    "rootCauses": [
+      {
+        "cause": "Nhân viên chưa chủ động kiểm tra vệ sinh bàn sau khi khách rời đi và quản lý âm lượng loa quá lớn, kết hợp thiếu nhân sự ca tối dẫn đến phục vụ chậm.",
+        "topic": "Không gian và Phục vụ",
+        "evidenceCount": 2,
+        "recommendation": "Thiết lập checklist vệ sinh bàn và kiểm tra âm lượng loa định kỳ mỗi ca, đồng thời tối ưu hóa quy trình điều phối nhân sự."
+      }
+    ],
+    "complaintCount": 2
+  },
+  "confidence": "LOW",
+  "createdAt": "2026-12-20T15:14:32.925458Z"
+}
+

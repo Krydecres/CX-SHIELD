@@ -32,6 +32,15 @@ create table if not exists public.invoices (
   created_at timestamptz not null default now()
 );
 
+-- Bảng invoices tạo từ bản cũ không có business_id / vat_amount: bổ sung để backend lọc hóa đơn theo cơ sở.
+alter table public.invoices
+  add column if not exists business_id uuid references public.businesses (id) on delete cascade,
+  add column if not exists vat_amount bigint not null default 0;
+update public.invoices i set business_id = s.business_id
+  from public.payments p join public.subscriptions s on s.id = p.subscription_id
+  where p.id = i.payment_id and i.business_id is null;
+alter table public.invoices alter column business_id set not null;
+
 -- Chỉ mục tối ưu truy vấn
 create index if not exists idx_invoices_business on public.invoices (business_id, issued_at desc);
 create index if not exists idx_invoices_payment on public.invoices (payment_id);

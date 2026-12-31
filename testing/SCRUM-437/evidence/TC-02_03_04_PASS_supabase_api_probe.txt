@@ -1,0 +1,306 @@
+=== SCRUM-437 [E20.3] & RETEST SCRUM-638 API WHITE-BOX PROBE (Supabase thật) ===
+Timestamp: 2026-12-30 17:49:39 | Branch: dev@aa9ac74
+Branch CN01=7ab0d97f-1ed7-457a-9886-c2b65c38ffa7 (có 1 khiếu nại) | CN02=571f99c3-7528-4fb5-84ef-bb4b0f949a67 (0 khiếu nại) | Complaint feedbackId=0c282f24-b7b7-4cf9-bac9-50df9a752935
+
+--- 01. Không token -> 401 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935/voice (Auth: NONE)
+HTTP STATUS: 401
+<binary/text len=0>
+
+--- 02. [RETEST SCRUM-638] OWNER GET danh sách khiếu nại D4-04 trên CN01 -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+[
+  {
+    "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+    "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+    "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+    "starRating": 2,
+    "ratedAt": "2026-12-30T10:49:37.212800Z",
+    "submittedAt": "2026-12-30T10:49:38.126498Z",
+    "tableCode": "B01",
+    "customerPhone": "0911301299",
+    "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+    "transcriptText": null,
+    "sttStatus": "NONE",
+    "urgentCallback": false,
+    "urgencyLevel": 0,
+    "status": "NEW",
+    "ticket": {
+      "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+      "status": "NEW",
+      "priority": "HIGH",
+      "assignedToUserId": null,
+      "resolutionNote": null,
+      "compensationVoucherId": null,
+      "compensationRewardId": null,
+      "compensationVoucherCode": null,
+      "compensationDeliveryStatus": null,
+      "compensationDeliveryError": null,
+      "updatedAt": "2026-12-30T10:49:38.966008Z"
+    },
+    "overdue": false,
+    "slaDueAt": "2026-12-31T10:49:38.126498Z",
+    "slaHours": 24,
+    "voiceRecordUrl": null,
+    "voiceDurationSeconds": null
+  }
+]
+
+--- 03. [RETEST SCRUM-638] OWNER GET chi tiết khiếu nại D4-05 -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935 (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+  "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+  "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+  "starRating": 2,
+  "ratedAt": "2026-12-30T10:49:37.212800Z",
+  "submittedAt": "2026-12-30T10:49:38.126498Z",
+  "tableCode": "B01",
+  "customerPhone": "0911301299",
+  "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+  "transcriptText": null,
+  "sttStatus": "NONE",
+  "urgentCallback": false,
+  "urgencyLevel": 0,
+  "status": "NEW",
+  "ticket": {
+    "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+    "status": "NEW",
+    "priority": "HIGH",
+    "assignedToUserId": null,
+    "resolutionNote": null,
+    "compensationVoucherId": null,
+    "compensationRewardId": null,
+    "compensationVoucherCode": null,
+    "compensationDeliveryStatus": null,
+    "compensationDeliveryError": null,
+    "updatedAt": "2026-12-30T10:49:38.966008Z"
+  },
+  "overdue": false,
+  "slaDueAt": "2026-12-31T10:49:38.126498Z",
+  "slaHours": 24,
+  "voiceRecordUrl": null,
+  "voiceDurationSeconds": null
+}
+
+--- 04. [RETEST SCRUM-638] BRANCH_MANAGER (CN01) GET danh sách khiếu nại CN01 -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+[
+  {
+    "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+    "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+    "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+    "starRating": 2,
+    "ratedAt": "2026-12-30T10:49:37.212800Z",
+    "submittedAt": "2026-12-30T10:49:38.126498Z",
+    "tableCode": "B01",
+    "customerPhone": "0911301299",
+    "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+    "transcriptText": null,
+    "sttStatus": "NONE",
+    "urgentCallback": false,
+    "urgencyLevel": 0,
+    "status": "NEW",
+    "ticket": {
+      "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+      "status": "NEW",
+      "priority": "HIGH",
+      "assignedToUserId": null,
+      "resolutionNote": null,
+      "compensationVoucherId": null,
+      "compensationRewardId": null,
+      "compensationVoucherCode": null,
+      "compensationDeliveryStatus": null,
+      "compensationDeliveryError": null,
+      "updatedAt": "2026-12-30T10:49:38.966008Z"
+    },
+    "overdue": false,
+    "slaDueAt": "2026-12-31T10:49:38.126498Z",
+    "slaHours": 24,
+    "voiceRecordUrl": null,
+    "voiceDurationSeconds": null
+  }
+]
+
+--- 05. [RETEST SCRUM-638] BRANCH_MANAGER (CN01) cố GET danh sách khiếu nại CN02 -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/571f99c3-7528-4fb5-84ef-bb4b0f949a67/complaints (Auth: <REDACTED_JWT>)
+HTTP STATUS: 404
+{
+  "code": "BRANCH_NOT_FOUND",
+  "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
+}
+
+--- 06. Tệp sai định dạng (.txt) -> 422 ---
+{
+  "code": "INVALID_VOICE_FILE",
+  "message": "Định dạng ghi âm không được hỗ trợ. Chỉ chấp nhận: audio/webm, audio/ogg, audio/mp4, audio/mpeg, audio/wav"
+}
+
+--- 07. Thời lượng âm (-5) -> 422 ---
+{
+  "code": "INVALID_VOICE_DURATION",
+  "message": "Thời lượng ghi âm phải từ 0 đến 3600 giây."
+}
+
+--- 08. OWNER đính kèm tệp .wav hợp lệ lần 1 (14s) -> 200 ---
+{
+  "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+  "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+  "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+  "starRating": 2,
+  "ratedAt": "2026-12-30T10:49:37.212800Z",
+  "submittedAt": "2026-12-30T10:49:38.126498Z",
+  "tableCode": "B01",
+  "customerPhone": "0911301299",
+  "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+  "transcriptText": "Khách phản ánh món ra trễ 25 phút",
+  "sttStatus": "COMPLETED",
+  "urgentCallback": false,
+  "urgencyLevel": 0,
+  "status": "NEW",
+  "ticket": {
+    "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+    "status": "NEW",
+    "priority": "HIGH",
+    "assignedToUserId": null,
+    "resolutionNote": null,
+    "compensationVoucherId": null,
+    "compensationRewardId": null,
+    "compensationVoucherCode": null,
+    "compensationDeliveryStatus": null,
+    "compensationDeliveryError": null,
+    "updatedAt": "2026-12-30T10:49:38.966008Z"
+  },
+  "overdue": false,
+  "slaDueAt": "2026-12-31T10:49:38.126498Z",
+  "slaHours": 24,
+  "voiceRecordUrl": "/uploads/voices/53b41fab-4286-42bb-9a71-fce8ff7bb944.wav",
+  "voiceDurationSeconds": 14
+}
+
+--- 09. OWNER tải tệp ghi âm (GET /voice/download) -> 200 ---
+X-Content-Type-Options: nosniff | Content-Length: 1644 | RIFF prefix: True
+
+--- 10. OWNER thay thế tệp ghi âm lần 2 (22s) -> 200 ---
+{
+  "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+  "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+  "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+  "starRating": 2,
+  "ratedAt": "2026-12-30T10:49:37.212800Z",
+  "submittedAt": "2026-12-30T10:49:38.126498Z",
+  "tableCode": "B01",
+  "customerPhone": "0911301299",
+  "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+  "transcriptText": "Bản ghi âm thay thế sau khi gọi lại xin lỗi khách",
+  "sttStatus": "COMPLETED",
+  "urgentCallback": false,
+  "urgencyLevel": 0,
+  "status": "NEW",
+  "ticket": {
+    "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+    "status": "NEW",
+    "priority": "HIGH",
+    "assignedToUserId": null,
+    "resolutionNote": null,
+    "compensationVoucherId": null,
+    "compensationRewardId": null,
+    "compensationVoucherCode": null,
+    "compensationDeliveryStatus": null,
+    "compensationDeliveryError": null,
+    "updatedAt": "2026-12-30T10:49:38.966008Z"
+  },
+  "overdue": false,
+  "slaDueAt": "2026-12-31T10:49:38.126498Z",
+  "slaHours": 24,
+  "voiceRecordUrl": "/uploads/voices/755a63bf-6451-4901-88cd-2c1296080291.wav",
+  "voiceDurationSeconds": 22
+}
+
+--- 11. Kiểm tra Supabase public.feedbacks sau khi thay thế tệp (HTTP 200) ---
+[
+  {
+    "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+    "branch_id": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+    "voice_record_url": "/uploads/voices/755a63bf-6451-4901-88cd-2c1296080291.wav",
+    "voice_duration_seconds": 22,
+    "transcript_text": "Bản ghi âm thay thế sau khi gọi lại xin lỗi khách"
+  }
+]
+
+--- 12. CASHIER bị chặn gỡ file ghi âm -> 403/404 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935/voice (Auth: <REDACTED_JWT>)
+HTTP STATUS: 403
+{
+  "code": "VOICE_MANAGE_FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được gỡ tệp âm thanh khiếu nại."
+}
+
+--- 13. OUTSIDER bị chặn tải file ghi âm -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935/voice/download (Auth: <REDACTED_JWT>)
+HTTP STATUS: 404
+{
+  "code": "BRANCH_NOT_FOUND",
+  "message": "Không tìm thấy chi nhánh hoặc bạn không có quyền truy cập."
+}
+
+--- 14. Sai chi nhánh (CN02) tải file CN01 -> 404 ---
+REQUEST: GET http://localhost:8080/api/v1/branches/571f99c3-7528-4fb5-84ef-bb4b0f949a67/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935/voice/download (Auth: <REDACTED_JWT>)
+HTTP STATUS: 404
+{
+  "code": "COMPLAINT_NOT_FOUND",
+  "message": "Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."
+}
+
+--- 15. OWNER gỡ tệp ghi âm (DELETE /voice) -> 200 ---
+REQUEST: DELETE http://localhost:8080/api/v1/branches/7ab0d97f-1ed7-457a-9886-c2b65c38ffa7/complaints/0c282f24-b7b7-4cf9-bac9-50df9a752935/voice (Auth: <REDACTED_JWT>)
+HTTP STATUS: 200
+{
+  "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+  "branchId": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+  "responseId": "265e1b7f-74a6-465e-86b7-ced484112e63",
+  "starRating": 2,
+  "ratedAt": "2026-12-30T10:49:37.212800Z",
+  "submittedAt": "2026-12-30T10:49:38.126498Z",
+  "tableCode": "B01",
+  "customerPhone": "0911301299",
+  "commentText": "Món ra chậm 25 phút cần kiểm tra ghi âm CSKH (Retest SCRUM-638 & E20.3)",
+  "transcriptText": "Bản ghi âm thay thế sau khi gọi lại xin lỗi khách",
+  "sttStatus": "COMPLETED",
+  "urgentCallback": false,
+  "urgencyLevel": 0,
+  "status": "NEW",
+  "ticket": {
+    "id": "9477966f-ddad-4a09-8980-cbaf56c15988",
+    "status": "NEW",
+    "priority": "HIGH",
+    "assignedToUserId": null,
+    "resolutionNote": null,
+    "compensationVoucherId": null,
+    "compensationRewardId": null,
+    "compensationVoucherCode": null,
+    "compensationDeliveryStatus": null,
+    "compensationDeliveryError": null,
+    "updatedAt": "2026-12-30T10:49:38.966008Z"
+  },
+  "overdue": false,
+  "slaDueAt": "2026-12-31T10:49:38.126498Z",
+  "slaHours": 24,
+  "voiceRecordUrl": null,
+  "voiceDurationSeconds": null
+}
+
+--- 16. Kiểm tra Supabase public.feedbacks sau khi gỡ tệp (HTTP 200) ---
+[
+  {
+    "id": "0c282f24-b7b7-4cf9-bac9-50df9a752935",
+    "branch_id": "7ab0d97f-1ed7-457a-9886-c2b65c38ffa7",
+    "voice_record_url": null,
+    "voice_duration_seconds": null,
+    "transcript_text": "Bản ghi âm thay thế sau khi gọi lại xin lỗi khách"
+  }
+]
+

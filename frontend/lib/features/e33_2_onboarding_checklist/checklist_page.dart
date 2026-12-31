@@ -139,43 +139,55 @@ class _ChecklistPageState extends State<ChecklistPage> {
           Card(
             child: Column(
               children: [
-                for (final step in data.steps)
-                  ListTile(
-                    leading: Icon(
-                      step.done ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: step.done ? colors.accent : null,
-                    ),
-                    title: Text(step.title, style: TextStyle(
-                      decoration: step.done ? TextDecoration.lineThrough : null,
-                    )),
-                    subtitle: Text([
-                      step.description,
-                      if (step.targetLabel != null && step.targetLabel!.isNotEmpty)
-                        'Bấm: ${step.targetLabel}',
-                      if (step.screenCode != null) step.screenCode!,
-                    ].where((e) => e != null && e.isNotEmpty).join(' · ')),
-                    trailing: step.done
-                        ? const Icon(Icons.done, size: 18)
-                        : Wrap(
-                            spacing: AppSpace.xs,
-                            children: [
-                              if (step.targetPath != null && step.targetPath!.isNotEmpty)
-                                TextButton.icon(
-                                  onPressed: () => context.go(step.targetPath!),
-                                  icon: const Icon(Icons.open_in_new, size: 16),
-                                  label: const Text('Mở màn hình'),
-                                ),
-                              // SCRUM-593: bước bắt buộc không có nút Bỏ qua vì backend chặn.
-                              if (_canEdit && !step.required)
-                                TextButton(onPressed: () => _mark(step, skipped: true), child: const Text('Bỏ qua')),
-                              if (_canEdit) FilledButton(onPressed: () => _mark(step), child: const Text('Xong')),
-                            ],
-                          ),
-                  ),
+                for (final step in data.steps) _stepTile(step, colors),
               ],
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _stepTile(ChecklistStep step, AppColors colors) {
+    final actions = Wrap(
+      spacing: AppSpace.xs,
+      children: [
+        if (step.targetPath != null && step.targetPath!.isNotEmpty)
+          TextButton.icon(
+            onPressed: () => context.go(step.targetPath!),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: const Text('Mở màn hình'),
+          ),
+        // SCRUM-593: bước bắt buộc không có nút Bỏ qua vì backend chặn.
+        if (_canEdit && !step.required)
+          TextButton(onPressed: () => _mark(step, skipped: true), child: const Text('Bỏ qua')),
+        if (_canEdit) FilledButton(onPressed: () => _mark(step), child: const Text('Xong')),
+      ],
+    );
+    // Điện thoại: ba nút chiếm hết bề ngang làm nội dung bước bị ép từng ký tự, nên đặt xuống dưới.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final tile = ListTile(
+      leading: Icon(
+        step.done ? Icons.check_circle : Icons.radio_button_unchecked,
+        color: step.done ? colors.accent : null,
+      ),
+      title: Text(
+        step.title,
+        style: TextStyle(decoration: step.done ? TextDecoration.lineThrough : null),
+      ),
+      subtitle: Text([
+        step.description,
+        if (step.targetLabel != null && step.targetLabel!.isNotEmpty) 'Bấm: ${step.targetLabel}',
+        if (step.screenCode != null) step.screenCode!,
+      ].where((e) => e != null && e.isNotEmpty).join(' · ')),
+      trailing: step.done ? const Icon(Icons.done, size: 18) : (narrow ? null : actions),
+    );
+    if (step.done || !narrow) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        tile,
+        Padding(padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8), child: actions),
       ],
     );
   }

@@ -1,0 +1,85 @@
+=== SCRUM-401 [E10.3] API PROBE (2026-12-18 21:31:58) ===
+
+--- 01. Không token -> 401 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/branches/14f56955-1354-4aad-ab48-1cd222cd045c/shift-report
+HTTP STATUS: 401
+null
+
+--- 02. OWNER xem báo cáo ca -> 200 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/branches/14f56955-1354-4aad-ab48-1cd222cd045c/shift-report
+HTTP STATUS: 200
+{
+  "branchId": "14f56955-1354-4aad-ab48-1cd222cd045c",
+  "from": "2026-11-19",
+  "to": "2026-12-18",
+  "total": {
+    "id": null,
+    "name": "Tổng",
+    "detail": null,
+    "transactionCount": 0,
+    "revenue": 0,
+    "avgBill": null,
+    "ratingCount": 3,
+    "fiveStarCount": 1,
+    "fiveStarRate": 33.3,
+    "satisfiedRate": 33.3,
+    "avgStars": 3.0,
+    "reviewRate": null
+  },
+  "shifts": [
+    {
+      "id": null,
+      "name": "Ngoài ca / chưa gán ca",
+      "detail": null,
+      "transactionCount": 0,
+      "revenue": 0,
+      "avgBill": null,
+      "ratingCount": 3,
+      "fiveStarCount": 1,
+      "fiveStarRate": 33.3,
+      "satisfiedRate": 33.3,
+      "avgStars": 3.0,
+      "reviewRate": null
+    }
+  ],
+  "cashiers": [
+    {
+      "id": null,
+      "name": "Chưa xác định thu ngân",
+      "detail": null,
+      "transactionCount": 0,
+      "revenue": 0,
+      "avgBill": null,
+      "ratingCount": 3,
+      "fiveStarCount": 1,
+      "fiveStarRate": 33.3,
+      "satisfiedRate": 33.3,
+      "avgStars": 3.0,
+      "reviewRate": null
+    }
+  ]
+}
+
+--- 03. OWNER from > to -> 400 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/branches/14f56955-1354-4aad-ab48-1cd222cd045c/shift-report?from=2026-12-18&to=2026-12-01
+HTTP STATUS: 400
+{
+  "code": "INVALID_DATE_RANGE",
+  "message": "Ngày bắt đầu phải trước ngày kết thúc."
+}
+
+--- 04. CASHIER bị chặn xem doanh thu ca -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/branches/f49fc234-c587-4b9a-9cbf-de0e88e4d0cc/shift-report
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được xem báo cáo doanh thu theo ca."
+}
+
+--- 05. OUTSIDER bị chặn -> 403/404 ---
+REQUEST: GET http://localhost:8080/api/v1/businesses/46947db4-c80c-4d23-acaa-b66a317de395/branches/14f56955-1354-4aad-ab48-1cd222cd045c/shift-report
+HTTP STATUS: 403
+{
+  "code": "FORBIDDEN",
+  "message": "Bạn không thuộc cơ sở này hoặc không có quyền truy cập."
+}

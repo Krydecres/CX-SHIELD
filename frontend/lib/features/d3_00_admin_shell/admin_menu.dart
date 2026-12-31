@@ -33,6 +33,24 @@ const adminMenu = [
     screenCode: 'D5-01',
   ),
   AdminMenuItem(
+    label: 'So sánh chi nhánh',
+    path: '/reports/branch-comparison',
+    icon: Icons.compare_arrows_outlined,
+    screenCode: 'D5-02',
+  ),
+  AdminMenuItem(
+    label: 'AI phân tích phản hồi',
+    path: '/reports/ai-feedback',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D5-03',
+  ),
+  AdminMenuItem(
+    label: 'Bản tin AI',
+    path: '/reports/ai-digest',
+    icon: Icons.newspaper_outlined,
+    screenCode: 'D5-04',
+  ),
+  AdminMenuItem(
     label: 'Chi nhánh',
     path: '/branches',
     icon: Icons.store_outlined,
@@ -55,6 +73,18 @@ const adminMenu = [
     path: '/funnel/review-platforms',
     icon: Icons.share_outlined,
     screenCode: 'D3-08',
+  ),
+  AdminMenuItem(
+    label: 'Widget đánh giá website',
+    path: '/reviews/widgets',
+    icon: Icons.widgets_outlined,
+    screenCode: 'D2-10',
+  ),
+  AdminMenuItem(
+    label: 'A/B test phễu',
+    path: '/funnel/ab-tests',
+    icon: Icons.science_outlined,
+    screenCode: 'D6-09',
   ),
   AdminMenuItem(
     label: 'Thương hiệu khảo sát',
@@ -82,16 +112,52 @@ const adminMenu = [
     flagKey: 'google_review_inbox',
   ),
   AdminMenuItem(
+    label: 'Ảnh đánh giá mạng xã hội',
+    path: '/reviews/social-image',
+    icon: Icons.photo_filter_outlined,
+    screenCode: 'D2-11',
+  ),
+  AdminMenuItem(
+    label: 'Tự động trả lời 5★',
+    path: '/reviews/auto-reply',
+    icon: Icons.auto_awesome_outlined,
+    screenCode: 'D4-08',
+  ),
+  AdminMenuItem(
     label: 'Ngưỡng cảnh báo khủng hoảng',
     path: '/alerts/crisis',
     icon: Icons.warning_amber_rounded,
     screenCode: 'D4-06',
   ),
   AdminMenuItem(
+    label: 'Cảnh báo khẩn',
+    path: '/alerts/urgent',
+    icon: Icons.phone_in_talk_outlined,
+    screenCode: 'X4-03',
+  ),
+  AdminMenuItem(
     label: 'Khách hàng phân nhóm',
     path: '/customers/segments',
     icon: Icons.group_work_outlined,
     screenCode: 'D4-09',
+  ),
+  AdminMenuItem(
+    label: 'Chăm sóc tự động',
+    path: '/customers/retention',
+    icon: Icons.mark_chat_read_outlined,
+    screenCode: 'D4-10',
+  ),
+  AdminMenuItem(
+    label: 'Thống kê giới thiệu',
+    path: '/reports/referrals',
+    icon: Icons.leaderboard_outlined,
+    screenCode: 'D5-07',
+  ),
+  AdminMenuItem(
+    label: 'Khách từng chê quay lại',
+    path: '/reports/returning-detractors',
+    icon: Icons.replay_circle_filled_outlined,
+    screenCode: 'D5-06',
   ),
   AdminMenuItem(
     label: 'Ấn phẩm QR / NFC',
@@ -122,6 +188,11 @@ const adminMenu = [
     icon: Icons.loyalty_outlined,
   ),
   AdminMenuItem(
+    label: 'Hạng thành viên',
+    path: '/members/tiers',
+    icon: Icons.workspace_premium_outlined,
+  ),
+  AdminMenuItem(
     label: 'Chống gian lận',
     path: '/fraud',
     icon: Icons.gpp_maybe_outlined,
@@ -146,6 +217,24 @@ const adminMenu = [
     screenCode: 'D5-14',
   ),
   AdminMenuItem(
+    label: 'Kết nối POS',
+    path: '/pos-integrations',
+    icon: Icons.point_of_sale_outlined,
+    screenCode: 'D5-08',
+  ),
+  AdminMenuItem(
+    label: 'Doanh thu theo ca',
+    path: '/reports/shifts',
+    icon: Icons.schedule_outlined,
+    screenCode: 'D5-09',
+  ),
+  AdminMenuItem(
+    label: 'KPI & bảng đua',
+    path: '/reports/kpi',
+    icon: Icons.emoji_events_outlined,
+    screenCode: 'D5-05',
+  ),
+  AdminMenuItem(
     label: 'API Key',
     path: '/api-keys',
     icon: Icons.vpn_key_outlined,
@@ -158,10 +247,28 @@ const adminMenu = [
     screenCode: 'D6-01',
   ),
   AdminMenuItem(
+    label: 'Quyền riêng tư dữ liệu',
+    path: '/settings/privacy',
+    icon: Icons.privacy_tip_outlined,
+    screenCode: 'D5-15',
+  ),
+  AdminMenuItem(
     label: 'Thiết lập ban đầu',
     path: '/setup/checklist',
     icon: Icons.checklist_outlined,
     screenCode: 'D6-05',
+  ),
+  AdminMenuItem(
+    label: 'Trình tạo khảo sát',
+    path: '/survey-builder',
+    icon: Icons.assignment_outlined,
+    screenCode: 'D6-07',
+  ),
+  AdminMenuItem(
+    label: 'Chỉ số NPS',
+    path: '/nps-analytics',
+    icon: Icons.analytics_outlined,
+    screenCode: 'D6-08',
   ),
   AdminMenuItem(
     label: 'Yêu cầu hỗ trợ',
@@ -216,13 +323,36 @@ const adminMenu = [
   ),
 ];
 
+/// Trang thu ngân và nhân viên phục vụ được mở, theo ma trận quyền ở trang Nhân sự.
+/// Vai trò không có trong bảng thấy đủ menu; backend chặn API tương ứng (RoleAccessInterceptor).
+const _sharedPaths = {'/settings/security', '/support/tickets', '/help', '/notifications'};
+const _roleMenus = {
+  'CASHIER': {'/cashier', '/members', ..._sharedPaths},
+  'SERVER': {'/qr-management', '/print-materials', ..._sharedPaths},
+};
+
+/// Trang mở đầu của từng vai trò sau khi đăng nhập.
+String homePathFor(String? role) => switch (role) {
+      'CASHIER' => '/cashier',
+      'SERVER' => '/qr-management',
+      _ => '/dashboard',
+    };
+
+bool roleCanOpen(String? role, String path) {
+  final allowed = _roleMenus[role];
+  if (allowed == null) return true;
+  final item = menuItemFor(path);
+  return item == null ? path != '/today' : allowed.contains(item.path);
+}
+
 AdminMenuItem? menuItemFor(String location) {
+  // Chọn mục khớp dài nhất, để /reviews/auto-reply sáng đúng mục của nó thay vì /reviews.
+  AdminMenuItem? best;
   for (final item in adminMenu) {
-    if (location == item.path ||
+    final matches = location == item.path ||
         location.startsWith('${item.path}/') ||
-        location.startsWith('${item.path}?')) {
-      return item;
-    }
+        location.startsWith('${item.path}?');
+    if (matches && (best == null || item.path.length > best.path.length)) best = item;
   }
-  return null;
+  return best;
 }

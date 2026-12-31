@@ -367,7 +367,7 @@ class _ComplaintHistoryDialogState extends State<_ComplaintHistoryDialog> {
                       ? c.commentText!
                       : '(Không có nội dung)'),
                   subtitle: Text(
-                    'Trạng thái: ${c.status} · Mức độ: ${c.urgencyLevel}'
+                    'Trạng thái: ${_complaintStatus(c.status)} · Mức độ: ${c.urgencyLevel}'
                     '${c.submittedAt != null ? ' · ${formatDateTime(c.submittedAt!)}' : ''}',
                   ),
                   trailing: c.urgentCallback
@@ -388,3 +388,12 @@ class _ComplaintHistoryDialogState extends State<_ComplaintHistoryDialog> {
     );
   }
 }
+
+String _complaintStatus(String status) => switch (status) {
+      'NEW' => 'Mới',
+      'IN_PROGRESS' => 'Đang xử lý',
+      'PENDING_APPROVAL' => 'Chờ quản lý duyệt',
+      'RESOLVED' => 'Đã giải quyết',
+      'CLOSED_WITH_NOTE' => 'Đóng kèm ghi chú',
+      _ => status,
+    };

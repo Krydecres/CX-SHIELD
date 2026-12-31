@@ -87,4 +87,29 @@ class ThankYouMessageSchedulerTest {
 		verify(repository, never()).updateOutboundMessageStatus(any(), any(), any(), any(), any());
 	}
 
+	@Test
+	void failedZaloMessageRequestsSmsFallback() {
+		when(repository.findDuePendingMessages(any(), anyInt())).thenReturn(List.of(
+				new DueMessageRow(MSG_ID, CUSTOMER_ID, "ZALO", "Mời đánh giá", "PENDING",
+						OffsetDateTime.now().minusMinutes(1), new CustomerPhoneRef("0901234567"))));
+		when(sender.send("ZALO", "0901234567", "Mời đánh giá", null))
+			.thenReturn(SendOutcome.failed("Zalo ZNS lỗi -124"));
+
+		scheduler.processDueMessages();
+
+		verify(repository).createSmsFallback(MSG_ID);
+	}
+
+	@Test
+	void failedSmsMessageHasNoFurtherFallback() {
+		when(repository.findDuePendingMessages(any(), anyInt())).thenReturn(List.of(
+				new DueMessageRow(MSG_ID, CUSTOMER_ID, "SMS", "Mời đánh giá", "PENDING",
+						OffsetDateTime.now().minusMinutes(1), new CustomerPhoneRef("0901234567"))));
+		when(sender.send("SMS", "0901234567", "Mời đánh giá", null)).thenReturn(SendOutcome.failed("Hết tiền"));
+
+		scheduler.processDueMessages();
+
+		verify(repository, org.mockito.Mockito.never()).createSmsFallback(any());
+	}
+
 }

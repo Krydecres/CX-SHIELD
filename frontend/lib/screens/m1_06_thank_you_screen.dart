@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
@@ -13,11 +14,13 @@ import 'm2_02_voucher_screen.dart';
 class M106ThankYouScreen extends StatelessWidget {
   final SurveyInitModel surveyData;
   final RateResultModel? rateResult;
+  final String? complaintTrackingLink;
 
   const M106ThankYouScreen({
     super.key,
     required this.surveyData,
     this.rateResult,
+    this.complaintTrackingLink,
   });
 
   @override
@@ -118,6 +121,22 @@ class M106ThankYouScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+
+                    if (complaintTrackingLink != null &&
+                        complaintTrackingLink!.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse(complaintTrackingLink!),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.track_changes),
+                          label: const Text('Theo dõi tiến độ khiếu nại'),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 16),
 

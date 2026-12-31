@@ -8,18 +8,27 @@ import static com.cxshield.backend.complaint.ComplaintRepository.ComplaintRow;
 import static com.cxshield.backend.complaint.ComplaintRepository.IncidentTicketRow;
 import static com.cxshield.backend.complaint.ComplaintRepository.TicketLogRow;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.cxshield.backend.account.AccountRepository;
 import com.cxshield.backend.account.AccountRepository.BranchRow;
@@ -27,6 +36,7 @@ import com.cxshield.backend.account.StaffRepository;
 import com.cxshield.backend.account.StaffRepository.StaffMembershipRow;
 import com.cxshield.backend.audit.AuditLogService;
 import com.cxshield.backend.common.ApiException;
+import com.cxshield.backend.service.FeedbackService;
 
 @Service
 public class ComplaintService {
@@ -46,8 +56,33 @@ public class ComplaintService {
 	private final ComplaintRepository complaintRepository;
 	private final Clock clock;
 
+	private static final String VOICE_URL_PREFIX = "/uploads/voices/";
+	private static final int MAX_VOICE_DURATION_SECONDS = 3600;
+
 	@Autowired(required = false)
 	private AuditLogService auditLogService;
+	@Autowired(required = false)
+	private CompensationService compensationService;
+
+	@Autowired(required = false)
+	private FeedbackService feedbackService;
+
+	@Value("${cxshield.uploads.voices-dir:./uploads/voices}")
+	private String voiceUploadDir = "./uploads/voices";
+
+	void setFeedbackService(FeedbackService feedbackService) {
+		this.feedbackService = feedbackService;
+	}
+
+	void setVoiceUploadDir(String voiceUploadDir) {
+		this.voiceUploadDir = voiceUploadDir;
+	}
+
+	void setAuditLogService(AuditLogService auditLogService) {
+		this.auditLogService = auditLogService;
+	}
+	@Autowired(required = false)
+	private ComplaintCustomerNotifier customerNotifier;
 
 	@Autowired
 	public ComplaintService(AccountRepository accountRepository, StaffRepository staffRepository,
@@ -108,7 +143,14 @@ public class ComplaintService {
 		values.put("priority", priority.toLowerCase(java.util.Locale.ROOT));
 		values.put("assigned_to_user_id", request.assignedToUserId());
 		values.put("resolution_note", resolutionNote);
-		values.put("compensation_voucher_id", request.compensationVoucherId());
+		UUID rewardId = request.selectedRewardId();
+		if (existing != null && existing.compensationVoucherId() != null
+				&& !java.util.Objects.equals(existing.compensationRewardId(), rewardId)) {
+			throw ApiException.unprocessable("COMPENSATION_ALREADY_ISSUED",
+				"Voucher đền bù đã được phát hành; không thể đổi hoặc gỡ gói voucher.");
+		}
+		values.put("compensation_reward_id", rewardId);
+		values.put("compensation_voucher_id", existing == null ? null : existing.compensationVoucherId());
 
 		IncidentTicketRow saved;
 		if (existing == null) {
@@ -127,8 +169,29 @@ public class ComplaintService {
 		log.put("action", "Cập nhật xử lý: trạng thái " + statusLabel(status)
 				+ ", phân công " + (request.assignedToUserId() == null ? "đã gỡ" : "đã đặt")
 				+ ", ghi chú " + (resolutionNote == null ? "giữ nguyên" : "đã cập nhật")
-				+ ", voucher đền bù " + (request.compensationVoucherId() == null ? "đã gỡ" : "đã gắn") + ".");
+				+ ", voucher đền bù " + (rewardId == null ? "đã gỡ" : "đã chọn gói") + ".");
 		complaintRepository.insertLog(token, log);
+		boolean rewardChanged = existing == null || !java.util.Objects.equals(existing.compensationRewardId(), rewardId);
+		boolean approvalRequested = "PENDING_APPROVAL".equals(status)
+				&& (!"PENDING_APPROVAL".equals(currentStatus) || rewardChanged);
+		boolean approved = "RESOLVED".equals(status) || "CLOSED_WITH_NOTE".equals(status);
+		if (compensationService != null && rewardId != null && (approvalRequested || approved)) {
+			UUID voucherId = compensationService.request(feedbackId, saved.id(), branch.businessId(), rewardId, userId, approved);
+			if (voucherId != null && !voucherId.equals(saved.compensationVoucherId())) {
+				saved = complaintRepository.updateTicket(token, saved.id(), Map.of("compensation_voucher_id", voucherId))
+					.orElse(saved);
+				saved = complaintRepository.findTickets(token, List.of(feedbackId)).stream().findFirst().orElse(saved);
+			}
+		}
+		else if (compensationService != null && rewardId == null && existing != null
+				&& existing.compensationRewardId() != null) {
+			compensationService.cancelPending(feedbackId, userId);
+		}
+		boolean compensationAdded = saved.compensationVoucherId() != null
+				&& !saved.compensationVoucherId().equals(existing == null ? null : existing.compensationVoucherId());
+		if (customerNotifier != null && (!currentStatus.equals(status) || compensationAdded)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), status);
+		}
 
 		// SCRUM-165 (E18.2): thông báo trong ứng dụng cho nhân sự khi được phân công mới.
 		UUID previousAssignee = existing == null ? null : existing.assignedToUserId();
@@ -152,12 +215,12 @@ public class ComplaintService {
 					? existing.priority().toUpperCase(java.util.Locale.ROOT)
 					: "NORMAL");
 			before.put("assignedToUserId", previousAssignee);
-			before.put("compensationVoucherId", existing == null ? null : existing.compensationVoucherId());
+		before.put("compensationRewardId", existing == null ? null : existing.compensationRewardId());
 			Map<String, Object> after = new LinkedHashMap<>();
 			after.put("status", status);
 			after.put("priority", priority);
 			after.put("assignedToUserId", request.assignedToUserId());
-			after.put("compensationVoucherId", request.compensationVoucherId());
+		after.put("compensationRewardId", rewardId);
 			if (resolutionNote != null) {
 				after.put("resolutionNote", resolutionNote);
 			}
@@ -165,6 +228,199 @@ public class ComplaintService {
 					feedbackId.toString(), branchId, before, after, "Cập nhật xử lý khiếu nại");
 		}
 		return toResponse(row, saved);
+	}
+
+	/**
+	 * SCRUM-301 (E20.3): Đính kèm hoặc thay thế tệp âm thanh bằng chứng trong hồ sơ khiếu nại CRM.
+	 * Chỉ Chủ cơ sở hoặc Quản lý chi nhánh có quyền thao tác.
+	 */
+	public ComplaintResponse attachVoice(String token, UUID userId, UUID branchId, UUID feedbackId,
+			MultipartFile file, Integer durationSeconds, String transcriptText) {
+		BranchRow branch = requireBranch(token, branchId);
+		if (!isManager(token, userId, branch.businessId())) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "VOICE_MANAGE_FORBIDDEN",
+					"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được đính kèm hoặc thay đổi tệp âm thanh khiếu nại.");
+		}
+		ComplaintRow row = complaintRepository.findById(token, branch.businessId(), branchId, feedbackId)
+			.orElseThrow(() -> ApiException.notFound("COMPLAINT_NOT_FOUND",
+					"Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."));
+		if (durationSeconds != null && (durationSeconds < 0 || durationSeconds > MAX_VOICE_DURATION_SECONDS)) {
+			throw ApiException.unprocessable("INVALID_VOICE_DURATION",
+					"Thời lượng ghi âm phải từ 0 đến 3600 giây.");
+		}
+		String trimmedTranscript = trimmed(transcriptText);
+		if (trimmedTranscript != null && trimmedTranscript.length() > 1000) {
+			throw ApiException.unprocessable("TRANSCRIPT_TOO_LONG",
+					"Bản ghi chuyển giọng nói thành chữ không được vượt quá 1000 ký tự.");
+		}
+		if (feedbackService == null) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "VOICE_STORAGE_UNAVAILABLE",
+					"Dịch vụ lưu trữ tệp âm thanh chưa sẵn sàng.");
+		}
+
+		String previousUrl = row.voiceRecordUrl();
+		String storedUrl;
+		try {
+			storedUrl = feedbackService.uploadVoiceRecording(file);
+		}
+		catch (IllegalArgumentException ex) {
+			throw ApiException.unprocessable("INVALID_VOICE_FILE", ex.getMessage());
+		}
+
+		String nextTranscript = trimmedTranscript != null ? trimmedTranscript : row.transcriptText();
+		String nextSttStatus = trimmedTranscript != null
+				? "COMPLETED"
+				: (row.sttStatus() == null || "NONE".equalsIgnoreCase(row.sttStatus()) ? "PENDING" : row.sttStatus());
+		Integer nextDuration = durationSeconds != null ? durationSeconds : row.voiceDurationSeconds();
+
+		Map<String, Object> updates = new LinkedHashMap<>();
+		updates.put("voice_record_url", storedUrl);
+		updates.put("voice_duration_seconds", nextDuration);
+		updates.put("transcript_text", nextTranscript);
+		updates.put("stt_status", nextSttStatus);
+		updates.put("updated_at", Instant.now(clock).toString());
+		complaintRepository.updateFeedbackVoice(branch.businessId(), branchId, feedbackId, updates);
+
+		IncidentTicketRow ticket = complaintRepository.findTickets(token, List.of(feedbackId)).stream()
+			.findFirst()
+			.orElse(null);
+		if (ticket != null) {
+			Map<String, Object> logEntry = new LinkedHashMap<>();
+			logEntry.put("ticket_id", ticket.id());
+			logEntry.put("user_id", userId);
+			logEntry.put("action", (previousUrl == null || previousUrl.isBlank())
+					? "Đính kèm tệp âm thanh bằng chứng vào hồ sơ khiếu nại."
+					: "Cập nhật tệp âm thanh bằng chứng trong hồ sơ khiếu nại.");
+			complaintRepository.insertLog(token, logEntry);
+		}
+		if (auditLogService != null) {
+			Map<String, Object> before = new LinkedHashMap<>();
+			before.put("voiceRecordUrl", previousUrl);
+			before.put("voiceDurationSeconds", row.voiceDurationSeconds());
+			Map<String, Object> after = new LinkedHashMap<>();
+			after.put("voiceRecordUrl", storedUrl);
+			after.put("voiceDurationSeconds", nextDuration);
+			auditLogService.recordForUser(token, branch.businessId(), userId, "UPDATE", "COMPLAINT",
+					feedbackId.toString(), branchId, before, after,
+					"Đính kèm tệp âm thanh bằng chứng trong hồ sơ khiếu nại");
+		}
+
+		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
+				row.commentText(), nextTranscript, nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
+				row.status(), row.submittedAt(), row.surveyResponse(), storedUrl, nextDuration, row.hasContactConsent());
+		return toResponse(updatedRow, ticket);
+	}
+
+	/**
+	 * SCRUM-301 (E20.3): Gỡ tệp âm thanh khỏi hồ sơ khiếu nại CRM (chỉ Chủ cơ sở / Quản lý chi nhánh).
+	 */
+	public ComplaintResponse removeVoice(String token, UUID userId, UUID branchId, UUID feedbackId) {
+		BranchRow branch = requireBranch(token, branchId);
+		if (!isManager(token, userId, branch.businessId())) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "VOICE_MANAGE_FORBIDDEN",
+					"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh được gỡ tệp âm thanh khiếu nại.");
+		}
+		ComplaintRow row = complaintRepository.findById(token, branch.businessId(), branchId, feedbackId)
+			.orElseThrow(() -> ApiException.notFound("COMPLAINT_NOT_FOUND",
+					"Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."));
+		if (row.voiceRecordUrl() == null || row.voiceRecordUrl().isBlank()) {
+			throw ApiException.notFound("VOICE_NOT_FOUND", "Khiếu nại này chưa có tệp âm thanh đính kèm.");
+		}
+
+		String previousUrl = row.voiceRecordUrl();
+		String nextSttStatus = (row.transcriptText() == null || row.transcriptText().isBlank())
+				? "NONE"
+				: row.sttStatus();
+		Map<String, Object> updates = new LinkedHashMap<>();
+		updates.put("voice_record_url", null);
+		updates.put("voice_duration_seconds", null);
+		updates.put("stt_status", nextSttStatus);
+		updates.put("updated_at", Instant.now(clock).toString());
+		complaintRepository.updateFeedbackVoice(branch.businessId(), branchId, feedbackId, updates);
+
+		IncidentTicketRow ticket = complaintRepository.findTickets(token, List.of(feedbackId)).stream()
+			.findFirst()
+			.orElse(null);
+		if (ticket != null) {
+			Map<String, Object> logEntry = new LinkedHashMap<>();
+			logEntry.put("ticket_id", ticket.id());
+			logEntry.put("user_id", userId);
+			logEntry.put("action", "Gỡ tệp âm thanh đính kèm khỏi hồ sơ khiếu nại.");
+			complaintRepository.insertLog(token, logEntry);
+		}
+		if (auditLogService != null) {
+			Map<String, Object> before = new LinkedHashMap<>();
+			before.put("voiceRecordUrl", previousUrl);
+			before.put("voiceDurationSeconds", row.voiceDurationSeconds());
+			Map<String, Object> after = new LinkedHashMap<>();
+			after.put("voiceRecordUrl", null);
+			after.put("voiceDurationSeconds", null);
+			auditLogService.recordForUser(token, branch.businessId(), userId, "DELETE", "COMPLAINT",
+					feedbackId.toString(), branchId, before, after,
+					"Gỡ tệp âm thanh đính kèm khỏi hồ sơ khiếu nại");
+		}
+
+		ComplaintRow updatedRow = new ComplaintRow(row.id(), row.branchId(), row.responseId(), row.customerPhone(),
+				row.commentText(), row.transcriptText(), nextSttStatus, row.urgentCallback(), row.urgencyLevel(),
+				row.status(), row.submittedAt(), row.surveyResponse(), null, null, row.hasContactConsent());
+		return toResponse(updatedRow, ticket);
+	}
+
+	/**
+	 * SCRUM-301 (E20.3): Tải tệp âm thanh bằng chứng của khiếu nại (có kiểm tra quyền chi nhánh và chặn path traversal).
+	 */
+	public VoiceDownload downloadVoice(String token, UUID branchId, UUID feedbackId) {
+		BranchRow branch = requireBranch(token, branchId);
+		ComplaintRow row = complaintRepository.findById(token, branch.businessId(), branchId, feedbackId)
+			.orElseThrow(() -> ApiException.notFound("COMPLAINT_NOT_FOUND",
+					"Không tìm thấy khiếu nại hoặc bạn không có quyền truy cập."));
+		String url = trimmed(row.voiceRecordUrl());
+		if (url == null || !url.startsWith(VOICE_URL_PREFIX)) {
+			throw ApiException.notFound("VOICE_NOT_FOUND", "Khiếu nại này không có tệp âm thanh lưu trên hệ thống.");
+		}
+		String storedFileName = url.substring(VOICE_URL_PREFIX.length());
+		if (storedFileName.isBlank() || storedFileName.contains("..") || storedFileName.contains("/")
+				|| storedFileName.contains("\\")) {
+			throw ApiException.notFound("VOICE_NOT_FOUND", "Đường dẫn tệp âm thanh không hợp lệ.");
+		}
+		Path baseDir = Paths.get(voiceUploadDir == null || voiceUploadDir.isBlank() ? "./uploads/voices" : voiceUploadDir)
+			.toAbsolutePath()
+			.normalize();
+		Path filePath = baseDir.resolve(storedFileName).normalize();
+		if (!filePath.startsWith(baseDir) || !Files.isRegularFile(filePath)) {
+			throw ApiException.notFound("VOICE_NOT_FOUND", "Không tìm thấy tệp âm thanh trên máy chủ.");
+		}
+		try {
+			byte[] bytes = Files.readAllBytes(filePath);
+			String ext = extensionOf(storedFileName);
+			String downloadName = "complaint-" + feedbackId + (ext.isEmpty() ? ".audio" : "." + ext);
+			return new VoiceDownload(bytes, downloadName, audioContentType(ext));
+		}
+		catch (IOException ex) {
+			throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "VOICE_READ_FAILED",
+					"Không thể đọc tệp âm thanh, vui lòng thử lại.");
+		}
+	}
+
+	public record VoiceDownload(byte[] bytes, String fileName, String contentType) {
+	}
+
+	private static String extensionOf(String fileName) {
+		int dot = fileName.lastIndexOf('.');
+		return dot >= 0 && dot < fileName.length() - 1
+				? fileName.substring(dot + 1).toLowerCase(Locale.ROOT)
+				: "";
+	}
+
+	private static String audioContentType(String ext) {
+		return switch (ext) {
+			case "webm" -> "audio/webm";
+			case "ogg" -> "audio/ogg";
+			case "mp4", "m4a" -> "audio/mp4";
+			case "mp3" -> "audio/mpeg";
+			case "wav" -> "audio/wav";
+			default -> "application/octet-stream";
+		};
 	}
 
 	/** SCRUM-606: kiểm tra quyền/chuyển đổi trạng thái qua bước Quản lý duyệt. */
@@ -177,7 +433,7 @@ public class ComplaintService {
 						"Chỉ Chủ cơ sở hoặc Quản lý chi nhánh mới được duyệt hoàn tất khiếu nại. "
 								+ "Vui lòng gửi quản lý duyệt trước.");
 			}
-			if (!"PENDING_APPROVAL".equals(currentStatus)) {
+			if (!"PENDING_APPROVAL".equals(currentStatus) && !targetStatus.equals(currentStatus)) {
 				throw ApiException.unprocessable("INVALID_STATUS_TRANSITION",
 						"Khiếu nại phải qua bước quản lý duyệt (Chờ quản lý duyệt) trước khi hoàn tất hoặc đóng.");
 			}
@@ -231,6 +487,16 @@ public class ComplaintService {
 	}
 
 	/** SCRUM-608: nhãn tiếng Việt cho trạng thái — dùng trong nội dung nhật ký phía server. */
+	static String priorityLabel(String priority) {
+		return switch (priority) {
+			case "LOW" -> "Thấp";
+			case "NORMAL" -> "Bình thường";
+			case "HIGH" -> "Cao";
+			case "URGENT" -> "Khẩn cấp";
+			default -> priority;
+		};
+	}
+
 	static String statusLabel(String status) {
 		return switch (status == null ? "" : status) {
 			case "IN_PROGRESS" -> "Đang xử lý";
@@ -252,7 +518,10 @@ public class ComplaintService {
 		if (ticket == null) {
 			return List.of();
 		}
-		return complaintRepository.findLogs(token, ticket.id()).stream()
+		List<TicketLogRow> activityLogs = complaintRepository.findActivities(feedbackId);
+		return Stream.concat(complaintRepository.findLogs(token, ticket.id()).stream(), activityLogs.stream())
+			.sorted(Comparator.comparing(TicketLogRow::createdAt, Comparator.nullsLast(Comparator.naturalOrder()))
+					.thenComparing(TicketLogRow::id, Comparator.nullsLast(Comparator.naturalOrder())))
 			.map(entry -> new TicketLogResponse(entry.id(), entry.userId(), actorDisplayName(entry),
 					entry.action(), entry.createdAt()))
 			.toList();
@@ -298,13 +567,17 @@ public class ComplaintService {
 		Map<String, Object> log = new LinkedHashMap<>();
 		log.put("ticket_id", saved.id());
 		log.put("user_id", userId);
-		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
-				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
+		log.put("action", "Leo thang xử lý: mức ưu tiên " + priorityLabel(currentPriority) + " → " + priorityLabel(newPriority)
+				+ (currentStatus.equals(newStatus) ? "."
+						: ", trạng thái " + statusLabel(currentStatus) + " → " + statusLabel(newStatus) + "."));
 		complaintRepository.insertLog(token, log);
+		if (customerNotifier != null && !currentStatus.equals(newStatus)) {
+			customerNotifier.notifyStatus(row, saved, branch.businessId(), newStatus);
+		}
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",
-					"Khiếu nại được leo thang lên mức ưu tiên " + newPriority + ". Vui lòng tiếp tục xử lý.");
+					"Khiếu nại được leo thang lên mức ưu tiên " + priorityLabel(newPriority) + ". Vui lòng tiếp tục xử lý.");
 		}
 		if (auditLogService != null) {
 			auditLogService.recordForUser(token, branch.businessId(), userId, "UPDATE", "COMPLAINT",
@@ -328,7 +601,7 @@ public class ComplaintService {
 		if (entry.actorName() != null && !entry.actorName().isBlank()) {
 			return entry.actorName();
 		}
-		return entry.userId() == null ? "Hệ thống" : entry.userId().toString();
+		return entry.userId() == null ? "Hệ thống" : "Nhân viên";
 	}
 
 	private void notifyAssignee(String token, BranchRow branch, IncidentTicketRow ticket, UUID assigneeUserId,
@@ -419,6 +692,10 @@ public class ComplaintService {
 				ticket.assignedToUserId(),
 				ticket.resolutionNote(),
 				ticket.compensationVoucherId(),
+				ticket.compensationRewardId(),
+				ticket.compensationVoucherCode(),
+				ticket.compensationDeliveryStatus(),
+				ticket.compensationDeliveryError(),
 				ticket.updatedAt());
 		String status = ticketResponse == null ? row.status() : ticketResponse.status();
 		long slaHours = slaHoursFor(status);
@@ -444,7 +721,9 @@ public class ComplaintService {
 				ticketResponse,
 				overdue,
 				slaDueAt,
-				slaHours);
+				slaHours,
+				row.voiceRecordUrl(),
+				row.voiceDurationSeconds());
 	}
 
 	/** SCRUM-165 (E18.2): hạn SLA theo trạng thái — NEW 24h, IN_PROGRESS 72h, đã xử lý xong không tính SLA. */

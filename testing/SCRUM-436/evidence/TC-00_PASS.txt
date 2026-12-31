@@ -1,0 +1,16 @@
+﻿Spec: e2e/scrum_436_e31_1_gui_voucher_den_bu.spec.js
+Chay: 3 lan lien tiep, reporter=line + html
+
+===== RUN 1 (exit=0) =====
+  2 skipped
+  3 passed (38.1s)
+
+===== RUN 2 (exit=0) =====
+  2 skipped
+  3 passed (35.7s)
+
+===== RUN 3 (exit=0) =====
+  2 skipped
+  3 passed (34.4s)
+
+STABLE_3_RUNS=True

@@ -32,8 +32,11 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @Repository
 public class PushNotificationRepository {
 
-	private static final String SELECT = "select id, business_id, branch_id, user_id, category, priority, title, body, "
+	private static final String SELECT_BASE = "select id, business_id, branch_id, user_id, category, priority, title, body, "
 			+ "deep_link, source_type, source_id, read_at, pushed_at, push_error, created_at from push_notifications";
+
+	private static final String SELECT_WITH_PIN = "select id, business_id, branch_id, user_id, category, priority, title, body, "
+			+ "deep_link, source_type, source_id, read_at, pushed_at, push_error, created_at, pinned_at from push_notifications";
 
 	private final Db db;
 
@@ -44,7 +47,12 @@ public class PushNotificationRepository {
 	/** Xoá mềm trong chế độ smoke: dòng vẫn nằm trong store để giữ dedupe. */
 	private final Set<UUID> deletedIds = ConcurrentHashMap.newKeySet();
 
+	/** Lưu tùy chọn giờ yên tĩnh trong chế độ smoke/test (key = userId:category). */
+	private final Map<String, PreferenceRow> preferenceStore = new ConcurrentHashMap<>();
+
 	private Boolean available;
+
+	private Boolean pinnedColumnAvailable;
 
 	public PushNotificationRepository() {
 		this(null, true);
@@ -83,6 +91,31 @@ public class PushNotificationRepository {
 		return available;
 	}
 
+	private boolean hasPinnedColumn() {
+		if (smokeMode) {
+			return true;
+		}
+		if (pinnedColumnAvailable == null) {
+			try {
+				db.update(db.service(), "select pinned_at from push_notifications limit 1");
+				pinnedColumnAvailable = Boolean.TRUE;
+			}
+			catch (DatabaseException ex) {
+				if ("42703".equals(ex.getCode()) || ex.getStatus() == 400) {
+					pinnedColumnAvailable = Boolean.FALSE;
+				}
+				else {
+					throw ex;
+				}
+			}
+		}
+		return pinnedColumnAvailable;
+	}
+
+	private String selectClause() {
+		return hasPinnedColumn() ? SELECT_WITH_PIN : SELECT_BASE;
+	}
+
 	// ------------------------------------------------------------------ đọc
 
 	/**
@@ -90,9 +123,24 @@ public class PushNotificationRepository {
 	 * của họ và thông báo phát chung (user_id NULL) của cùng cơ sở.
 	 */
 	public List<PushRow> findForUser(UUID userId, Collection<UUID> businessIds, boolean unreadOnly, int limit) {
+		return findForUser(userId, businessIds, unreadOnly, false, null, limit);
+	}
+
+	/**
+	 * E35.3 (M6-03): Hộp thư hỗ trợ lọc theo trạng thái (chưa đọc / đã ghim) và loại thông báo (category),
+	 * đồng thời đưa các mục đã ghim lên đầu danh sách.
+	 */
+	public List<PushRow> findForUser(UUID userId, Collection<UUID> businessIds, boolean unreadOnly, boolean pinnedOnly,
+			String category, int limit) {
 		if (businessIds.isEmpty()) {
 			return List.of();
 		}
+		String normalizedCategory = category == null || category.isBlank() ? null : category.trim().toUpperCase(java.util.Locale.ROOT);
+		Comparator<PushRow> inboxOrder = Comparator
+			.comparing((PushRow r) -> r.pinnedAt() != null ? 0 : 1)
+			.thenComparing(PushRow::pinnedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+			.thenComparing(PushRow::createdAt, Comparator.nullsLast(Comparator.reverseOrder()));
+
 		if (smokeMode) {
 			return store.values()
 				.stream()
@@ -100,15 +148,20 @@ public class PushNotificationRepository {
 				.filter(row -> userId.equals(row.userId()) || row.userId() == null)
 				.filter(row -> !deletedIds.contains(row.id()))
 				.filter(row -> !unreadOnly || row.readAt() == null)
-				.sorted(Comparator.comparing(PushRow::createdAt).reversed())
+				.filter(row -> !pinnedOnly || row.pinnedAt() != null)
+				.filter(row -> normalizedCategory == null || normalizedCategory.equalsIgnoreCase(row.category()))
+				.sorted(inboxOrder)
 				.limit(limit)
 				.toList();
 		}
+		if (pinnedOnly && !hasPinnedColumn()) {
+			return List.of();
+		}
 		List<PushRow> merged = new ArrayList<>();
-		merged.addAll(query(businessIds, unreadOnly, limit, "user_id = ?", userId));
-		merged.addAll(query(businessIds, unreadOnly, limit, "user_id is null"));
+		merged.addAll(queryFiltered(businessIds, unreadOnly, pinnedOnly, normalizedCategory, limit, "user_id = ?", userId));
+		merged.addAll(queryFiltered(businessIds, unreadOnly, pinnedOnly, normalizedCategory, limit, "user_id is null"));
 		return merged.stream()
-			.sorted(Comparator.comparing(PushRow::createdAt).reversed())
+			.sorted(inboxOrder)
 			.limit(limit)
 			.toList();
 	}
@@ -116,13 +169,53 @@ public class PushNotificationRepository {
 	/** {@code userCondition} là một trong hai điều kiện cố định ở trên, không lấy từ đầu vào người dùng. */
 	private List<PushRow> query(Collection<UUID> businessIds, boolean unreadOnly, int limit, String userCondition,
 			Object... userArgs) {
+		return queryFiltered(businessIds, unreadOnly, false, null, limit, userCondition, userArgs);
+	}
+
+	private List<PushRow> queryFiltered(Collection<UUID> businessIds, boolean unreadOnly, boolean pinnedOnly,
+			String category, int limit, String userCondition, Object... userArgs) {
 		List<Object> args = new ArrayList<>();
 		args.add(businessIds);
 		args.addAll(List.of(userArgs));
+		StringBuilder sql = new StringBuilder(selectClause())
+			.append(" where business_id = any(?::uuid[]) and ")
+			.append(userCondition)
+			.append(" and deleted_at is null");
+		if (unreadOnly) {
+			sql.append(" and read_at is null");
+		}
+		if (pinnedOnly && hasPinnedColumn()) {
+			sql.append(" and pinned_at is not null");
+		}
+		if (category != null) {
+			sql.append(" and upper(category) = ?");
+			args.add(category);
+		}
+		sql.append(hasPinnedColumn()
+				? " order by pinned_at desc nulls last, created_at desc limit ?"
+				: " order by created_at desc limit ?");
 		args.add(limit);
-		String unread = unreadOnly ? " and read_at is null" : "";
-		return db.list(db.service(), PushRow.class, SELECT + " where business_id = any(?::uuid[]) and " + userCondition
-				+ " and deleted_at is null" + unread + " order by created_at desc limit ?", args.toArray());
+		return db.list(db.service(), PushRow.class, sql.toString(), args.toArray());
+	}
+
+	public int countPinned(UUID userId, Collection<UUID> businessIds) {
+		if (businessIds.isEmpty()) {
+			return 0;
+		}
+		if (smokeMode) {
+			return (int) store.values()
+				.stream()
+				.filter(row -> businessIds.contains(row.businessId()))
+				.filter(row -> userId.equals(row.userId()) || row.userId() == null)
+				.filter(row -> !deletedIds.contains(row.id()))
+				.filter(row -> row.pinnedAt() != null)
+				.count();
+		}
+		if (!hasPinnedColumn()) {
+			return 0;
+		}
+		return queryFiltered(businessIds, false, true, null, 500, "user_id = ?", userId).size()
+				+ queryFiltered(businessIds, false, true, null, 500, "user_id is null").size();
 	}
 
 	public int countUnread(UUID userId, Collection<UUID> businessIds) {
@@ -146,7 +239,7 @@ public class PushNotificationRepository {
 		if (smokeMode) {
 			return deletedIds.contains(id) ? Optional.empty() : Optional.ofNullable(store.get(id));
 		}
-		return db.one(db.service(), PushRow.class, SELECT + " where id = ? and deleted_at is null", id);
+		return db.one(db.service(), PushRow.class, selectClause() + " where id = ? and deleted_at is null", id);
 	}
 
 	/** Các dòng đã tạo nhưng chưa đẩy tới thiết bị. */
@@ -161,7 +254,7 @@ public class PushNotificationRepository {
 				.toList();
 		}
 		return db.list(db.service(), PushRow.class,
-				SELECT + " where pushed_at is null and deleted_at is null order by created_at limit ?", limit);
+				selectClause() + " where pushed_at is null and deleted_at is null order by created_at limit ?", limit);
 	}
 
 	// ------------------------------------------------------------------ ghi
@@ -196,7 +289,29 @@ public class PushNotificationRepository {
 			}
 			return;
 		}
-		db.updateColumns(db.service(), "push_notifications", Map.of("read_at", at), "id = ?", id);
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("read_at", at);
+		db.updateColumns(db.service(), "push_notifications", body, "id = ?", id);
+	}
+
+	/** E35.3 (M6-03): Ghim (at != null) hoặc bỏ ghim (at == null) một thông báo trong hộp thư. */
+	public void setPinned(UUID id, OffsetDateTime at) {
+		if (smokeMode) {
+			PushRow row = store.get(id);
+			if (row != null) {
+				store.put(id, row.withPinnedAt(at));
+			}
+			return;
+		}
+		if (!hasPinnedColumn()) {
+			throw new com.cxshield.backend.common.ApiException(
+					org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+					"E353_MIGRATION_REQUIRED",
+					"Chưa chạy database/n6_e35_3_inbox_quiet_hours.sql nên chưa hỗ trợ ghim thông báo.");
+		}
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("pinned_at", at);
+		db.updateColumns(db.service(), "push_notifications", body, "id = ?", id);
 	}
 
 	public int markAllRead(UUID userId, Collection<UUID> businessIds, OffsetDateTime at) {
@@ -296,14 +411,16 @@ public class PushNotificationRepository {
 
 	/** Tuỳ chọn nhận thông báo của người dùng cho một loại thông báo. */
 	public Optional<PreferenceRow> findPreference(UUID userId, String category) {
+		String normCategory = category == null ? "" : category.trim().toUpperCase(java.util.Locale.ROOT);
 		if (smokeMode) {
-			return Optional.empty();
+			return Optional.ofNullable(preferenceStore.get(userId + ":" + normCategory));
 		}
 		try {
 			return db.one(db.service(), PreferenceRow.class, """
-					select push_enabled, quiet_from, quiet_to, min_priority from notification_preferences
-					where user_id = ? and category = ?
-					""", userId, category);
+					select category, push_enabled, quiet_from::text as quiet_from, quiet_to::text as quiet_to, min_priority
+					from notification_preferences
+					where user_id = ? and upper(category) = ?
+					""", userId, normCategory);
 		}
 		catch (DatabaseException ex) {
 			// Bảng tuỳ chọn chưa có: coi như nhận tất cả.
@@ -311,10 +428,55 @@ public class PushNotificationRepository {
 		}
 	}
 
+	/** E35.3 (M6-03): Toàn bộ tuỳ chọn thông báo & giờ yên tĩnh của người dùng. */
+	public List<PreferenceRow> findAllPreferences(UUID userId) {
+		if (smokeMode) {
+			String prefix = userId + ":";
+			return preferenceStore.entrySet()
+				.stream()
+				.filter(e -> e.getKey().startsWith(prefix))
+				.map(Map.Entry::getValue)
+				.toList();
+		}
+		try {
+			return db.list(db.service(), PreferenceRow.class, """
+					select category, push_enabled, quiet_from::text as quiet_from, quiet_to::text as quiet_to, min_priority
+					from notification_preferences
+					where user_id = ?
+					order by category
+					""", userId);
+		}
+		catch (DatabaseException ex) {
+			return List.of();
+		}
+	}
+
+	/** E35.3 (M6-03): Lưu (upsert) tuỳ chọn nhận thông báo & giờ yên tĩnh theo loại. */
+	public PreferenceRow upsertPreference(UUID userId, String category, boolean pushEnabled, String quietFrom,
+			String quietTo, int minPriority) {
+		String normCategory = category.trim().toUpperCase(java.util.Locale.ROOT);
+		PreferenceRow saved = new PreferenceRow(normCategory, pushEnabled, quietFrom, quietTo, minPriority);
+		if (smokeMode) {
+			preferenceStore.put(userId + ":" + normCategory, saved);
+			return saved;
+		}
+		db.update(db.service(), """
+				insert into notification_preferences (user_id, category, push_enabled, quiet_from, quiet_to, min_priority)
+				values (?, ?, ?, cast(? as time), cast(? as time), ?)
+				on conflict (user_id, category) do update
+				set push_enabled = excluded.push_enabled,
+				    quiet_from = excluded.quiet_from,
+				    quiet_to = excluded.quiet_to,
+				    min_priority = excluded.min_priority
+				""", userId, normCategory, pushEnabled, quietFrom, quietTo, minPriority);
+		return saved;
+	}
+
 	/** Xoá sạch kho trong bộ nhớ — chỉ dùng cho test. */
 	public void clear() {
 		store.clear();
 		deletedIds.clear();
+		preferenceStore.clear();
 	}
 
 	/**
@@ -370,21 +532,34 @@ public class PushNotificationRepository {
 			String priority, String title, String body, @JsonAlias("deep_link") String deepLink,
 			@JsonAlias("source_type") String sourceType, @JsonAlias("source_id") UUID sourceId,
 			@JsonAlias("read_at") OffsetDateTime readAt, @JsonAlias("pushed_at") OffsetDateTime pushedAt,
-			@JsonAlias("push_error") String pushError, @JsonAlias("created_at") OffsetDateTime createdAt) {
+			@JsonAlias("push_error") String pushError, @JsonAlias("created_at") OffsetDateTime createdAt,
+			@JsonAlias("pinned_at") OffsetDateTime pinnedAt) {
+
+		public PushRow(UUID id, UUID businessId, UUID branchId, UUID userId, String category, String priority,
+				String title, String body, String deepLink, String sourceType, UUID sourceId, OffsetDateTime readAt,
+				OffsetDateTime pushedAt, String pushError, OffsetDateTime createdAt) {
+			this(id, businessId, branchId, userId, category, priority, title, body, deepLink, sourceType, sourceId,
+					readAt, pushedAt, pushError, createdAt, null);
+		}
 
 		public PushRow withId(UUID newId) {
 			return new PushRow(newId, businessId, branchId, userId, category, priority, title, body, deepLink,
-					sourceType, sourceId, readAt, pushedAt, pushError, createdAt);
+					sourceType, sourceId, readAt, pushedAt, pushError, createdAt, pinnedAt);
 		}
 
 		public PushRow withReadAt(OffsetDateTime at) {
 			return new PushRow(id, businessId, branchId, userId, category, priority, title, body, deepLink,
-					sourceType, sourceId, at, pushedAt, pushError, createdAt);
+					sourceType, sourceId, at, pushedAt, pushError, createdAt, pinnedAt);
 		}
 
 		public PushRow withPushedAt(OffsetDateTime at, String error) {
 			return new PushRow(id, businessId, branchId, userId, category, priority, title, body, deepLink,
-					sourceType, sourceId, readAt, at, error, createdAt);
+					sourceType, sourceId, readAt, at, error, createdAt, pinnedAt);
+		}
+
+		public PushRow withPinnedAt(OffsetDateTime at) {
+			return new PushRow(id, businessId, branchId, userId, category, priority, title, body, deepLink,
+					sourceType, sourceId, readAt, pushedAt, pushError, createdAt, at);
 		}
 
 		public boolean urgent() {
@@ -393,9 +568,13 @@ public class PushNotificationRepository {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record PreferenceRow(@JsonAlias("push_enabled") Boolean pushEnabled,
+	public record PreferenceRow(String category, @JsonAlias("push_enabled") Boolean pushEnabled,
 			@JsonAlias("quiet_from") String quietFrom, @JsonAlias("quiet_to") String quietTo,
 			@JsonAlias("min_priority") Integer minPriority) {
+
+		public PreferenceRow(Boolean pushEnabled, String quietFrom, String quietTo, Integer minPriority) {
+			this(null, pushEnabled, quietFrom, quietTo, minPriority);
+		}
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

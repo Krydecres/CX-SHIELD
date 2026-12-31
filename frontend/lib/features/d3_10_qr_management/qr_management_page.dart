@@ -437,70 +437,79 @@ class _D310QrManagementPageState extends State<D310QrManagementPage> {
                               separatorBuilder: (_, __) => const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final item = _items[index];
-                                return Card(
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: item.isActive
-                                          ? Colors.indigo.withValues(alpha: 0.12)
-                                          : Colors.grey.withValues(alpha: 0.15),
-                                      child: Icon(
-                                        Icons.qr_code_2,
-                                        color: item.isActive ? Colors.indigo : Colors.grey,
+                                // Điện thoại: 5 nút không đủ chỗ cạnh tên mã nên đặt xuống dưới.
+                                final narrow = MediaQuery.sizeOf(context).width < 600;
+                                final actions = Wrap(
+                                  spacing: 4,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Thiết kế / In ấn (D3-09)',
+                                      icon: const Icon(Icons.print_outlined),
+                                      onPressed: () => context.go('/print-materials'),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Chỉnh sửa',
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () => _openCreateOrEditDialog(existing: item),
+                                    ),
+                                    IconButton(
+                                      tooltip: item.isActive ? 'Tắt QR' : 'Bật QR',
+                                      icon: Icon(item.isActive ? Icons.pause_circle_outline : Icons.play_circle_outline),
+                                      onPressed: () => _confirmAndRun(
+                                        title: item.isActive ? 'Tắt mã QR' : 'Bật mã QR',
+                                        message: 'Xác nhận đổi trạng thái mã QR ${item.code}?',
+                                        action: () => _api.updateStatus(
+                                          id: item.id,
+                                          status: item.isActive ? 'INACTIVE' : 'ACTIVE',
+                                        ),
+                                        successMessage: 'Đã cập nhật trạng thái mã QR',
                                       ),
                                     ),
-                                    title: Text('${item.name} (${item.code})'),
-                                    subtitle: Text(
-                                      'Loại: ${_qrTypes[item.type] ?? item.type} • Trạng thái: ${item.status}',
+                                    IconButton(
+                                      tooltip: 'Tái tạo mã QR (Regenerate)',
+                                      icon: const Icon(Icons.refresh),
+                                      onPressed: () => _confirmAndRun(
+                                        title: 'Tái tạo mã QR',
+                                        message: 'Mã QR cũ (${item.code}) sẽ ngừng hoạt động và tạo mã mới. Tiếp tục?',
+                                        action: () => _api.regenerateQrCode(item.id),
+                                        successMessage: 'Đã tái tạo mã QR mới',
+                                      ),
                                     ),
-                                    trailing: Wrap(
-                                      spacing: 4,
-                                      children: [
-                                        IconButton(
-                                          tooltip: 'Thiết kế / In ấn (D3-09)',
-                                          icon: const Icon(Icons.print_outlined),
-                                          onPressed: () => context.go('/print-materials'),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Chỉnh sửa',
-                                          icon: const Icon(Icons.edit_outlined),
-                                          onPressed: () => _openCreateOrEditDialog(existing: item),
-                                        ),
-                                        IconButton(
-                                          tooltip: item.isActive ? 'Tắt QR' : 'Bật QR',
-                                          icon: Icon(item.isActive ? Icons.pause_circle_outline : Icons.play_circle_outline),
-                                          onPressed: () => _confirmAndRun(
-                                            title: item.isActive ? 'Tắt mã QR' : 'Bật mã QR',
-                                            message: 'Xác nhận đổi trạng thái mã QR ${item.code}?',
-                                            action: () => _api.updateStatus(
-                                              id: item.id,
-                                              status: item.isActive ? 'INACTIVE' : 'ACTIVE',
-                                            ),
-                                            successMessage: 'Đã cập nhật trạng thái mã QR',
-                                          ),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Tái tạo mã QR (Regenerate)',
-                                          icon: const Icon(Icons.refresh),
-                                          onPressed: () => _confirmAndRun(
-                                            title: 'Tái tạo mã QR',
-                                            message: 'Mã QR cũ (${item.code}) sẽ ngừng hoạt động và tạo mã mới. Tiếp tục?',
-                                            action: () => _api.regenerateQrCode(item.id),
-                                            successMessage: 'Đã tái tạo mã QR mới',
-                                          ),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Vô hiệu hóa (Soft delete)',
-                                          icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                          onPressed: () => _confirmAndRun(
-                                            title: 'Vô hiệu hóa mã QR',
-                                            message: 'Mã QR ${item.code} sẽ bị vô hiệu hóa. Tiếp tục?',
-                                            action: () => _api.deleteQrCode(item.id),
-                                            successMessage: 'Đã vô hiệu hóa mã QR',
-                                          ),
-                                        ),
-                                      ],
+                                    IconButton(
+                                      tooltip: 'Vô hiệu hóa (Soft delete)',
+                                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                      onPressed: () => _confirmAndRun(
+                                        title: 'Vô hiệu hóa mã QR',
+                                        message: 'Mã QR ${item.code} sẽ bị vô hiệu hóa. Tiếp tục?',
+                                        action: () => _api.deleteQrCode(item.id),
+                                        successMessage: 'Đã vô hiệu hóa mã QR',
+                                      ),
+                                    ),
+                                  ],
+                                );
+                                final tile = ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: item.isActive
+                                        ? Colors.indigo.withValues(alpha: 0.12)
+                                        : Colors.grey.withValues(alpha: 0.15),
+                                    child: Icon(
+                                      Icons.qr_code_2,
+                                      color: item.isActive ? Colors.indigo : Colors.grey,
                                     ),
                                   ),
+                                  title: Text('${item.name} (${item.code})'),
+                                  subtitle: Text(
+                                    'Loại: ${_qrTypes[item.type] ?? item.type} • Trạng thái: ${item.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}',
+                                  ),
+                                  trailing: narrow ? null : actions,
+                                );
+                                return Card(
+                                  child: narrow
+                                      ? Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [tile, actions],
+                                        )
+                                      : tile,
                                 );
                               },
                             ),
