@@ -236,6 +236,7 @@ class _TicketPageState extends State<TicketPage> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _type,
                     onChanged: (v) => setState(() => _type = v ?? 'TECHNICAL'),
                     items: const ['TECHNICAL', 'BILLING', 'ACCOUNT', 'FEATURE', 'OTHER']
@@ -247,6 +248,7 @@ class _TicketPageState extends State<TicketPage> {
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _severity,
                     onChanged: (v) => setState(() => _severity = v ?? 'NORMAL'),
                     items: const ['LOW', 'NORMAL', 'HIGH', 'URGENT']

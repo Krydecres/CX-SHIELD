@@ -377,14 +377,25 @@ class _AuditLogCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Chip(label: Text(auditActionLabel(entry.action)), visualDensity: VisualDensity.compact),
-                  const SizedBox(width: AppSpace.sm),
-                  Chip(label: Text(auditObjectTypeLabel(entry.objectType)), visualDensity: VisualDensity.compact),
-                  const Spacer(),
-                  Text(timeStr, style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary)),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.xs,
+                  children: [
+                    Wrap(
+                      spacing: AppSpace.sm,
+                      runSpacing: AppSpace.xs,
+                      children: [
+                        Chip(label: Text(auditActionLabel(entry.action)), visualDensity: VisualDensity.compact),
+                        Chip(label: Text(auditObjectTypeLabel(entry.objectType)), visualDensity: VisualDensity.compact),
+                      ],
+                    ),
+                    Text(timeStr, style: theme.textTheme.bodySmall?.copyWith(color: c.textSecondary)),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpace.sm),
               Text(entry.actorDisplay, style: theme.textTheme.titleSmall),

@@ -334,36 +334,41 @@ class _VariantColumn extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Phiên bản ${variant.variantKey} (${variant.trafficWeight}%)',
-                style: TextStyle(
-                  color: c.textPrimary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-              const Spacer(),
-              if (isWinner)
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
                 Text(
-                  'ĐÃ GIỮ LẠI',
+                  'Phiên bản ${variant.variantKey} (${variant.trafficWeight}%)',
                   style: TextStyle(
-                    color: c.success,
+                    color: c.textPrimary,
                     fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                  ),
-                )
-              else if (isRecommended)
-                Text(
-                  'HIỆU QUẢ HƠN',
-                  style: TextStyle(
-                    color: c.accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
+                    fontSize: 14,
                   ),
                 ),
-            ],
+                if (isWinner)
+                  Text(
+                    'ĐÃ GIỮ LẠI',
+                    style: TextStyle(
+                      color: c.success,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
+                  )
+                else if (isRecommended)
+                  Text(
+                    'HIỆU QUẢ HƠN',
+                    style: TextStyle(
+                      color: c.accent,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Text(

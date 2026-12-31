@@ -525,17 +525,27 @@ class _NotificationTile extends StatelessWidget {
                         style: TextStyle(color: colors.textSecondary, fontSize: 13),
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 2,
                         children: [
-                          Icon(Icons.schedule, size: 13, color: colors.textMuted),
-                          const SizedBox(width: 4),
-                          Text(_formatTime(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 12)),
-                          if (PushDeepLink.resolve(item) != null) ...[
-                            const SizedBox(width: 12),
-                            Icon(Icons.open_in_new, size: 13, color: colors.textMuted),
-                            const SizedBox(width: 4),
-                            Text('Mở hồ sơ', style: TextStyle(color: colors.textMuted, fontSize: 12)),
-                          ],
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.schedule, size: 13, color: colors.textMuted),
+                              const SizedBox(width: 4),
+                              Text(_formatTime(item.createdAt), style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                            ],
+                          ),
+                          if (PushDeepLink.resolve(item) != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.open_in_new, size: 13, color: colors.textMuted),
+                                const SizedBox(width: 4),
+                                Text('Mở hồ sơ', style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                              ],
+                            ),
                         ],
                       ),
                     ],

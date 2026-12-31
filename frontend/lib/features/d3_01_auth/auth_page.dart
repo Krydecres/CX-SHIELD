@@ -156,10 +156,7 @@ class _AuthPageState extends State<AuthPage> {
       await _run(() async {
         final channel = await api.requestRecovery(email);
         if (!mounted) return;
-        // Backend luôn trả cùng một câu cho mọi email; luồng email của Supabase vẫn chạy
-        // song song, còn SMS (nếu tài khoản có số điện thoại) là kênh phụ người dùng tự chọn.
-        await _auth.resetPasswordForEmail(email, redirectTo: _redirectUrl);
-        if (!mounted) return;
+        // Backend luôn trả cùng một câu cho mọi email và tự gửi mã 6 số tới email đăng ký (kèm SMS nếu có).
         setState(() {
           _recoveryEmail = email;
           _info = channel.message.isNotEmpty
@@ -175,17 +172,20 @@ class _AuthPageState extends State<AuthPage> {
     });
   }
 
-  /// D6-01: người dùng có thể nhận mã 6 số qua SMS và tự mở ô nhập mã.
-  Future<void> _openSmsRecovery() async {
+  /// D6-01: người dùng có thể nhận mã 6 số qua email hoặc SMS và tự mở ô nhập mã.
+  Future<void> _openRecovery() async {
     final api = widget.securityApi;
     final email = _recoveryEmail ?? _email.text.trim();
     if (api == null || email.isEmpty) return;
     final reset = await showDialog<bool>(
       context: context,
-      builder: (_) => _SmsRecoveryDialog(email: email, api: api, maskedPhone: null),
+      builder: (_) => _RecoveryDialog(email: email, api: api),
     );
     if (reset == true && mounted) {
-      setState(() => _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+      setState(() {
+        _recoveryEmail = null;
+        _info = 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
+      });
     }
   }
 
@@ -249,8 +249,8 @@ class _AuthPageState extends State<AuthPage> {
                                 Align(
                                   alignment: Alignment.centerLeft,
                                   child: TextButton(
-                                    onPressed: _busy ? null : _openSmsRecovery,
-                                    child: const Text('Tôi nhận được mã 6 số qua SMS'),
+                                    onPressed: _busy ? null : _openRecovery,
+                                    child: const Text('Nhập mã 6 số vừa nhận'),
                                   ),
                                 ),
                               const SizedBox(height: 16),
@@ -396,18 +396,17 @@ class _OrDivider extends StatelessWidget {
 }
 
 /// Hộp thoại nhập OTP SMS và mật khẩu mới (D6-01 — khôi phục tài khoản).
-class _SmsRecoveryDialog extends StatefulWidget {
-  const _SmsRecoveryDialog({required this.email, required this.api, this.maskedPhone});
+class _RecoveryDialog extends StatefulWidget {
+  const _RecoveryDialog({required this.email, required this.api});
 
   final String email;
   final SecurityApi api;
-  final String? maskedPhone;
 
   @override
-  State<_SmsRecoveryDialog> createState() => _SmsRecoveryDialogState();
+  State<_RecoveryDialog> createState() => _RecoveryDialogState();
 }
 
-class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
+class _RecoveryDialogState extends State<_RecoveryDialog> {
   final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
@@ -455,15 +454,14 @@ class _SmsRecoveryDialogState extends State<_SmsRecoveryDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Khôi phục bằng SMS'),
+      title: const Text('Khôi phục tài khoản'),
       content: SizedBox(
         width: 380,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Nhập mã 6 số đã gửi tới ${widget.maskedPhone ?? 'số điện thoại đăng ký'} '
-                'và đặt mật khẩu mới.'),
+            Text('Nhập mã 6 số đã gửi tới ${widget.email} và đặt mật khẩu mới.'),
             const SizedBox(height: 12),
             TextField(
               controller: _code,

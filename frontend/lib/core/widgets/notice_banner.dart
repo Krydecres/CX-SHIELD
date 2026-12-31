@@ -21,6 +21,8 @@ class NoticeBanner extends StatelessWidget {
       NoticeType.warning => (context.colors.warningSoft, context.colors.warning, context.colors.warning, Icons.warning_amber_rounded),
       NoticeType.error => (context.colors.errorSoft, context.colors.error, context.colors.error, Icons.error_outline),
     };
+    // Màn điện thoại: nút chữ dài nằm dưới nội dung, nếu để cùng hàng thì chữ bị ép xuống dòng từng ký tự.
+    final actionBelow = action != null && action is! IconButton && MediaQuery.sizeOf(context).width < 600;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -44,10 +46,11 @@ class NoticeBanner extends StatelessWidget {
                     child: Text(title!, style: TextStyle(fontWeight: FontWeight.w600, color: foreground)),
                   ),
                 Text(message, style: TextStyle(color: context.colors.textPrimary, height: 1.4)),
+                if (actionBelow) action!,
               ],
             ),
           ),
-          if (action != null) ...[const SizedBox(width: 12), action!],
+          if (action != null && !actionBelow) ...[const SizedBox(width: 12), action!],
         ],
       ),
     );

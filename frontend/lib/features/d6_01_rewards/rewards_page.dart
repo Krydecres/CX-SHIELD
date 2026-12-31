@@ -262,7 +262,9 @@ class _RewardsPageState extends State<RewardsPage> {
                   ],
                 ),
                 const SizedBox(height: AppSpace.md),
-                Row(
+                Wrap(
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.sm,
                   children: [
                     SizedBox(
                       width: 220,
@@ -278,7 +280,6 @@ class _RewardsPageState extends State<RewardsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpace.md),
                     if (_isOwner)
                       FilledButton.icon(
                         key: const Key('save-thank-you-delay-button'),

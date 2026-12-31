@@ -297,30 +297,32 @@ class _BrandSettingsPageState extends State<BrandSettingsPage> {
               ),
             ),
             const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _pickLogo,
-                  icon: const Icon(Icons.upload_outlined, size: 18),
-                  label: Text(hasPreview ? 'Thay đổi logo' : 'Tải logo lên'),
-                ),
-                if (hasPreview)
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() {
-                              _pickedLogoBytes = null;
-                              _pickedLogoExt = null;
-                              _currentLogoUrl = null;
-                            }),
-                    child: const Text('Xoá logo'),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _pickLogo,
+                    icon: const Icon(Icons.upload_outlined, size: 18),
+                    label: Text(hasPreview ? 'Thay đổi logo' : 'Tải logo lên'),
                   ),
-                Text(
-                  'PNG, JPG hoặc WEBP. Tối đa 2 MB.',
-                  style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
-                ),
-              ],
+                  if (hasPreview)
+                    TextButton(
+                      onPressed: _saving
+                          ? null
+                          : () => setState(() {
+                                _pickedLogoBytes = null;
+                                _pickedLogoExt = null;
+                                _currentLogoUrl = null;
+                              }),
+                      child: const Text('Xoá logo'),
+                    ),
+                  Text(
+                    'PNG, JPG hoặc WEBP. Tối đa 2 MB.',
+                    style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
