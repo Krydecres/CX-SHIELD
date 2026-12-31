@@ -262,7 +262,8 @@ class _Header extends StatelessWidget {
         color: context.colors.surface,
         border: Border(bottom: BorderSide(color: context.colors.border)),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+      // Điện thoại vẽ tràn viền: chừa thanh trạng thái để tiêu đề không bị giờ và pin đè lên.
+      padding: EdgeInsets.fromLTRB(24, 14 + MediaQuery.paddingOf(context).top, 24, 10),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Màn hẹp: chọn chi nhánh xuống dòng riêng để tiêu đề không bị ép.
