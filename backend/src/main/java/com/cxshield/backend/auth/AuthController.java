@@ -20,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
 	private final AuthService authService;
+	private final MfaService mfaService;
 
-	public AuthController(AuthService authService) {
+	public AuthController(AuthService authService, MfaService mfaService) {
 		this.authService = authService;
+		this.mfaService = mfaService;
 	}
 
 	@PostMapping("/public/auth/login")
@@ -45,6 +47,21 @@ public class AuthController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void logout(@AuthenticationPrincipal Jwt jwt) {
 		authService.logout(UUID.fromString(jwt.getSubject()), jwt.getClaimAsString("session_id"));
+	}
+
+	/** E32.1: lấy mã QR để bật 2FA cho phiên email/mật khẩu. */
+	@PostMapping("/auth/mfa/enroll")
+	public MfaService.Enrollment enrollMfa(@AuthenticationPrincipal Jwt jwt) {
+		return mfaService.enroll(jwt);
+	}
+
+	/** E32.1: nhập mã 6 số hoặc mã dự phòng, nhận lại token đã qua bước 2FA. */
+	@PostMapping("/auth/mfa/verify")
+	public TokenResponse verifyMfa(@AuthenticationPrincipal Jwt jwt, @RequestBody MfaVerifyRequest request) {
+		return TokenResponse.of(mfaService.verify(jwt, request.code(), request.recoveryCode()));
+	}
+
+	public record MfaVerifyRequest(String code, String recoveryCode) {
 	}
 
 	public record LoginRequest(String email, String password) {

@@ -47,8 +47,19 @@ void main() {
       final mockApi = SurveyApiService(
         client: MockClient((request) async {
           if (request.url.path.endsWith('/api/v1/feedbacks/topics')) {
-            return http.Response(
-              jsonEncode({'success': true, 'data': []}),
+            // Chủ đề phải lấy theo đúng cơ sở của phiên khảo sát, không dùng danh sách gắn cứng.
+            expect(request.url.queryParameters['sessionId'], 'test-session-123');
+            return http.Response.bytes(
+              utf8.encode(jsonEncode({
+                'success': true,
+                'data': [
+                  {'id': 't-1', 'name': 'Món ăn / Đồ uống'},
+                  {'id': 't-2', 'name': 'Thái độ phục vụ'},
+                  {'id': 't-3', 'name': 'Thời gian chờ đợi'},
+                  {'id': 't-4', 'name': 'Không gian & Vệ sinh'},
+                  {'id': 't-5', 'name': 'Giá cả & Hóa đơn'},
+                ],
+              })),
               200,
             );
           }
@@ -82,6 +93,8 @@ void main() {
           ),
         ),
       );
+
+      await tester.pumpAndSettle();
 
       expect(find.text('M1-04: Góp ý riêng cho cơ sở'), findsOneWidget);
       expect(find.textContaining('Bạn đã đánh giá 2 sao'), findsOneWidget);

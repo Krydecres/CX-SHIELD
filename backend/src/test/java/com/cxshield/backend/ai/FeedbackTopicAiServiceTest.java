@@ -88,11 +88,8 @@ class FeedbackTopicAiServiceTest {
 	void firstUseSeedsDefaultTopics() {
 		List<TopicRow> store = new ArrayList<>();
 		when(repository.findTopics(businessId)).thenAnswer(inv -> List.copyOf(store));
-		when(repository.insertTopic(eq(businessId), anyString())).thenAnswer(inv -> {
-			TopicRow row = new TopicRow(UUID.randomUUID(), inv.getArgument(1), true);
-			store.add(row);
-			return Optional.of(row);
-		});
+		org.mockito.Mockito.doAnswer(inv -> store.add(new TopicRow(UUID.randomUUID(), inv.getArgument(1), true)))
+			.when(repository).insertTopicIfAbsent(eq(businessId), anyString());
 
 		assertThat(service.topics(TOKEN, userId, businessId)).hasSize(7)
 			.extracting(FeedbackTopicAiService.Topic::name)

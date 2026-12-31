@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/admin_page.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
+import '../e33_3_support_tickets/ticket_page.dart' show formatTicketDue, ticketLabel;
 import 'platform_ticket_api.dart';
 
 /// D6-13 / E36.4 — console vận hành nền tảng: xem, phản hồi và đóng ticket
@@ -163,7 +164,7 @@ class _PlatformTicketPageState extends State<PlatformTicketPage> {
                       ),
                       title: Text(item.ticket.title),
                       subtitle: Text(
-                        '${item.businessName} · ${item.ticket.status} · ${item.ticket.severity} · ${item.ticket.ticketType}',
+                        '${item.businessName} · ${ticketLabel(item.ticket.status)} · ${ticketLabel(item.ticket.severity)} · ${ticketLabel(item.ticket.ticketType)}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _open(item),
@@ -239,8 +240,8 @@ class _PlatformTicketPageState extends State<PlatformTicketPage> {
             Text('${detail.ticket.businessName} · ${ticket.title}',
                 style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpace.sm),
-            Text('${ticket.status} · ${ticket.severity} · ${ticket.ticketType}'),
-            Text('Hạn phản hồi: ${ticket.slaDueAt?.toLocal().toString() ?? '—'}'),
+            Text('${ticketLabel(ticket.status)} · ${ticketLabel(ticket.severity)} · ${ticketLabel(ticket.ticketType)}'),
+            Text('Hạn phản hồi: ${formatTicketDue(ticket.slaDueAt)}'),
             if (ticket.assignedTo != null) Text('Đang phụ trách: ${ticket.assignedTo}'),
             const Divider(height: AppSpace.xl),
             Text(ticket.description),

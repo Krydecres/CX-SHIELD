@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/models/ab_variant_model.dart';
 import '../core/models/rate_result_model.dart';
 import '../core/models/survey_init_model.dart';
 import '../core/services/survey_api_service.dart';
@@ -18,11 +21,15 @@ class M102GoogleReviewScreen extends StatefulWidget {
   final RateResultModel rateResult;
   final SurveyApiService? apiService;
 
+  /// Phiên bản A/B của lượt khảo sát này (D6-09), null khi không có thử nghiệm.
+  final AbVariantModel? variant;
+
   const M102GoogleReviewScreen({
     super.key,
     required this.surveyData,
     required this.rateResult,
     this.apiService,
+    this.variant,
   });
 
   @override
@@ -129,6 +136,7 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     if (mounted) setState(() => _isCopied = true);
 
     // 2. Ghi nhận lượt bấm chuyển sang Google (redirect_clicked_at)
+    unawaited(_apiService.recordAbEvent(widget.variant, 'GOOGLE_CLICKED'));
     String targetUrl = widget.rateResult.reviewDirectUrl ?? '';
     try {
       final serverUrl = await _apiService.recordGoogleRedirect(
@@ -236,6 +244,40 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
     }
   }
 
+  /// D6-09: vị trí nút theo phiên bản A/B, mặc định cuối trang.
+  String get _buttonPosition => widget.variant?.buttonPosition ?? 'BOTTOM';
+
+  /// Chữ trên nút theo phiên bản A/B chỉ dùng khi khách được dẫn sang Google.
+  String get _ctaLabel {
+    final cta = widget.variant?.ctaText.trim() ?? '';
+    return cta.isNotEmpty && _platformLabel == 'Google Maps' ? cta : 'Đăng Đánh Giá Lên $_platformLabel';
+  }
+
+  Widget _openButton() => SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton.icon(
+        key: const Key('google-review-open-button'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF1E3A8A),
+          foregroundColor: Colors.white,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        onPressed: _openGoogleReview,
+        icon: const Icon(Icons.rate_review_rounded, size: 20),
+        label: Text(
+          _ctaLabel,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -261,6 +303,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
             tooltip: 'Trở lại khảo sát',
           ),
         ),
+        bottomNavigationBar: _hasGoogleMapsLink && _buttonPosition == 'STICKY_BOTTOM'
+            ? SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 12), child: _openButton()))
+            : null,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -309,6 +354,11 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+
+                    if (_hasGoogleMapsLink && _buttonPosition == 'TOP') ...[
+                      _openButton(),
+                      const SizedBox(height: 12),
+                    ],
 
                     // SCRUM-185 (E30.1): Chỉ dẫn nhanh thao tác đánh giá Google ngay trong luồng khách.
                     OutlinedButton.icon(
@@ -432,31 +482,9 @@ class _M102GoogleReviewScreenState extends State<M102GoogleReviewScreen> {
 
                     // Nút mở Google Maps — SCRUM-611: chưa cấu hình thì hiện thông báo
                     // rõ ràng và cho khách bỏ qua sang màn cảm ơn/nhận ưu đãi.
-                    if (_hasGoogleMapsLink)
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton.icon(
-                          key: const Key('google-review-open-button'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E3A8A),
-                            foregroundColor: Colors.white,
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          onPressed: _openGoogleReview,
-                          icon: const Icon(Icons.rate_review_rounded, size: 20),
-                          label: Text(
-                            'Đăng Đánh Giá Lên $_platformLabel',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      )
+                    if (_hasGoogleMapsLink) ...[
+                      if (_buttonPosition == 'BOTTOM') _openButton(),
+                    ]
                     else ...[
                       Text(
                         'Cơ sở chưa cấu hình liên kết đánh giá $_platformLabel',

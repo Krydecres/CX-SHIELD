@@ -128,4 +128,19 @@ class AutoReplyServiceTest {
 		assertThat(repository.repliedLogsForTest()).hasSize(1);
 		assertThat(repository.repliedLogsForTest().get(0)).containsEntry("reviewId", dueReviewId);
 	}
+
+	/** E12.3: quy tắc bật thì tự trả lời theo lịch, không cần ai bấm; quy tắc tắt thì không chạy. */
+	@Test
+	void scheduledRunRepliesForEnabledRulesOnly() {
+		repository.addReviewForTest(new PendingReviewRow(UUID.randomUUID(), BUSINESS_ID, BRANCH_ID, "Khách A", 5, "",
+				NOW.minus(45, ChronoUnit.MINUTES), "PENDING"));
+		service.saveRule(TOKEN, OWNER_ID, BUSINESS_ID, BRANCH_ID,
+				new SaveAutoReplyRuleRequest(false, 15, 30, List.of(TPL_1)));
+		assertThat(service.runEnabledRules()).isZero();
+
+		service.saveRule(TOKEN, OWNER_ID, BUSINESS_ID, BRANCH_ID,
+				new SaveAutoReplyRuleRequest(true, 15, 30, List.of(TPL_1)));
+		assertThat(service.runEnabledRules()).isEqualTo(1);
+		assertThat(service.runEnabledRules()).isZero();
+	}
 }

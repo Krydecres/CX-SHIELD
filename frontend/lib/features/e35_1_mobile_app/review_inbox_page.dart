@@ -653,7 +653,9 @@ class _TemplateManagerDialogState extends State<_TemplateManagerDialog> {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            trailing: Row(
+                            trailing: template.shared
+                                ? const Text('Mẫu chung')
+                                : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(

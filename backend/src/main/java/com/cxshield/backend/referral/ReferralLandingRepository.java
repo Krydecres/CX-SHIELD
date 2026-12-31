@@ -107,9 +107,11 @@ public class ReferralLandingRepository {
 		}
 		try {
 			return db.one(db.service(), RewardSummaryRow.class, """
-					select id, name, type, value, description, expiry_days
+					select id, name, type::text as type, value, conditions as description,
+					       case when expires_at is null then null
+					            else greatest(1, ceil(extract(epoch from expires_at - now()) / 86400))::int end as expiry_days
 					from rewards
-					where business_id = ? and is_active = true
+					where business_id = ? and (expires_at is null or expires_at > now())
 					order by created_at asc
 					limit 1
 					""", businessId);
@@ -149,6 +151,35 @@ public class ReferralLandingRepository {
 			}
 			return click;
 		}
+	}
+
+	/** Ghi lượt bấm của phiên khảo sát; chỉ nhận khi phiên thuộc đúng cơ sở của người giới thiệu. */
+	public void insertSurveyVisit(ReferralClickRow visit) {
+		if (smokeMode) {
+			insertClick(visit);
+			return;
+		}
+		db.update(db.service(), """
+				insert into referral_clicks (id, referral_id, business_id, branch_id, client_ip, user_agent, clicked_at)
+				select s.id, ?, s.business_id, s.branch_id, ?, ?, ?
+				from survey_sessions s where s.id = ? and s.business_id = ?
+				on conflict (id) do nothing
+				""", visit.referralId(), visit.clientIp(), visit.userAgent(), visit.clickedAt(), visit.id(),
+				visit.businessId());
+	}
+
+	public void convertSurveyVisit(UUID sessionId, String voucherCode, Instant at) {
+		if (smokeMode) {
+			return;
+		}
+		db.update(db.service(), """
+				with visit as (
+				  update referral_clicks set converted_at = ?, voucher_code = ?
+				  where id = ? and converted_at is null
+				  returning referral_id)
+				update referrals set status = 'CONVERTED', updated_at = ?
+				where id in (select referral_id from visit)
+				""", at, voucherCode, sessionId, at);
 	}
 
 	public Optional<ReferralClickRow> findExistingClaim(UUID referralId, String normalizedPhone) {
@@ -211,23 +242,24 @@ public class ReferralLandingRepository {
 		}
 	}
 
-	public void tryInsertVoucher(UUID voucherId, UUID businessId, UUID rewardId, String voucherCode, Instant expiresAt) {
+	/** Lưu voucher khách mới để đổi được ở quầy; tạo hồ sơ khách theo số điện thoại nếu chưa có. */
+	public void tryInsertVoucher(UUID voucherId, UUID businessId, UUID rewardId, String voucherCode, Instant expiresAt,
+			String phone, String name) {
 		if (smokeMode || businessId == null || rewardId == null) {
 			return;
 		}
-		try {
-			Map<String, Object> values = new LinkedHashMap<>();
-			values.put("id", voucherId);
-			values.put("business_id", businessId);
-			values.put("reward_id", rewardId);
-			values.put("code", voucherCode);
-			values.put("status", "ISSUED");
-			values.put("expires_at", expiresAt.toString());
-			db.insert(db.service(), "vouchers", values);
-		}
-		catch (DatabaseException ignored) {
-			// Best-effort: schema vouchers có thể có cột bổ sung tùy migration
-		}
+		db.update(db.service(), """
+				with found as (
+				  select id from customers where business_id = ? and phone = ? limit 1
+				), made as (
+				  insert into customers (business_id, phone, full_name, source)
+				  select ?::uuid, ?::text, ?::text, 'REFERRAL' where not exists (select 1 from found)
+				  returning id
+				)
+				insert into vouchers (id, code, reward_id, customer_id, source, status, expires_at)
+				select ?::uuid, ?::text, ?::uuid, c.id, 'REFERRAL_BONUS', 'ACTIVE', ?::timestamptz
+				from (select id from found union all select id from made) c
+				""", businessId, phone, businessId, phone, name, voucherId, voucherCode, rewardId, expiresAt);
 	}
 
 	public void markReferralConverted(UUID referralId, UUID voucherId, Instant updatedAt) {

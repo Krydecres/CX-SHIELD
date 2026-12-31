@@ -335,7 +335,7 @@ class _ApiKeysPageState extends State<ApiKeysPage> {
                     child: ListTile(
                       title: Text('${k.name} (${k.keyPrefix}...)'),
                       subtitle: Text(
-                        'Trạng thái: ${k.status} • Tạo: ${k.createdAt.toLocal().toString().substring(0, 16)}'
+                        'Trạng thái: ${k.status == 'ACTIVE' ? 'Đang dùng' : 'Đã thu hồi'} • Tạo: ${k.createdAt.toLocal().toString().substring(0, 16)}'
                         '${k.lastUsedAt != null ? ' • Dùng gần nhất: ${k.lastUsedAt!.toLocal().toString().substring(0, 16)}' : ''}',
                       ),
                       trailing: Wrap(

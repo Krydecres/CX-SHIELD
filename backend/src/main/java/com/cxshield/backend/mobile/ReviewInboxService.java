@@ -146,7 +146,7 @@ public class ReviewInboxService {
 		BranchRow branch = requireBranch(token, branchId);
 		return repository.findTemplates(branch.businessId())
 			.stream()
-			.map(template -> new TemplateView(template.id(), template.content()))
+			.map(template -> new TemplateView(template.id(), template.content(), template.businessId() == null))
 			.toList();
 	}
 
@@ -161,7 +161,7 @@ public class ReviewInboxService {
 		TemplateRow created = repository.insertTemplate(branch.businessId(), validated);
 		recordAudit(token, branch.businessId(), userId, "CREATE", "REPLY_TEMPLATE", created.id().toString(),
 				branchId, null, Map.of("content", created.content()), "Tạo mẫu trả lời đánh giá");
-		return new TemplateView(created.id(), created.content());
+		return new TemplateView(created.id(), created.content(), created.businessId() == null);
 	}
 
 	/** SCRUM-156 (E12.2): sửa nội dung mẫu trả lời. */
@@ -172,13 +172,14 @@ public class ReviewInboxService {
 	public TemplateView updateTemplate(String token, UUID userId, UUID branchId, UUID templateId, String content) {
 		BranchRow branch = requireBranch(token, branchId);
 		String validated = validateTemplateContent(content);
+		requireOwnTemplate(branch.businessId(), templateId);
 		String previousContent = findTemplateContent(branch.businessId(), templateId);
 		TemplateRow updated = repository.updateTemplate(branch.businessId(), templateId, validated)
 			.orElseThrow(() -> ApiException.notFound("TEMPLATE_NOT_FOUND", "Không tìm thấy mẫu trả lời."));
 		recordAudit(token, branch.businessId(), userId, "UPDATE", "REPLY_TEMPLATE", updated.id().toString(),
 				branchId, previousContent == null ? null : Map.of("content", previousContent),
 				Map.of("content", updated.content()), "Sửa mẫu trả lời đánh giá");
-		return new TemplateView(updated.id(), updated.content());
+		return new TemplateView(updated.id(), updated.content(), updated.businessId() == null);
 	}
 
 	/** SCRUM-156 (E12.2): xóa mẫu trả lời. */
@@ -188,6 +189,7 @@ public class ReviewInboxService {
 
 	public void deleteTemplate(String token, UUID userId, UUID branchId, UUID templateId) {
 		BranchRow branch = requireBranch(token, branchId);
+		requireOwnTemplate(branch.businessId(), templateId);
 		String previousContent = findTemplateContent(branch.businessId(), templateId);
 		if (!repository.deleteTemplate(branch.businessId(), templateId)) {
 			throw ApiException.notFound("TEMPLATE_NOT_FOUND", "Không tìm thấy mẫu trả lời.");
@@ -195,6 +197,14 @@ public class ReviewInboxService {
 		recordAudit(token, branch.businessId(), userId, "DELETE", "REPLY_TEMPLATE", templateId.toString(),
 				branchId, previousContent == null ? null : Map.of("content", previousContent), null,
 				"Xóa mẫu trả lời đánh giá");
+	}
+
+	private void requireOwnTemplate(UUID businessId, UUID templateId) {
+		boolean shared = repository.findTemplates(businessId).stream()
+			.anyMatch(t -> templateId.equals(t.id()) && t.businessId() == null);
+		if (shared) {
+			throw ApiException.forbidden("Đây là mẫu chung của hệ thống, không sửa hoặc xoá được. Hãy thêm mẫu riêng cho cơ sở.");
+		}
 	}
 
 	private String findTemplateContent(UUID businessId, UUID templateId) {
@@ -404,7 +414,8 @@ public class ReviewInboxService {
 		}
 	}
 
-	public record TemplateView(UUID id, String content) {
+	/** {@code shared}: mẫu chung của hệ thống, cơ sở dùng được nhưng không sửa hay xoá được. */
+	public record TemplateView(UUID id, String content, boolean shared) {
 	}
 
 	public record ReplyRequest(String content) {

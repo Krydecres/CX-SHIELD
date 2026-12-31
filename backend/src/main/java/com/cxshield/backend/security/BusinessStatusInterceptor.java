@@ -72,7 +72,7 @@ public class BusinessStatusInterceptor implements HandlerInterceptor {
 		}
 	}
 
-	private UUID resolveBusinessId(HttpServletRequest request) {
+	UUID resolveBusinessId(HttpServletRequest request) {
 		UUID direct = pathVariable(request, "businessId");
 		if (direct != null) {
 			return direct;

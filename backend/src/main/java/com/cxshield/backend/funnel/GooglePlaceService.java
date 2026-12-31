@@ -50,7 +50,8 @@ public class GooglePlaceService {
 		PlaceLookup lookup = googlePlacesClient.lookup(placeId);
 		return switch (lookup.result()) {
 			case FOUND -> new VerifyPlaceResponse(placeId, lookup.name(), lookup.address(), reviewUrl, CONNECTED, true,
-					"Đã xác minh địa điểm với Google.");
+					googlePlacesClient.isSample() ? "Đã lấy thông tin địa điểm từ dữ liệu mẫu (chưa gọi Google)."
+							: "Đã xác minh địa điểm với Google.");
 			case NOT_FOUND -> new VerifyPlaceResponse(placeId, null, null, null, ERROR, true,
 					"Google không tìm thấy địa điểm với Place ID này.");
 			case UNAVAILABLE -> new VerifyPlaceResponse(placeId, null, null, reviewUrl, PENDING, false,

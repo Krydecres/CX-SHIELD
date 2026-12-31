@@ -73,8 +73,16 @@ public class DemoThankYouSender implements ThankYouSender {
 		return SendOutcome.failed("Kênh gửi tin không được hỗ trợ: " + channel);
 	}
 
+	@Override
+	public boolean isReady(String channel) {
+		if ("ZALO".equals(channel)) {
+			return !zaloZnsToken.isEmpty() && !zaloZnsTemplateId.isEmpty() && !zaloZnsApiUrl.isEmpty();
+		}
+		return "SMS".equals(channel) && !smsApiKey.isEmpty() && !smsApiUrl.isEmpty();
+	}
+
 	private SendOutcome sendZaloZns(String phone, String content, String voucherCode) {
-		if (zaloZnsToken.isEmpty() || zaloZnsTemplateId.isEmpty() || zaloZnsApiUrl.isEmpty()) {
+		if (!isReady("ZALO")) {
 			log.info("Zalo ZNS credentials chưa được cấu hình; chạy ở chế độ mô phỏng.");
 			return SendOutcome.simulatedPending(
 					"Chưa cấu hình Zalo ZNS credentials (ZALO_ZNS_TOKEN / ZALO_ZNS_TEMPLATE_ID).");
@@ -116,7 +124,7 @@ public class DemoThankYouSender implements ThankYouSender {
 	}
 
 	private SendOutcome sendSms(String phone, String content) {
-		if (smsApiKey.isEmpty() || smsApiUrl.isEmpty()) {
+		if (!isReady("SMS")) {
 			log.info("SMS credentials chưa được cấu hình; chạy ở chế độ mô phỏng.");
 			return SendOutcome.simulatedPending("Chưa cấu hình SMS credentials (SMS_API_KEY / SMS_API_URL).");
 		}

@@ -155,7 +155,9 @@ class _RetentionCampaignsPageState extends State<RetentionCampaignsPage> {
         _lastPreview = res;
         _notice = dryRun
             ? 'Xem trước "${item.name}": tìm thấy ${res.matchedCount} khách hàng đủ điều kiện.'
-            : 'Đã gửi ${res.sentCount} tin nhắn qua ${_channelLabel(item.channel)} cho kịch bản "${item.name}".';
+            : 'Đã đưa ${res.sentCount} tin ${_channelLabel(item.channel)} của kịch bản "${item.name}" vào hàng gửi, '
+                  'hệ thống gửi trong khoảng 1 phút.'
+                  '${res.skippedCount > 0 ? ' Bỏ qua ${res.skippedCount} khách đã nhận tin gần đây hoặc chưa có phần thưởng để cấp mã.' : ''}';
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -461,8 +463,20 @@ class _CampaignCard extends StatelessWidget {
                             item.rewardLabel!.isNotEmpty)
                           _TagChip(item.rewardLabel!),
                         _TagChip('Đã gửi: ${item.totalSentCount}'),
+                        if (item.pendingCount > 0)
+                          _TagChip('Chờ gửi: ${item.pendingCount}'),
+                        if (item.failedCount > 0)
+                          _TagChip('Gửi lỗi: ${item.failedCount}'),
                       ],
                     ),
+                    if (item.failedCount > 0 &&
+                        (item.lastError ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Lỗi gần nhất: ${item.lastError}',
+                        style: TextStyle(color: c.textMuted, fontSize: 12),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -573,7 +587,7 @@ class _ExecutionPreviewPanel extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Khớp: ${result.matchedCount} khách hàng · Đã gửi: ${result.sentCount} (${_channelLabel(result.channel)})',
+            'Khớp: ${result.matchedCount} khách hàng · Đưa vào hàng gửi: ${result.sentCount} (${_channelLabel(result.channel)})',
             style: TextStyle(color: c.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 10),

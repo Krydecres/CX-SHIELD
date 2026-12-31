@@ -207,6 +207,18 @@ public class StaffService {
 		}
 	}
 
+	private static String roleLabel(String roleName) {
+		return switch (roleName) {
+			case "OWNER" -> "Chủ cơ sở";
+			case "BRANCH_MANAGER" -> "Quản lý chi nhánh";
+			case "SHIFT_MANAGER" -> "Quản lý ca";
+			case "CS_STAFF" -> "Nhân viên CSKH";
+			case "CASHIER" -> "Thu ngân";
+			case "SERVER" -> "Nhân viên phục vụ";
+			default -> roleName;
+		};
+	}
+
 	private boolean sendInvitationEmail(String email, String brandName, String roleName) {
 		if (mailSenderProvider == null || properties == null || properties.mail() == null
 				|| !properties.mail().enabled()) {
@@ -224,7 +236,7 @@ public class StaffService {
 		msg.setFrom(properties.mail().from());
 		msg.setTo(email);
 		msg.setSubject("Lời mời tham gia đội ngũ " + brandName + " trên CX-SHIELD");
-		msg.setText("Xin chào,\n\nBạn được mời tham gia cơ sở " + brandName + " với vai trò " + roleName
+		msg.setText("Xin chào,\n\nBạn được mời tham gia cơ sở " + brandName + " với vai trò " + roleLabel(roleName)
 				+ ".\nVui lòng đăng ký hoặc đăng nhập bằng email " + email + " tại " + registerBase
 				+ " để hệ thống tự động kích hoạt quyền truy cập của bạn.");
 		try {

@@ -27,7 +27,8 @@ public class SsoWebConfig implements WebMvcConfigurer {
 	/** 2FA không chặn chính các endpoint dùng để xác thực 2FA. */
 	private static final String[] MFA_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
 			"/api/v1/feedbacks/**", "/api/v1/external/**", "/api/v1/payments/vnpay/**", "/api/v1/me",
-			"/api/v1/security/sso-status", "/api/v1/security/2fa", "/api/v1/security/2fa/verify-recovery" };
+			"/api/v1/security/sso-status", "/api/v1/security/2fa", "/api/v1/security/2fa/verify-recovery",
+			"/api/v1/auth/mfa/verify", "/api/v1/auth/logout" };
 
 	/** Cơ sở bị tạm khoá: vẫn cho gọi API vận hành nền tảng và API bảo mật tài khoản. */
 	private static final String[] BUSINESS_STATUS_EXCLUDED_API = { "/api/v1/public/**", "/api/v1/surveys/**",
@@ -42,13 +43,16 @@ public class SsoWebConfig implements WebMvcConfigurer {
 
 	private final BusinessStatusInterceptor businessStatusInterceptor;
 
+	private final RoleAccessInterceptor roleAccessInterceptor;
+
 	public SsoWebConfig(SsoEnforcementInterceptor ssoEnforcementInterceptor,
 			RevokedSessionInterceptor revokedSessionInterceptor, MfaEnforcementInterceptor mfaEnforcementInterceptor,
-			BusinessStatusInterceptor businessStatusInterceptor) {
+			BusinessStatusInterceptor businessStatusInterceptor, RoleAccessInterceptor roleAccessInterceptor) {
 		this.ssoEnforcementInterceptor = ssoEnforcementInterceptor;
 		this.revokedSessionInterceptor = revokedSessionInterceptor;
 		this.mfaEnforcementInterceptor = mfaEnforcementInterceptor;
 		this.businessStatusInterceptor = businessStatusInterceptor;
+		this.roleAccessInterceptor = roleAccessInterceptor;
 	}
 
 	@Override
@@ -71,6 +75,7 @@ public class SsoWebConfig implements WebMvcConfigurer {
 			.order(3)
 			.addPathPatterns(BUSINESS_API)
 			.excludePathPatterns(BUSINESS_STATUS_EXCLUDED_API);
+		registry.addInterceptor(roleAccessInterceptor).order(4).addPathPatterns(BUSINESS_API);
 	}
 
 }

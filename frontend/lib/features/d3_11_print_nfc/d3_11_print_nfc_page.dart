@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +7,7 @@ import '../../core/session/session_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/form_label.dart';
 import '../../core/widgets/notice_banner.dart';
+import 'print_file_saver.dart';
 import 'print_nfc_api.dart';
 import 'print_nfc_models.dart';
 
@@ -29,7 +31,9 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
 
   // Thiết kế hiện tại đang tùy chỉnh
   String _currentDesignId = '';
-  String _selectedQrCode = 'MC-B04';
+  List<QrCodeDto> _qrCodes = [];
+  String _selectedQrCode = '';
+  String _selectedQrCodeId = '';
   String _selectedTemplate = 'TABLE_TENT';
   final _brandNameController = TextEditingController(text: 'Maison Coffee & Bistro');
   final _ctaTextController = TextEditingController(text: 'Quét mã để đánh giá & nhận ưu đãi');
@@ -85,15 +89,26 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
       final designs = await _api.getDesigns(businessId: businessId);
       final orders = await _api.getNfcOrders(businessId: businessId);
 
+      final qrCodes = await _loadQrCodes();
+
       if (!mounted) return;
 
       setState(() {
+        _qrCodes = qrCodes;
+        if (qrCodes.isNotEmpty) {
+          _selectedQrCode = qrCodes.first.code;
+          _selectedQrCodeId = qrCodes.first.id;
+        }
         _designs = designs;
         _orders = orders;
         if (designs.isNotEmpty) {
           final first = designs.first;
           _currentDesignId = first.id;
-          _selectedQrCode = first.qrCodeValue;
+          // Mẫu cũ có thể trỏ tới mã QR của chi nhánh khác: chỉ dùng khi mã đó thuộc chi nhánh đang chọn.
+          if (qrCodes.isEmpty || qrCodes.any((q) => q.code == first.qrCodeValue)) {
+            _selectedQrCode = first.qrCodeValue;
+            _selectedQrCodeId = first.qrCodeId;
+          }
           _selectedTemplate = first.template;
           _brandNameController.text = first.brandName;
           _ctaTextController.text = first.ctaText;
@@ -114,13 +129,22 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
     }
   }
 
-  Future<void> _handleSaveDesign() async {
-    try {
+  /// Mã QR thật của chi nhánh đang chọn; chi nhánh chưa có mã nào thì tạo mã mặc định.
+  Future<List<QrCodeDto>> _loadQrCodes() async {
+    final branches = widget.session.branches;
+    final branchId = widget.session.selectedBranch?.id ?? (branches.isNotEmpty ? branches.first.id : null);
+    if (branchId == null) return const [];
+    final codes = await _api.getQrCodes(branchId: branchId);
+    final active = codes.where((q) => q.status == 'ACTIVE').toList();
+    return active.isNotEmpty ? active : [await _api.ensureDefaultQrCode(branchId: branchId)];
+  }
+
+  Future<PrintDesignDto> _saveCurrentDesign() async {
       final businessId = widget.session.business?.id ?? 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
       final dto = PrintDesignDto(
         id: _currentDesignId,
         businessId: businessId,
-        qrCodeId: 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33',
+        qrCodeId: _selectedQrCodeId,
         qrCodeValue: _selectedQrCode,
         targetUrl: 'https://cxshield.vn/survey?qr=$_selectedQrCode',
         template: _selectedTemplate,
@@ -134,11 +158,19 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
       );
 
       final saved = await _api.saveDesign(dto);
+      if (mounted) {
+        setState(() {
+          _currentDesignId = saved.id;
+          _designs = [saved, ..._designs.where((d) => d.id != saved.id)];
+        });
+      }
+      return saved;
+  }
 
+  Future<void> _handleSaveDesign() async {
+    try {
+      await _saveCurrentDesign();
       if (!mounted) return;
-      setState(() {
-        _currentDesignId = saved.id;
-      });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -154,22 +186,39 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
     }
   }
 
+  /// Mẫu đã lưu khớp với những gì đang xem trước; có thay đổi (hoặc chưa lưu lần nào) thì lưu trước,
+  /// để file in và thẻ NFC luôn đúng mã QR đang chọn.
+  Future<String> _ensureSavedDesignId() async {
+    final saved = _designs.where((d) => d.id == _currentDesignId).firstOrNull;
+    final unchanged = saved != null &&
+        saved.qrCodeValue == _selectedQrCode &&
+        saved.template == _selectedTemplate &&
+        saved.brandName == _brandNameController.text.trim() &&
+        saved.ctaText == _ctaTextController.text.trim() &&
+        saved.color == _selectedColor &&
+        saved.size == _selectedSize;
+    return unchanged ? saved.id : (await _saveCurrentDesign()).id;
+  }
+
   Future<void> _handleExportPrintFile() async {
-    final designId = _currentDesignId.isNotEmpty
-        ? _currentDesignId
-        : (_designs.isNotEmpty ? _designs.first.id : 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a55');
-
-    final url = _api.getExportUrl(
-      designId: designId,
-      format: _selectedFormat.toLowerCase(),
-      dpi: 300,
-    );
-
-    final uri = Uri.parse(url);
+    final format = _selectedFormat.toLowerCase();
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      await launchUrl(uri);
+      final designId = await _ensureSavedDesignId();
+      if (kIsWeb) {
+        // API cần đăng nhập nên tải bằng token rồi lưu, không mở thẳng đường dẫn ở tab mới.
+        final bytes = await _api.exportFile(designId: designId, format: format);
+        await savePrintFile(bytes, 'an-pham-qr-$_selectedQrCode.$format',
+            format == 'png' ? 'image/png' : 'application/pdf');
+      } else {
+        await launchUrl(Uri.parse(_api.getExportUrl(designId: designId, format: format, dpi: 300)),
+            mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không tải được file in ấn: $e'), backgroundColor: Colors.red),
+      );
+      return;
     }
 
     if (!mounted) return;
@@ -190,9 +239,7 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
 
     try {
       final businessId = widget.session.business?.id ?? 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
-      final designId = _currentDesignId.isNotEmpty
-          ? _currentDesignId
-          : (_designs.isNotEmpty ? _designs.first.id : 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a55');
+      final designId = await _ensureSavedDesignId();
 
       final req = NfcOrderCreateRequest(
         businessId: businessId,
@@ -443,19 +490,26 @@ class _D311PrintNfcPageState extends State<D311PrintNfcPage> with SingleTickerPr
             children: [
               const FormLabel('Vị trí đặt / Mã QR nguồn', required: true),
               DropdownButtonFormField<String>(
-                value: _selectedQrCode,
+                value: _selectedQrCode.isEmpty ? null : _selectedQrCode,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'MC-B04', child: Text('Bàn 04 (MC-B04) - Chi nhánh Q1')),
-                  DropdownMenuItem(value: 'MC-B01', child: Text('Bàn 01 (MC-B01) - Chi nhánh Q1')),
-                  DropdownMenuItem(value: 'MC-COUNTER', child: Text('Quầy thu ngân (MC-COUNTER)')),
-                  DropdownMenuItem(value: 'MC-DOOR', child: Text('Cửa ra vào (MC-DOOR)')),
+                isExpanded: true,
+                items: [
+                  for (final qr in _qrCodes)
+                    DropdownMenuItem(value: qr.code, child: Text('${qr.name} (${qr.code})')),
+                  if (_selectedQrCode.isNotEmpty && !_qrCodes.any((q) => q.code == _selectedQrCode))
+                    DropdownMenuItem(value: _selectedQrCode, child: Text(_selectedQrCode)),
                 ],
                 onChanged: (val) {
-                  if (val != null) setState(() => _selectedQrCode = val);
+                  if (val == null) return;
+                  setState(() {
+                    _selectedQrCode = val;
+                    _selectedQrCodeId = _qrCodes
+                        .firstWhere((q) => q.code == val, orElse: () => _qrCodes.first)
+                        .id;
+                  });
                 },
               ),
               const SizedBox(height: 16),

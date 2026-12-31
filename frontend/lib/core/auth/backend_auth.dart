@@ -77,6 +77,34 @@ class BackendAuth extends ChangeNotifier {
     await _apply(json);
   }
 
+  /// Lấy khoá và mã QR để bật xác thực hai lớp cho phiên này.
+  Future<({String secret, String uri})> enrollMfa() async {
+    final json = await _post('/auth/mfa/enroll', const {}, token: await validAccessToken());
+    return (secret: json['secret'] as String, uri: json['uri'] as String);
+  }
+
+  /// Xác thực mã 6 số hoặc mã dự phòng; backend trả token mới đã qua bước 2FA.
+  Future<void> verifyMfa({String? code, String? recoveryCode}) async {
+    final json = await _post(
+      '/auth/mfa/verify',
+      {'code': ?code, 'recoveryCode': ?recoveryCode},
+      token: await validAccessToken(),
+    );
+    await _apply(json);
+  }
+
+  /// Phiên đã qua bước xác thực hai lớp (claim `aal` trong token).
+  bool get mfaVerified {
+    final parts = _accessToken?.split('.');
+    if (parts == null || parts.length != 3) return false;
+    try {
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1])))) as Map<String, dynamic>;
+      return payload['aal'] == 'aal2';
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Access token còn hiệu lực, tự làm mới khi sắp hết hạn. Trả null nếu không có phiên backend.
   Future<String?> validAccessToken() async {
     if (_accessToken == null) return null;
@@ -138,12 +166,16 @@ class BackendAuth extends ChangeNotifier {
     if (hadSession) notifyListeners();
   }
 
-  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body, {String? token}) async {
     final http.Response response;
     try {
       response = await _http.post(
         Uri.parse('$_baseUrl/api/v1$path'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
         body: jsonEncode(body),
       );
     } catch (_) {

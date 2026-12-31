@@ -28,6 +28,25 @@ public class PrintDesignController {
     private final QrCodeRepository qrCodeRepository;
     private final PrintExportService printExportService;
 
+    /** Địa chỉ web khảo sát in vào mã QR; test dựng controller trực tiếp dùng giá trị mặc định. */
+    @org.springframework.beans.factory.annotation.Value("${cxshield.frontend.url:https://cxshield.vn}")
+    private String surveyBaseUrl = "https://cxshield.vn";
+
+    private com.cxshield.backend.common.CurrentMemberGuard memberGuard;
+
+    /** Không bắt buộc để test đơn vị dựng controller không cần. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMemberGuard(com.cxshield.backend.common.CurrentMemberGuard memberGuard) {
+        this.memberGuard = memberGuard;
+    }
+
+    private void requireMember(UUID businessId) {
+        if (memberGuard != null) {
+            memberGuard.requireMember(businessId);
+        }
+    }
+
+
     public PrintDesignController(PrintDesignRepository printDesignRepository,
                                  QrCodeRepository qrCodeRepository,
                                  PrintExportService printExportService) {
@@ -42,6 +61,7 @@ public class PrintDesignController {
     @GetMapping
     public ApiResponse<List<PrintDesignResponseDto>> getDesigns(
             @RequestParam(required = false) UUID businessId) {
+        requireMember(businessId);
         List<PrintDesign> list = printDesignRepository.findByBusinessId(businessId);
         List<PrintDesignResponseDto> dtos = list.stream().map(this::toDto).toList();
         return ApiResponse.success("Lấy danh sách thiết kế thành công", dtos);
@@ -54,6 +74,7 @@ public class PrintDesignController {
     public ApiResponse<PrintDesignResponseDto> getDesignById(@PathVariable UUID id) {
         PrintDesign design = printDesignRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "DESIGN_NOT_FOUND", "Không tìm thấy mẫu thiết kế"));
+        requireMember(design.getBusinessId());
         return ApiResponse.success(toDto(design));
     }
 
@@ -90,6 +111,11 @@ public class PrintDesignController {
                 ? request.businessId()
                 : UUID.fromString("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11");
 
+        requireMember(businessId);
+        if (memberGuard != null && request.id() != null) {
+            printDesignRepository.findById(request.id()).ifPresent(old -> requireMember(old.getBusinessId()));
+        }
+
         UUID designId = request.id() != null ? request.id() : UUID.randomUUID();
 
         PrintDesign design = new PrintDesign(
@@ -115,6 +141,9 @@ public class PrintDesignController {
      */
     @DeleteMapping("/{id}")
     public ApiResponse<Void> deleteDesign(@PathVariable UUID id) {
+        if (memberGuard != null) {
+            printDesignRepository.findById(id).ifPresent(old -> requireMember(old.getBusinessId()));
+        }
         boolean deleted = printDesignRepository.deleteById(id);
         if (!deleted) {
             throw new ApiException(HttpStatus.NOT_FOUND, "DESIGN_NOT_FOUND", "Không tìm thấy mẫu thiết kế để xóa");
@@ -133,10 +162,11 @@ public class PrintDesignController {
 
         PrintDesign design = printDesignRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "DESIGN_NOT_FOUND", "Không tìm thấy mẫu thiết kế"));
+        requireMember(design.getBusinessId());
 
         QrCode qrCode = qrCodeRepository.findById(design.getQrCodeId()).orElse(null);
         String qrValue = qrCode != null ? qrCode.getCode() : "MC-B04";
-        String targetUrl = "https://cxshield.vn/survey?qr=" + qrValue;
+        String targetUrl = surveyBaseUrl + "/survey?qr=" + qrValue;
 
         int finalDpi = Math.max(dpi, 300); // Đảm bảo tối thiểu 300 DPI theo tiêu chí nghiệm thu
 
@@ -167,7 +197,7 @@ public class PrintDesignController {
     private PrintDesignResponseDto toDto(PrintDesign design) {
         QrCode qrCode = qrCodeRepository.findById(design.getQrCodeId()).orElse(null);
         String code = qrCode != null ? qrCode.getCode() : "MC-B04";
-        String targetUrl = "https://cxshield.vn/survey?qr=" + code;
+        String targetUrl = surveyBaseUrl + "/survey?qr=" + code;
         String downloadUrl = "/api/v1/print-designs/" + design.getId() + "/export?format="
                 + design.getExportFormat().toLowerCase() + "&dpi=300";
 

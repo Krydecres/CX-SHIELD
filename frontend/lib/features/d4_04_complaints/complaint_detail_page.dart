@@ -55,6 +55,9 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
   String? _compensationRewardId;
   List<ComplaintLog> _logs = const [];
   String _status = 'NEW';
+
+  /// Trạng thái đã lưu ở máy chủ, khác [_status] khi người dùng vừa chọn mà chưa bấm lưu.
+  String? get _savedStatus => _item?.ticket?.status ?? _item?.status;
   String _priority = 'NORMAL';
   String? _assignedToUserId;
   bool _loading = true;
@@ -751,7 +754,7 @@ class _ComplaintDetailPageState extends State<ComplaintDetailPage> {
                         label: const Text('Thử gửi lại voucher'),
                       ),
                     // SCRUM-606: gửi quản lý duyệt khi đang xử lý.
-                    if (_canEdit && _status == 'IN_PROGRESS')
+                    if (_canEdit && _status == 'IN_PROGRESS' && _savedStatus == 'IN_PROGRESS')
                       FilledButton.tonalIcon(
                         key: const Key('complaint-submit-approval-button'),
                         onPressed: _saving || _escalating

@@ -73,6 +73,8 @@ public class ReferralServiceImpl implements ReferralService {
 
         Referral referral = new Referral();
         referral.setReferrerCustomerId(referrerCustomerId);
+        referral.setBusinessId(session.getBusinessId());
+        referral.setBranchId(session.getBranchId());
         referral.setCode(generateUniqueCode());
         referral.setShareChannel("QR_SURVEY");
         referral.setStatus("PENDING");

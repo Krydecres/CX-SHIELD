@@ -61,13 +61,20 @@ class ReviewInbox {
 }
 
 class ReviewTemplate {
-  const ReviewTemplate({required this.id, required this.content});
+  const ReviewTemplate({required this.id, required this.content, this.shared = false});
 
   factory ReviewTemplate.fromJson(Map<String, dynamic> json) =>
-      ReviewTemplate(id: json['id'] as String? ?? '', content: json['content'] as String? ?? '');
+      ReviewTemplate(
+        id: json['id'] as String? ?? '',
+        content: json['content'] as String? ?? '',
+        shared: json['shared'] as bool? ?? false,
+      );
 
   final String id;
   final String content;
+
+  /// Mẫu chung của hệ thống: dùng được nhưng không sửa hay xoá được.
+  final bool shared;
 }
 
 /// SCRUM-155 (E12.1): kết quả một lượt đồng bộ đánh giá về hộp thư.

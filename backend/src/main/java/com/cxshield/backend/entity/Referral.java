@@ -17,6 +17,12 @@ public class Referral {
     @JsonProperty("referrer_customer_id")
     private UUID referrerCustomerId;
 
+    @JsonProperty("business_id")
+    private UUID businessId;
+
+    @JsonProperty("branch_id")
+    private UUID branchId;
+
     @JsonProperty("code")
     private String code;
 
@@ -102,25 +108,15 @@ public class Referral {
 
     @Deprecated
     @JsonIgnore
-    public UUID getBusinessId() { return null; }
-
-    @Deprecated
-    @JsonIgnore
-    public void setBusinessId(UUID businessId) { }
-
-    @Deprecated
-    @JsonIgnore
-    public UUID getBranchId() { return null; }
-
-    @Deprecated
-    @JsonIgnore
-    public void setBranchId(UUID branchId) { }
-
-    @Deprecated
-    @JsonIgnore
     public String getReferralCode() { return code; }
 
     @Deprecated
     @JsonIgnore
     public void setReferralCode(String referralCode) { this.code = referralCode; }
+
+    public UUID getBusinessId() { return businessId; }
+    public void setBusinessId(UUID businessId) { this.businessId = businessId; }
+
+    public UUID getBranchId() { return branchId; }
+    public void setBranchId(UUID branchId) { this.branchId = branchId; }
 }

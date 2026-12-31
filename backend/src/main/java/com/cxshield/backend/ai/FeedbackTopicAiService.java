@@ -170,7 +170,7 @@ public class FeedbackTopicAiService {
 		List<String> seed = new ArrayList<>(DEFAULT_TOPICS);
 		seed.add(OTHER);
 		for (String name : seed) {
-			repository.insertTopic(businessId, name);
+			repository.insertTopicIfAbsent(businessId, name);
 		}
 		return repository.findTopics(businessId);
 	}

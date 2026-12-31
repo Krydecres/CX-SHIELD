@@ -9,13 +9,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import com.cxshield.backend.config.SmokeTestMode;
+import com.cxshield.backend.segment.CustomerSegmentRepository;
 import com.cxshield.backend.db.DatabaseException;
 import com.cxshield.backend.db.Db;
 import com.fasterxml.jackson.annotation.JsonAlias;
@@ -27,6 +30,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  */
 @Repository
 public class RetentionCampaignRepository {
+
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RetentionCampaignRepository.class);
+
 
 	private final Db db;
 	private final boolean smokeMode;
@@ -257,8 +263,97 @@ public class RetentionCampaignRepository {
 				""", executedAt, sentCount, sentCount, executedAt, campaignId, businessId);
 	}
 
+	private static final String TEMPLATE_PREFIX = "RETENTION:";
+
+	/** Kịch bản đang bật của mọi cơ sở còn hoạt động, dùng cho lần chạy tự động hằng ngày. */
+	public List<EnabledCampaignRow> findEnabledCampaigns() {
+		if (smokeMode) {
+			return List.of();
+		}
+		return db.list(db.service(), EnabledCampaignRow.class, """
+				select c.id, c.business_id,
+				       coalesce(nullif(b.display_name, ''), nullif(b.brand_name, ''), 'CX-SHIELD') as brand_name
+				from retention_campaigns c join businesses b on b.id = c.business_id
+				where c.is_enabled = true
+				order by c.created_at
+				""");
+	}
+
+	/** Khách đã được đưa tin của kịch bản này vào hàng gửi trong {@code days} ngày qua (không tính tin lỗi). */
+	public Set<UUID> findRecentlyContacted(UUID campaignId, int days) {
+		if (smokeMode) {
+			return Set.of();
+		}
+		return db.list(db.service(), IdRow.class, """
+				select distinct customer_id as id from outbound_messages
+				where template = ? and status::text <> 'FAILED' and created_at > now() - make_interval(days => ?)
+				""", TEMPLATE_PREFIX + campaignId, days).stream().map(IdRow::id).collect(Collectors.toSet());
+	}
+
 	/**
-	 * Nạp danh sách khách hàng ứng viên từ customer_segments (và fallback smoke data khi test).
+	 * Đưa tin vào outbound_messages để ThankYouMessageScheduler gửi. Trả về false nếu khách vừa có tin của kịch bản
+	 * này (ví dụ bấm gửi hai lần liên tiếp).
+	 */
+	public boolean enqueueMessage(UUID campaignId, UUID customerId, String channel, String content, int days) {
+		if (smokeMode) {
+			return true;
+		}
+		String template = TEMPLATE_PREFIX + campaignId;
+		return db.update(db.service(), """
+				insert into outbound_messages (customer_id, channel, template, content, status, scheduled_at,
+				                               fallback_to_sms)
+				select ?::uuid, ?::message_channel, ?::text, ?::text, 'PENDING', now(), ?::boolean
+				where not exists (select 1 from outbound_messages o
+				                  where o.customer_id = ? and o.template = ? and o.status::text <> 'FAILED'
+				                    and o.created_at > now() - make_interval(days => ?))
+				""", customerId, channel, template, content, "ZALO".equals(channel), customerId, template, days) > 0;
+	}
+
+	/** Phần thưởng dùng để cấp mã: ưu tiên phần thưởng gắn với kịch bản, sau đó tới phần thưởng đầu tiên còn hạn. */
+	public Optional<RewardRow> findReward(UUID businessId, UUID rewardId) {
+		if (smokeMode) {
+			return Optional.empty();
+		}
+		return db.one(db.service(), RewardRow.class, """
+				select id, expires_at from rewards
+				where business_id = ? and (expires_at is null or expires_at > now())
+				order by (id is not distinct from ?::uuid) desc, created_at
+				limit 1
+				""", businessId, rewardId);
+	}
+
+	public void issueVoucher(UUID rewardId, UUID customerId, String code, Instant expiresAt) {
+		db.update(db.service(), """
+				insert into vouchers (code, reward_id, customer_id, source, status, expires_at)
+				values (?, ?, ?, 'CAMPAIGN', 'ACTIVE', ?)
+				""", code, rewardId, customerId, expiresAt);
+	}
+
+	/** Chế độ smoke test không có hàng gửi tin, chỉ có số đếm trên kịch bản. */
+	boolean countsWithoutQueue() {
+		return smokeMode;
+	}
+
+	/** Kết quả gửi thật của từng kịch bản, đếm từ outbound_messages. */
+	public Map<UUID, DeliveryStats> findDeliveryStats(UUID businessId) {
+		if (smokeMode) {
+			return Map.of();
+		}
+		return db.list(db.service(), DeliveryStats.class, """
+				select c.id as campaign_id,
+				       count(*) filter (where o.status::text in ('SENT', 'DELIVERED'))::int as sent,
+				       count(*) filter (where o.status::text = 'PENDING')::int as pending,
+				       count(*) filter (where o.status::text = 'FAILED')::int as failed,
+				       (array_agg(o.error_message order by o.created_at desc)
+				          filter (where o.status::text = 'FAILED'))[1] as last_error
+				from retention_campaigns c join outbound_messages o on o.template = 'RETENTION:' || c.id
+				where c.business_id = ?
+				group by c.id
+				""", businessId).stream().collect(Collectors.toMap(DeliveryStats::campaignId, s -> s));
+	}
+
+	/**
+	 * Nạp khách hàng ứng viên từ khảo sát thật (kèm sinh nhật, voucher sắp hết hạn); smoke test dùng dữ liệu mẫu.
 	 */
 	public List<CustomerCandidateRow> findCustomerCandidates(UUID businessId, UUID branchId) {
 		if (businessId == null) {
@@ -270,37 +365,45 @@ public class RetentionCampaignRepository {
 		List<CustomerCandidateRow> rows = new ArrayList<>();
 		try {
 			List<CustomerCandidateRow> fromSegments = branchId != null
-					? db.list(db.service(), CustomerCandidateRow.class, """
+					? db.list(db.service(), CustomerCandidateRow.class, CustomerSegmentRepository.SEGMENTS + """
 							select coalesce(customer_id, id) as customer_id,
 							       coalesce(customer_name, 'Khách hàng') as customer_name,
 							       customer_phone,
 							       coalesce(segment, 'PROMOTERS') as segment,
 							       last_interaction_at,
-							       null::date as birthday,
-							       null::text as voucher_code,
-							       null::timestamptz as voucher_expires_at
-							from customer_segments
+							       (select c.birthday from customers c where c.id = segments.customer_id) as birthday,
+							       (select v.code from vouchers v where v.customer_id = segments.customer_id
+							          and v.status::text = 'ACTIVE' and v.expires_at > now()
+							        order by v.expires_at limit 1) as voucher_code,
+							       (select v.expires_at from vouchers v where v.customer_id = segments.customer_id
+							          and v.status::text = 'ACTIVE' and v.expires_at > now()
+							        order by v.expires_at limit 1) as voucher_expires_at
+							from segments
 							where business_id = ? and branch_id = ?
 							order by last_interaction_at desc nulls last
 							limit 500
 							""", businessId, branchId)
-					: db.list(db.service(), CustomerCandidateRow.class, """
+					: db.list(db.service(), CustomerCandidateRow.class, CustomerSegmentRepository.SEGMENTS + """
 							select coalesce(customer_id, id) as customer_id,
 							       coalesce(customer_name, 'Khách hàng') as customer_name,
 							       customer_phone,
 							       coalesce(segment, 'PROMOTERS') as segment,
 							       last_interaction_at,
-							       null::date as birthday,
-							       null::text as voucher_code,
-							       null::timestamptz as voucher_expires_at
-							from customer_segments
+							       (select c.birthday from customers c where c.id = segments.customer_id) as birthday,
+							       (select v.code from vouchers v where v.customer_id = segments.customer_id
+							          and v.status::text = 'ACTIVE' and v.expires_at > now()
+							        order by v.expires_at limit 1) as voucher_code,
+							       (select v.expires_at from vouchers v where v.customer_id = segments.customer_id
+							          and v.status::text = 'ACTIVE' and v.expires_at > now()
+							        order by v.expires_at limit 1) as voucher_expires_at
+							from segments
 							where business_id = ?
 							order by last_interaction_at desc nulls last
 							limit 500
 							""", businessId);
 			rows.addAll(fromSegments);
-		} catch (DatabaseException ignored) {
-			// Bảng customer_segments có thể chưa có đủ dữ liệu ở môi trường mới
+		} catch (DatabaseException ex) {
+			LOG.warn("Không đọc được danh sách khách để chăm sóc: {}", ex.getMessage());
 		}
 		return rows;
 	}
@@ -394,6 +497,24 @@ public class RetentionCampaignRepository {
 			@JsonAlias("created_by") UUID createdBy,
 			@JsonAlias("created_at") Instant createdAt,
 			@JsonAlias("updated_at") Instant updatedAt) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record EnabledCampaignRow(UUID id, @JsonAlias("business_id") UUID businessId,
+			@JsonAlias("brand_name") String brandName) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record RewardRow(UUID id, @JsonAlias("expires_at") Instant expiresAt) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record IdRow(UUID id) {
+	}
+
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	public record DeliveryStats(@JsonAlias("campaign_id") UUID campaignId, int sent, int pending, int failed,
+			@JsonAlias("last_error") String lastError) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)

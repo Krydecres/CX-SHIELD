@@ -147,7 +147,7 @@ public class KpiService {
 		repository.saveSettings(columns);
 		if (auditLogService != null) {
 			try {
-				auditLogService.recordForUser(token, businessId, userId, "KPI_SETTINGS_UPDATED", "KPI_SETTINGS",
+				auditLogService.recordForUser(token, businessId, userId, "UPDATE", "KPI_SETTINGS",
 						branchId + ":" + scope, branchId, null, columns, null);
 			}
 			catch (RuntimeException ignored) {
@@ -206,7 +206,7 @@ public class KpiService {
 				: List.of();
 		if (auditLogService != null) {
 			try {
-				auditLogService.recordForUser(token, businessId, userId, "KPI_LEADERBOARD_ANNOUNCED", "KPI_LEADERBOARD",
+				auditLogService.recordForUser(token, businessId, userId, "CREATE", "KPI_LEADERBOARD",
 						branchId + ":" + board.scope() + ":" + board.from(), branchId, null,
 						Map.of("leader", board.entries().get(0).name(), "bonus", board.entries().get(0).bonus()), null);
 			}

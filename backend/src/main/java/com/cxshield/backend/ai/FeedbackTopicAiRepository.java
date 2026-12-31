@@ -40,6 +40,13 @@ public class FeedbackTopicAiRepository {
 				Map.of("business_id", businessId, "name", name, "is_active", true));
 	}
 
+	/** Tạo chủ đề mặc định; bỏ qua nếu đã có, vì màn D5-03 gọi song song nhiều API lúc cơ sở mở lần đầu. */
+	public void insertTopicIfAbsent(UUID businessId, String name) {
+		db.update(db.service(),
+				"insert into feedback_topics (business_id, name, is_active) values (?, ?, true) on conflict do nothing",
+				businessId, name);
+	}
+
 	public int updateTopic(UUID businessId, UUID topicId, Map<String, Object> values) {
 		return db.updateColumns(db.service(), "feedback_topics", values, "business_id = ? and id = ?", businessId,
 				topicId);

@@ -4,6 +4,8 @@ import java.util.UUID;
 
 public class SurveyInitResponseDto {
     private UUID sessionId;
+    private UUID businessId;
+    private UUID branchId;
     private String qrCode;
     private String businessName;
     private String branchName;
@@ -18,6 +20,10 @@ public class SurveyInitResponseDto {
 
     public UUID getSessionId() { return sessionId; }
     public void setSessionId(UUID sessionId) { this.sessionId = sessionId; }
+    public UUID getBusinessId() { return businessId; }
+    public void setBusinessId(UUID businessId) { this.businessId = businessId; }
+    public UUID getBranchId() { return branchId; }
+    public void setBranchId(UUID branchId) { this.branchId = branchId; }
     public String getQrCode() { return qrCode; }
     public void setQrCode(String qrCode) { this.qrCode = qrCode; }
     public String getBusinessName() { return businessName; }

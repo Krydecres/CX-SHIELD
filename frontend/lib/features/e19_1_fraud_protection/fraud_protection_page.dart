@@ -202,7 +202,6 @@ class _FraudProtectionPageState extends State<FraudProtectionPage> {
     try {
       await _api.updateRewardFrequency(
         businessId,
-        reward.rewardId,
         maxClaimsPerPhone: maxClaims,
         claimWindowDays: windowDays,
       );

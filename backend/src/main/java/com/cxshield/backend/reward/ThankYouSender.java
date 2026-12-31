@@ -7,6 +7,11 @@ public interface ThankYouSender {
 
 	SendOutcome send(String channel, String phone, String content, String voucherCode);
 
+	/** Kênh đã có khoá của nhà cung cấp, tức là gửi được tin thật. */
+	default boolean isReady(String channel) {
+		return true;
+	}
+
 	record SendOutcome(String status, boolean simulated, String providerMsgId, String errorMessage) {
 
 		public static SendOutcome sent(String providerMsgId) {

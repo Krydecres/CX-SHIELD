@@ -19,6 +19,9 @@ class RetentionCampaign {
     this.lastRunAt,
     required this.lastSentCount,
     required this.totalSentCount,
+    this.pendingCount = 0,
+    this.failedCount = 0,
+    this.lastError,
   });
 
   final String id;
@@ -34,7 +37,12 @@ class RetentionCampaign {
   final bool enabled;
   final DateTime? lastRunAt;
   final int lastSentCount;
+
+  /// Số tin nhà cung cấp đã nhận gửi.
   final int totalSentCount;
+  final int pendingCount;
+  final int failedCount;
+  final String? lastError;
 
   factory RetentionCampaign.fromJson(Map<String, dynamic> json) {
     return RetentionCampaign(
@@ -54,6 +62,9 @@ class RetentionCampaign {
           : null,
       lastSentCount: (json['lastSentCount'] as num?)?.toInt() ?? 0,
       totalSentCount: (json['totalSentCount'] as num?)?.toInt() ?? 0,
+      pendingCount: (json['pendingCount'] as num?)?.toInt() ?? 0,
+      failedCount: (json['failedCount'] as num?)?.toInt() ?? 0,
+      lastError: json['lastError'] as String?,
     );
   }
 }
@@ -126,6 +137,7 @@ class ExecuteCampaignResult {
     required this.dryRun,
     required this.matchedCount,
     required this.sentCount,
+    this.skippedCount = 0,
     required this.recipients,
   });
 
@@ -136,6 +148,9 @@ class ExecuteCampaignResult {
   final bool dryRun;
   final int matchedCount;
   final int sentCount;
+
+  /// Khách khớp điều kiện nhưng đã nhận tin gần đây, hoặc cơ sở chưa có phần thưởng để cấp mã.
+  final int skippedCount;
   final List<EligibleCustomerPreview> recipients;
 
   factory ExecuteCampaignResult.fromJson(Map<String, dynamic> json) {
@@ -148,6 +163,7 @@ class ExecuteCampaignResult {
       dryRun: json['dryRun'] as bool? ?? true,
       matchedCount: (json['matchedCount'] as num?)?.toInt() ?? 0,
       sentCount: (json['sentCount'] as num?)?.toInt() ?? 0,
+      skippedCount: (json['skippedCount'] as num?)?.toInt() ?? 0,
       recipients: raw
           .whereType<Map<String, dynamic>>()
           .map(EligibleCustomerPreview.fromJson)

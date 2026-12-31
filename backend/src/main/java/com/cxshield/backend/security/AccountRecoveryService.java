@@ -24,10 +24,9 @@ import com.cxshield.backend.security.dto.SecurityDtos.RecoveryVerifyResponse;
  * D6-01 — tự khôi phục tài khoản khi quên mật khẩu.
  *
  * <p>
- * Nếu tài khoản có số điện thoại và nhà cung cấp SMS đã cấu hình, backend gửi OTP 6 số
- * (hết hạn 10 phút, tối đa 5 lần thử). Xác thực thành công thì đặt lại mật khẩu qua GoTrue
- * Admin API và thu hồi toàn bộ phiên cũ. Không có SMS thì trả về kênh {@code EMAIL} để
- * frontend dùng luồng email của Supabase.
+ * Backend gửi OTP 6 số (hết hạn 10 phút, tối đa 5 lần thử) tới email đăng ký, và qua SMS nếu
+ * tài khoản có số điện thoại và nhà cung cấp SMS đã cấu hình. Xác thực thành công thì đặt lại
+ * mật khẩu và thu hồi toàn bộ phiên cũ.
  * </p>
  */
 @Service
@@ -47,26 +46,29 @@ public class AccountRecoveryService {
 	private final RecoveryCodeRepository repository;
 	private final AuthService authService;
 	private final RecoverySmsSender smsSender;
+	private final RecoveryEmailSender emailSender;
 	private final RecoveryRequestThrottle throttle;
 	private final SecureRandom secureRandom;
 	private final Clock clock;
 
 	@Autowired
 	public AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
-			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle) {
-		this(repository, authService, smsSender, throttle, new SecureRandom(), Clock.systemUTC());
+			RecoverySmsSender smsSender, RecoveryEmailSender emailSender, RecoveryRequestThrottle throttle) {
+		this(repository, authService, smsSender, emailSender, throttle, new SecureRandom(), Clock.systemUTC());
 	}
 
 	AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
-			RecoverySmsSender smsSender, SecureRandom secureRandom, Clock clock) {
-		this(repository, authService, smsSender, new RecoveryRequestThrottle(clock), secureRandom, clock);
+			RecoverySmsSender smsSender, RecoveryEmailSender emailSender, SecureRandom secureRandom, Clock clock) {
+		this(repository, authService, smsSender, emailSender, new RecoveryRequestThrottle(clock), secureRandom, clock);
 	}
 
 	AccountRecoveryService(RecoveryCodeRepository repository, AuthService authService,
-			RecoverySmsSender smsSender, RecoveryRequestThrottle throttle, SecureRandom secureRandom, Clock clock) {
+			RecoverySmsSender smsSender, RecoveryEmailSender emailSender, RecoveryRequestThrottle throttle,
+			SecureRandom secureRandom, Clock clock) {
 		this.repository = repository;
 		this.authService = authService;
 		this.smsSender = smsSender;
+		this.emailSender = emailSender;
 		this.throttle = throttle;
 		this.secureRandom = secureRandom;
 		this.clock = clock;
@@ -80,26 +82,36 @@ public class AccountRecoveryService {
 		throttle.check(clientIp);
 		String email = normalizeEmail(rawEmail);
 		OffsetDateTime now = OffsetDateTime.now(clock);
-		repository.findUserByEmail(email).ifPresent(user -> sendSmsIfPossible(user, now));
+		repository.findUserByEmail(email).ifPresent(user -> sendCode(user, now));
 		// Luôn trả cùng một câu, cùng một kênh: không lộ email có thật hay không.
 		return new RecoveryChannelResponse(true, "EMAIL", null, GENERIC_MESSAGE);
 	}
 
 	/**
-	 * Gửi OTP qua SMS nếu tài khoản có số điện thoại và nhà cung cấp đã cấu hình.
+	 * Gửi cùng một mã qua các kênh đang dùng được: SMS nếu tài khoản có số điện thoại, và email đăng ký.
 	 * Vượt hạn mức thì bỏ qua im lặng: ném lỗi ở đây sẽ gián tiếp xác nhận email có thật.
 	 */
-	private void sendSmsIfPossible(RecoveryUserRow user, OffsetDateTime now) {
-		if (user.phone() == null || user.phone().isBlank() || !smsSender.isConfigured()) {
+	private void sendCode(RecoveryUserRow user, OffsetDateTime now) {
+		boolean bySms = user.phone() != null && !user.phone().isBlank() && smsSender.isConfigured();
+		boolean byEmail = user.email() != null && !user.email().isBlank() && emailSender.isConfigured();
+		if (!bySms && !byEmail) {
 			return;
 		}
 		if (repository.countCodesSince(user.id(), now.minusMinutes(REQUEST_WINDOW_MINUTES)) >= MAX_REQUESTS_PER_WINDOW) {
 			return;
 		}
 		String code = generateCode();
-		repository.insertCode(user.id(), "SMS", hashCode(code), now.plusMinutes(CODE_TTL_MINUTES), now);
-		smsSender.send(user.phone(),
-				"Ma khoi phuc Review Funnel: " + code + ". Ma het han sau " + CODE_TTL_MINUTES + " phut.");
+		repository.insertCode(user.id(), bySms ? "SMS" : "EMAIL", hashCode(code), now.plusMinutes(CODE_TTL_MINUTES),
+				now);
+		if (byEmail) {
+			emailSender.send(user.email(), "Mã khôi phục tài khoản Review Funnel",
+					"Xin chào,\n\nMã khôi phục tài khoản của bạn là: " + code + "\nMã hết hạn sau " + CODE_TTL_MINUTES
+							+ " phút và chỉ dùng được một lần.\n\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.");
+		}
+		if (bySms) {
+			smsSender.send(user.phone(),
+					"Ma khoi phuc Review Funnel: " + code + ". Ma het han sau " + CODE_TTL_MINUTES + " phut.");
+		}
 	}
 
 	public RecoveryVerifyResponse verifyAndReset(String rawEmail, String rawCode, String newPassword) {

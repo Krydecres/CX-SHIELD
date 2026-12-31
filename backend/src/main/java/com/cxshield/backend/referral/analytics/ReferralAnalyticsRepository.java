@@ -73,7 +73,8 @@ public class ReferralAnalyticsRepository {
 						left join customers c on c.id = r.referrer_customer_id
 						left join referral_clicks rc on rc.referral_id = r.id and rc.clicked_at >= ?
 						where coalesce(r.business_id, c.business_id) = ?
-						  and r.branch_id = ?
+						  and coalesce(r.branch_id, (select s.branch_id from survey_sessions s
+						       where s.customer_id = r.referrer_customer_id order by s.started_at desc limit 1)) = ?
 						group by r.id, coalesce(r.business_id, c.business_id), r.branch_id, r.referrer_customer_id,
 						         coalesce(nullif(trim(c.full_name), ''), c.phone, 'Khách hàng ẩn danh'),
 						         c.phone, r.code, coalesce(r.status::text, 'PENDING'), r.created_at

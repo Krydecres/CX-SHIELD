@@ -426,24 +426,30 @@ class _ReviewPlatformsPageState extends State<ReviewPlatformsPage> {
                     );
                   }),
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Tổng tỷ lệ đang bật: ${totalWeight.toStringAsFixed(0)}% / 100%',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: isWeightValid ? Colors.green.shade700 : Colors.red.shade700,
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          'Tổng tỷ lệ đang bật: ${totalWeight.toStringAsFixed(0)}% / 100%',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isWeightValid ? Colors.green.shade700 : Colors.red.shade700,
+                          ),
                         ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: _saving ? null : _save,
-                        icon: _saving
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.save),
-                        label: const Text('Lưu cấu hình'),
-                      ),
-                    ],
+                        FilledButton.icon(
+                          onPressed: _saving ? null : _save,
+                          icon: _saving
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.save),
+                          label: const Text('Lưu cấu hình'),
+                        ),
+                      ],
+                    ),
                   ),
                   if (_distribution != null && _distribution!.items.isNotEmpty) ...[
                     const SizedBox(height: 20),

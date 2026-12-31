@@ -89,7 +89,7 @@ Future<void> main() async {
     hasVoucherRoute = isVoucherRestoreRoute(Uri.base);
   } catch (_) {}
   if (!hasVoucherRoute && (!AppConfig.isConfigured || hasQrParam)) {
-    runApp(SurveyStandaloneApp(qrCode: qrCode));
+    runApp(SurveyStandaloneApp(qrCode: qrCode, refCode: extractRefCode(Uri.base)));
     return;
   }
   if (hasVoucherRoute && !AppConfig.isConfigured) {
@@ -112,6 +112,12 @@ Future<void> main() async {
   pushDevices.tokenProvider = () async => PushMessaging.currentToken;
   session.pushDevices = pushDevices;
   runApp(CxShieldApp(session: session, theme: theme));
+}
+
+/// Mã giới thiệu trong link chia sẻ `/s/{mã QR}?ref={mã}` (E25.1), dạng đường dẫn hoặc dạng `#/s/...`.
+String? extractRefCode(Uri uri) {
+  final ref = (uri.queryParameters['ref'] ?? Uri.tryParse(uri.fragment)?.queryParameters['ref'])?.trim();
+  return ref == null || ref.isEmpty ? null : ref;
 }
 
 String? extractMemberCardToken(Uri uri) {
@@ -140,13 +146,14 @@ Uri? _customerPortalUri(Uri uri) {
 /// Ứng dụng độc lập dành cho khách hàng quét mã QR (E1.1: hiển thị tức thì dưới 1 giây, không cần login)
 class SurveyStandaloneApp extends StatelessWidget {
   final String qrCode;
+  final String? refCode;
 
-  const SurveyStandaloneApp({super.key, required this.qrCode});
+  const SurveyStandaloneApp({super.key, required this.qrCode, this.refCode});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Maison Coffee & Bistro - Khảo sát',
+      title: 'Khảo sát trải nghiệm',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -156,7 +163,7 @@ class SurveyStandaloneApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFF9FAFB),
       ),
-      home: M101RatingScreen(qrCode: qrCode),
+      home: M101RatingScreen(qrCode: qrCode, refCode: refCode),
     );
   }
 }

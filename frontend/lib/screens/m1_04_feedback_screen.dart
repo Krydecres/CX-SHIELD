@@ -69,17 +69,8 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
   // Regex kiểm tra số điện thoại Việt Nam chuẩn (10 chữ số, đầu 03, 05, 07, 08, 09 hoặc +84)
   static final RegExp _vnPhoneRegex = RegExp(r'^(0|\+84)(3|5|7|8|9)[0-9]{8}$');
 
-  // Danh sách chủ đề góp ý gợi ý (Feedback Topics - E1.3)
-  List<Map<String, dynamic>> _topics = const [
-    {'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380001', 'name': 'Món ăn / Đồ uống'},
-    {'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380002', 'name': 'Thái độ phục vụ'},
-    {'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380003', 'name': 'Thời gian chờ đợi'},
-    {
-      'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380004',
-      'name': 'Không gian & Vệ sinh',
-    },
-    {'id': 'e1eebc99-9c0b-4ef8-bb6d-6bb9bd380005', 'name': 'Giá cả & Hóa đơn'},
-  ];
+  // Chủ đề góp ý của đúng cơ sở (E1.3), tải từ backend theo phiên khảo sát.
+  List<Map<String, dynamic>> _topics = const [];
   final Set<String> _selectedTopics = {};
 
   void _handleBack() {
@@ -111,7 +102,7 @@ class _M104FeedbackScreenState extends State<M104FeedbackScreen> {
 
   Future<void> _loadTopics() async {
     try {
-      final loaded = await _apiService.getFeedbackTopics();
+      final loaded = await _apiService.getFeedbackTopics(sessionId: widget.surveyData.sessionId);
       if (mounted && loaded.isNotEmpty) {
         setState(() {
           _topics = loaded;

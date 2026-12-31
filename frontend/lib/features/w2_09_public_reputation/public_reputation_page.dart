@@ -46,7 +46,7 @@ class _PublicReputationPageState extends State<PublicReputationPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
   Future<void> _copyLink() async {
-    final url = Uri.base.resolve('/reputation/${Uri.encodeComponent(widget.slug)}').toString();
+    final url = Uri.base.resolve('/#/reputation/${Uri.encodeComponent(widget.slug)}').toString();
     await Clipboard.setData(ClipboardData(text: url));
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã sao chép liên kết hồ sơ.')));
   }

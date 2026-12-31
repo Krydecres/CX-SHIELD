@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:cx_shield/app/router.dart';
 import 'package:cx_shield/core/session/session_controller.dart';
 import 'package:cx_shield/features/d3_00_admin_shell/admin_menu.dart';
@@ -107,6 +108,28 @@ void main() {
       expect(sessionRedirect(SessionStatus.initializing, false, u('/dashboard')), '/');
       expect(sessionRedirect(SessionStatus.initializing, false, u('/')), isNull);
       expect(sessionRedirect(SessionStatus.profileError, false, u('/dashboard')), '/');
+    });
+
+    test('lỗi Google Sign-In báo đúng nguyên nhân, không đổ cho mạng', () {
+      final notRegistered = PlatformException(code: 'sign_in_failed', message: 'com.google...ApiException: 10: , null');
+      expect(authErrorMessage(notRegistered), contains('chưa được khai báo đăng nhập Google'));
+      expect(authErrorMessage(PlatformException(code: 'network_error')), contains('kiểm tra mạng'));
+    });
+
+    test('tải lại trang thì quay lại đúng trang đang mở', () {
+      final splash = sessionRedirect(SessionStatus.initializing, false, u('/complaints/abc?tab=1'))!;
+      expect(Uri.parse(splash).path, '/');
+      expect(sessionRedirect(SessionStatus.ready, true, Uri.parse(splash)), '/complaints/abc?tab=1');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/?from=https://evil.example/complaints')), '/dashboard');
+    });
+
+    test('thu ngân và nhân viên phục vụ chỉ mở được trang trong quyền', () {
+      expect(sessionRedirect(SessionStatus.ready, true, u('/login'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/complaints/abc'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/today'), role: 'SERVER'), '/qr-management');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/members'), role: 'CASHIER'), isNull);
+      expect(sessionRedirect(SessionStatus.ready, true, u('/members/tiers'), role: 'CASHIER'), '/cashier');
+      expect(sessionRedirect(SessionStatus.ready, true, u('/complaints'), role: 'CS_STAFF'), isNull);
     });
 
     test('chưa có cơ sở không vào được khung admin', () {

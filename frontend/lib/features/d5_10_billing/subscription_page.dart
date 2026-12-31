@@ -233,17 +233,30 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Tự động gia hạn khi đến hạn', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text(
-                        'Khi bật, hệ thống sẽ nhắc nhở và tự động duy trì gói dịch vụ để bảo đảm mã QR tại quầy luôn hoạt động.',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                      value: sub?.autoRenew ?? false,
-                      onChanged: _isOwner && !_updatingAutoRenew
-                          ? (value) => _toggleAutoRenew(value)
-                          : null,
+                    // Không dùng SwitchListTile: ô trong ResponsiveGrid tính sẵn chiều cao, mà ListTile báo thiếu
+                    // chiều cao khi chữ xuống dòng trên điện thoại nên bị tràn khung.
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Tự động gia hạn khi đến hạn', style: TextStyle(fontWeight: FontWeight.w600)),
+                              Text(
+                                'Khi bật, hệ thống sẽ nhắc nhở và tự động duy trì gói dịch vụ để bảo đảm mã QR tại quầy luôn hoạt động.',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        Switch(
+                          value: sub?.autoRenew ?? false,
+                          onChanged: _isOwner && !_updatingAutoRenew
+                              ? (value) => _toggleAutoRenew(value)
+                              : null,
+                        ),
+                      ],
                     ),
                     if (_updatingAutoRenew)
                       const Padding(

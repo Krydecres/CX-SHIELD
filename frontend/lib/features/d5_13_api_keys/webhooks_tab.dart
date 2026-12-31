@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api/api_client.dart';
 import 'webhooks_api.dart';
 import 'webhooks_models.dart';
 
@@ -42,8 +43,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
   @override
   void didUpdateWidget(covariant WebhooksTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.branchId != widget.branchId ||
-        oldWidget.businessId != widget.businessId) {
+    if (oldWidget.branchId != widget.branchId || oldWidget.businessId != widget.businessId) {
       _loadData();
     }
   }
@@ -83,8 +83,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
 
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final urlCtrl = TextEditingController();
-    final headerCtrl =
-        TextEditingController(text: existing?.authHeaderName ?? '');
+    final headerCtrl = TextEditingController(text: existing?.authHeaderName ?? '');
     final secretCtrl = TextEditingController();
 
     String targetType = existing?.targetType ?? 'SLACK';
@@ -92,6 +91,8 @@ class _WebhooksTabState extends State<WebhooksTab> {
       existing?.events ?? const ['new_review', 'one_star_alert'],
     );
     bool isActive = existing?.isActive ?? true;
+    var saving = false;
+    String? formError;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -154,23 +155,24 @@ class _WebhooksTabState extends State<WebhooksTab> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  const Text('Sự kiện đăng ký',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  ..._eventLabels.entries.map((entry) => CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(entry.value),
-                        value: selectedEvents.contains(entry.key),
-                        onChanged: (checked) {
-                          setDialogState(() {
-                            if (checked == true) {
-                              selectedEvents.add(entry.key);
-                            } else {
-                              selectedEvents.remove(entry.key);
-                            }
-                          });
-                        },
-                      )),
+                  const Text('Sự kiện đăng ký', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ..._eventLabels.entries.map(
+                    (entry) => CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(entry.value),
+                      value: selectedEvents.contains(entry.key),
+                      onChanged: (checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            selectedEvents.add(entry.key);
+                          } else {
+                            selectedEvents.remove(entry.key);
+                          }
+                        });
+                      },
+                    ),
+                  ),
                   SwitchListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
@@ -178,24 +180,71 @@ class _WebhooksTabState extends State<WebhooksTab> {
                     value: isActive,
                     onChanged: (v) => setDialogState(() => isActive = v),
                   ),
+                  if (formError != null)
+                    Text(formError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Hủy'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
             FilledButton(
-              onPressed: () {
-                if (nameCtrl.text.trim().isEmpty ||
-                    urlCtrl.text.trim().isEmpty ||
-                    selectedEvents.isEmpty) {
-                  return;
-                }
-                Navigator.pop(context, true);
-              },
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final missing = nameCtrl.text.trim().isEmpty
+                          ? 'Vui lòng nhập tên Webhook.'
+                          : urlCtrl.text.trim().isEmpty
+                          ? 'Vui lòng nhập Endpoint URL.'
+                          : selectedEvents.isEmpty
+                          ? 'Vui lòng chọn ít nhất một sự kiện.'
+                          : null;
+                      if (missing != null) {
+                        setDialogState(() => formError = missing);
+                        return;
+                      }
+                      setDialogState(() {
+                        saving = true;
+                        formError = null;
+                      });
+                      try {
+                        if (existing == null) {
+                          await widget.api.createWebhook(
+                            businessId: businessId,
+                            branchId: branchId,
+                            name: nameCtrl.text.trim(),
+                            targetType: targetType,
+                            endpointUrl: urlCtrl.text.trim(),
+                            authHeaderName: headerCtrl.text.trim(),
+                            authSecret: secretCtrl.text.trim(),
+                            events: selectedEvents.toList(),
+                            isActive: isActive,
+                          );
+                        } else {
+                          await widget.api.updateWebhook(
+                            businessId: businessId,
+                            branchId: branchId,
+                            webhookId: existing.id,
+                            name: nameCtrl.text.trim(),
+                            targetType: targetType,
+                            endpointUrl: urlCtrl.text.trim(),
+                            authHeaderName: headerCtrl.text.trim(),
+                            authSecret: secretCtrl.text.trim(),
+                            events: selectedEvents.toList(),
+                            isActive: isActive,
+                          );
+                        }
+                        if (context.mounted) Navigator.pop(context, true);
+                      } catch (e) {
+                        // Giữ hộp thoại mở để người dùng sửa, không phải nhập lại từ đầu.
+                        if (context.mounted) {
+                          setDialogState(() {
+                            saving = false;
+                            formError = e is ApiException ? e.message : 'Không thể lưu Webhook: $e';
+                          });
+                        }
+                      }
+                    },
               child: Text(existing == null ? 'Tạo Webhook' : 'Lưu thay đổi'),
             ),
           ],
@@ -203,44 +252,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
       ),
     );
 
-    if (saved == true && mounted) {
-      setState(() => _submitting = true);
-      try {
-        if (existing == null) {
-          await widget.api.createWebhook(
-            businessId: businessId,
-            branchId: branchId,
-            name: nameCtrl.text.trim(),
-            targetType: targetType,
-            endpointUrl: urlCtrl.text.trim(),
-            authHeaderName: headerCtrl.text.trim(),
-            authSecret: secretCtrl.text.trim(),
-            events: selectedEvents.toList(),
-            isActive: isActive,
-          );
-        } else {
-          await widget.api.updateWebhook(
-            businessId: businessId,
-            branchId: branchId,
-            webhookId: existing.id,
-            name: nameCtrl.text.trim(),
-            targetType: targetType,
-            endpointUrl: urlCtrl.text.trim(),
-            authHeaderName: headerCtrl.text.trim(),
-            authSecret: secretCtrl.text.trim(),
-            events: selectedEvents.toList(),
-            isActive: isActive,
-          );
-        }
-        await _loadData();
-      } catch (e) {
-        if (mounted) {
-          setState(() => _error = 'Không thể lưu Webhook: $e');
-        }
-      } finally {
-        if (mounted) setState(() => _submitting = false);
-      }
-    }
+    if (saved == true && mounted) await _loadData();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       nameCtrl.dispose();
@@ -259,16 +271,13 @@ class _WebhooksTabState extends State<WebhooksTab> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(nextState ? 'Bật Webhook?' : 'Tắt Webhook?'),
-        content: Text(
-          'Bạn có chắc muốn ${nextState ? "bật" : "tắt"} webhook "${item.name}"?',
-        ),
+        content: Text('Bạn có chắc muốn ${nextState ? "bật" : "tắt"} webhook "${item.name}"?'),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Hủy')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Xác nhận')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Xác nhận'),
+          ),
         ],
       ),
     );
@@ -299,12 +308,8 @@ class _WebhooksTabState extends State<WebhooksTab> {
         title: const Text('Xóa Webhook?'),
         content: Text('Bạn có chắc muốn xóa webhook "${item.name}"?'),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Hủy')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Xóa')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Hủy')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Xóa')),
         ],
       ),
     );
@@ -337,11 +342,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gửi thử ${result.status} (HTTP ${result.httpStatus ?? "-"})',
-            ),
-          ),
+          SnackBar(content: Text('Gửi thử ${result.status} (HTTP ${result.httpStatus ?? "-"})')),
         );
       }
       await _loadData();
@@ -364,9 +365,10 @@ class _WebhooksTabState extends State<WebhooksTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Webhooks gửi sự kiện ra ngoài',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                  Text(
+                    'Webhooks gửi sự kiện ra ngoài',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
                   SizedBox(height: 4),
                   Text(
                     'Cấu hình Slack, Lark, Discord hoặc Tổng đài để nhận sự kiện đánh giá mới, cảnh báo 1 sao và voucher đã dùng.',
@@ -416,24 +418,20 @@ class _WebhooksTabState extends State<WebhooksTab> {
                                 spacing: 8,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Chip(
-                                    label: Text(w.isActive ? 'Đang bật' : 'Đang tắt'),
-                                  ),
+                                  Chip(label: Text(w.isActive ? 'Đang bật' : 'Đang tắt')),
                                   IconButton(
                                     tooltip: 'Gửi thử',
-                                    onPressed: _submitting
-                                        ? null
-                                        : () => _testWebhook(w),
+                                    onPressed: _submitting ? null : () => _testWebhook(w),
                                     icon: const Icon(Icons.send_outlined),
                                   ),
                                   IconButton(
                                     tooltip: w.isActive ? 'Tắt' : 'Bật',
-                                    onPressed: _submitting
-                                        ? null
-                                        : () => _confirmToggle(w),
-                                    icon: Icon(w.isActive
-                                        ? Icons.pause_circle_outline
-                                        : Icons.play_circle_outline),
+                                    onPressed: _submitting ? null : () => _confirmToggle(w),
+                                    icon: Icon(
+                                      w.isActive
+                                          ? Icons.pause_circle_outline
+                                          : Icons.play_circle_outline,
+                                    ),
                                   ),
                                   IconButton(
                                     tooltip: 'Sửa',
@@ -444,9 +442,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
                                   ),
                                   IconButton(
                                     tooltip: 'Xóa',
-                                    onPressed: _submitting
-                                        ? null
-                                        : () => _confirmDelete(w),
+                                    onPressed: _submitting ? null : () => _confirmDelete(w),
                                     icon: const Icon(Icons.delete_outline),
                                   ),
                                 ],
@@ -458,8 +454,10 @@ class _WebhooksTabState extends State<WebhooksTab> {
             ),
           ),
           const SizedBox(height: 24),
-          const Text('Lịch sử gửi Webhook (Deliveries)',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          const Text(
+            'Lịch sử gửi Webhook (Deliveries)',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -475,9 +473,10 @@ class _WebhooksTabState extends State<WebhooksTab> {
                             (d) => ListTile(
                               dense: true,
                               title: Text(
-                                  '${d.eventType} · ${d.status} (HTTP ${d.httpStatus ?? "-"})'),
+                                '${d.eventType} · ${d.status} (HTTP ${d.httpStatus ?? "-"})',
+                              ),
                               subtitle: Text(
-                                'Lần thử: ${d.attemptCount} · ${d.createdAt.toLocal()}'
+                                'Lần thử: ${d.attemptCount} · ${d.createdAt.toLocal().toString().substring(0, 16)}'
                                 '${d.errorMessage != null ? " · Lỗi: ${d.errorMessage}" : ""}',
                               ),
                             ),

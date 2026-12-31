@@ -5,6 +5,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,6 +48,11 @@ public class JwtTokenService {
 
 	public static final String ISSUER = "cx-shield-backend";
 
+	static final String METHOD_PASSWORD = "password";
+
+	/** Trùng tên Supabase dùng cho phiên Google để SsoClaims và nhật ký phiên nhận ra. */
+	public static final String METHOD_GOOGLE = "oauth";
+
 	static final String ACCESS_AUDIENCE = "authenticated";
 
 	static final String REFRESH_AUDIENCE = "cx-shield-refresh";
@@ -83,6 +89,14 @@ public class JwtTokenService {
 	}
 
 	public Tokens issue(AuthUserRepository.AuthUserRow user, UUID sessionId) {
+		return issue(user, sessionId, "aal1", METHOD_PASSWORD);
+	}
+
+	/**
+	 * {@code aal} là mức xác thực của phiên ({@code aal2} khi đã qua bước 2FA), {@code method} là cách đăng nhập.
+	 * Cả hai được giữ nguyên khi làm mới token. Chính sách "Bắt buộc dùng Google" (E32.2) dựa vào {@code method}.
+	 */
+	public Tokens issue(AuthUserRepository.AuthUserRow user, UUID sessionId, String aal, String method) {
 		Instant now = clock.instant();
 		Instant accessExpires = now.plus(accessTtl);
 		JwtClaimsSet access = JwtClaimsSet.builder()
@@ -96,8 +110,8 @@ public class JwtTokenService {
 			.claim("phone", "")
 			.claim("app_metadata", user.appMetadata() == null ? Map.of() : user.appMetadata())
 			.claim("user_metadata", user.userMetadata() == null ? Map.of() : user.userMetadata())
-			.claim("aal", "aal1")
-			.claim("amr", List.of(Map.of("method", "password", "timestamp", now.getEpochSecond())))
+			.claim("aal", aal)
+			.claim("amr", List.of(Map.of("method", method, "timestamp", now.getEpochSecond())))
 			.claim("session_id", sessionId.toString())
 			.claim("is_anonymous", false)
 			.build();
@@ -109,8 +123,23 @@ public class JwtTokenService {
 			.expiresAt(now.plus(refreshTtl))
 			.id(UUID.randomUUID().toString())
 			.claim("session_id", sessionId.toString())
+			.claim("aal", aal)
+			.claim("amr", List.of(Map.of("method", method)))
 			.build();
 		return new Tokens(encode(access), encode(refresh), accessTtl.toSeconds(), accessExpires);
+	}
+
+	/** Cách đăng nhập ghi trong access token hoặc refresh token do backend cấp. */
+	static String loginMethod(Jwt jwt) {
+		Object amr = jwt.getClaim("amr");
+		return amr != null && amr.toString().contains(METHOD_GOOGLE) ? METHOD_GOOGLE : METHOD_PASSWORD;
+	}
+
+	/** Khoá TOTP riêng của từng người dùng, suy ra từ khoá ký nên không cần lưu. */
+	byte[] totpSecret(UUID userId) {
+		byte[] derived = Totp.hmac("HmacSHA256", key.getEncoded(),
+				("totp:" + userId).getBytes(StandardCharsets.UTF_8));
+		return Arrays.copyOf(derived, 20);
 	}
 
 	/** Bộ giải mã access token do backend ký (dùng trong {@code SecurityConfig}). */

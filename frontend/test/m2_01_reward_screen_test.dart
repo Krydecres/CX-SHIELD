@@ -51,7 +51,7 @@ void main() {
 
       expect(find.text('Nhận ưu đãi thành công'), findsOneWidget);
       expect(find.text('CX-ABC123'), findsOneWidget);
-      expect(find.textContaining('(Mô phỏng)'), findsOneWidget);
+      expect(find.textContaining('hãy lưu lại mã'), findsOneWidget);
     });
 
     testWidgets('hiển thị lỗi validation khi SĐT không hợp lệ', (tester) async {

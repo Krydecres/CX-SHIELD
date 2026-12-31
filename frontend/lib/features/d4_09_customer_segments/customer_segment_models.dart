@@ -58,7 +58,7 @@ class CustomerSegmentItem {
       lastRating: (json['lastRating'] as num?)?.toInt(),
       complaintCount: (json['complaintCount'] as num?)?.toInt() ?? 0,
       lastInteractionAt: json['lastInteractionAt'] != null
-          ? DateTime.tryParse(json['lastInteractionAt'].toString())
+          ? DateTime.tryParse(json['lastInteractionAt'].toString())?.toLocal()
           : null,
     );
   }
@@ -122,7 +122,7 @@ class CustomerComplaintItem {
       urgencyLevel: (json['urgencyLevel'] as num?)?.toInt() ?? 1,
       urgentCallback: json['urgentCallback'] == true,
       submittedAt: json['submittedAt'] != null
-          ? DateTime.tryParse(json['submittedAt'].toString())
+          ? DateTime.tryParse(json['submittedAt'].toString())?.toLocal()
           : null,
     );
   }

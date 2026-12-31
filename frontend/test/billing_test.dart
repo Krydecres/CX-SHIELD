@@ -255,7 +255,7 @@ void main() {
     });
 
     test('trang khác vẫn về màn chờ khi phiên đang khôi phục', () {
-      expect(sessionRedirect(SessionStatus.initializing, false, Uri.parse('/billing/plans')), '/');
+      expect(Uri.parse(sessionRedirect(SessionStatus.initializing, false, Uri.parse('/billing/plans'))!).path, '/');
     });
   });
 }

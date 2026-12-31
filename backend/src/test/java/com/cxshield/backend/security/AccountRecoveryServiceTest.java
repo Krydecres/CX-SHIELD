@@ -40,6 +40,9 @@ class AccountRecoveryServiceTest {
 	@Mock
 	private RecoverySmsSender smsSender;
 
+	@Mock
+	private RecoveryEmailSender emailSender;
+
 	private RecoveryCodeRepository repository;
 	private AccountRecoveryService service;
 	private final UUID userId = UUID.randomUUID();
@@ -49,7 +52,7 @@ class AccountRecoveryServiceTest {
 	void setUp() {
 		repository = new RecoveryCodeRepository(null, true);
 		repository.registerUser(userId, email, "0901234567");
-		service = new AccountRecoveryService(repository, authAdmin, smsSender, new SecureRandom(), CLOCK);
+		service = new AccountRecoveryService(repository, authAdmin, smsSender, emailSender, new SecureRandom(), CLOCK);
 	}
 
 	@Test
@@ -78,6 +81,30 @@ class AccountRecoveryServiceTest {
 		assertThatThrownBy(() -> service.verifyAndReset(email, code, "NewPass123"))
 			.isInstanceOf(ApiException.class)
 			.hasMessageContaining("không đúng");
+	}
+
+	@Test
+	void sendsEmailOtpWhenAccountHasNoPhone() {
+		UUID noPhone = UUID.randomUUID();
+		repository.registerUser(noPhone, "nophone@nhakhoa.vn", null);
+		when(emailSender.isConfigured()).thenReturn(true);
+
+		assertThat(service.requestCode("nophone@nhakhoa.vn").message()).isEqualTo(AccountRecoveryService.GENERIC_MESSAGE);
+
+		ArgumentCaptor<String> content = ArgumentCaptor.forClass(String.class);
+		verify(emailSender).send(eq("nophone@nhakhoa.vn"), anyString(), content.capture());
+		Matcher matcher = CODE.matcher(content.getValue());
+		assertThat(matcher.find()).isTrue();
+
+		assertThat(service.verifyAndReset("nophone@nhakhoa.vn", matcher.group(1), "NewPass123").reset()).isTrue();
+		verify(authAdmin).updatePassword(noPhone, "NewPass123");
+	}
+
+	@Test
+	void unknownEmailReceivesNothing() {
+		service.requestCode("missing@nhakhoa.vn");
+
+		verify(emailSender, org.mockito.Mockito.never()).send(anyString(), anyString(), anyString());
 	}
 
 	@Test
