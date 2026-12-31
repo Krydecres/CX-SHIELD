@@ -195,8 +195,7 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
                                 ],
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Kênh: ${_result!.channel} · Trạng thái: ${_result!.messageStatus}'
-                                  '${_result!.simulated ? ' (Mô phỏng)' : ''}',
+                                  _messageStatusText(_result!),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: c.textSecondary,
                                   ),
@@ -297,4 +296,14 @@ class _M201RewardScreenState extends State<M201RewardScreen> {
       ),
     );
   }
+}
+
+/// Khách chỉ cần biết tin đã tới hay chưa; mã voucher ở trên vẫn dùng được trong mọi trường hợp.
+String _messageStatusText(ClaimRewardResult result) {
+  final channel = result.channel == 'ZALO' ? 'Zalo' : result.channel;
+  return switch (result.messageStatus) {
+    'SENT' || 'DELIVERED' => 'Đã gửi mã qua $channel.',
+    'PENDING' when !result.simulated => 'Mã sẽ được gửi qua $channel trong ít phút.',
+    _ => 'Chưa gửi được qua $channel. Bạn hãy lưu lại mã ở trên để dùng.',
+  };
 }

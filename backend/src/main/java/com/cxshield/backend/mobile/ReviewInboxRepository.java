@@ -184,7 +184,7 @@ public class ReviewInboxRepository {
 		return db.insertReturning(db.service(), TemplateRow.class, "reply_templates", body).orElse(row);
 	}
 
-	/** SCRUM-156 (E12.2): sửa nội dung mẫu (của cơ sở hoặc mẫu toàn cục). */
+	/** SCRUM-156 (E12.2): sửa nội dung mẫu riêng của cơ sở; mẫu chung chỉ đọc. */
 	public Optional<TemplateRow> updateTemplate(UUID businessId, UUID templateId, String content) {
 		if (smokeMode) {
 			TemplateRow current = templateStore.get(templateId);
@@ -198,7 +198,7 @@ public class ReviewInboxRepository {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("content", content);
 		return db.updateColumnsReturning(db.service(), TemplateRow.class, "reply_templates", body,
-				"id = ? and (business_id = ? or business_id is null)", templateId, businessId)
+				"id = ? and business_id = ?", templateId, businessId)
 			.stream()
 			.findFirst();
 	}
@@ -214,7 +214,7 @@ public class ReviewInboxRepository {
 			return true;
 		}
 		return db.update(db.service(),
-				"delete from reply_templates where id = ? and (business_id = ? or business_id is null)",
+				"delete from reply_templates where id = ? and business_id = ?",
 				templateId, businessId) > 0;
 	}
 

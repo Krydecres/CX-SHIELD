@@ -209,7 +209,7 @@ class _TicketPageState extends State<TicketPage> {
                       color: ticket.overdue ? Colors.red : colors.accent,
                     ),
                     title: Text(ticket.title),
-                    subtitle: Text('${ticket.status} · ${ticket.severity} · ${ticket.ticketType}'),
+                    subtitle: Text('${ticketLabel(ticket.status)} · ${ticketLabel(ticket.severity)} · ${ticketLabel(ticket.ticketType)}'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _open(ticket),
                   ),
@@ -239,7 +239,7 @@ class _TicketPageState extends State<TicketPage> {
                     initialValue: _type,
                     onChanged: (v) => setState(() => _type = v ?? 'TECHNICAL'),
                     items: const ['TECHNICAL', 'BILLING', 'ACCOUNT', 'FEATURE', 'OTHER']
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .map((e) => DropdownMenuItem(value: e, child: Text(ticketLabel(e))))
                         .toList(),
                     decoration: const InputDecoration(labelText: 'Loại yêu cầu', border: OutlineInputBorder()),
                   ),
@@ -250,7 +250,7 @@ class _TicketPageState extends State<TicketPage> {
                     initialValue: _severity,
                     onChanged: (v) => setState(() => _severity = v ?? 'NORMAL'),
                     items: const ['LOW', 'NORMAL', 'HIGH', 'URGENT']
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .map((e) => DropdownMenuItem(value: e, child: Text(ticketLabel(e))))
                         .toList(),
                     decoration: const InputDecoration(labelText: 'Mức khẩn cấp', border: OutlineInputBorder()),
                   ),
@@ -310,8 +310,8 @@ class _TicketPageState extends State<TicketPage> {
             ),
             Text(ticket.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpace.sm),
-            Text('${ticket.status} · ${ticket.severity} · ${ticket.ticketType}'),
-            Text('Hạn phản hồi: ${ticket.slaDueAt?.toLocal().toString() ?? '—'}'),
+            Text('${ticketLabel(ticket.status)} · ${ticketLabel(ticket.severity)} · ${ticketLabel(ticket.ticketType)}'),
+            Text('Hạn phản hồi: ${formatTicketDue(ticket.slaDueAt)}'),
             const Divider(height: AppSpace.xl),
             Text(ticket.description),
             if (ticket.attachmentUrls.isNotEmpty) ...[
@@ -392,4 +392,30 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+}
+
+/// Nhãn tiếng Việt cho mã trạng thái, mức khẩn cấp và loại yêu cầu hỗ trợ.
+String ticketLabel(String code) => switch (code) {
+      'OPEN' => 'Đang mở',
+      'IN_PROGRESS' => 'Đang xử lý',
+      'WAITING' => 'Chờ phản hồi',
+      'RESOLVED' => 'Đã xử lý',
+      'CLOSED' => 'Đã đóng',
+      'LOW' => 'Thấp',
+      'NORMAL' => 'Bình thường',
+      'HIGH' => 'Cao',
+      'URGENT' => 'Khẩn cấp',
+      'TECHNICAL' => 'Kỹ thuật',
+      'BILLING' => 'Thanh toán',
+      'ACCOUNT' => 'Tài khoản',
+      'FEATURE' => 'Đề xuất tính năng',
+      'OTHER' => 'Khác',
+      _ => code,
+    };
+
+String formatTicketDue(DateTime? value) {
+  final date = value?.toLocal();
+  if (date == null) return '—';
+  String two(int number) => number.toString().padLeft(2, '0');
+  return '${two(date.hour)}:${two(date.minute)} ${two(date.day)}/${two(date.month)}/${date.year}';
 }

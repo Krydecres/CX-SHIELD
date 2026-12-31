@@ -341,18 +341,18 @@ String homePathFor(String? role) => switch (role) {
 bool roleCanOpen(String? role, String path) {
   final allowed = _roleMenus[role];
   if (allowed == null) return true;
-  // Khớp đúng trước, vì /members/tiers cũng nằm dưới /members.
-  final item = adminMenu.where((item) => item.path == path).firstOrNull ?? menuItemFor(path);
+  final item = menuItemFor(path);
   return item == null ? path != '/today' : allowed.contains(item.path);
 }
 
 AdminMenuItem? menuItemFor(String location) {
+  // Chọn mục khớp dài nhất, để /reviews/auto-reply sáng đúng mục của nó thay vì /reviews.
+  AdminMenuItem? best;
   for (final item in adminMenu) {
-    if (location == item.path ||
+    final matches = location == item.path ||
         location.startsWith('${item.path}/') ||
-        location.startsWith('${item.path}?')) {
-      return item;
-    }
+        location.startsWith('${item.path}?');
+    if (matches && (best == null || item.path.length > best.path.length)) best = item;
   }
-  return null;
+  return best;
 }

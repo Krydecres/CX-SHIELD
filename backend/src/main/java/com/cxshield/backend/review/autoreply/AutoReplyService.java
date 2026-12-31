@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,8 @@ import com.cxshield.backend.review.autoreply.AutoReplyRepository.TemplateRow;
  */
 @Service
 public class AutoReplyService {
+
+	private static final Logger log = LoggerFactory.getLogger(AutoReplyService.class);
 
 	private static final List<String> MANAGER_ROLES = List.of("OWNER", "BRANCH_MANAGER");
 	private static final int MIN_ALLOWED_DELAY = 5;
@@ -152,6 +156,25 @@ public class AutoReplyService {
 					"Quy tắc tự động phản hồi đang tắt. Vui lòng bật trước khi thực thi.");
 		}
 
+		return process(rule, businessId, branchId, userId, dryRun);
+	}
+
+	/** Chạy mọi quy tắc đang bật (gọi từ {@link AutoReplyJob}). Trả về số đánh giá đã trả lời. */
+	public int runEnabledRules() {
+		int replied = 0;
+		for (RuleRow rule : repository.findEnabledRules()) {
+			try {
+				replied += process(rule, rule.businessId(), rule.branchId(), null, false).replied();
+			}
+			catch (RuntimeException ex) {
+				// Một quy tắc lỗi (ví dụ mẫu đã bị xoá) không được chặn cơ sở khác.
+				log.warn("Không chạy được quy tắc trả lời 5 sao {}: {}", rule.id(), ex.getMessage());
+			}
+		}
+		return replied;
+	}
+
+	private AutoReplyRunResult process(RuleRow rule, UUID businessId, UUID branchId, UUID userId, boolean dryRun) {
 		Map<UUID, TemplateRow> templatesById = new LinkedHashMap<>();
 		for (TemplateRow t : repository.findActiveTemplates(businessId)) {
 			templatesById.put(t.id(), t);

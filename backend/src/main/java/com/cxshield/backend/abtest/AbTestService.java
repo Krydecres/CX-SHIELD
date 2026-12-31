@@ -133,11 +133,17 @@ public class AbTestService {
 	}
 
 	public Optional<AssignVariantResponse> assignPublicVariant(UUID businessId, String visitorKey) {
+		return assignPublicVariant(businessId, null, visitorKey);
+	}
+
+	/** {@code branchId}: chi nhánh khách đang quét; thử nghiệm riêng của chi nhánh khác không áp dụng. */
+	public Optional<AssignVariantResponse> assignPublicVariant(UUID businessId, UUID branchId, String visitorKey) {
 		if (businessId == null) {
 			return Optional.empty();
 		}
 		Optional<TestRow> active = repository.findTestsByBusiness(businessId).stream()
 				.filter(t -> AbTestDtos.STATUS_RUNNING.equals(t.status()))
+				.filter(t -> branchId == null || t.branchId() == null || branchId.equals(t.branchId()))
 				.findFirst();
 		if (active.isEmpty()) {
 			return Optional.empty();

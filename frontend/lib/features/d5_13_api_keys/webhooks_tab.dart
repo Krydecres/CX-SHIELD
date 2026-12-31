@@ -476,7 +476,7 @@ class _WebhooksTabState extends State<WebhooksTab> {
                                 '${d.eventType} · ${d.status} (HTTP ${d.httpStatus ?? "-"})',
                               ),
                               subtitle: Text(
-                                'Lần thử: ${d.attemptCount} · ${d.createdAt.toLocal()}'
+                                'Lần thử: ${d.attemptCount} · ${d.createdAt.toLocal().toString().substring(0, 16)}'
                                 '${d.errorMessage != null ? " · Lỗi: ${d.errorMessage}" : ""}',
                               ),
                             ),

@@ -77,6 +77,20 @@ public class AutoReplyRepository {
 		}
 	}
 
+	/** Quy tắc đang bật của mọi cơ sở; quy tắc riêng của chi nhánh đứng trước quy tắc toàn cơ sở. */
+	public List<RuleRow> findEnabledRules() {
+		if (smokeMode) {
+			return ruleStore.values().stream().filter(RuleRow::isEnabled).toList();
+		}
+		return db.list(db.service(), RuleRow.class, """
+				select id, business_id, branch_id, is_enabled, target_rating, rating_only,
+				       min_delay_minutes, max_delay_minutes, template_ids, updated_at
+				from auto_reply_rules
+				where is_enabled = true
+				order by branch_id nulls last
+				""");
+	}
+
 	public RuleRow saveRule(RuleRow row, UUID actorUserId) {
 		if (smokeMode) {
 			ruleStore.put(scopeKey(row.businessId(), row.branchId()), row);
@@ -184,23 +198,18 @@ public class AutoReplyRepository {
 			}
 			return;
 		}
-		try {
-			Map<String, Object> replyValues = new LinkedHashMap<>();
-			replyValues.put("google_review_id", reviewId);
-			replyValues.put("review_id", reviewId);
-			replyValues.put("template_id", templateId);
-			replyValues.put("content", replyContent);
-			replyValues.put("reply_text", replyContent);
-			replyValues.put("replied_by", "AUTO_REPLY_5STAR");
-			replyValues.put("replied_by_user_id", actorUserId);
-			replyValues.put("sync_status", "QUEUED_LOCAL");
-			replyValues.put("replied_at", repliedAt.toString());
-			db.insert(db.service(), "review_replies", replyValues);
-			db.updateColumns(db.service(), "google_reviews", Map.of("reply_status", "REPLIED"), "id = ?", reviewId);
-		}
-		catch (DatabaseException ignored) {
-			// Best-effort
-		}
+		Map<String, Object> replyValues = new LinkedHashMap<>();
+		replyValues.put("google_review_id", reviewId);
+		replyValues.put("review_id", reviewId);
+		replyValues.put("template_id", templateId);
+		replyValues.put("content", replyContent);
+		replyValues.put("reply_text", replyContent);
+		replyValues.put("replied_by", "AUTO_REPLY_5STAR");
+		replyValues.put("replied_by_user_id", actorUserId);
+		replyValues.put("sync_status", "QUEUED_LOCAL");
+		replyValues.put("replied_at", repliedAt.toString());
+		db.insert(db.service(), "review_replies", replyValues);
+		db.updateColumns(db.service(), "google_reviews", Map.of("reply_status", "REPLIED"), "id = ?", reviewId);
 	}
 
 	private static String scopeKey(UUID businessId, UUID branchId) {

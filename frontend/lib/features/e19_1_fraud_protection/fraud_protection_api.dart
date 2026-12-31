@@ -133,15 +133,14 @@ class FraudProtectionApi {
     return RewardFrequencyConfig.fromJson(rows.first as Map<String, dynamic>);
   }
 
-  // SCRUM-167 (E19.2): cập nhật giới hạn tần suất voucher theo SĐT cho một phần thưởng.
+  // SCRUM-167 (E19.2): cập nhật giới hạn tần suất voucher theo SĐT của cơ sở.
   Future<void> updateRewardFrequency(
-    String businessId,
-    String rewardId, {
+    String businessId, {
     required int maxClaimsPerPhone,
     required int claimWindowDays,
   }) async {
     await client.put(
-      '/businesses/$businessId/rewards/$rewardId',
+      '/businesses/$businessId/rewards/frequency-limit',
       {
         'maxClaimsPerPhone': maxClaimsPerPhone,
         'claimWindowDays': claimWindowDays,

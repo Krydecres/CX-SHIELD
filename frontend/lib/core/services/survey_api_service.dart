@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../constants/api_constants.dart';
+import '../models/ab_variant_model.dart';
 import '../models/feedback_response_model.dart';
 import '../models/rate_result_model.dart';
 import '../models/referral_model.dart';
@@ -35,6 +36,30 @@ class SurveyApiService {
       }
     }
     throw Exception('Không thể khởi tạo khảo sát: HTTP ${response.statusCode}');
+  }
+
+  /// Phiên bản A/B đang chạy cho lượt khảo sát này; null khi cơ sở không có thử nghiệm.
+  Future<AbVariantModel?> assignAbVariant(SurveyInitModel survey) async {
+    final businessId = survey.businessId;
+    if (businessId == null || businessId.isEmpty) return null;
+    final url = Uri.parse('${ApiConstants.baseUrl}/public/ab-tests/$businessId/assign').replace(
+      queryParameters: {'visitorKey': survey.sessionId, 'branchId': ?survey.branchId},
+    );
+    final response = await _client.post(url, headers: {'Accept': 'application/json'}).timeout(ApiConstants.timeout);
+    if (response.statusCode != 200) return null;
+    final decoded = json.decode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final variant = decoded['assignedVariant'];
+    return variant is Map<String, dynamic> ? AbVariantModel.fromJson(variant) : null;
+  }
+
+  /// Ghi nhận SURVEY_COMPLETED hoặc GOOGLE_CLICKED; lỗi đo lường không được làm gián đoạn khách.
+  Future<void> recordAbEvent(AbVariantModel? variant, String eventType) async {
+    if (variant == null) return;
+    try {
+      await _client
+          .post(Uri.parse('${ApiConstants.baseUrl}/public/ab-tests/variants/${variant.id}/event?eventType=$eventType'))
+          .timeout(ApiConstants.timeout);
+    } catch (_) {}
   }
 
   /// Gửi đánh giá 1 - 5 sao và nhận phân luồng cảm xúc

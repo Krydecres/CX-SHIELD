@@ -28,8 +28,9 @@ public class PublicAbTestController {
 	@PostMapping("/{businessId}/assign")
 	public ResponseEntity<AssignVariantResponse> assign(
 			@PathVariable UUID businessId,
-			@RequestParam(required = false) String visitorKey) {
-		return service.assignPublicVariant(businessId, visitorKey)
+			@RequestParam(required = false) String visitorKey,
+			@RequestParam(required = false) UUID branchId) {
+		return service.assignPublicVariant(businessId, branchId, visitorKey)
 				.map(ResponseEntity::ok)
 				.orElseGet(() -> ResponseEntity.noContent().build());
 	}

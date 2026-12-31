@@ -222,7 +222,7 @@ class _AlertCard extends StatelessWidget {
                   label: Text(label),
                   backgroundColor: a.open ? colors.errorSoft : colors.successSoft,
                 ),
-                Text('Bàn ${a.tableCode ?? '—'} · ${a.starRating ?? '—'} sao · ${formatTime(a.submittedAt)}'),
+                Text('${_tableLabel(a.tableCode)} · ${a.starRating ?? '—'} sao · ${formatTime(a.submittedAt)}'),
               ],
             ),
             if (a.comment != null && a.comment!.isNotEmpty) ...[
@@ -407,4 +407,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
       ],
     );
   }
+}
+
+/// Tên QR thường đã có chữ "Bàn" nên không ghép thêm lần nữa.
+String _tableLabel(String? code) {
+  final name = code?.trim() ?? '';
+  if (name.isEmpty) return 'Bàn —';
+  return name.toLowerCase().startsWith('bàn') || int.tryParse(name) == null ? name : 'Bàn $name';
 }

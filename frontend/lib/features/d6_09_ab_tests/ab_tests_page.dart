@@ -254,7 +254,7 @@ class _AbTestCard extends StatelessWidget {
                     Text(
                       concluded
                           ? 'Đã kết thúc · Giữ lại Bản ${test.winnerVariantKey}'
-                          : 'Trạng thái: ${test.status}${test.recommendedWinner != null ? " · Gợi ý hiệu quả hơn: Bản ${test.recommendedWinner}" : ""}',
+                          : 'Trạng thái: ${test.status == 'RUNNING' ? 'Đang chạy' : 'Tạm dừng'}${test.recommendedWinner != null ? " · Gợi ý hiệu quả hơn: Bản ${test.recommendedWinner}" : ""}',
                       style: TextStyle(color: c.textSecondary, fontSize: 13),
                     ),
                   ],

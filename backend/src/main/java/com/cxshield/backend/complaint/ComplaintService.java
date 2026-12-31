@@ -487,6 +487,16 @@ public class ComplaintService {
 	}
 
 	/** SCRUM-608: nhãn tiếng Việt cho trạng thái — dùng trong nội dung nhật ký phía server. */
+	static String priorityLabel(String priority) {
+		return switch (priority) {
+			case "LOW" -> "Thấp";
+			case "NORMAL" -> "Bình thường";
+			case "HIGH" -> "Cao";
+			case "URGENT" -> "Khẩn cấp";
+			default -> priority;
+		};
+	}
+
 	static String statusLabel(String status) {
 		return switch (status == null ? "" : status) {
 			case "IN_PROGRESS" -> "Đang xử lý";
@@ -557,8 +567,9 @@ public class ComplaintService {
 		Map<String, Object> log = new LinkedHashMap<>();
 		log.put("ticket_id", saved.id());
 		log.put("user_id", userId);
-		log.put("action", "Leo thang xử lý: mức ưu tiên " + currentPriority + " -> " + newPriority
-				+ ", trạng thái " + statusLabel(currentStatus) + " -> " + statusLabel(newStatus) + ".");
+		log.put("action", "Leo thang xử lý: mức ưu tiên " + priorityLabel(currentPriority) + " → " + priorityLabel(newPriority)
+				+ (currentStatus.equals(newStatus) ? "."
+						: ", trạng thái " + statusLabel(currentStatus) + " → " + statusLabel(newStatus) + "."));
 		complaintRepository.insertLog(token, log);
 		if (customerNotifier != null && !currentStatus.equals(newStatus)) {
 			customerNotifier.notifyStatus(row, saved, branch.businessId(), newStatus);
@@ -566,7 +577,7 @@ public class ComplaintService {
 
 		if (assignee != null && !assignee.equals(userId)) {
 			notifyAssignee(token, branch, saved, assignee, "COMPLAINT_ESCALATED", "Khiếu nại được leo thang xử lý",
-					"Khiếu nại được leo thang lên mức ưu tiên " + newPriority + ". Vui lòng tiếp tục xử lý.");
+					"Khiếu nại được leo thang lên mức ưu tiên " + priorityLabel(newPriority) + ". Vui lòng tiếp tục xử lý.");
 		}
 		if (auditLogService != null) {
 			auditLogService.recordForUser(token, branch.businessId(), userId, "UPDATE", "COMPLAINT",

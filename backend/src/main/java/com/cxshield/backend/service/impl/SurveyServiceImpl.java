@@ -149,6 +149,8 @@ public class SurveyServiceImpl implements SurveyService {
         // 4. Trả về DTO khởi tạo cho màn hình M1-01
         SurveyInitResponseDto dto = new SurveyInitResponseDto();
         dto.setSessionId(session.getId());
+        dto.setBusinessId(business.getId());
+        dto.setBranchId(branch.getId());
         dto.setQrCode(publicCode);
         dto.setBusinessName(business.getDisplayName());
         dto.setBranchName(branch.getName());

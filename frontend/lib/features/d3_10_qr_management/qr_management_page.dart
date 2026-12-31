@@ -450,7 +450,7 @@ class _D310QrManagementPageState extends State<D310QrManagementPage> {
                                     ),
                                     title: Text('${item.name} (${item.code})'),
                                     subtitle: Text(
-                                      'Loại: ${_qrTypes[item.type] ?? item.type} • Trạng thái: ${item.status}',
+                                      'Loại: ${_qrTypes[item.type] ?? item.type} • Trạng thái: ${item.status == 'ACTIVE' ? 'Đang bật' : 'Đã tắt'}',
                                     ),
                                     trailing: Wrap(
                                       spacing: 4,

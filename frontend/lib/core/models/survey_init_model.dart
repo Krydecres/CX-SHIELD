@@ -1,5 +1,7 @@
 class SurveyInitModel {
   final String sessionId;
+  final String? businessId;
+  final String? branchId;
   final String qrCode;
   final String businessName;
   final String branchName;
@@ -12,6 +14,8 @@ class SurveyInitModel {
 
   const SurveyInitModel({
     required this.sessionId,
+    this.businessId,
+    this.branchId,
     required this.qrCode,
     required this.businessName,
     required this.branchName,
@@ -26,6 +30,8 @@ class SurveyInitModel {
   factory SurveyInitModel.fromJson(Map<String, dynamic> json) {
     return SurveyInitModel(
       sessionId: json['sessionId'] as String? ?? '',
+      businessId: json['businessId'] as String?,
+      branchId: json['branchId'] as String?,
       qrCode: json['qrCode'] as String? ?? '',
       businessName: json['businessName'] as String? ?? 'Maison Coffee & Bistro',
       branchName: json['branchName'] as String? ?? 'Chi nhánh Quận 1 - Đồng Khởi',

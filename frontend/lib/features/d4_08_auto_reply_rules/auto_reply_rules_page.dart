@@ -338,7 +338,12 @@ class _AutoReplyRulesPageState extends State<AutoReplyRulesPage> {
                         contentPadding: EdgeInsets.zero,
                         value: _selectedTemplates.contains(tpl.id),
                         title: Text(tpl.content),
-                        subtitle: Text('Nhóm: ${tpl.usage}'),
+                        subtitle: Text('Nhóm: ${switch (tpl.usage) {
+                          'THANK_YOU' => 'Cảm ơn',
+                          'APOLOGY' => 'Xin lỗi',
+                          'IMPROVEMENT' => 'Tiếp thu góp ý',
+                          _ => tpl.usage,
+                        }}'),
                         onChanged: _isManager
                             ? (checked) => setState(() {
                                   if (checked == true) {

@@ -206,7 +206,7 @@ void main() {
     await tester.tap(find.text('Xác nhận thu hồi'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Trạng thái: REVOKED'), findsOneWidget);
+    expect(find.textContaining('Trạng thái: Đã thu hồi'), findsOneWidget);
   });
 
   testWidgets('D5-13 hiển thị trạng thái lỗi khi tải dữ liệu thất bại', (tester) async {

@@ -83,7 +83,7 @@ void main() {
             },
           ]);
         }
-        if (path.contains('/rewards/r-1') && request.method == 'PUT') {
+        if (path.contains('/rewards/frequency-limit') && request.method == 'PUT') {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['maxClaimsPerPhone'], 3);
           expect(body['claimWindowDays'], 30);
@@ -113,7 +113,7 @@ void main() {
       await tester.tap(saveButton);
       await tester.pumpAndSettle();
 
-      expect(log.any((r) => r.method == 'PUT' && r.url.path.contains('/rewards/r-1')), isTrue);
+      expect(log.any((r) => r.method == 'PUT' && r.url.path.contains('/rewards/frequency-limit')), isTrue);
       expect(find.textContaining('Đã lưu cấu hình giới hạn voucher theo SĐT'), findsOneWidget);
     });
 
